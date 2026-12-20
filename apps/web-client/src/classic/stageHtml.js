@@ -45,6 +45,7 @@ export const STAGE_INNER = `  <div id="shaker">
       <button id="fsBtn" class="icon-btn" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="#f0dcae" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
       <button id="langBtn" class="lang-pill-btn" type="button" title="Switch Language (English / ไทย)">EN</button>
       <button id="speedBtn" class="lang-pill-btn" type="button" title="Game speed">1x</button>
+      <span id="elemWrap"><button id="elemBtn" class="lang-pill-btn" type="button" aria-label="Element chart">&#9775;</button><span id="elemChart" role="tooltip"></span></span>
       <button id="autoBtn" class="auto-pill-btn" type="button" title="Toggle Auto-Play (Bot plays your turns for bug testing)"><span class="auto-dot"></span><span class="auto-lbl">AUTO</span></button>
       <button id="homeBtn" class="icon-btn" title="Change Class" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="#f0dcae"/></svg></button>
       <span id="turnInfo"></span>
@@ -64,6 +65,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <circle id="arrowTip" r="20" cx="-100" cy="-100"/>
   </svg>
   <div id="skullLayer" aria-hidden="true"></div>
+  <div id="elemBadgeLayer" aria-hidden="true"></div>
   <div id="fx"></div>
   <div id="drawLayer"></div>
   <div id="dragLayer"></div>

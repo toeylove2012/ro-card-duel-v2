@@ -10,6 +10,7 @@ import { watchLang, toggleLang, onLang, isTH, trMsg } from '../classic/i18n.js';
 import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, loadEcon } from './meta.js';
 
 const HEROES = heroesData.HEROES;
+const CARD_DB = cards;
 const L = (en, th) => (isTH() ? th : en);
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 const BASE = import.meta.env.BASE_URL;
@@ -218,9 +219,10 @@ export function mountHub(root) {
   }
 
   function startMatch(mine, opp, opts = {}) {
-    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
+    const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
     const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
+    const cards = g.cards; // this match's card set (shared data + generated job cards)
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
     box.style.display = 'none';
@@ -242,7 +244,7 @@ export function mountHub(root) {
       }
       const pd = g.pending; if (!pd) return '';
       if (pd.type === 'discover') return `<div class="panel"><div class="modal-title">${esc(pd.title)}</div><div class="mrow">${pd.choices.map((id) => S.cardEl(id, `data-disc="${id}"`)).join('')}</div></div>`;
-      if (pd.type === 'branch') return `<div class="panel"><div class="modal-title">JOB CHANGE</div><div class="modal-sub">เลือกสายอาชีพ</div><div class="mrow">${pd.choices.map((b, i) => `<div class="pickb" data-branch="${i}"><b>${esc(HEROES[b.evolveTo].name)}</b><br><small>${esc(b.path)}</small><br><small>${esc(b.tag)}</small></div>`).join('')}</div></div>`;
+      if (pd.type === 'branch') return `<div class="panel"><div class="modal-title">${L('QUEST COMPLETE!', 'เควสต์สำเร็จ!')}</div><div class="modal-sub">${L('Choose your job path. Its Job Card goes to your hand; play it to change job.', 'เลือกสายอาชีพ แล้วรับการ์ดอาชีพสายนั้นขึ้นมือ ร่ายการ์ดเพื่อเปลี่ยนอาชีพ')}</div><div class="mrow">${pd.choices.map((b, i) => `<div class="pickb" data-branch="${i}"><img src="${portrait(b.evolveTo)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #d9b46a"><br><b>${esc(HEROES[b.evolveTo].name)}</b><br><small>${esc(b.path)}</small><br><small>${esc(isTH() && b.tagTH ? b.tagTH : b.tag)}</small></div>`).join('')}</div></div>`;
       return '';
     }
     function render() {
@@ -332,7 +334,7 @@ export function mountHub(root) {
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
-      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); st.forge = null; st.left = TURN_SECONDS; enemyTurn(); } return; }
+      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); st.forge = null; S.fuse(null); { const tp = S.$('#timerPill'); if (tp) tp.innerHTML = ''; } st.left = TURN_SECONDS; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
       if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
@@ -371,9 +373,10 @@ export function mountHub(root) {
       S.arrow.valid(ok);
       const key = ok ? `${m.type}|${ref.kind}${ref.side}${ref.uid || ''}` : '';
       if (key === aimKey) return; aimKey = key;
-      S.lethal(ok ? E.previewLethal(g, 0, modeAction(m, ref)) : []);
+      const pv = ok ? E.previewAction(g, 0, modeAction(m, ref)) : { dies: [], weak: [] };
+      S.lethal(pv.dies); S.elemBadges(pv.weak);
     }
-    const clearAim = () => { aimKey = ''; S.arrow.set(null); S.lethal([]); };
+    const clearAim = () => { aimKey = ''; S.arrow.set(null); S.lethal([]); S.elemBadges([]); };
 
     // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
     S.root.addEventListener('pointerdown', (ev) => {
@@ -571,7 +574,7 @@ export function mountHub(root) {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
       if (g.active !== 0 || st.busy || g.pending || st.mull) { return; }
       st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left);
-      if (st.left <= 0) { st.left = TURN_SECONDS; st.forge = null; cancel(); enemyTurn(); }
+      if (st.left <= 0) { st.left = TURN_SECONDS; st.forge = null; cancel(); S.fuse(null); enemyTurn(); }
     }, 1000);
     // Auto-Farm Climb: go to next boss after a win
     st.onOver = () => {

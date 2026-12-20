@@ -7,7 +7,8 @@ export const GAME_RULES = {
   TURN_SECONDS: 60, // SSOT for turn fuse timer (web-client imports this)
   ARMOR_COUNTS_AS_DAMAGE_DEALT: true, // Hearthstone original rule
   TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
-  PHASE2_HP_THRESHOLD: 0.5 // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
+  PHASE2_HP_THRESHOLD: 0.5, // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
+  JOB_CARD_COST: 2 // Mana to play the job card earned from an RO Job Quest (game-balance value, not RO data)
 };
 
 export const ELEMENT_ADVANTAGE = {

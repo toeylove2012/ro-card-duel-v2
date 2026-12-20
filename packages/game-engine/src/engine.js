@@ -23,7 +23,7 @@ export function elementOf(d) {
 export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
   const rng = createSeededRng(seed);
   const g = {
-    cards, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
+    cards: { ...cards, ...buildJobCards(heroes, quests) }, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
     log: [], events: [], pending: null, players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
     otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_)/.test(id); })
   };
@@ -40,6 +40,27 @@ export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero
 }
 
 const emit = (g, type, data = {}) => { g.events.push({ type, ...data }); };
+
+// ---------- RO job cards (Hearthstone-style hero cards) ----------
+// A finished RO Job Quest puts a job card in hand; playing it (mana) performs the job change.
+// It is its own card type ('hero'): not a spell, so it never counts for spell synergies or spell triggers.
+export const jobCardId = (heroKey) => 'job_' + heroKey;
+export function buildJobCards(heroes, quests) {
+  const out = {};
+  for (const q of Object.values(quests || {})) {
+    const keys = [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)].filter((k) => k && heroes[k]);
+    for (const k of keys) {
+      const h = heroes[k], pw = h.power || {};
+      out[jobCardId(k)] = {
+        name: h.name, type: 'hero', cost: GAME_RULES.JOB_CARD_COST, token: true, rarity: 'legend', heroKey: k, portrait: k,
+        artKey: k, art: { icon: 'crown', c1: '#ffe89e', c2: '#5e3a0a' },
+        text: `<b>Job Change:</b> become <b>${h.name}</b>. New Hero Power: <b>${pw.name || '?'}</b>.`,
+        textTH: `<b>เปลี่ยนอาชีพ:</b> กลายเป็น <b>${h.name}</b> สกิลฮีโร่ใหม่: <b>${pw.name || '?'}</b>`
+      };
+    }
+  }
+  return out;
+}
 function note(g, msg) { g.log.push(msg); if (g.log.length > 120) g.log.shift(); }
 function shuffle(g, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(g.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pick = (g, a) => (a.length ? a[Math.floor(g.rng() * a.length)] : null);
@@ -185,11 +206,21 @@ function resolveQuests(g) {
       p.quest = null;
       if (q.branches && q.branches.length >= 2) {
         if (s === 0 && !g.ai0) { g.pending = { type: 'branch', side: s, q, choices: q.branches }; return; }
-        finishJobChange(g, s, q, pick(g, q.branches));
-      } else finishJobChange(g, s, q, null);
+        const bi = Math.floor(g.rng() * q.branches.length);
+        giveJobCard(g, s, q, bi);
+      } else giveJobCard(g, s, q, -1);
       if (g.over) return;
     }
   }
+}
+function giveJobCard(g, side, q, branchIdx) {
+  const p = g.players[side], branch = branchIdx >= 0 ? q.branches[branchIdx] : null;
+  const to = branch ? branch.evolveTo : q.evolveTo, id = jobCardId(to);
+  const qid = Object.keys(g.quests).find((k) => g.quests[k] === q) || null;
+  if (!g.cards[id] || p.hand.length >= MAX_HAND) { finishJobChange(g, side, q, branch); return; } // full hand: change job right away so it is never lost
+  p.hand.push({ uid: g.uid++, id, job: { q: qid, branch: branchIdx } });
+  note(g, `QUEST COMPLETE! ${p.name} receives the ${g.heroes[to].name} Job Card.`);
+  emit(g, 'questdone', { side, id });
 }
 function finishJobChange(g, side, q, branch) {
   const p = g.players[side], old = p.name;
@@ -661,6 +692,14 @@ export function playCard(g, side, idx, target, pos) {
   note(g, c.isSecret && side === 1 ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
   emit(g, 'play', { side, id: inst.id });
   if (c.type === 'quest') { p.quest = { id: c.questId, progress: 0 }; return true; }
+  if (c.type === 'hero') {
+    const j = inst.job || {}, q = (j.q && g.quests[j.q]) || Object.values(g.quests).find((x) => x.evolveTo === c.heroKey || (x.branches || []).some((b) => b.evolveTo === c.heroKey));
+    const branch = q && q.branches && j.branch >= 0 ? q.branches[j.branch] : (q && (q.branches || []).find((b) => b.evolveTo === c.heroKey)) || null;
+    trackQuest(g, side, 'play_card');
+    if (q) finishJobChange(g, side, q, branch); else { p.heroId = c.heroKey; p.name = g.heroes[c.heroKey].name; p.powerUsed = false; emit(g, 'jobchange', { side, to: c.heroKey }); }
+    resolveDeaths(g); resolveQuests(g);
+    return true;
+  }
   trackQuest(g, side, 'play_card');
   if (c.isSecret) { trackQuest(g, side, 'play_spell'); p.secrets.push({ uid: g.uid++, id: inst.id }); onSpellCast(g, side); resolveDeaths(g); resolveQuests(g); return true; }
   if (c.type === 'weapon') {
@@ -798,7 +837,7 @@ export function resolvePending(g, choice) {
   const pd = g.pending; if (!pd) return false;
   const p = g.players[pd.side];
   if (pd.type === 'discover') { if (p.hand.length < MAX_HAND && g.cards[choice]) p.hand.push(mk(g, choice)); g.pending = null; }
-  else if (pd.type === 'branch') { const b = pd.choices[choice] || pd.choices[0]; g.pending = null; finishJobChange(g, pd.side, pd.q, b); }
+  else if (pd.type === 'branch') { const bi = pd.choices[choice] ? choice : 0; g.pending = null; giveJobCard(g, pd.side, pd.q, bi); }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -816,6 +855,8 @@ export function autoStep(g, side) {
   if (g.pending && g.pending.side === side) resolvePending(g, g.pending.type === 'discover' ? pick(g, g.pending.choices) : 0);
   if (g.pending) return false;
   const p = g.players[side];
+  const ji = p.hand.findIndex((c, i) => g.cards[c.id].type === 'hero' && canPlay(g, side, i));
+  if (ji >= 0 && playCard(g, side, ji, null)) return true;
   const qi = p.hand.findIndex((c, i) => g.cards[c.id].type === 'quest' && canPlay(g, side, i));
   if (qi >= 0 && playCard(g, side, qi, null)) return true;
   for (const m of p.board) {
@@ -912,6 +953,8 @@ function classicChoose(g, side) {
     for (const m of me.board) { const mm = m.maxHp - m.hp; if (!m.isLocation && m.hp > 0 && mm >= 2) { const gn = Math.min(amount, mm) + 1; if (!best || gn > best.gain) best = { ref: MR(m), gain: gn }; } }
     return best;
   };
+  // 0. job card (job change)
+  { const i = me.hand.findIndex((c, hi) => g.cards[c.id].type === 'hero' && canPlay(g, side, hi)); if (i >= 0) return { type: 'play', i, target: null }; }
   // 1. quest
   if (!me.quest) { const i = me.hand.findIndex((c) => g.cards[c.id].type === 'quest' && g.cards[c.id].cost <= me.mana); if (i >= 0) return { type: 'play', i, target: null }; }
   // 2. location
@@ -1124,11 +1167,14 @@ function previewDead(c, ref) {
 // Which of {target, attacker} would die if `action` happened now. Uses the real rules (spell damage,
 // element bonus, armor, divine shield, poison, counter...). Random outcomes must die in every sampled run.
 // action: { type: 'attack', from, target } | { type: 'power', target } | { type: 'play', hand, target } | { type: 'loc', uid, target }
-export function previewLethal(g, side, action) {
-  if (!action || !action.target) return [];
+export function previewLethal(g, side, action) { return previewAction(g, side, action).dies; }
+// dies: refs that die in every sampled run; weak: refs that take element-advantage damage (dealDamage's +50%, min +1)
+export function previewAction(g, side, action) {
+  const none = { dies: [], weak: [] };
+  if (!action || !action.target) return none;
   const watch = [action.target];
   if (action.type === 'attack' && action.from) watch.push(action.from);
-  const runs = [];
+  const runs = [], weak = [];
   for (const seed of [11, 977, 40503]) {
     try {
       const c = previewCopy(g, side, seed);
@@ -1137,11 +1183,12 @@ export function previewLethal(g, side, action) {
       else if (action.type === 'power') ok = usePower(c, side, action.target);
       else if (action.type === 'play') ok = playCard(c, side, action.hand, action.target);
       else if (action.type === 'loc') ok = activateLocation(c, side, action.uid, action.target);
-      if (ok === false) return [];
+      if (ok === false) return none;
       runs.push(watch.map((r) => previewDead(c, r)));
-    } catch { return []; }
+      if (seed === 11) for (const ev of c.events) if (ev.type === 'dmg' && ev.weak && !weak.some((w) => sameRef(w, ev.ref))) weak.push(ev.ref);
+    } catch { return none; }
   }
-  return watch.filter((r, i) => runs.every((run) => run[i]));
+  return { dies: watch.filter((r, i) => runs.every((run) => run[i])), weak };
 }
 // Damage an effect would deal right now (spell damage included); null if it does not deal damage.
 export function effectDamagePreview(g, side, e, isSpell) {

@@ -63,6 +63,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const CA = manifest.CARD_ARTS, PO = manifest.PORTRAITS;
   const artUrl = (k) => (CA[k] ? asset(CA[k]) : '');
   function cardArtImg(d) {
+    if (d.type === 'hero' && d.heroKey) return CA[d.heroKey] ? asset(CA[d.heroKey]) : asset(PO[d.heroKey] || PO.swordsman);
     if (d.artKey && CA[d.artKey]) return asset(CA[d.artKey]);
     const st = H.vfxStyleOf(d);
     const k = { fire: 'fire', ice: 'ice', lightning: 'lightning', poison: 'poison', arrow: 'spell_arrow_trap', holy: 'holy', heal: 'holy', bullet: 'gun', shadow: 'spell_shuriken' }[st] || 'knight';
@@ -99,12 +100,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? d.hp;
     const dur = o.durability ?? ((d.durability ?? 2) + (o.bonusDur || 0));
     const dispName = (d.type === 'weapon' && refLv > 0) ? `+${refLv} ${d.name}` : d.name;
-    const type = d.isSecret ? U('&#10022; SECRET &#10022;', '&#10022; กับดักลับ &#10022;') : d.type === 'weapon' ? '' : d.type === 'location' ? U('&#127963; LOCATION', '&#127963; พื้นที่') : d.type === 'spell' ? '' : d.type === 'quest' ? U('&#9733; JOB QUEST &#9733;', '&#9733; เควสต์เปลี่ยนอาชีพ &#9733;') : d.type === 'power' ? U('Hero Power', 'สกิลฮีโร่') : U('Minion', 'มินเนี่ยน');
+    const type = d.isSecret ? U('&#10022; SECRET &#10022;', '&#10022; กับดักลับ &#10022;') : d.type === 'weapon' ? '' : d.type === 'location' ? U('&#127963; LOCATION', '&#127963; พื้นที่') : d.type === 'spell' ? '' : d.type === 'quest' ? U('&#9733; JOB QUEST &#9733;', '&#9733; เควสต์เปลี่ยนอาชีพ &#9733;') : d.type === 'hero' ? U('&#9813; JOB CARD &#9813;', '&#9813; การ์ดอาชีพ &#9813;') : d.type === 'power' ? U('Hero Power', 'สกิลฮีโร่') : U('Minion', 'มินเนี่ยน');
     const rar = H.rarityOf(d), elem = E.elementOf(d), tribe = d.type === 'minion' ? H.tribeOf(d) : null, art = dArt(d);
     const dispCost = o.cost !== undefined ? o.cost : d.cost;
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
-      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div>${H.elemPipHTML(elem)}</div>` +
-      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${thCardText(d.text || '')}</span></div>`;
+      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div></div>${H.elemPipHTML(elem)}` +
+      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${isTH() && d.textTH ? d.textTH : thCardText(d.text || '')}</span></div>`;
     if (d.type === 'minion') {
       s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
       if (tribe) s += `<div class="c-tribe">${isTH() ? (TRIBE_TH[tribe] || tribe) : tribe}</div>`;
@@ -117,31 +118,40 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     } else if (d.type === 'quest') s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#fff3b0')}</div>`;
     return s;
   }
+  // small status icons drawn under a minion's frame (no text)
+  const MI = {
+    poison: '<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2l4.6 7.9A4 4 0 0 1 15.1 22H8.9a4 4 0 0 1-3.5-5.9L10 8.2V4H9z" fill="#5fe04a" stroke="#0d2a07" stroke-width="1.4"/><circle cx="10.5" cy="16" r="1.6" fill="#d8ffcc"/><circle cx="14" cy="18.4" r="1" fill="#d8ffcc"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.2C1.2 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6 3.8 4.6 7.3C19.5 16.4 12 21 12 21z" fill="#ff3b5c" stroke="#4a0712" stroke-width="1.4"/></svg>',
+    wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" fill="none" stroke="#ffe27a" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    cleave: '<svg viewBox="0 0 24 24"><path d="M4 18c5-1 10-6 14-14l2 2c-4 8-9 13-14 14z" fill="#ffb49a" stroke="#4a160a" stroke-width="1.2"/><path d="M4 18l-1 3 3-1" fill="#ffb49a"/></svg>',
+    counter: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#c8d4e8" stroke="#1e293b" stroke-width="1.4"/><path d="M8 12l3-3v2h5v2h-5v2z" fill="#1e293b"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#9fdcff" stroke="#0b2a4a" stroke-width="1.2"/></svg>',
+    skull: '<svg viewBox="0 0 24 24"><path d="M12 2.5c-5 0-8.5 3.4-8.5 8 0 2.7 1.3 4.8 3.2 6v3c0 .8.6 1.5 1.5 1.5h1.4v-2h1.4v2h2v-2h1.4v2h1.4c.9 0 1.5-.7 1.5-1.5v-3c1.9-1.2 3.2-3.3 3.2-6 0-4.6-3.5-8-8.5-8z" fill="#c690f5" stroke="#2a0d3e" stroke-width="1.3"/><circle cx="8.8" cy="11" r="2.1" fill="#2a0d3e"/><circle cx="15.2" cy="11" r="2.1" fill="#2a0d3e"/></svg>',
+    ice: '<svg viewBox="0 0 100 120" preserveAspectRatio="none"><path d="M10 34l12-20 10 22 14-30 10 28 14-24 10 26 12-14v40l-10 12 8 16-14 4-6 14-12-8-14 10-8-14-16 4 2-16-14-8 8-14z" fill="#dff7ff" fill-opacity=".38" stroke="#bdf3ff" stroke-width="2"/></svg>',
+    silence: '<svg viewBox="0 0 100 100"><g stroke="#ff3a3a" stroke-width="11" stroke-linecap="round" opacity=".82"><path d="M18 18L82 82"/><path d="M82 18L18 82"/></g><g fill="none" stroke="#ffb0b0" stroke-width="3" stroke-dasharray="7 5" opacity=".7"><path d="M8 30C30 42 70 42 92 30"/><path d="M8 70C30 58 70 58 92 70"/></g></svg>'
+  };
   function minionInner(g, m) {
     const d = cards[m.id];
     if (m.isLocation) {
       const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>`;
       return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
     }
-    const pills = [];
-    if (m.silenced) pills.push('<span class="m-kw-pill silenced">SIL</span>');
-    else {
-      if (m.shield) pills.push('<span class="m-kw-pill shield">&#128737; SHIELD</span>');
-      if (m.poison) pills.push('<span class="m-kw-pill poison">&#9760; PSN</span>');
-      if (m.windfury) pills.push('<span class="m-kw-pill windfury">&#9889;x2</span>');
-      if (m.cleave) pills.push('<span class="m-kw-pill cleave">CLV</span>');
-      if (m.counter > 0) pills.push(`<span class="m-kw-pill counter">CNT ${m.counter}</span>`);
-      if (m.spellDmg > 0) pills.push(`<span class="m-kw-pill spell">+${m.spellDmg} SD</span>`);
-      if (m.rush) pills.push('<span class="m-kw-pill rush">&#9889; RUSH</span>');
-      if (m.lifesteal) pills.push('<span class="m-kw-pill lifesteal">&#9829; LS</span>');
-      if (m.stealth) pills.push('<span class="m-kw-pill stealth">STL</span>');
+    const icons = [];
+    if (!m.silenced) {
+      if (m.poison) icons.push(`<i class="mi mi-poison" title="Poisonous">${MI.poison}</i>`);
+      if (m.lifesteal) icons.push(`<i class="mi mi-life" title="Lifesteal">${MI.heart}</i>`);
+      if (m.windfury) icons.push(`<i class="mi mi-wind" title="Windfury">${MI.wind}</i>`);
+      if (m.cleave) icons.push(`<i class="mi mi-cleave" title="Cleave">${MI.cleave}</i>`);
+      if (m.counter > 0) icons.push(`<i class="mi mi-counter" title="Counter">${MI.counter}</i>`);
+      if (m.spellDmg > 0) icons.push(`<i class="mi mi-spell" title="Spell Damage">${MI.spark}</i>`);
+      if (m.dr) icons.push(`<i class="mi mi-dr" title="Last Breath">${MI.skull}</i>`);
     }
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? '<div class="m-frozen"></div>' : '') +
-      (pills.length ? `<div class="m-kw-strip">${pills.join('')}</div>` : '') +
-      (m.dr ? `<div class="m-dr">${H.miniIconSVG('hornskull', '#e6c4ff')}</div>` : '') +
+      (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
+      (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
+      (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
       ((m.sick && !m.charge && !m.frozen) ? '<div class="zzz">z</div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, m.hp), m.hp < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }
@@ -327,6 +337,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   let lastG = null;
   function render(g, st) {
     lastG = g;
+    if (g.active !== 0 || g.over) fuse(null);
     if (S.animating) ghostDeparted(g);
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
     if (!S.holdEnv) renderEnv(g);
@@ -486,6 +497,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? thCardText(d.text || '').replace(/<[^>]+>/g, '') : '' });
         await showTrapReveal(e.side, e.id);
         stage.classList.remove('slowmo');
+      } else if (e.type === 'questdone') {
+        refresh(); sfx.quest && sfx.quest(); const d = cards[e.id];
+        pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
+        await banner(U('QUEST COMPLETE!', 'เควสต์สำเร็จ!'), 'job');
       } else if (e.type === 'jobchange') {
         refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
       } else if (e.type === 'phase2') {
@@ -559,6 +574,26 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     layer.innerHTML = list.map((r) => { const e = elOfRef(r); if (!e) return ''; const p = centerOf(e); return `<div class="lethal-skull" style="left:${p.x}px;top:${p.y}px">${SKULL_SVG}</div>`; }).join('');
   }
 
+  // ---------- element advantage badges while aiming (multiplier comes from the engine's dealDamage) ----------
+  let elemKey = '';
+  function elemBadges(refs) {
+    const list = (refs || []).filter(Boolean), key = list.map((r) => r.kind + r.side + (r.uid || '')).join(',');
+    if (key === elemKey) return; elemKey = key;
+    $('#elemBadgeLayer').innerHTML = list.map((r) => { const e = elOfRef(r); if (!e) return ''; const rc = rectOfEl(e);
+      return `<div class="elem-adv ${r.side === 0 ? 'mine' : 'foe'}" style="left:${rc.r - 18}px;top:${rc.t + 16}px" title="${U('Element advantage: +50% damage (at least +1)', 'ได้เปรียบธาตุ: ดาเมจ +50% (อย่างน้อย +1)')}">&#9650; x1.5</div>`; }).join('');
+  }
+  const rectOfEl = (el) => { const r = el.getBoundingClientRect(), a = stagePt(r.left, r.top), b = stagePt(r.right, r.bottom); return { l: a.x, t: a.y, r: b.x, b: b.y }; };
+  // element chart in the top bar
+  const EB = $('#elemBtn');
+  const ELEM_ROWS = [['fire', 'wind'], ['wind', 'water'], ['water', 'fire'], ['holy', 'shadow'], ['shadow', 'holy']];
+  function syncElemChart() {
+    const nm = (k) => `${H.ELEM_META[k].icon} ${isTH() ? (ELEM_LABEL_TH[k] || H.ELEM_META[k].label) : H.ELEM_META[k].label}`;
+    $('#elemChart').innerHTML = `<b>${U('Element advantage', 'ความได้เปรียบธาตุ')}</b>` + ELEM_ROWS.map(([a, b]) => `<div class="ec-row"><span>${nm(a)}</span><span class="ec-arrow">&#9654;</span><span>${nm(b)}</span></div>`).join('') +
+      `<small>${U('Attacker beats target: damage x1.5, rounded up, at least +1. No damage penalty for the weaker side. Neutral has no element.', 'ธาตุผู้โจมตีชนะทาง: ดาเมจ x1.5 ปัดขึ้น อย่างน้อย +1 ฝั่งที่แพ้ทางไม่ถูกลดดาเมจ ไม่มีธาตุ = Neutral')}</small>`;
+    EB.title = U('Element chart', 'ผังธาตุ');
+  }
+  syncElemChart(); onLang(syncElemChart);
+
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   const KW_EN = {
     taunt: ['Taunt', 'Enemies must attack this minion first.'], shield: ['Divine Shield', 'Ignores the first damage taken.'],
@@ -574,8 +609,31 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
     forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).']
   };
-  const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'] };
-  const kwTip = (k) => { const p = isTH() ? (TH_KEYWORDS[k] || KW_TH_EXTRA[k] || KW_EN[k]) : KW_EN[k]; return p ? `<div><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
+  Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and keywords from a minion.'], freeze: ['Freeze', 'A Frozen character skips its next attack.'],
+    hero: ['Job Card', 'Play it to change job: new hero portrait and Hero Power. Not a spell.'] });
+  const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
+    silence: ['ใบ้ (Silence)', 'ลบข้อความ ความสามารถ บัฟ และคีย์เวิร์ดทั้งหมดของมินเนี่ยน'], freeze: ['แช่แข็ง (Freeze)', 'ตัวที่ถูกแช่แข็งจะข้ามการโจมตีครั้งถัดไป'],
+    hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'] };
+  const kwTip = (k, struck) => { const p = isTH() ? (KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k]) : KW_EN[k]; return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
+  // canonical keyword detection: never from translated text
+  const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
+    ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
+    ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter']];
+  function effectKws(e, out) {
+    if (!e || typeof e !== 'object') return;
+    if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');
+    if (e.kind === 'freezeEnemy' || e.kind === 'freezeAttackerAndArmor' || e.freeze) out.add('freeze');
+    if (e.kind === 'discover') out.add('discover');
+  }
+  function cardKeywords(d) {
+    const out = new Set(KW_KEYS.filter((k) => d[k]));
+    if (d.freezeAttacker) out.add('freeze');
+    if (d.isSecret) out.add('secret'); if (d.type === 'quest') out.add('quest'); if (d.type === 'hero') out.add('hero');
+    [d.effect, d.battlecry, d.deathrattle, d.onEquip, d.secret && d.secret.effect].forEach((e) => effectKws(e, out));
+    const raw = String(d.text || '').replace(/<[^>]+>/g, ' ');
+    for (const [w, k] of TEXT_KW) if (new RegExp(`\\b${w}\\b`).test(raw)) out.add(k);
+    return [...out];
+  }
   const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];
   const kwOf = (o) => KW_KEYS.filter((k) => o[k]);
   const cardBox = (d, o = {}, extraCls = '') => `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${extraCls}">${cardInner(d, o)}</div>`;
@@ -591,13 +649,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const q = quests[d.questId];
       const rt = q.reward && q.reward.token;
       if (rt && cards[rt]) out.push({ tag: U('REWARD', 'รางวัล'), html: cardBox(cards[rt]) });
-      const nh = heroes[q.evolveTo];
-      if (nh && nh.power) {
-        const pw = nh.power, br = (q.branches || []).length > 1;
-        const fake = { name: nh.name, type: 'power', cost: pw.cost, artKey: q.evolveTo, art: { icon: 'crown', c1: '#ffe89e', c2: '#5e3a0a' },
-          text: `<b>${pw.name}:</b> ${pw.text}` + (br ? U('<br><i>(choose 1 of 2 job paths)</i>', '<br><i>(เลือกได้ 1 จาก 2 สายอาชีพ)</i>') : '') };
-        out.push({ tag: br ? U('JOB CHANGE (2 PATHS)', 'เปลี่ยนอาชีพ (2 สาย)') : U('JOB CHANGE', 'เปลี่ยนอาชีพ'), html: `<div class="card is-quest is-legend">${cardInner(fake)}</div>` });
-      }
+      const paths = (q.branches && q.branches.length >= 2 ? q.branches.map((b) => b.evolveTo) : [q.evolveTo]).filter((k) => cards['job_' + k]);
+      for (const k of paths) out.push({ tag: paths.length > 1 ? U('JOB CARD (PICK 1)', 'การ์ดอาชีพ (เลือก 1)') : U('JOB CARD', 'การ์ดอาชีพ'), html: cardBox(cards['job_' + k]) });
     }
     return out.slice(0, 3);
   }
@@ -606,7 +659,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge');
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
-      const kws = kwOf(d); if (d.type === 'quest') kws.push('quest'); if (d.type === 'weapon') kws.push('weapon', 'forge'); if (d.isSecret) kws.push('secret');
+      const kws = cardKeywords(d); if (d.type === 'weapon') kws.push('weapon', 'forge');
       return { d, main: cardBox(d, d.type === 'weapon' ? { refine: inst.refine || 0, bonusAtk: inst.bonusAtk || 0, bonusDur: inst.bonusDur || 0 } : {}), tips: elemTip(d) + kws.map(kwTip).join('') };
     }
     if (minEl) {
@@ -619,13 +672,28 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.atk !== d.atk) st.push(`${U('Attack', 'พลังโจมตี')} <b>${m.atk}</b> (${U('base', 'ฐาน')} ${d.atk}, ${m.atk > d.atk ? '+' : ''}${m.atk - d.atk})`);
       if (m.maxHp !== d.hp) st.push(`${U('Max Health', 'พลังชีวิตสูงสุด')} <b>${m.maxHp}</b> (${U('base', 'ฐาน')} ${d.hp}, ${m.maxHp > d.hp ? '+' : ''}${m.maxHp - d.hp})`);
       if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
-      if (m.silenced) st.push(U('Silenced: all text removed', 'ถูกใบ้: ความสามารถถูกลบ'));
       if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
       if (m.sick && !m.charge && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
       if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
       const tr = H.tribeOf(d);
       const info = `<div><b>${H.RARITY_LABELS[H.rarityOf(d)]}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
-      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + info + elemTip(d) + kwOf(m).map(kwTip).join('') };
+      // buff / debuff chips (both sides)
+      const chips = [];
+      const da = m.atk - d.atk, dh = m.maxHp - d.hp;
+      if (da || dh) chips.push(`<span class="chip ${da < 0 || dh < 0 ? 'bad' : 'good'}">${da >= 0 ? '+' : ''}${da}/${dh >= 0 ? '+' : ''}${dh}</span>`);
+      if (m.silenced) chips.push(`<span class="chip bad">${U('Silenced', 'โดนใบ้')}</span>`);
+      if (m.frozen) chips.push(`<span class="chip bad">${U('Frozen', 'ถูกแช่แข็ง')}</span>`);
+      if (m.shield) chips.push(`<span class="chip good">${U('Divine Shield', 'โล่ศักดิ์สิทธิ์')}</span>`);
+      if (m.stealth) chips.push(`<span class="chip good">${U('Stealth', 'ลอบเร้น')}</span>`);
+      if (m.hp < m.maxHp) chips.push(`<span class="chip bad">${U('Damaged', 'บาดเจ็บ')} ${Math.max(0, m.hp)}/${m.maxHp}</span>`);
+      const strip = chips.length ? `<div class="pv-chips">${chips.join('')}</div>` : '';
+      const live = kwOf(m); if (m.frozen) live.push('freeze');
+      let kwHtml = [...new Set(live)].map((k) => kwTip(k)).join('');
+      if (m.silenced) { // show what Silence removed
+        const lost = cardKeywords(d).filter((k) => !['quest', 'hero', 'secret'].includes(k));
+        kwHtml = kwTip('silence') + `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? thCardText(d.text || '') : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
+      }
+      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: strip + (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + info + elemTip(d) + kwHtml };
     }
     if (pwEl) {
       const o = pwEl.id === 'power-1' ? 1 : 0, P = g.players[o], pw = E.heroPower(g, o);
@@ -723,5 +791,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

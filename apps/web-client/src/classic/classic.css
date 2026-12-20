@@ -1387,3 +1387,44 @@ button{font-family:inherit;cursor:pointer}
 /* === TOOLTIP: hand hover shows only reward/token + keywords next to the lifted card === */
 #preview.pv2.flip{flex-direction:row-reverse}
 #preview.pv2.pv-hand .pv-side{margin-top:24px}
+
+/* === ELEMENTS: card pip top-right (mirrors the mana gem), minion pip at 12 o'clock; neutral shows none === */
+.card>.elem-pip{top:-9px;right:-9px;left:auto;width:30px;height:30px;font-size:15px;border-width:2px;z-index:9}
+.minion>.elem-pip{top:-12px;left:50%;right:auto;transform:translateX(-50%);width:24px;height:24px;font-size:12px;z-index:7}
+#elemBadgeLayer{position:absolute;inset:0;pointer-events:none;z-index:153}
+.elem-adv{position:absolute;transform:translate(-50%,-50%);padding:2px 8px;border-radius:999px;font:900 13px/1.2 system-ui,sans-serif;white-space:nowrap;animation:skullIn .16s ease-out;box-shadow:0 3px 8px #000c}
+.elem-adv.foe{background:linear-gradient(180deg,#d9ff8a,#3fae2a);color:#0c2a05;border:2px solid #fff3a0}
+.elem-adv.mine{background:linear-gradient(180deg,#ffb4a0,#c2301e);color:#fff;border:2px solid #ffd7cc}
+#elemWrap{position:relative;display:inline-flex}
+#elemChart{position:absolute;left:0;top:46px;width:250px;padding:10px 12px;border-radius:10px;background:#0b0e16f5;border:1.5px solid #d9b46a88;box-shadow:0 8px 20px #000c;color:#f3e8cc;font:600 12.5px/1.4 system-ui,sans-serif;display:none;z-index:60}
+#elemWrap:hover #elemChart,#elemWrap:focus-within #elemChart{display:block}
+#elemChart b{color:#ffe48f}
+#elemChart .ec-row{display:grid;grid-template-columns:1fr 18px 1fr;gap:4px;align-items:center;margin-top:5px}
+#elemChart .ec-arrow{color:#7cff8a;text-align:center}
+#elemChart small{display:block;margin-top:8px;color:#b9c3d6;line-height:1.35}
+
+/* === MINION STATUS VISUALS (no text labels) === */
+.m-kw-strip{display:none}
+.m-stealth{position:absolute;left:4px;top:2px;width:108px;height:130px;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,rgba(30,12,48,.1) 30%,rgba(40,16,70,.55) 72%,rgba(20,6,34,.8));filter:blur(1.5px);pointer-events:none;z-index:4;animation:stealthMist 3.2s ease-in-out infinite}
+@keyframes stealthMist{0%,100%{opacity:.75}50%{opacity:1}}
+.m-frozen svg{position:absolute;inset:0;width:100%;height:100%}
+.m-silence{position:absolute;left:8px;top:8px;width:100px;height:118px;pointer-events:none;z-index:6}
+.m-silence svg{width:100%;height:100%}
+.minion .m-silence ~ .m-icons{display:none}
+.m-icons{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);display:flex;gap:2px;z-index:6;pointer-events:none}
+.m-icons .mi{width:22px;height:22px;border-radius:50%;background:radial-gradient(#1b1f2c,#0a0c12);border:1.5px solid #e8c47699;box-shadow:0 2px 5px #000;display:grid;place-items:center}
+.m-icons .mi svg{width:16px;height:16px}
+.m-icons .mi-dr{border-color:#c690f5}.m-icons .mi-poison{border-color:#68ff4a}.m-icons .mi-life{border-color:#ff78a8}
+
+/* === TOOLTIP: buff/debuff chips + struck-out abilities when silenced === */
+#preview.pv2 .pv-tips .pv-chips{display:flex;flex-wrap:wrap;gap:4px;background:none;border:none;box-shadow:none;padding:0}
+.pv-chips .chip{padding:2px 8px;border-radius:999px;font:800 11px/1.4 system-ui,sans-serif;border:1.5px solid}
+.pv-chips .chip.good{background:#0e3a1a;color:#9dffb4;border-color:#3fbf55}
+.pv-chips .chip.bad{background:#3a0e12;color:#ffb0b0;border-color:#e0464f}
+#preview.pv2 .pv-tips .kw-struck{opacity:.7}
+#preview.pv2 .pv-tips .kw-struck b{text-decoration:line-through;color:#c7a3a3}
+#preview.pv2 .pv-tips .kw-struck-text s{color:#c7a3a3;text-decoration-color:#ff5a5a}
+
+/* === JOB (HERO) CARD === */
+.card.is-hero{border-color:#ffd55a;box-shadow:0 8px 20px #000c,0 0 16px 2px #ffcf4a88}
+.card.is-hero .c-type{color:#3a2410;background:linear-gradient(180deg,#ffe89e,#d9a73a)}
