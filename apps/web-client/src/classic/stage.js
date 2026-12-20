@@ -4,6 +4,7 @@ import cssText from './classic.css?raw';
 import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
+import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { RO_LOCATION_LORE } from './lore.js';
 import { isTH, thCardText, trMsg, TRIBE_TH, ELEM_LABEL_TH, onLang, toggleLang, LANG } from './i18n.js';
 import { TH_KEYWORDS } from './i18n_data.js';
@@ -41,7 +42,7 @@ const EXTRA_CSS = `
 `;
 
 export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, sfx, onTopbar }) {
-  const styleEl = document.createElement('style'); styleEl.id = 'cls-css'; styleEl.textContent = cssText + EXTRA_CSS; document.head.appendChild(styleEl);
+  const styleEl = document.createElement('style'); styleEl.id = 'cls-css'; styleEl.textContent = cssText + EXTRA_CSS + frameCss; document.head.appendChild(styleEl);
   const rootEl = document.createElement('div'); rootEl.id = 'clsRoot';
   rootEl.innerHTML = `<div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
   const $ = (s) => rootEl.querySelector(s);
@@ -62,13 +63,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- art helpers ----------
   const CA = manifest.CARD_ARTS, PO = manifest.PORTRAITS;
   const artUrl = (k) => (CA[k] ? asset(CA[k]) : '');
-  function cardArtImg(d) {
-    if (d.type === 'hero' && d.heroKey) return CA[d.heroKey] ? asset(CA[d.heroKey]) : asset(PO[d.heroKey] || PO.swordsman);
-    if (d.artKey && CA[d.artKey]) return asset(CA[d.artKey]);
-    const st = H.vfxStyleOf(d);
-    const k = { fire: 'fire', ice: 'ice', lightning: 'lightning', poison: 'poison', arrow: 'spell_arrow_trap', holy: 'holy', heal: 'holy', bullet: 'gun', shadow: 'spell_shuriken' }[st] || 'knight';
-    return artUrl(k) || artUrl('knight');
-  }
+  const CM = makeCardMarkup({ elementOf: (d) => E.elementOf(d), manifest, asset });
+  const cardArtImg = CM.cardArtImg;
   const portraitOf = (heroId) => asset(PO[heroId] || PO[heroes[heroId]?.power?.artKey] || PO.swordsman);
   const dArt = (d) => d.art || { icon: 'sprite', c1: '#ffe49c', c2: '#3a2810' };
 
@@ -96,29 +92,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
 
   // ---------- card / minion inner ----------
-  function cardInner(d, o = {}) {
-    const refLv = o.refine ?? (d.type === 'weapon' ? 0 : (d.refine || 0));
-    const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? d.hp;
-    const dur = o.durability ?? ((d.durability ?? 2) + (o.bonusDur || 0));
-    const dispName = (d.type === 'weapon' && refLv > 0) ? `+${refLv} ${d.name}` : d.name;
-    const type = d.isSecret ? U('&#10022; SECRET &#10022;', '&#10022; กับดักลับ &#10022;') : d.type === 'weapon' ? '' : d.type === 'location' ? U('&#127963; LOCATION', '&#127963; พื้นที่') : d.type === 'spell' ? '' : d.type === 'quest' ? U('&#9733; JOB QUEST &#9733;', '&#9733; เควสต์เปลี่ยนอาชีพ &#9733;') : d.type === 'hero' ? U('&#9813; JOB CARD &#9813;', '&#9813; การ์ดอาชีพ &#9813;') : d.type === 'power' ? U('Hero Power', 'สกิลฮีโร่') : U('Minion', 'มินเนี่ยน');
-    const rar = H.rarityOf(d), elem = E.elementOf(d), tribe = d.type === 'minion' ? H.tribeOf(d) : null, art = dArt(d);
-    const dispCost = o.cost !== undefined ? o.cost : d.cost;
-    let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
-      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div></div>${H.elemPipHTML(elem)}` +
-      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${isTH() && d.textTH ? d.textTH : thCardText(d.text || '')}</span></div>`;
-    if (d.type === 'minion') {
-      s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
-      if (tribe) s += `<div class="c-tribe">${isTH() ? (TRIBE_TH[tribe] || tribe) : tribe}</div>`;
-    } else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
-    else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
-    else if (d.isSecret) s += `<div class="c-seal">?</div>`;
-    else if (d.type === 'spell') {
-      if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${isTH() ? (ELEM_LABEL_TH[elem] || H.ELEM_META[elem].label) : H.ELEM_META[elem].label}</div>`;
-      else s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#bfe8ff')}</div>`;
-    } else if (d.type === 'quest') s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#fff3b0')}</div>`;
-    return s;
-  }
+  const cardInner = CM.cardInner;
   // small status icons drawn under a minion's frame (no text)
   const MI = {
     poison: '<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2l4.6 7.9A4 4 0 0 1 15.1 22H8.9a4 4 0 0 1-3.5-5.9L10 8.2V4H9z" fill="#5fe04a" stroke="#0d2a07" stroke-width="1.4"/><circle cx="10.5" cy="16" r="1.6" fill="#d8ffcc"/><circle cx="14" cy="18.4" r="1" fill="#d8ffcc"/></svg>',

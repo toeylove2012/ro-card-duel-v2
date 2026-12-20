@@ -151,3 +151,9 @@
   48%{transform:rotateY(95deg) scale(1.18) translateY(-16px)}
   100%{transform:rotateY(180deg) scale(1)}
 }
+/* shared Hearthstone card frame on the revealed face */
+.pk-front.rf-front,.pk-front.rf-front.is-golden{display:block;background:none!important;border:none!important;overflow:visible;border-radius:16px}
+.pk-front.rf-front .rfx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.pk-front.rf-front .pk-new-tag{top:-6px;right:-8px;z-index:12;transform:rotate(8deg)}
+.pk-front.rf-front .pk-gold-tag{bottom:auto;top:-6px;left:-6px;right:auto;z-index:12}
+.pk-dust-tag{position:absolute;left:50%;top:40%;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#8a4ad0,#4a1a8a);border:1.5px solid #d8b4ff;color:#fff;font:800 11px/1.2 system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 0 12px rgba(168,85,247,.7);z-index:12}

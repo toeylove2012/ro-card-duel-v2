@@ -9,6 +9,7 @@ import { mountStage } from '../classic/stage.js';
 import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
 import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
+import { mountTowerScreen } from './tower.js';
 
 const HEROES = heroesData.HEROES;
 const CARD_DB = cards;
@@ -79,6 +80,17 @@ button,input,textarea,select{font-family:inherit}
 .dz button{cursor:pointer;border:1px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold;font-family:inherit}
 .dz button:hover:not(:disabled){filter:brightness(1.25)}
 .dz button:disabled{opacity:.4;cursor:default}
+#roPillars{display:none}
+@media (min-width:1100px){body:not(.in-duel) #roPillars{display:block}}
+#roPillars i{position:fixed;top:0;bottom:0;width:clamp(48px,4.6vw,96px);z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(180deg,transparent 0 118px,rgba(0,0,0,.5) 118px 122px,rgba(255,222,160,.28) 122px 124px,transparent 124px 236px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 3px,transparent 3px 13px,rgba(255,230,180,.08) 13px 14px,transparent 14px 16px),
+    linear-gradient(90deg,#241204,#6e4218 16%,#b07636 38%,#d0924a 50%,#9a6228 64%,#4a2a0c 84%,#160a02);
+  box-shadow:inset 0 0 0 2px #140a02,inset 0 0 24px #000a,0 0 34px #000d}
+#roPillars i::before,#roPillars i::after{content:'';position:absolute;left:-8px;right:-8px;height:46px;border:2px solid #2a1606;border-radius:8px;
+  background:radial-gradient(ellipse at 50% 30%,#fff0b8 0,#e8c476 30%,#9c7432 70%,#5a3a10);box-shadow:0 6px 14px #000b,inset 0 -6px 10px #0006}
+#roPillars i::before{top:-4px}#roPillars i::after{bottom:-4px}
+#roPillars i.l{left:0}#roPillars i.r{right:0}
 .hubwrap{min-height:80vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#16305f 0,#070d1c 70%)}
 .hubbox{width:min(520px,94vw);border:4px solid #c99d56;border-radius:14px;background:linear-gradient(#7a4a1e,#4b2c10);padding:26px;box-shadow:0 0 40px #000a}
 .hubtitle{text-align:center;margin:0 auto 14px;display:table;background:#1a1208;border:2px solid #c99d56;border-radius:20px;padding:4px 18px;font-size:12px;letter-spacing:2px;color:#fde68a}
@@ -272,6 +284,7 @@ const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedSto
 export function mountHub(root) {
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
+  if (!document.getElementById('roPillars')) { const pl = document.createElement('div'); pl.id = 'roPillars'; pl.setAttribute('aria-hidden', 'true'); pl.innerHTML = '<i class="l"></i><i class="r"></i>'; document.body.appendChild(pl); } // carved tavern pillars beside the menus on wide screens
   watchLang(document.body);
   hub();
 
@@ -293,7 +306,7 @@ export function mountHub(root) {
     setMetaRerender(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); });
     box.querySelector('#bDuel').onclick = () => playScreen('duel');
     box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
-    box.querySelector('#bTower').onclick = () => playScreen('tower');
+    box.querySelector('#bTower').onclick = () => tower();
     box.querySelector('#bLang').onclick = () => toggleLang();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, ['Auto-Farm Climb — Choose your class (the bot plays until it loses)', 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)']);
@@ -306,16 +319,16 @@ export function mountHub(root) {
 
   // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.
   // Choose Your Deck -> Play (Duel VS AI or Endless Tower with the chosen deck)
-  function playScreen(mode) {
+  function playScreen(mode, towerBoss) {
     mountPlayScreen(box, {
       mode,
       onPlay: (deck, m) => {
         const ids = deckIds(deck);
-        if (m === 'tower') return tower(deck);
+        if (m === 'tower') return towerBoss ? startMatch(deck.classId, towerBoss, { deckIds: ids }) : tower(deck);
         const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
         startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
       },
-      onBack: hub, openCollection: collectionBook, openJournal: () => mountMeta(box, 'journal', () => playScreen(mode))
+      onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: collectionBook, openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
     });
   }
   function collectionBook(editDeckId) {
@@ -368,14 +381,18 @@ export function mountHub(root) {
     });
   }
 
-  // Endless Tower boss list; with a deck from Choose Your Deck the fight starts with that deck
-  function tower(deck) {
-    const prog = store().etCleared || {};
-    const list = heroesData.MVP_BOSSES;
-    setMetaRerender(() => { if (box.isConnected && box.querySelector('.grid .pick.boss')) tower(deck); });
-    box.innerHTML = `<h2>Endless Tower — 23 MVP</h2>${deck ? `<p style="color:#fde68a">${L('Deck', 'เด็ค')}: <b>${esc(deck.name)}</b> (${esc(HEROES[deck.classId].name)})</p>` : ''}<p style="color:#93c5fd;font-size:12px">${L('Pick a boss to challenge (cleared bosses get a ✔)', 'เลือกบอสที่จะท้า (ชนะแล้วจะมีเครื่องหมาย ✔)')}</p><div class="grid">${list.map((k) => { const b = HEROES[k]; const c = prog[k] || 0; return `<div class="pick boss ${c ? 'done' : ''}" data-id="${k}"><img src="${portrait(k)}" alt=""><b>${esc(b.etFloorLabel || '')} ${esc(b.name)}</b><small>HP ${b.bossHp} 🛡${b.bossArmor || 0} ${ELEM_ICON[b.elem] || ''}</small><small>${esc((isTH() && b.etTierTH) || b.etTier || '')}${c ? ` · ✔ x${c}` : ''}</small></div>`; }).join('')}</div><p><button id="back">← ${L('Back', 'กลับ')}</button></p>`;
-    box.querySelector('#back').onclick = () => { setMetaRerender(null); deck ? playScreen('tower') : hub(); };
-    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => deck ? (setMetaRerender(null), startMatch(deck.classId, el.dataset.id, { deckIds: deckIds(deck) })) : pickClass((mine) => startMatch(mine, el.dataset.id), [`Challenge ${HEROES[el.dataset.id].name} — Choose your class`, `ท้าสู้ ${HEROES[el.dataset.id].name} — เลือกคลาส`])));
+  // Endless Tower as a Hearthstone Solo Adventure: pick a wing + boss, then Battle with the selected deck
+  function tower(deck, boss) {
+    mountTowerScreen(box, {
+      deck, boss,
+      onBattle: (k, d) => startMatch(d.classId, k, { deckIds: deckIds(d) }),
+      onChooseDeck: (k) => playScreen('tower', k),
+      onAuto: autoClimb,
+      onBack: hub
+    });
+  }
+  function autoClimb() {
+    pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, ['Auto-Farm Climb — Choose your class (the bot plays until it loses)', 'Auto-Farm Climb — เลือกคลาส (บอทเล่นจนกว่าจะแพ้)'], null, () => tower());
   }
 
   function startMatch(mine, opp, opts = {}) {
@@ -434,7 +451,7 @@ export function mountHub(root) {
         <div class="md-banner">${L('MVP CARD DROP!', 'ดรอปการ์ด MVP!')}<small>${esc(HEROES[opp].name)} · 0.01%</small></div>
         <div class="md-card-wrap"><div class="md-aura"></div><div class="md-flip"><div class="md-back"></div><div class="md-front">${S.cardEl(cid)}</div></div><div class="md-sparks">${sparks}</div></div>
         <div class="md-name">${esc(d.name)}<span class="md-gem">${L('LEGENDARY', 'ระดับตำนาน')}</span></div>
-        <div class="md-saved">&#10004; ${L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว')}</div>
+        <div class="md-saved">&#10004; ${st.reward && st.reward.mvpDust ? L(`Already owned (max 1): +${st.reward.mvpDust} Arcane Dust`, `มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${st.reward.mvpDust} Arcane Dust`) : L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว')}</div>
         <button id="mdCollect" class="md-collect">${L('Collect', 'เก็บเข้าคอลเลกชัน')}</button>`;
       S.$('#stage').appendChild(ov);
       mvpDropSfx();

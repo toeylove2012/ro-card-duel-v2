@@ -5,6 +5,9 @@ import manifest from '@shared/assets-manifest.json';
 import { GAME_RULES } from '@engine/rules.js';
 import { getCardRarity } from '@shared/economy.js';
 import { isTH, thCardText, toggleLang } from '../classic/i18n.js';
+import { elementOf } from '@engine/index.js';
+import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup.js';
+import { openInspect } from './inspect.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount, deckIds,
   cardAllowedIn, markSeen, openDustDialog, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE
@@ -22,12 +25,16 @@ const CLASSES = () => Object.keys(HEROES).filter((k) => HEROES[k].selectable);
 const CLASS_COLOR = { swordsman: '#a3312c', magician: '#3e46b8', thief: '#4f6b2a', archer: '#2f8045', acolyte: '#b89a3e', merchant: '#a8682a', novice: '#a2588a', taekwon: '#c25220', ninja: '#30365e', gunslinger: '#6e4222' };
 const classColor = (k) => CLASS_COLOR[k] || `hsl(${[...k].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 38%)`;
 const mastery = (w) => ({ golden: w >= GAME_RULES.GOLDEN_HERO_WINS, aura: w >= GAME_RULES.AURA99_HERO_WINS });
+const CM = makeCardMarkup({ elementOf, manifest, asset });
+// scale every shared-frame card (.rfx) to the width of its slot
+export function fitCards(root) { root.querySelectorAll('.rfx[data-fit]').forEach((el) => { const w = el.parentElement.clientWidth; if (w) el.style.setProperty('--z', (w / CARD_W).toFixed(4)); }); }
 const RAR_GEM = { common: '#cfd6e0', rare: '#3b82f6', epic: '#a855f7', legend: '#f59e0b' };
 // cards from any class's Starter deck are always usable, so the book shows them as "Starter" instead of "Not owned"
 // (display only: they are not added to the collection, so they cannot be disenchanted for dust)
 const STARTER = new Set(Object.values(HEROES).filter((h) => h.selectable).flatMap((h) => Object.keys(h.deck || {})));
 
 function ensureCss() {
+  ensureMetaCardCss();
   if (document.getElementById('hs-css')) return;
   const st = document.createElement('style'); st.id = 'hs-css'; st.textContent = CSS; document.head.appendChild(st);
 }
@@ -105,6 +112,8 @@ export function mountCollectionBook(box, ctx) {
   const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false, io: '' };
   const PER = 8;
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.hb-screen')) render(); });
+  const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); fitCards(box); };
+  window.addEventListener('resize', onResize);
 
   function editing() { return st.editId ? loadDecks().deckList.find((d) => d.id === st.editId) || null : null; }
   function tabs() { const d = editing(); return d ? [d.classId, 'neutral'] : [...CLASSES(), 'neutral']; }
@@ -122,11 +131,8 @@ export function mountCollectionBook(box, ctx) {
     const c = cards[id], r = getCardRarity(c), own = s.collection[id] || { normal: 0, golden: 0 }, n = own.normal + own.golden, isNew = s.newCards && s.newCards[id];
     const d = editing(), inDeck = d ? d.cards[id] || 0 : 0;
     const starter = !n && STARTER.has(id);
-    return `<button type="button" class="hb-card${n || starter ? '' : ' missing'}${starter ? ' starter' : ''}${own.golden ? ' golden' : ''}${isNew ? ' new' : ''}${inDeck ? ' indeck' : ''}" data-card="${id}">
-      <span class="hb-art"><img src="${artOf(c)}" alt="" loading="lazy"></span><span class="hb-cost">${c.cost}</span>
-      <span class="hb-name">${esc(c.name)}</span><span class="hb-gem" style="background:${RAR_GEM[r]}"></span>
-      <span class="hb-text">${isTH() ? thCardText(c.text || '') : (c.text || '')}</span>
-      ${c.type === 'minion' || c.type === 'weapon' ? `<span class="hb-atk">${c.atk ?? 0}</span><span class="hb-hp">${c.type === 'weapon' ? c.durability ?? 2 : c.hp}</span>` : ''}
+    return `<button type="button" class="hb-card${n || starter ? '' : ' missing'}${starter ? ' starter' : ''}${own.golden ? ' golden' : ''}${isNew ? ' new' : ''}${inDeck ? ' indeck' : ''}" data-card="${id}" aria-label="${esc(c.name)}">
+      <span class="rfx" data-fit>${CM.cardHTML(c, {}, own.golden && !own.normal ? 'golden' : '')}</span>
       ${isNew ? `<span class="hb-new">${L('NEW!', 'ใหม่!')}</span>` : ''}${inDeck ? `<span class="hb-in">${inDeck}</span>` : ''}
       <span class="hb-own">${n ? `x${n}${own.golden ? ` <b>★${own.golden}</b>` : ''}` : starter ? L('Starter', 'การ์ดเริ่มต้น') : L('Not owned', 'ยังไม่มี')}</span></button>`;
   }
@@ -150,7 +156,7 @@ export function mountCollectionBook(box, ctx) {
           <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">⚒ ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">✨ ${s.dust || 0} <small>Arcane Dust</small></span></div>
       </section>
       <aside class="hb-side">${d ? editPanel(d) : decksPanel(s)}</aside></div>`;
-    wire(pageIds);
+    fitCards(box); wire(pageIds);
   }
   function decksPanel(s) {
     const list = s.deckList;
@@ -194,10 +200,10 @@ export function mountCollectionBook(box, ctx) {
       el.onmouseenter = () => { if (el.classList.contains('new')) { markSeen([el.dataset.card]); el.classList.remove('new'); const t = el.querySelector('.hb-new'); if (t) t.remove(); } };
       el.onclick = () => {
         const id = el.dataset.card, d = editing();
-        if (st.craft) return openDustDialog(box.querySelector('.hb-screen'), id, render);
-        if (d) { const r = tryAddCard(d, id); st.msg = r; if (!r) saveDeck(d); render(); return; }
-        zoom(id);
+        if (st.craft || !d) return openInspect(box, id, { onClose: render });
+        const r = tryAddCard(d, id); st.msg = r; if (!r) saveDeck(d); render();
       };
+      el.oncontextmenu = (ev) => { ev.preventDefault(); openInspect(box, el.dataset.card, { onClose: render }); };
     });
     if ($('#hbNew')) $('#hbNew').onclick = () => { setMetaRerender(null); ctx.pickClass((classId) => { const d = createDeck(classId, L(`Custom ${HEROES[classId].name}`, `เด็ค ${HEROES[classId].name}`)); mountCollectionBook(box, { ...ctx, editDeckId: d && d.id }); }); };
     box.querySelectorAll('[data-edit]').forEach((el) => (el.onclick = () => { st.editId = el.dataset.edit; selectDeck(st.editId); st.msg = ''; st.io = ''; st.del = false; st.tab = null; render(); }));
@@ -289,7 +295,7 @@ const CSS = `
 .hs-wood .hb-page{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:6px}
 .hs-wood .hb-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 14px;padding-bottom:22px;align-content:start}
 .hs-wood .hb-empty{grid-column:1/-1;text-align:center;font-style:italic;padding:40px}
-.hs-wood .hb-card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;aspect-ratio:138/200;width:min(100%,calc((100vh - 300px) / 2 * .69));justify-self:center;border-radius:10px;background:linear-gradient(165deg,#5a4329,#322214 52%,#1c120a);border:3px solid #c69f59;box-shadow:0 4px 10px #0008;color:#f7efe0;display:flex;flex-direction:column;align-items:center;transition:transform .15s,box-shadow .15s;overflow:visible}
+.hs-wood .hb-card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;aspect-ratio:138/194;width:min(100%,calc((100vh - 300px) / 2 * .69));justify-self:center;border-radius:10px;background:linear-gradient(165deg,#5a4329,#322214 52%,#1c120a);border:3px solid #c69f59;box-shadow:0 4px 10px #0008;color:#f7efe0;display:flex;flex-direction:column;align-items:center;transition:transform .15s,box-shadow .15s;overflow:visible}
 .hs-wood .hb-card:hover{transform:translateY(-4px) scale(1.04);z-index:2}
 .hs-wood .hb-card .hb-art{width:84%;aspect-ratio:1.1;margin-top:8%;border-radius:50% 50% 40% 40%;overflow:hidden;border:2px solid #d6b06a}
 .hs-wood .hb-card .hb-art img{width:100%;height:100%;object-fit:cover}
@@ -343,6 +349,12 @@ const CSS = `
 .hs-wood .hb-code{width:100%;box-sizing:border-box;background:#0b0f1a;color:#cbd5e1;border-radius:6px;font:12px 'Noto Sans Thai',monospace}
 .hs-wood .hb-editbtns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
 .dz .hb-screen>.modal{z-index:80}
+.hs-wood .hb-card{background:none!important;border:none!important;box-shadow:none!important;border-radius:14px;display:block!important;overflow:visible}
+.hs-wood .hb-card .rfx{position:absolute;left:0;top:0}
+.hs-wood .hb-card.golden .rfx{filter:drop-shadow(0 0 10px rgba(255,205,70,.8))}
+.hs-wood .hb-card.new .rfx{filter:drop-shadow(0 0 10px rgba(73,191,255,.95))}
+.hs-wood .hb-card.missing{filter:grayscale(.9) brightness(.82);opacity:.7}
+.hs-wood .hb-card .hb-own{bottom:-22px;z-index:3}.hs-wood .hb-card .hb-new,.hs-wood .hb-card .hb-in{z-index:3}
 .dz .hb-zoom{position:fixed;inset:0;z-index:60;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .dz .hb-zoomcard .hb-card{width:240px;cursor:default}.dz .hb-zoomcard .hb-text{font-size:13px}.dz .hb-zoomcard .hb-name{font-size:15px}
 @media (max-width:900px){

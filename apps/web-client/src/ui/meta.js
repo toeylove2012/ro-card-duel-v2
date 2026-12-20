@@ -6,6 +6,8 @@ import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCar
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { isTH, thCardText, toggleLang, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
+import { elementOf } from '@engine/index.js';
+import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 
 // Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
 const PACK_FULLBLEED = `
@@ -64,6 +66,14 @@ export function loadEcon() {
 }
 export const saveEcon = (s) => saveUnifiedStore(s);
 
+// copy cap per card in the collection: Legendary 1, everything else 2 (normal + golden together)
+export const copyCap = (id) => (getCardRarity(cards[id]) === 'legend' ? 1 : 2);
+export const ownedCount = (s, id) => { const e = s.collection[id]; return e ? e.normal + e.golden : 0; };
+// add a card but never past the cap: a copy over the cap is turned into Arcane Dust at its disenchant value
+export function addCardCapped(s, id, golden) {
+  if (ownedCount(s, id) >= copyCap(id)) { const dust = ARCANE_DUST.disenchant[getCardRarity(cards[id])][golden ? 'golden' : 'normal']; s.dust = (s.dust || 0) + dust; return { isNew: false, dust }; }
+  return { isNew: addCardToCollection(s, id, golden), dust: 0 };
+}
 export function addCardToCollection(s, id, golden) {
   const e = (s.collection[id] = s.collection[id] || { normal: 0, golden: 0 });
   const isNew = e.normal + e.golden === 0;
@@ -88,7 +98,7 @@ export function recordMatchEconomy(won, oppKey, isBoss) {
     const g = prev === 0 ? (milestone ? 50 : 25) : 5; r.gold += g; r.items.push({ k: 'tower', g });
     s.etCleared = s.etCleared || {}; s.etCleared[oppKey] = (s.etCleared[oppKey] || 0) + 1;
     const cid = BOSS_TO_MVP_CARD[oppKey];
-    if (cid && rollMvpCardDrop()) { addCardToCollection(s, cid, false); r.mvpCard = cid; } // saved to the collection right here
+    if (cid && rollMvpCardDrop()) { const a = addCardCapped(s, cid, false); r.mvpCard = cid; r.mvpDust = a.dust; } // saved to the collection right here
   }
   for (const q of s.quests) {
     if (q.done) continue;
@@ -159,6 +169,7 @@ export function getActiveDeck(heroKey) {
 // NEW! markers for cards gained since last viewed
 export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; let ch = false; for (const id of ids) if (s.newCards[id]) { delete s.newCards[id]; ch = true; } if (ch) saveEcon(s); }
 
+const CMK = makeCardMarkup({ elementOf, manifest, asset });
 function cardTile(id, extra = '', cls = '') {
   const c = cards[id]; const r = getCardRarity(c);
   return `<div class="card ${cls}" data-card="${id}" style="border-color:${RAR_COLOR[r]}" title="${esc(c.name)} (${c.type}) — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="cost">${c.cost}</span>${c.type === 'minion' ? `<span class="a">${c.atk}</span><span class="h">${c.hp}</span>` : ''}<div class="n">${esc(c.name)}</div>${extra}</div>`;
@@ -184,7 +195,7 @@ export function mountMeta(box, screen, back) {
 
   // Full-screen pack opening (Classic style, no frame): drag or click the pack onto the altar -> burst -> 5 cards.
   function packs() {
-    ensurePackCss();
+    ensurePackCss(); ensureMetaCardCss();
     document.getElementById('packModal')?.remove();
     const T = (en, th) => (isTH() ? th : en);
     const PACK = asset(manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback.webp');
@@ -256,7 +267,7 @@ export function mountMeta(box, screen, back) {
       if (pk.opening || pk.cards.length) return;
       const st = loadEcon(); if (st.packs <= 0) { tone(180, 0.16, 'sawtooth', 0.08); return; }
       st.packs--;
-      const rolled = rollHearthstonePack(st, cards).map((p) => ({ ...p, isNew: addCardToCollection(st, p.id, p.golden), revealed: false }));
+      const rolled = rollHearthstonePack(st, cards).map((p) => { const a = addCardCapped(st, p.id, p.golden); return { ...p, isNew: a.isNew, dust: a.dust, revealed: false }; });
       saveEcon(st); sync();
       pk.opening = true; pk.cards = rolled;
       const altar = $('#pkAltar'), sw = $('#pkShockwave'), fl = $('#pkFlash');
@@ -274,11 +285,11 @@ export function mountMeta(box, screen, back) {
         const slot = document.createElement('div'); slot.className = 'pk-slot'; slot.dataset.idx = String(idx); slot.dataset.rar = item.rarity;
         slot.innerHTML = `<div class="pk-vortex"></div><div class="pk-flipper">
           <div class="pk-face pk-back"><img src="${BACK}" alt=""></div>
-          <div class="pk-face pk-front rar-${item.rarity} ${item.golden ? 'is-golden' : ''}">
-            <div class="pk-card-art"><img src="${artOf(c)}" alt=""><div class="pk-mana">${c.cost ?? 0}</div>${item.isNew ? `<div class="pk-new-tag">${T('NEW!', 'ใหม่!')}</div>` : ''}${item.golden ? '<div class="pk-gold-tag">GOLDEN</div>' : ''}</div>
-            <div class="pk-card-body"><div><div class="pk-card-name">${esc(c.name || '?')}</div><div class="pk-rar-gem ${item.rarity}"></div><div class="pk-card-desc">${isTH() ? thCardText(c.text || '') : (c.text || '')}</div></div>
-              <div class="pk-card-stats">${c.type === 'minion' || c.type === 'weapon' ? `<span class="pk-st-atk">${c.atk ?? 0}</span>` : '<span></span>'}<span class="pk-st-cls">${esc(c.cardClass || (isTH() ? RAR_TH[item.rarity] : item.rarity))}</span>${c.type === 'minion' ? `<span class="pk-st-hp">${c.hp ?? 0}</span>` : c.type === 'weapon' ? `<span class="pk-st-hp">${c.durability ?? 2}</span>` : '<span></span>'}</div>
-            </div></div></div>`;
+          <div class="pk-face pk-front rf-front rar-${item.rarity} ${item.golden ? 'is-golden' : ''}">
+            <span class="rfx" style="--z:1.36">${CMK.cardHTML(c, {}, item.golden ? 'golden' : '')}</span>
+            ${item.isNew ? `<div class="pk-new-tag">${T('NEW!', 'ใหม่!')}</div>` : ''}${item.golden ? '<div class="pk-gold-tag">GOLDEN</div>' : ''}
+            ${item.dust ? `<div class="pk-dust-tag">${T(`Max copies · +${item.dust} Dust`, `ครบเพดาน · +${item.dust} Dust`)}</div>` : ''}
+          </div></div>`;
         slot.addEventListener('mouseenter', () => { if (!item.revealed) tone({ common: 330, rare: 440, epic: 554.37, legend: 659.25 }[item.rarity] || 330, 0.14, 'sine', 0.05); });
         slot.addEventListener('click', () => reveal(idx, slot));
         stage.appendChild(slot); setTimeout(() => slot.classList.add('dealt'), 55 + idx * 80);
