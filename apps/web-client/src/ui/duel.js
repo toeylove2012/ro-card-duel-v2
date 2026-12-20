@@ -4,6 +4,7 @@ import heroesData from '@shared/heroes.json';
 import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
+import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, loadEcon } from './meta.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
@@ -11,7 +12,7 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
 const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS[HEROES[id]?.power?.artKey] || manifest.PORTRAITS.swordsman);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 const ELEM_ICON = { fire: '🔥', water: '❄', wind: '⚡', holy: '✨', shadow: '🌑' };
 
@@ -77,13 +78,20 @@ export function mountHub(root) {
     const s = store();
     box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
       <div class="hubtitle">RO CARD DUEL</div>
-      <button class="hubbtn" id="bDuel">RO Duel</button>
+<button class="hubbtn" id="bDuel">RO Duel</button>
       <button class="hubbtn" id="bTower">Endless Tower</button>
-      <a href="./classic/" style="text-decoration:none"><button class="hubbtn" type="button">เกมเดิม (Classic — มีร้านค้า/ซอง/คลัง)</button></a>
-      <div class="hubgold">💰 ${s.gold} G · 🎴 ซอง ${s.packs}</div>
-      </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — สนามดวล/เควสต์/ซีเคร็ต/โลเคชั่น/MVP Tower พอร์ตแล้ว · ร้านค้า/ซอง/เด็คบิลเดอร์ยังอยู่ใน Classic</p></div></div>`;
+      <button class="hubbtn" id="bDeck">Deck Builder</button>
+      <div class="hubrow"><button id="bShop">💰 Shop</button><button id="bJournal">🪶 Journal${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 Open Packs (${s.packs})</button><button id="bCol">📚 My Collection</button></div>
+      <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
+      <p style="text-align:center;margin:10px 0 0"><a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
+      </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน</p></div></div>`;
     box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
     box.querySelector('#bTower').onclick = () => tower();
+    box.querySelector('#bDeck').onclick = () => pickClass((k) => mountDeckBuilder(box, k, hub), 'Deck Builder — เลือกคลาส');
+    box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
+    box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);
+    box.querySelector('#bPacks').onclick = () => mountMeta(box, 'packs', hub);
+    box.querySelector('#bCol').onclick = () => mountMeta(box, 'collection', hub);
   }
 
   function pickClass(cb, title) {
@@ -102,8 +110,8 @@ export function mountHub(root) {
   }
 
   function startMatch(mine, opp) {
-    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, seed: (Math.random() * 2 ** 31) | 0 });
-    const st = { sel: null, mode: null, busy: false, flash: new Set(), recorded: false };
+    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0 });
+    const st = { sel: null, mode: null, busy: false, flash: new Set(), recorded: false, reward: '' };
     const isBoss = !!HEROES[opp].boss;
 
     const refOfEl = (el) => (el.dataset.kind === 'hero' ? { side: +el.dataset.side, kind: 'hero' } : { side: +el.dataset.side, kind: 'minion', uid: +el.dataset.uid });
@@ -140,7 +148,7 @@ export function mountHub(root) {
     function modalHTML() {
       if (g.over) {
         const won = g.winner === 0;
-        return `<div class="modal"><div class="big">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div>${won && isBoss ? '<div>บันทึกชัยชนะบนหอคอยแล้ว ✔</div>' : ''}<div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เมนูหลัก</button></div></div>`;
+        return `<div class="modal"><div class="big">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div>${esc(st.reward).replace(/\n/g, '<br>')}<div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เมนูหลัก</button></div></div>`;
       }
       const pd = g.pending; if (!pd) return '';
       if (pd.type === 'discover') return `<div class="modal"><div class="big">${esc(pd.title)}</div><div class="cards">${pd.choices.map((id) => `<div class="card" data-disc="${id}" title="${esc(plain(cards[id].text))}"><img src="${artOf(cards[id])}" alt=""><span class="cost">${cards[id].cost}</span><div class="n">${esc(cards[id].name)}</div></div>`).join('')}</div></div>`;
@@ -179,10 +187,9 @@ export function mountHub(root) {
     }
     function recordResult() {
       const won = g.winner === 0;
-      patchStore((s) => {
-        s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) s.stats.wins = (s.stats.wins || 0) + 1;
-        if (won && isBoss) { s.etCleared = s.etCleared || {}; s.etCleared[opp] = (s.etCleared[opp] || 0) + 1; }
-      });
+      patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) s.stats.wins = (s.stats.wins || 0) + 1; });
+      st.reward = recordMatchEconomy(won, opp, isBoss);
+      render();
     }
     function wire() {
       const q = (s) => box.querySelectorAll(s);
