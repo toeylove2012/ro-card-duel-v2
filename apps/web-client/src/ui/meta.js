@@ -65,6 +65,7 @@ export const saveEcon = (s) => saveUnifiedStore(s);
 export function addCardToCollection(s, id, golden) {
   const e = (s.collection[id] = s.collection[id] || { normal: 0, golden: 0 });
   const isNew = e.normal + e.golden === 0;
+  if (isNew) { s.newCards = s.newCards || {}; s.newCards[id] = 1; }
   if (golden) e.golden++; else e.normal++;
   return isNew;
 }
@@ -110,11 +111,51 @@ export function formatReward(r) {
 const rarityOfDeck = (d) => (d.rarity ? (d.rarity === 'legendary' ? 'legend' : d.rarity) : d.type === 'quest' || d.cost >= 6 ? 'legend' : d.cost >= 4 ? 'epic' : d.cost >= 2 ? 'rare' : 'common');
 const allowedInDeck = (heroKey, c) => { const k = c.cardClass || 'neutral'; return k === heroKey || k === 'neutral'; };
 
-export function getActiveDeck(heroKey) {
-  const s = loadEcon(); const d = s.decks[heroKey];
-  if (d && d.cards && Object.values(d.cards).reduce((a, b) => a + b, 0) === 30) return Object.entries(d.cards).flatMap(([id, n]) => Array(n).fill(id));
-  return null;
+// ---------- Multi-deck storage: s.deckList = [{ id, name, classId, cards: { cardId: n } }] ----------
+export const MAX_DECKS = 18, DECKS_PER_PAGE = 9, DECK_SIZE = 30;
+export const deckCount = (d) => Object.values((d && d.cards) || {}).reduce((a, b) => a + b, 0);
+export const deckIds = (d) => Object.entries(d.cards).flatMap(([id, n]) => Array(n).fill(id));
+export const maxCopies = (c) => (rarityOfDeck(c) === 'legend' ? 1 : 2);
+export const cardAllowedIn = (classId, id) => { const c = cards[id]; return !!c && !c.token && c.type !== 'quest' && !id.startsWith('tok_') && !id.startsWith('sig_') && allowedInDeck(classId, c); };
+const newDeckId = () => 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+// Migrates old saves (one deck per class in s.decks) and guarantees at least one playable deck. Old data is kept.
+export function ensureDecks(s) {
+  if (Array.isArray(s.deckList) && s.deckList.length) return false;
+  const list = [];
+  for (const [classId, d] of Object.entries(s.decks || {})) {
+    if (!HEROES[classId] || !d || !d.cards || deckCount(d) !== DECK_SIZE) continue;
+    list.push({ id: newDeckId(), name: `${HEROES[classId].name} Deck`, classId, cards: { ...d.cards } });
+  }
+  if (!list.length) { const k = HEROES.swordsman ? 'swordsman' : Object.keys(HEROES).find((x) => HEROES[x].selectable); list.push({ id: newDeckId(), name: `Starter ${HEROES[k].name}`, classId: k, cards: { ...HEROES[k].deck }, starter: true }); }
+  s.deckList = list.slice(0, MAX_DECKS); s.selectedDeckId = s.deckList[0].id;
+  return true;
 }
+export function loadDecks() { const s = loadEcon(); if (ensureDecks(s)) saveEcon(s); return s; }
+export function saveDeck(deck) { const s = loadDecks(); const i = s.deckList.findIndex((d) => d.id === deck.id); if (i >= 0) s.deckList[i] = deck; else if (s.deckList.length < MAX_DECKS) s.deckList.push(deck); else return false; saveEcon(s); return true; }
+export function deleteDeck(id) { const s = loadDecks(); s.deckList = s.deckList.filter((d) => d.id !== id); if (s.selectedDeckId === id) s.selectedDeckId = (s.deckList[0] || {}).id || null; if (!s.deckList.length) { delete s.deckList; ensureDecks(s); } saveEcon(s); }
+export function selectDeck(id) { const s = loadDecks(); s.selectedDeckId = id; saveEcon(s); }
+export function createDeck(classId, name) { const s = loadDecks(); if (s.deckList.length >= MAX_DECKS) return null; const d = { id: newDeckId(), name: name || `Custom ${HEROES[classId].name}`, classId, cards: {} }; s.deckList.push(d); s.selectedDeckId = d.id; saveEcon(s); return d; }
+// Adds one copy if the deck rules allow it; returns a message key when it does not.
+export function tryAddCard(deck, id) {
+  const c = cards[id]; if (!cardAllowedIn(deck.classId, id)) return 'class';
+  if (c.mvpDrop) { const o = loadEcon().collection[id]; if (!o || o.normal + o.golden === 0) return 'mvpLocked'; }
+  if (deckCount(deck) >= DECK_SIZE) return 'full';
+  const cur = deck.cards[id] || 0; if (cur >= maxCopies(c)) return maxCopies(c) === 1 ? 'legendMax' : 'copyMax';
+  deck.cards[id] = cur + 1; return '';
+}
+export function autoFillDeck(deck) {
+  const h = HEROES[deck.classId];
+  const pool = Object.keys(cards).filter((id) => cardAllowedIn(deck.classId, id) && !cards[id].mvpDrop).sort((a, b) => cards[a].cost - cards[b].cost);
+  for (const id of [...Object.keys(h.deck || {}), ...pool]) { while (deckCount(deck) < DECK_SIZE && (deck.cards[id] || 0) < maxCopies(cards[id] || {}) && cardAllowedIn(deck.classId, id)) deck.cards[id] = (deck.cards[id] || 0) + 1; }
+}
+// Deck used when a class is played without picking a deck (Auto-Farm etc.): selected deck of that class, else its first complete deck.
+export function getActiveDeck(heroKey) {
+  const s = loadDecks(); const sel = s.deckList.find((d) => d.id === s.selectedDeckId);
+  const d = sel && sel.classId === heroKey && deckCount(sel) === DECK_SIZE ? sel : s.deckList.find((x) => x.classId === heroKey && deckCount(x) === DECK_SIZE);
+  return d ? deckIds(d) : null;
+}
+// NEW! markers for cards gained since last viewed
+export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; let ch = false; for (const id of ids) if (s.newCards[id]) { delete s.newCards[id]; ch = true; } if (ch) saveEcon(s); }
 
 function cardTile(id, extra = '', cls = '') {
   const c = cards[id]; const r = getCardRarity(c);
@@ -318,25 +359,28 @@ export function mountMeta(box, screen, back) {
     return;
   }
 
-  function dustDialog(id, filter) {
-    const s = loadEcon(); const c = cards[id]; const r = getCardRarity(c); const e = s.collection[id] || { normal: 0, golden: 0 };
-    const keep = r === 'legend' ? 1 : 2; const extraN = Math.max(0, e.normal - keep), extraG = Math.max(0, e.golden - keep);
-    const d = ARCANE_DUST.disenchant[r], cr = ARCANE_DUST.craft[r];
-    const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<div class="big">${esc(c.name)}</div><div>${rarName(r)} · ${L('Owned', 'มี')} ${e.normal} ${L('normal', 'ปกติ')} / ${e.golden} ${L('golden', 'ทอง')} · ✨ Dust ${s.dust}</div><div class="bar">
-      <button id="de" ${extraN ? '' : 'disabled'}>${L('Disenchant extras', 'ย่อยใบเกิน')} (+${d.normal}✨ x${extraN})</button><button id="deg" ${extraG ? '' : 'disabled'}>${L('Disenchant golden extras', 'ย่อยทองเกิน')} (+${d.golden}✨ x${extraG})</button>
-      <button id="cr" ${s.dust >= cr.normal && !c.mvpDrop ? '' : 'disabled'}>${L('Craft', 'คราฟต์')} (${cr.normal}✨)</button><button id="crg" ${s.dust >= cr.golden && !c.mvpDrop ? '' : 'disabled'}>${L('Craft golden', 'คราฟต์ทอง')} (${cr.golden}✨)</button></div>
-      ${c.mvpDrop ? `<div class="tip">${L('MVP cards cannot be crafted: they only drop from Endless Tower bosses (0.01%).', 'การ์ด MVP คราฟต์ไม่ได้ ต้องดรอปจากบอส Endless Tower (0.01%) เท่านั้น')}</div>` : ''}
-      <div><button id="massde">${L('Disenchant all extras in my collection', 'ย่อยใบเกินทั้งหมดในคลัง')}</button> <button id="x">${L('Close', 'ปิด')}</button></div>`;
-    box.appendChild(m);
-    const done = () => { m.remove(); show(collection, filter); };
-    m.querySelector('#x').onclick = () => m.remove();
-    m.querySelector('#de').onclick = () => { const st = loadEcon(); st.collection[id].normal -= extraN; st.dust += d.normal * extraN; saveEcon(st); done(); };
-    m.querySelector('#deg').onclick = () => { const st = loadEcon(); st.collection[id].golden -= extraG; st.dust += d.golden * extraG; saveEcon(st); done(); };
-    m.querySelector('#cr').onclick = () => { const st = loadEcon(); st.dust -= cr.normal; addCardToCollection(st, id, false); saveEcon(st); done(); };
-    m.querySelector('#crg').onclick = () => { const st = loadEcon(); st.dust -= cr.golden; addCardToCollection(st, id, true); saveEcon(st); done(); };
-    m.querySelector('#massde').onclick = () => { const st = loadEcon(); let gain = 0; for (const [cid, en] of Object.entries(st.collection)) { const cc = cards[cid]; if (!cc) continue; const rr = getCardRarity(cc); const k = rr === 'legend' ? 1 : 2; const dd = ARCANE_DUST.disenchant[rr]; const xn = Math.max(0, en.normal - k), xg = Math.max(0, en.golden - k); en.normal -= xn; en.golden -= xg; gain += xn * dd.normal + xg * dd.golden; } st.dust += gain; saveEcon(st); done(); };
-  }
+  function dustDialog(id, filter) { openDustDialog(box, id, () => show(collection, filter)); }
+
+}
+
+export function openDustDialog(host, id, onDone) {
+  const s = loadEcon(); const c = cards[id]; const r = getCardRarity(c); const e = s.collection[id] || { normal: 0, golden: 0 };
+  const keep = r === 'legend' ? 1 : 2; const extraN = Math.max(0, e.normal - keep), extraG = Math.max(0, e.golden - keep);
+  const d = ARCANE_DUST.disenchant[r], cr = ARCANE_DUST.craft[r];
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="big">${esc(c.name)}</div><div>${rarName(r)} · ${L('Owned', 'มี')} ${e.normal} ${L('normal', 'ปกติ')} / ${e.golden} ${L('golden', 'ทอง')} · ✨ Dust ${s.dust}</div><div class="bar">
+    <button id="de" ${extraN ? '' : 'disabled'}>${L('Disenchant extras', 'ย่อยใบเกิน')} (+${d.normal}✨ x${extraN})</button><button id="deg" ${extraG ? '' : 'disabled'}>${L('Disenchant golden extras', 'ย่อยทองเกิน')} (+${d.golden}✨ x${extraG})</button>
+    <button id="cr" ${s.dust >= cr.normal && !c.mvpDrop ? '' : 'disabled'}>${L('Craft', 'คราฟต์')} (${cr.normal}✨)</button><button id="crg" ${s.dust >= cr.golden && !c.mvpDrop ? '' : 'disabled'}>${L('Craft golden', 'คราฟต์ทอง')} (${cr.golden}✨)</button></div>
+    ${c.mvpDrop ? `<div class="tip">${L('MVP cards cannot be crafted: they only drop from Endless Tower bosses (0.01%).', 'การ์ด MVP คราฟต์ไม่ได้ ต้องดรอปจากบอส Endless Tower (0.01%) เท่านั้น')}</div>` : ''}
+    <div><button id="massde">${L('Disenchant all extras in my collection', 'ย่อยใบเกินทั้งหมดในคลัง')}</button> <button id="x">${L('Close', 'ปิด')}</button></div>`;
+  host.appendChild(m);
+  const done = () => { m.remove(); onDone && onDone(); };
+  m.querySelector('#x').onclick = () => m.remove();
+  m.querySelector('#de').onclick = () => { const st = loadEcon(); st.collection[id].normal -= extraN; st.dust += d.normal * extraN; saveEcon(st); done(); };
+  m.querySelector('#deg').onclick = () => { const st = loadEcon(); st.collection[id].golden -= extraG; st.dust += d.golden * extraG; saveEcon(st); done(); };
+  m.querySelector('#cr').onclick = () => { const st = loadEcon(); st.dust -= cr.normal; addCardToCollection(st, id, false); saveEcon(st); done(); };
+  m.querySelector('#crg').onclick = () => { const st = loadEcon(); st.dust -= cr.golden; addCardToCollection(st, id, true); saveEcon(st); done(); };
+  m.querySelector('#massde').onclick = () => { const st = loadEcon(); let gain = 0; for (const [cid, en] of Object.entries(st.collection)) { const cc = cards[cid]; if (!cc) continue; const rr = getCardRarity(cc); const k = rr === 'legend' ? 1 : 2; const dd = ARCANE_DUST.disenchant[rr]; const xn = Math.max(0, en.normal - k), xg = Math.max(0, en.golden - k); en.normal -= xn; en.golden -= xg; gain += xn * dd.normal + xg * dd.golden; } st.dust += gain; saveEcon(st); done(); };
 }
 
 // ---------- Deck builder ----------

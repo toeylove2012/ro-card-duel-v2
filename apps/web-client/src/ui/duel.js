@@ -7,7 +7,8 @@ import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
 import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
-import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender } from './meta.js';
+import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds } from './meta.js';
+import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 
 const HEROES = heroesData.HEROES;
 const CARD_DB = cards;
@@ -23,7 +24,7 @@ const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '
 const ELEM_ICON = { fire: '🔥', water: '❄', wind: '⚡', holy: '✨', shadow: '🌑' };
 
 const CSS = `
-.cs-screen{position:fixed;inset:0;z-index:20;overflow:auto;padding:14px 18px 90px;color:#fbe9c8;background:radial-gradient(ellipse at 50% 40%,#7a1424 0%,#4c0a14 46%,#22040a 78%,#0d0104 100%);box-shadow:inset 0 0 160px 40px #000c}
+.cs-screen{position:fixed;inset:0;z-index:20;overflow-x:hidden;overflow-y:auto;padding:14px 18px 90px;color:#fbe9c8;background:radial-gradient(ellipse at 50% 40%,#7a1424 0%,#4c0a14 46%,#22040a 78%,#0d0104 100%);box-shadow:inset 0 0 160px 40px #000c}
 .cs-screen::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
 .cs-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .cs-head h2{color:#ffe7a8!important;text-shadow:0 2px 0 #3a0610,0 0 14px #ffb54a66}
@@ -224,9 +225,11 @@ const masteryLabel = (w) => { const m = masteryOf(w);
   return L(`Wins: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`, `ชนะ: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`); };
 // the deck a class plays with (saved custom deck, else the starter deck), with golden copies from the collection
 const deckIdsFor = (heroKey) => getActiveDeck(heroKey) || Object.entries(HEROES[heroKey].deck || {}).flatMap(([id, n]) => Array(n).fill(id));
-function goldenDeck(heroKey) {
+const goldenDeck = (heroKey) => goldenFromIds(deckIdsFor(heroKey));
+// golden copies from the collection, up to the owned count (e.g. 2 in deck, 1 golden owned -> 1 golden + 1 normal)
+function goldenFromIds(ids) {
   const col = loadEcon().collection || {}, used = {};
-  return deckIdsFor(heroKey).map((id) => { const have = (col[id] && col[id].golden) || 0; used[id] = used[id] || 0; if (used[id] < have) { used[id]++; return { id, golden: true }; } return id; });
+  return ids.map((id) => { const have = (col[id] && col[id].golden) || 0; used[id] = used[id] || 0; if (used[id] < have) { used[id]++; return { id, golden: true }; } return id; });
 }
 const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {}; let n = 0; for (const id of ids) { c[id] = (c[id] || 0) + 1; if (c[id] <= ((col[id] && col[id].golden) || 0)) n++; } return n; };
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
@@ -251,22 +254,39 @@ export function mountHub(root) {
       <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? L('🔇 Sound off', '🔇 เสียงปิด') : L('🔊 Sound on', '🔊 เสียงเปิด')}</button></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">${L('v2 beta — Duel · MVP Tower · Shop · Packs · Collection/Dust · Deck Builder · Daily Quests', 'v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน')}</p></div></div>`;
     setMetaRerender(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); });
-    box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, ['RO Duel — Choose your class', 'RO Duel — เลือกคลาส']);
+    box.querySelector('#bDuel').onclick = () => playScreen('duel');
     box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
-    box.querySelector('#bTower').onclick = () => tower();
+    box.querySelector('#bTower').onclick = () => playScreen('tower');
     box.querySelector('#bLang').onclick = () => toggleLang();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, ['Auto-Farm Climb — Choose your class (the bot plays until it loses)', 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)']);
-    box.querySelector('#bDeck').onclick = () => pickClass((k) => mountDeckBuilder(box, k, hub), ['Deck Builder — Choose a class', 'Deck Builder — เลือกคลาส']);
+    box.querySelector('#bDeck').onclick = () => collectionBook();
     box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);
     box.querySelector('#bPacks').onclick = () => mountMeta(box, 'packs', hub);
-    box.querySelector('#bCol').onclick = () => mountMeta(box, 'collection', hub);
+    box.querySelector('#bCol').onclick = () => collectionBook();
   }
 
   // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.
-  function pickClass(cb, title, sel) {
-    setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen); });
+  // Choose Your Deck -> Play (Duel VS AI or Endless Tower with the chosen deck)
+  function playScreen(mode) {
+    mountPlayScreen(box, {
+      mode,
+      onPlay: (deck, m) => {
+        const ids = deckIds(deck);
+        if (m === 'tower') return tower(deck);
+        const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
+        startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
+      },
+      onBack: hub, openCollection: collectionBook, openJournal: () => mountMeta(box, 'journal', () => playScreen(mode))
+    });
+  }
+  function collectionBook(editDeckId) {
+    mountCollectionBook(box, { onBack: hub, editDeckId, pickClass: (cb) => pickClass(cb, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => collectionBook()) });
+  }
+
+  function pickClass(cb, title, sel, onBack = hub) {
+    setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen, onBack); });
     const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
     const st = store(), wins = st.classWins || {};
     let chosen = sel && ids.includes(sel) ? sel : null;
@@ -300,7 +320,7 @@ export function mountHub(root) {
       grid.style.setProperty('--per', per); };
     balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);
     const go = () => { if (!chosen) return; setMetaRerender(null); cb(chosen); };
-    box.querySelector('#back').onclick = hub;
+    box.querySelector('#back').onclick = () => { setMetaRerender(null); onBack(); };
     box.querySelector('#csLang').onclick = () => toggleLang();
     box.querySelector('#csGo').onclick = go;
     box.querySelectorAll('.cs-arch').forEach((el) => {
@@ -311,17 +331,18 @@ export function mountHub(root) {
     });
   }
 
-  function tower() {
+  // Endless Tower boss list; with a deck from Choose Your Deck the fight starts with that deck
+  function tower(deck) {
     const prog = store().etCleared || {};
     const list = heroesData.MVP_BOSSES;
-    setMetaRerender(() => { if (box.isConnected && box.querySelector('.grid .pick.boss')) tower(); });
-    box.innerHTML = `<h2>Endless Tower — 23 MVP</h2><p style="color:#93c5fd;font-size:12px">${L('Pick a boss to challenge (cleared bosses get a ✔)', 'เลือกบอสที่จะท้า (ชนะแล้วจะมีเครื่องหมาย ✔)')}</p><div class="grid">${list.map((k) => { const b = HEROES[k]; const c = prog[k] || 0; return `<div class="pick boss ${c ? 'done' : ''}" data-id="${k}"><img src="${portrait(k)}" alt=""><b>${esc(b.etFloorLabel || '')} ${esc(b.name)}</b><small>HP ${b.bossHp} 🛡${b.bossArmor || 0} ${ELEM_ICON[b.elem] || ''}</small><small>${esc((isTH() && b.etTierTH) || b.etTier || '')}${c ? ` · ✔ x${c}` : ''}</small></div>`; }).join('')}</div><p><button id="back">← ${L('Back', 'กลับ')}</button></p>`;
-    box.querySelector('#back').onclick = hub;
-    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => pickClass((mine) => startMatch(mine, el.dataset.id), [`Challenge ${HEROES[el.dataset.id].name} — Choose your class`, `ท้าสู้ ${HEROES[el.dataset.id].name} — เลือกคลาส`])));
+    setMetaRerender(() => { if (box.isConnected && box.querySelector('.grid .pick.boss')) tower(deck); });
+    box.innerHTML = `<h2>Endless Tower — 23 MVP</h2>${deck ? `<p style="color:#fde68a">${L('Deck', 'เด็ค')}: <b>${esc(deck.name)}</b> (${esc(HEROES[deck.classId].name)})</p>` : ''}<p style="color:#93c5fd;font-size:12px">${L('Pick a boss to challenge (cleared bosses get a ✔)', 'เลือกบอสที่จะท้า (ชนะแล้วจะมีเครื่องหมาย ✔)')}</p><div class="grid">${list.map((k) => { const b = HEROES[k]; const c = prog[k] || 0; return `<div class="pick boss ${c ? 'done' : ''}" data-id="${k}"><img src="${portrait(k)}" alt=""><b>${esc(b.etFloorLabel || '')} ${esc(b.name)}</b><small>HP ${b.bossHp} 🛡${b.bossArmor || 0} ${ELEM_ICON[b.elem] || ''}</small><small>${esc((isTH() && b.etTierTH) || b.etTier || '')}${c ? ` · ✔ x${c}` : ''}</small></div>`; }).join('')}</div><p><button id="back">← ${L('Back', 'กลับ')}</button></p>`;
+    box.querySelector('#back').onclick = () => { setMetaRerender(null); deck ? playScreen('tower') : hub(); };
+    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => deck ? (setMetaRerender(null), startMatch(deck.classId, el.dataset.id, { deckIds: deckIds(deck) })) : pickClass((mine) => startMatch(mine, el.dataset.id), [`Challenge ${HEROES[el.dataset.id].name} — Choose your class`, `ท้าสู้ ${HEROES[el.dataset.id].name} — เลือกคลาส`])));
   }
 
   function startMatch(mine, opp, opts = {}) {
-    const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: goldenDeck(mine), seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
+    const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: opts.deckIds ? goldenFromIds(opts.deckIds) : goldenDeck(mine), seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
     const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     const cards = g.cards; // this match's card set (shared data + generated job cards)
@@ -452,7 +473,7 @@ export function mountHub(root) {
       if (c('#refineModal')) return; // clicks inside the Forge window never fall through to the board
       if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
       if (c('#graveX')) { st.grave = false; return render(); }
-      if (c('#again')) return leave(() => startMatch(mine, opp));
+      if (c('#again')) return leave(() => startMatch(mine, opp, opts));
       if (c('#menu') || c('#homeBtn')) return leave(hub);
       if (c('#grave-0') || c('#grave-1')) { st.grave = true; return render(); }
       if (c('#muteBtn')) { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} return S.setMute(MUTED); }
