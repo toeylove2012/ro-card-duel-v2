@@ -1,0 +1,12 @@
+{
+  "name": "ro-card-duel-v2",
+  "private": true,
+  "version": "2.0.0-alpha.1",
+  "description": "Ragnarok Online x Hearthstone Modular WebGL + PWA + Online PvP Monorepo",
+  "scripts": {
+    "dev:client": "pnpm --filter @ro-duel/web-client dev",
+    "build:client": "pnpm --filter @ro-duel/web-client build",
+    "dev:server": "pnpm --filter @ro-duel/game-server dev",
+    "sim:verify": "node apps/balance-cli/src/run-sim.mjs"
+  }
+}
