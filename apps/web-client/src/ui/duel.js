@@ -1,168 +1,245 @@
 import * as E from '@engine/index.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
+import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
+import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
-const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
+const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS[HEROES[id]?.power?.artKey] || manifest.PORTRAITS.swordsman);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+const ELEM_ICON = { fire: '🔥', water: '❄', wind: '⚡', holy: '✨', shadow: '🌑' };
 
 const CSS = `
-.dz{max-width:1100px;margin:0 auto;padding:8px;user-select:none;color:#f7efe0}
+.dz{max-width:1120px;margin:0 auto;padding:8px;user-select:none;color:#f7efe0;font-family:Georgia,'Times New Roman',serif}
 .dz h2{margin:6px 0;color:#fde68a}
-.dz button{cursor:pointer;border:1px solid #c99d56;background:#2a2314;color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold}
+.dz button{cursor:pointer;border:1px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold;font-family:inherit}
+.dz button:hover:not(:disabled){filter:brightness(1.25)}
 .dz button:disabled{opacity:.4;cursor:default}
+.hubwrap{min-height:80vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#16305f 0,#070d1c 70%)}
+.hubbox{width:min(520px,94vw);border:4px solid #c99d56;border-radius:14px;background:linear-gradient(#7a4a1e,#4b2c10);padding:26px;box-shadow:0 0 40px #000a}
+.hubtitle{text-align:center;margin:0 auto 14px;display:table;background:#1a1208;border:2px solid #c99d56;border-radius:20px;padding:4px 18px;font-size:12px;letter-spacing:2px;color:#fde68a}
+.hubbtn{display:block;width:100%;margin:10px 0;padding:14px;font-size:18px;background:linear-gradient(#f7e7bd,#c9a867)!important;color:#3a2410!important;border:2px solid #7a5420!important}
+.hubrow{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.hubgold{margin-top:12px;text-align:center;color:#fde68a}
 .dz .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .dz .pick{background:#141926;border:2px solid #3a3f55;border-radius:12px;padding:8px;text-align:center;cursor:pointer}
 .dz .pick:hover{border-color:#c99d56}
 .dz .pick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .dz .pick small{color:#93c5fd;display:block;font-size:11px}
+.dz .pick.done{border-color:#22c55e}
 .dz .row{display:flex;gap:6px;justify-content:center;align-items:center;min-height:128px;flex-wrap:wrap}
-.dz .hero{width:150px;background:#141926;border:2px solid #3a3f55;border-radius:12px;padding:4px;text-align:center;position:relative}
-.dz .hero img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.dz .hero{width:200px;background:#141926;border:2px solid #3a3f55;border-radius:12px;padding:4px;text-align:center;position:relative;font-size:12px}
+.dz .hero img{width:60px;height:60px;border-radius:50%;object-fit:cover}
 .dz .hero.t{border-color:#ef4444;cursor:crosshair;box-shadow:0 0 14px #ef4444}
-.dz .bar{display:flex;gap:10px;justify-content:center;align-items:center;font-size:14px;flex-wrap:wrap}
+.dz .hero.boss{border-color:#a855f7}
+.dz .bar{display:flex;gap:10px;justify-content:center;align-items:center;font-size:13px;flex-wrap:wrap;margin:2px 0}
 .dz .card{width:92px;height:128px;border-radius:10px;border:2px solid #6b5a33;background:#141926;position:relative;overflow:hidden;cursor:pointer;font-size:10px;flex:none}
-.dz .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.dz .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92}
 .dz .card .n{position:absolute;left:0;right:0;bottom:0;background:#000b;padding:2px;text-align:center;font-size:10px;line-height:1.1}
 .dz .card .cost{position:absolute;top:2px;left:2px;background:#2563eb;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-weight:bold;font-size:12px}
-.dz .card .a{position:absolute;bottom:22px;left:2px;background:#d97706;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-weight:bold;font-size:12px}
-.dz .card .h{position:absolute;bottom:22px;right:2px;background:#dc2626;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-weight:bold;font-size:12px}
+.dz .card .a{position:absolute;bottom:24px;left:2px;background:#d97706;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-weight:bold;font-size:12px}
+.dz .card .h{position:absolute;bottom:24px;right:2px;background:#dc2626;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-weight:bold;font-size:12px}
+.dz .card .el{position:absolute;top:2px;right:2px;font-size:12px}
+.dz .card .kw{position:absolute;top:24px;left:2px;font-size:10px;text-shadow:0 0 3px #000}
 .dz .card.ok{border-color:#22c55e;box-shadow:0 0 10px #22c55e}
 .dz .card.sel{border-color:#fde047;box-shadow:0 0 14px #fde047;transform:translateY(-6px)}
 .dz .card.t{border-color:#ef4444;box-shadow:0 0 14px #ef4444;cursor:crosshair}
 .dz .card.taunt{outline:3px solid #9ca3af}
 .dz .card.shield{box-shadow:0 0 0 3px #fde68a inset}
-.dz .card.back{background:repeating-linear-gradient(45deg,#1e293b,#1e293b 6px,#0f172a 6px,#0f172a 12px);cursor:default}
-.dz .log{height:90px;overflow:auto;background:#0b0f1a;border-radius:8px;padding:6px;font-size:12px;color:#cbd5e1;margin-top:6px}
-.dz .tip{min-height:32px;background:#141926;border-radius:8px;padding:6px;font-size:12px;color:#fde68a;margin:4px 0}
+.dz .card.frozen{filter:saturate(.4) brightness(1.2) hue-rotate(160deg)}
+.dz .card.loc{width:100px;border-color:#38bdf8;border-radius:50px 50px 10px 10px}
+.dz .card.quest{border-color:#fbbf24}
 .dz .flash{animation:fl .35s}@keyframes fl{0%{filter:brightness(2.5)}100%{filter:none}}
-.dz .over{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:32px;z-index:9}
+.dz .log{height:90px;overflow:auto;background:#0b0f1a;border-radius:8px;padding:6px;font-size:12px;color:#cbd5e1;margin-top:6px;font-family:system-ui}
+.dz .tip{min-height:30px;background:#141926;border-radius:8px;padding:6px;font-size:12px;color:#fde68a;margin:4px 0;font-family:system-ui}
+.dz .modal{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:9;padding:12px;text-align:center}
+.dz .modal .cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.dz .modal .card{width:130px;height:180px}
+.dz .big{font-size:34px}
+.dz .tag{display:inline-block;background:#1e293b;border-radius:10px;padding:1px 7px;margin:0 2px}
 `;
 
-export function mountDuel(root, { onExit } = {}) {
-  if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
-  root.innerHTML = '';
-  const box = document.createElement('div'); box.className = 'dz'; root.appendChild(box);
-  showPicker();
+const store = () => loadUnifiedStore();
+const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
-  function showPicker() {
+export function mountHub(root) {
+  if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
+  const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
+  hub();
+
+  function hub() {
+    const s = store();
+    box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
+      <div class="hubtitle">RO CARD DUEL</div>
+      <button class="hubbtn" id="bDuel">RO Duel</button>
+      <button class="hubbtn" id="bTower">Endless Tower</button>
+      <a href="./classic/" style="text-decoration:none"><button class="hubbtn" type="button">เกมเดิม (Classic — มีร้านค้า/ซอง/คลัง)</button></a>
+      <div class="hubgold">💰 ${s.gold} G · 🎴 ซอง ${s.packs}</div>
+      </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — สนามดวล/เควสต์/ซีเคร็ต/โลเคชั่น/MVP Tower พอร์ตแล้ว · ร้านค้า/ซอง/เด็คบิลเดอร์ยังอยู่ใน Classic</p></div></div>`;
+    box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
+    box.querySelector('#bTower').onclick = () => tower();
+  }
+
+  function pickClass(cb, title) {
     const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
-    box.innerHTML = `<h2>เลือกคลาสของคุณ</h2><div class="grid">${ids.map((id) => `<div class="pick" data-id="${id}"><img src="${portrait(id)}" alt=""><b>${esc(HEROES[id].name)}</b><small>${esc((HEROES[id].tags || []).join(' · '))}</small></div>`).join('')}</div>
-      <p style="margin-top:12px"><button id="back">← กลับ</button></p>`;
-    box.querySelector('#back').onclick = () => onExit && onExit();
-    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => {
-      const mine = el.dataset.id; const opp = ids.filter((x) => x !== mine)[Math.floor(Math.random() * (ids.length - 1))];
-      startMatch(mine, opp);
-    }));
+    box.innerHTML = `<h2>${esc(title)}</h2><div class="grid">${ids.map((id) => `<div class="pick" data-id="${id}"><img src="${portrait(id)}" alt=""><b>${esc(HEROES[id].name)}</b><small>${esc(HEROES[id].path || '')}</small><small>${esc((HEROES[id].tags || []).join(' · '))}</small></div>`).join('')}</div><p><button id="back">← กลับ</button></p>`;
+    box.querySelector('#back').onclick = hub;
+    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => cb(el.dataset.id)));
+  }
+
+  function tower() {
+    const prog = store().etCleared || {};
+    const list = heroesData.MVP_BOSSES;
+    box.innerHTML = `<h2>Endless Tower — 23 MVP</h2><p style="color:#93c5fd;font-size:12px">เลือกบอสที่จะท้า (ชนะแล้วจะมีเครื่องหมาย ✔)</p><div class="grid">${list.map((k) => { const b = HEROES[k]; const c = prog[k] || 0; return `<div class="pick ${c ? 'done' : ''}" data-id="${k}"><img src="${portrait(k)}" alt=""><b>${esc(b.etFloorLabel || '')} ${esc(b.name)}</b><small>HP ${b.bossHp} 🛡${b.bossArmor || 0} ${ELEM_ICON[b.elem] || ''}</small><small>${esc(b.etTier || '')}${c ? ` · ✔ x${c}` : ''}</small></div>`; }).join('')}</div><p><button id="back">← กลับ</button></p>`;
+    box.querySelector('#back').onclick = hub;
+    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => pickClass((mine) => startMatch(mine, el.dataset.id), `ท้าสู้ ${HEROES[el.dataset.id].name} — เลือกคลาส`)));
   }
 
   function startMatch(mine, opp) {
-    const g = E.createGame({ cards, heroes: HEROES, hero0: mine, hero1: opp, seed: (Math.random() * 2 ** 31) | 0 });
-    const st = { sel: null, mode: null, busy: false, flash: new Set() };
-    const me = 0;
+    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, seed: (Math.random() * 2 ** 31) | 0 });
+    const st = { sel: null, mode: null, busy: false, flash: new Set(), recorded: false };
+    const isBoss = !!HEROES[opp].boss;
 
-    const refOfEl = (el) => {
-      const side = +el.dataset.side, kind = el.dataset.kind;
-      return kind === 'hero' ? { side, kind } : { side, kind, uid: +el.dataset.uid };
-    };
+    const refOfEl = (el) => (el.dataset.kind === 'hero' ? { side: +el.dataset.side, kind: 'hero' } : { side: +el.dataset.side, kind: 'minion', uid: +el.dataset.uid });
     const isT = (ref) => st.mode && st.mode.targets.some((t) => E.sameRef(t, ref));
+    const kwIcons = (m) => `${m.taunt ? '🛡' : ''}${m.charge ? '⚡' : ''}${m.rush ? '💨' : ''}${m.windfury ? '🌀' : ''}${m.stealth ? '👁' : ''}${m.poison ? '☠' : ''}${m.lifesteal ? '🩸' : ''}${m.cleave ? '🪓' : ''}${m.counter ? '↩' : ''}${m.spellDmg ? '✦' : ''}`;
 
     function minionHTML(m, side) {
       const c = cards[m.id]; const ref = { side, kind: 'minion', uid: m.uid };
-      const can = side === me && E.minionCanAttack(g, m) && !st.busy;
-      const cls = ['card', can ? 'ok' : '', st.sel && st.sel.uid === m.uid ? 'sel' : '', isT(ref) ? 't' : '', m.taunt ? 'taunt' : '', m.shield ? 'shield' : '', st.flash.has(m.uid) ? 'flash' : ''].join(' ');
-      return `<div class="${cls}" data-side="${side}" data-kind="minion" data-uid="${m.uid}" title="${esc(c.name)} — ${esc((c.text || '').replace(/<[^>]+>/g, ''))}"><img src="${artOf(c)}" alt=""><span class="a">${m.atk}</span><span class="h">${m.hp}</span><div class="n">${esc(c.name)}${m.frozen ? ' ❄' : ''}${m.stealth ? ' 👁' : ''}</div></div>`;
+      if (m.isLocation) {
+        const can = side === 0 && g.active === 0 && !st.busy && !g.pending && m.durability > 0 && m.cooldown === 0;
+        return `<div class="card loc ${can ? 'ok' : ''} ${isT(ref) ? 't' : ''}" data-side="${side}" data-kind="minion" data-uid="${m.uid}" data-loc="1" title="${esc(c.name)} — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="h">${m.durability}</span><div class="n">${esc(c.name)}${m.cooldown ? ' ⏳' : ''}</div></div>`;
+      }
+      const can = side === 0 && E.minionCanAttack(g, m) && !st.busy;
+      const cls = ['card', can ? 'ok' : '', st.sel && st.sel.uid === m.uid ? 'sel' : '', isT(ref) ? 't' : '', m.taunt ? 'taunt' : '', m.shield ? 'shield' : '', m.frozen ? 'frozen' : '', st.flash.has(m.uid) ? 'flash' : ''].join(' ');
+      const el = E.elementOf(c);
+      return `<div class="${cls}" data-side="${side}" data-kind="minion" data-uid="${m.uid}" title="${esc(c.name)} — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="a">${m.atk}</span><span class="h">${m.hp}</span>${el ? `<span class="el">${ELEM_ICON[el] || ''}</span>` : ''}<span class="kw">${kwIcons(m)}</span><div class="n">${esc(c.name)}${m.frozen ? ' ❄' : ''}</div></div>`;
     }
     function heroHTML(side) {
-      const p = g.players[side], ref = { side, kind: 'hero' }, pw = E.heroPower(g, side);
-      return `<div class="hero ${isT(ref) ? 't' : ''}" data-side="${side}" data-kind="hero"><img src="${portrait(p.heroId)}" alt=""><div><b>${esc(p.name)}</b></div><div>❤ ${p.hp}${p.armor ? ` 🛡${p.armor}` : ''} · 💎 ${p.mana}/${p.maxMana}</div>${p.weapon ? `<div>⚔ ${p.weapon.atk}/${p.weapon.dur} ${esc(cards[p.weapon.id].name)}</div>` : ''}<div style="font-size:11px;color:#93c5fd">${side === 1 ? `Power: ${esc(pw.name)}` : ''}</div></div>`;
+      const p = g.players[side], ref = { side, kind: 'hero' };
+      const h = HEROES[p.heroId], q = p.quest ? questsData.QUESTS[p.quest.id] : null;
+      return `<div class="hero ${isT(ref) ? 't' : ''} ${h.boss ? 'boss' : ''}" data-side="${side}" data-kind="hero"><img src="${portrait(p.heroId)}" alt=""><div><b>${esc(p.name)}</b> ${h.elem ? ELEM_ICON[h.elem] : ''}${p.frozen ? ' ❄' : ''}</div>
+        <div>❤ ${p.hp}/${p.maxHp}${p.armor ? ` · 🛡 ${p.armor}` : ''} · 💎 ${p.mana}/${p.maxMana}</div>
+        <div>🪙 Zeny ${p.zeny} · Coins ${p.coins}${p.secrets.length ? ` · 🕸 ${p.secrets.length}` : ''}</div>
+        ${p.weapon ? `<div>⚔ ${p.weapon.atk}/${p.weapon.durability} ${esc(p.weapon.name)}</div>` : ''}
+        ${q ? `<div style="color:#fde047">📜 ${esc(q.name)} ${p.quest.progress}/${q.goal}</div>` : ''}
+        ${p.enraged ? '<div style="color:#f87171">⚠ PHASE 2</div>' : ''}</div>`;
     }
-    function render() {
-      const p = g.players[me], o = g.players[1];
-      const myTurn = g.active === me && !g.over && !st.busy;
-      const pw = E.heroPower(g, me), pwOk = myTurn && E.powerUsable(g, me);
-      const heroCanHit = myTurn && p.weapon && p.heroAtkLeft > 0;
-      box.innerHTML = `
-        <div class="bar"><span>🃏 มือคู่แข่ง ${o.hand.length} · เด็ค ${o.deck.length}</span><span>${g.active === me ? '🟢 เทิร์นคุณ' : '🔴 เทิร์นบอท'} (T${g.turn})</span></div>
-        <div class="bar">${heroHTML(1)}</div>
-        <div class="row" id="eb">${o.board.map((m) => minionHTML(m, 1)).join('')}</div>
-        <div class="tip" id="tip">${esc(tipText())}</div>
-        <div class="row" id="pb">${p.board.map((m) => minionHTML(m, 0)).join('')}</div>
-        <div class="bar">${heroHTML(0)}
-          <button id="pw" ${pwOk ? '' : 'disabled'}>⚡ ${esc(pw.name)} (${pw.cost})</button>
-          ${heroCanHit ? `<button id="hh" class="${st.sel && st.sel.kind === 'hero' ? 'sel' : ''}">⚔ โจมตีด้วยอาวุธ</button>` : ''}
-          <button id="end" ${myTurn ? '' : 'disabled'}>จบเทิร์น ▶</button>
-          <span>🃏 เด็ค ${p.deck.length}</span></div>
-        <div class="row" id="hand">${p.hand.map((inst, i) => { const c = cards[inst.id]; const ok = myTurn && E.canPlay(g, me, i); return `<div class="card ${ok ? 'ok' : ''} ${st.sel && st.sel.hand === i ? 'sel' : ''}" data-hand="${i}" title="${esc(c.name)} — ${esc((c.text || '').replace(/<[^>]+>/g, ''))}"><img src="${artOf(c)}" alt=""><span class="cost">${c.cost}</span>${c.type === 'minion' ? `<span class="a">${c.atk}</span><span class="h">${c.hp}</span>` : c.type === 'weapon' ? `<span class="a">${c.atk}</span><span class="h">${c.durability}</span>` : ''}<div class="n">${esc(c.name)}</div></div>`; }).join('')}</div>
-        <div class="log" id="log">${g.log.slice(-30).map(esc).join('<br>')}</div>
-        <p><button id="quit">ออก</button></p>
-        ${g.over ? `<div class="over"><div>${g.winner === me ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div><div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เลือกคลาส</button></div></div>` : ''}`;
-      const lg = box.querySelector('#log'); lg.scrollTop = lg.scrollHeight;
-      wire();
+    function handCardHTML(inst, i, myTurn) {
+      const c = cards[inst.id]; const ok = myTurn && E.canPlay(g, 0, i);
+      const cost = E.effectiveCost(g, 0, inst);
+      const tp = c.type === 'minion' ? `<span class="a">${c.atk}</span><span class="h">${c.hp}</span>` : c.type === 'weapon' ? `<span class="a">${c.atk}</span><span class="h">${c.durability}</span>` : c.type === 'location' ? `<span class="h">${c.durability}</span>` : '';
+      return `<div class="card ${ok ? 'ok' : ''} ${c.type === 'quest' ? 'quest' : ''} ${st.sel && st.sel.hand === i ? 'sel' : ''}" data-hand="${i}" title="${esc(c.name)} (${c.type}) — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="cost">${cost}</span>${tp}${c.elem ? `<span class="el">${ELEM_ICON[c.elem] || ''}</span>` : ''}<div class="n">${esc(c.name)}</div></div>`;
+    }
+    function modalHTML() {
+      if (g.over) {
+        const won = g.winner === 0;
+        return `<div class="modal"><div class="big">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div>${won && isBoss ? '<div>บันทึกชัยชนะบนหอคอยแล้ว ✔</div>' : ''}<div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เมนูหลัก</button></div></div>`;
+      }
+      const pd = g.pending; if (!pd) return '';
+      if (pd.type === 'discover') return `<div class="modal"><div class="big">${esc(pd.title)}</div><div class="cards">${pd.choices.map((id) => `<div class="card" data-disc="${id}" title="${esc(plain(cards[id].text))}"><img src="${artOf(cards[id])}" alt=""><span class="cost">${cards[id].cost}</span><div class="n">${esc(cards[id].name)}</div></div>`).join('')}</div></div>`;
+      if (pd.type === 'branch') return `<div class="modal"><div class="big">JOB CHANGE — เลือกสายอาชีพ</div><div class="cards">${pd.choices.map((b, i) => `<div class="pick" data-branch="${i}" style="width:210px;color:#f7efe0"><b>${esc(HEROES[b.evolveTo].name)}</b><small>${esc(b.path)}</small><small>${esc(b.tag)}</small></div>`).join('')}</div></div>`;
+      return '';
     }
     function tipText() {
       if (g.over) return 'จบเกม';
+      if (g.pending) return 'เลือกด้านล่าง';
       if (st.mode) return 'เลือกเป้าหมาย (กรอบแดง) — คลิกที่ว่างเพื่อยกเลิก';
-      if (g.active !== me || st.busy) return 'บอทกำลังเล่น…';
-      return 'คลิกการ์ดในมือ (เขียว = เล่นได้) · คลิกมินเนียนของคุณเพื่อโจมตี';
+      if (g.active !== 0 || st.busy) return 'ศัตรูกำลังเล่น…';
+      return 'คลิกการ์ดในมือ (เขียว = เล่นได้) · คลิกมินเนียน/โลเคชั่นของคุณเพื่อโจมตี/ใช้งาน';
     }
-    const unsup = () => E.UNSUPPORTED.size ? '' : '';
-
+    function render() {
+      const p = g.players[0], o = g.players[1];
+      const myTurn = g.active === 0 && !g.over && !st.busy && !g.pending;
+      const pw = E.heroPower(g, 0), pwOk = myTurn && E.powerUsable(g, 0);
+      const canHit = myTurn && E.canHeroAttack(g, 0);
+      box.innerHTML = `
+        <div class="bar"><span>🃏 มือศัตรู ${o.hand.length} · เด็ค ${o.deck.length} · ☠ ${o.graveyard.length}</span><span>${g.active === 0 ? '🟢 เทิร์นคุณ' : '🔴 เทิร์นศัตรู'} (T${Math.ceil(g.turn / 2)})</span></div>
+        <div class="bar">${heroHTML(1)}</div>
+        <div class="row" id="eb">${o.board.map((m) => minionHTML(m, 1)).join('')}</div>
+        <div class="tip">${esc(tipText())}</div>
+        <div class="row" id="pb">${p.board.map((m) => minionHTML(m, 0)).join('')}</div>
+        <div class="bar">${heroHTML(0)}
+          <button id="pw" ${pwOk ? '' : 'disabled'} title="${esc(plain(pw.text))}">⚡ ${esc(plain(pw.name))} (${pw.cost})</button>
+          ${canHit ? '<button id="hh">⚔ โจมตีด้วยอาวุธ</button>' : ''}
+          <button id="end" ${myTurn ? '' : 'disabled'}>จบเทิร์น ▶</button>
+          <span>🃏 เด็ค ${p.deck.length} · ☠ ${p.graveyard.length}</span></div>
+        <div class="row" id="hand">${p.hand.map((inst, i) => handCardHTML(inst, i, myTurn)).join('')}</div>
+        <div class="log" id="log">${g.log.slice(-40).map(esc).join('<br>')}</div>
+        <p><button id="quit">ออก</button></p>${modalHTML()}`;
+      const lg = box.querySelector('#log'); lg.scrollTop = lg.scrollHeight;
+      wire();
+      if (g.over && !st.recorded) { st.recorded = true; recordResult(); }
+    }
+    function recordResult() {
+      const won = g.winner === 0;
+      patchStore((s) => {
+        s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) s.stats.wins = (s.stats.wins || 0) + 1;
+        if (won && isBoss) { s.etCleared = s.etCleared || {}; s.etCleared[opp] = (s.etCleared[opp] || 0) + 1; }
+      });
+    }
     function wire() {
       const q = (s) => box.querySelectorAll(s);
       q('[data-hand]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); onHand(+el.dataset.hand); }));
-      q('.card[data-kind=minion]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); onBoard(refOfEl(el)); }));
+      q('.card[data-kind=minion]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); onBoard(refOfEl(el), el.dataset.loc === '1'); }));
       q('.hero').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); onBoard(refOfEl(el)); }));
+      q('[data-disc]').forEach((el) => (el.onclick = () => { E.resolvePending(g, el.dataset.disc); afterAction(); }));
+      q('[data-branch]').forEach((el) => (el.onclick = () => { E.resolvePending(g, +el.dataset.branch); afterAction(); }));
       const on = (id, fn) => { const b = box.querySelector(id); if (b) b.onclick = fn; };
       on('#end', () => { cancel(); enemyTurn(); });
       on('#pw', () => {
-        const pw = E.heroPower(g, me);
-        if (pw.target) { const ts = E.validTargets(g, me, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } }
-        E.usePower(g, me, null); flushFlash(); render();
+        const pw = E.heroPower(g, 0);
+        if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
+        E.usePower(g, 0, null); afterAction();
       });
-      on('#hh', () => { st.sel = { kind: 'hero' }; st.mode = { type: 'attack', from: { side: me, kind: 'hero' }, targets: E.attackTargets(g, me) }; render(); });
-      on('#quit', () => onExit ? showPicker() : showPicker());
-      on('#again', () => startMatch(mine, opp)); on('#menu', showPicker);
+      on('#hh', () => { st.sel = { hero: true }; st.mode = { type: 'attack', from: { side: 0, kind: 'hero' }, targets: E.attackTargets(g, 0) }; render(); });
+      on('#quit', hub); on('#menu', hub); on('#again', () => startMatch(mine, opp));
       box.onclick = () => { if (st.mode || st.sel) { cancel(); render(); } };
     }
     const cancel = () => { st.mode = null; st.sel = null; };
-    function flushFlash() { st.flash = new Set(g.events.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; }
+    function afterAction() { st.flash = new Set(g.events.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; render(); }
 
     function onHand(i) {
-      if (g.active !== me || st.busy || g.over) return;
+      if (g.active !== 0 || st.busy || g.over || g.pending) return;
       cancel();
-      if (!E.canPlay(g, me, i)) return render();
-      const spec = E.needsTarget(g, me, i);
-      const ts = spec ? E.validTargets(g, me, spec) : [];
-      if (spec && ts.length) { st.sel = { hand: i }; st.mode = { type: 'play', hand: i, targets: ts }; return render(); }
-      E.playCard(g, me, i, null); flushFlash(); render();
+      if (!E.canPlay(g, 0, i)) return render();
+      const spec = E.needsTarget(g, 0, i);
+      if (spec) { st.sel = { hand: i }; st.mode = { type: 'play', hand: i, targets: E.validTargets(g, 0, spec) }; return render(); }
+      E.playCard(g, 0, i, null); afterAction();
     }
-    function onBoard(ref) {
-      if (g.over || st.busy) return;
+    function onBoard(ref, isLoc) {
+      if (g.over || st.busy || g.pending) return;
       if (st.mode && isT(ref)) {
         const m = st.mode; cancel();
-        if (m.type === 'play') E.playCard(g, me, m.hand, ref);
-        else if (m.type === 'power') E.usePower(g, me, ref);
-        else if (m.type === 'attack') E.attack(g, me, m.from, ref);
-        flushFlash(); return render();
+        if (m.type === 'play') E.playCard(g, 0, m.hand, ref);
+        else if (m.type === 'power') E.usePower(g, 0, ref);
+        else if (m.type === 'attack') E.attack(g, 0, m.from, ref);
+        else if (m.type === 'loc') E.activateLocation(g, 0, m.uid, ref);
+        return afterAction();
       }
-      if (ref.side === me && ref.kind === 'minion') {
-        const mn = g.players[me].board.find((x) => x.uid === ref.uid);
-        if (mn && E.minionCanAttack(g, mn) && g.active === me) { cancel(); st.sel = { uid: mn.uid }; st.mode = { type: 'attack', from: ref, targets: E.attackTargets(g, me).filter((t) => !(mn.sick && mn.rushOnly && t.kind === 'hero')) }; return render(); }
+      if (ref.side === 0 && ref.kind === 'minion' && g.active === 0) {
+        const f = E.findMinion(g, ref.uid); if (!f) { cancel(); return render(); }
+        if (isLoc) {
+          cancel(); const spec = E.locationTargetSpec(g, f.m);
+          if (spec) { const ts = E.validTargets(g, 0, spec); if (ts.length) { st.mode = { type: 'loc', uid: f.m.uid, targets: ts }; return render(); } return; }
+          E.activateLocation(g, 0, f.m.uid, null); return afterAction();
+        }
+        if (E.minionCanAttack(g, f.m)) { cancel(); st.sel = { uid: f.m.uid }; st.mode = { type: 'attack', from: ref, targets: E.minionTargets(g, f.m) }; return render(); }
       }
       cancel(); render();
     }
     async function enemyTurn() {
       st.busy = true; E.endTurn(g); g.events.length = 0; render();
-      let guard = 60;
+      let guard = 80;
       while (!g.over && g.active === 1 && guard-- > 0) {
-        await sleep(650);
-        const acted = E.aiStep(g, 1); flushFlash(); render();
+        await sleep(600);
+        const acted = E.aiStep(g, 1); st.flash = new Set(g.events.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; render();
         if (!acted) break;
       }
       if (!g.over && g.active === 1) { await sleep(300); E.endTurn(g); }
