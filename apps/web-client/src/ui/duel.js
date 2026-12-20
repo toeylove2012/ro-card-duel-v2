@@ -66,6 +66,44 @@ const CSS = `
 .dz .tag{display:inline-block;background:#1e293b;border-radius:10px;padding:1px 7px;margin:0 2px}
 `;
 
+
+// ---------- Simple WebAudio SFX ----------
+let AC = null, MUTED = false;
+try { MUTED = localStorage.getItem('ro_duel_mute_v2') === '1'; } catch {}
+function tone(f, d = 0.12, type = 'sine', vol = 0.06, slide = 0) {
+  if (MUTED) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+    if (slide) o.frequency.linearRampToValueAtTime(f + slide, AC.currentTime + d);
+    g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+  } catch {}
+}
+const SFX = {
+  play: () => tone(440, 0.12, 'triangle'), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
+  die: () => tone(180, 0.25, 'square', 0.04, -120), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.07), i * 130)),
+  lose: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sawtooth', 0.05), i * 160)), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03)
+};
+function showFx(box, evs) {
+  for (const e of evs) {
+    if (e.type === 'play') SFX.play(); else if (e.type === 'die') SFX.die(); else if (e.type === 'turn') SFX.turn(); else if (e.type === 'pop') SFX.pop();
+    if (e.type === 'dmg' || e.type === 'heal') {
+      (e.type === 'dmg' ? SFX.hit : SFX.heal)();
+      const ref = e.ref; const el = ref.kind === 'hero' ? box.querySelector(`.hero[data-side="${ref.side}"]`) : box.querySelector(`.card[data-uid="${ref.uid}"]`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect(); const f = document.createElement('div');
+      f.textContent = (e.type === 'dmg' ? '-' : '+') + e.amt + (e.weak ? ' WEAK!' : '');
+      f.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 20}px;top:${r.top + r.height / 3}px;font:bold 22px system-ui;color:${e.type === 'dmg' ? (e.weak ? '#fb923c' : '#f87171') : '#4ade80'};text-shadow:0 0 4px #000;pointer-events:none;z-index:50;transition:all .9s ease-out`;
+      document.body.appendChild(f); requestAnimationFrame(() => { f.style.transform = 'translateY(-46px)'; f.style.opacity = '0'; }); setTimeout(() => f.remove(), 950);
+    }
+    if (e.type === 'attack') {
+      const el = e.from.kind === 'hero' ? box.querySelector(`.hero[data-side="${e.from.side}"]`) : box.querySelector(`.card[data-uid="${e.from.uid}"]`);
+      if (el && el.animate) el.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${e.from.side === 0 ? -34 : 34}px) scale(1.12)` }, { transform: 'translateY(0)' }], { duration: 260 });
+    }
+  }
+}
+
 const store = () => loadUnifiedStore();
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
@@ -80,13 +118,16 @@ export function mountHub(root) {
       <div class="hubtitle">RO CARD DUEL</div>
 <button class="hubbtn" id="bDuel">RO Duel</button>
       <button class="hubbtn" id="bTower">Endless Tower</button>
+      <button class="hubbtn" id="bAuto">Auto-Farm Climb</button>
       <button class="hubbtn" id="bDeck">Deck Builder</button>
       <div class="hubrow"><button id="bShop">💰 Shop</button><button id="bJournal">🪶 Journal${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 Open Packs (${s.packs})</button><button id="bCol">📚 My Collection</button></div>
       <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
-      <p style="text-align:center;margin:10px 0 0"><a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
+      <p style="text-align:center;margin:10px 0 0"><button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button> <a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน</p></div></div>`;
     box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
     box.querySelector('#bTower').onclick = () => tower();
+    box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
+    box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)');
     box.querySelector('#bDeck').onclick = () => pickClass((k) => mountDeckBuilder(box, k, hub), 'Deck Builder — เลือกคลาส');
     box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);
@@ -109,9 +150,11 @@ export function mountHub(root) {
     box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => pickClass((mine) => startMatch(mine, el.dataset.id), `ท้าสู้ ${HEROES[el.dataset.id].name} — เลือกคลาส`)));
   }
 
-  function startMatch(mine, opp) {
+  function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0 });
-    const st = { sel: null, mode: null, busy: false, flash: new Set(), recorded: false, reward: '' };
+    const st = { sel: null, mode: null, busy: false, flash: new Set(), recorded: false, reward: '', auto: !!opts.auto, left: 45, mull: null, forge: null, grave: false, timer: null };
+    g.ai0 = st.auto;
+    { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
 
     const refOfEl = (el) => (el.dataset.kind === 'hero' ? { side: +el.dataset.side, kind: 'hero' } : { side: +el.dataset.side, kind: 'minion', uid: +el.dataset.uid });
@@ -143,12 +186,21 @@ export function mountHub(root) {
       const c = cards[inst.id]; const ok = myTurn && E.canPlay(g, 0, i);
       const cost = E.effectiveCost(g, 0, inst);
       const tp = c.type === 'minion' ? `<span class="a">${c.atk}</span><span class="h">${c.hp}</span>` : c.type === 'weapon' ? `<span class="a">${c.atk}</span><span class="h">${c.durability}</span>` : c.type === 'location' ? `<span class="h">${c.durability}</span>` : '';
-      return `<div class="card ${ok ? 'ok' : ''} ${c.type === 'quest' ? 'quest' : ''} ${st.sel && st.sel.hand === i ? 'sel' : ''}" data-hand="${i}" title="${esc(c.name)} (${c.type}) — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="cost">${cost}</span>${tp}${c.elem ? `<span class="el">${ELEM_ICON[c.elem] || ''}</span>` : ''}<div class="n">${esc(c.name)}</div></div>`;
+      return `<div class="card ${ok ? 'ok' : ''} ${c.type === 'quest' ? 'quest' : ''} ${st.sel && st.sel.hand === i ? 'sel' : ''}" data-hand="${i}" title="${esc(c.name)} (${c.type}) — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="cost">${cost}</span>${tp}${c.elem ? `<span class="el">${ELEM_ICON[c.elem] || ''}</span>` : ''}<div class="n">${esc(c.name)}</div>${c.type === 'weapon' && myTurn ? `<button data-forge="${i}" style="position:absolute;top:22px;right:0;padding:0 4px;font-size:11px" title="Forge">🔨${inst.refine ? '+' + inst.refine : ''}</button>` : ''}</div>`;
     }
     function modalHTML() {
+      if (st.mull && !g.over) return `<div class="modal"><div class="big">Mulligan — เลือกการ์ดที่จะเปลี่ยน</div><div class="cards">${g.players[0].hand.map((inst, i) => { const c = cards[inst.id]; const ok = c.type !== 'quest'; return `<div class="card ${st.mull.marked.has(i) ? 't' : ''}" data-mull="${ok ? i : ''}" style="opacity:${ok ? 1 : .5}"><img src="${artOf(c)}" alt=""><span class="cost">${c.cost}</span><div class="n">${esc(c.name)}${st.mull.marked.has(i) ? ' ✖' : ''}</div></div>`; }).join('')}</div><div><button id="mullOk">ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)</button></div></div>`;
+      if (st.grave) return `<div class="modal"><div class="big">☠ สุสานของคุณ (${g.players[0].graveyard.length})</div><div class="cards">${g.players[0].graveyard.map((id) => `<div class="card"><img src="${artOf(cards[id])}" alt=""><div class="n">${esc(cards[id].name)}</div></div>`).join('') || '<i>ยังว่าง</i>'}</div><div><button id="graveX">ปิด</button></div></div>`;
+      if (st.forge) {
+        const inst = g.players[0].hand[st.forge.i]; if (inst) {
+          const c = cards[inst.id], p1 = E.refineProfile(g, 0, inst, false), p2 = E.refineProfile(g, 0, inst, true); const mana = g.players[0].mana;
+          const box1 = (pr, en) => `<div class="tip" style="min-width:230px;text-align:left"><b>${en ? 'Enriched' : 'Normal'} ${esc(pr.ore)}</b> → +${pr.next}<br>${pr.isRisky ? `⚠ เสี่ยง · โอกาส <b>${pr.rate}%</b>` : '✔ ปลอดภัย 100%'}<br><small>${pr.mods.map(esc).join(' · ')}</small><br><button data-refine="${en ? 1 : 0}" ${mana >= pr.manaCost && (inst.refine || 0) < 10 ? '' : 'disabled'}>🔨 ตีบวก (${pr.manaCost} มานา)</button></div>`;
+          return `<div class="modal"><div class="big">🔨 Forge — ${(inst.refine || 0) > 0 ? '+' + inst.refine + ' ' : ''}${esc(c.name)}</div><div>ATK ${c.atk + (inst.bonusAtk || 0)} / DUR ${(c.durability || 2) + (inst.bonusDur || 0)} · มานา ${mana}</div><div class="bar" style="align-items:stretch">${box1(p1, false)}${box1(p2, true)}</div><div>${g.log.slice(-1).map(esc).join('')}</div><div><button id="forgeEquip" ${mana >= E.effectiveCost(g, 0, inst) ? '' : 'disabled'}>⚔ สวมอาวุธ (${c.cost})</button> <button id="forgeX">ปิด</button></div></div>`;
+        }
+      }
       if (g.over) {
         const won = g.winner === 0;
-        return `<div class="modal"><div class="big">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div>${esc(st.reward).replace(/\n/g, '<br>')}<div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เมนูหลัก</button></div></div>`;
+        return `<div class="modal"><div class="big">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div>${esc(st.reward).replace(/\n/g, '<br>')}${opts.auto ? `<div>Auto-Farm: ${won ? 'ชนะ — ขึ้นชั้นถัดไปในอีกครู่…' : 'จบการไต่'}</div>` : ''}<div><button id="again">เล่นอีกครั้ง</button> <button id="menu">เมนูหลัก</button></div></div>`;
       }
       const pd = g.pending; if (!pd) return '';
       if (pd.type === 'discover') return `<div class="modal"><div class="big">${esc(pd.title)}</div><div class="cards">${pd.choices.map((id) => `<div class="card" data-disc="${id}" title="${esc(plain(cards[id].text))}"><img src="${artOf(cards[id])}" alt=""><span class="cost">${cards[id].cost}</span><div class="n">${esc(cards[id].name)}</div></div>`).join('')}</div></div>`;
@@ -177,13 +229,15 @@ export function mountHub(root) {
           <button id="pw" ${pwOk ? '' : 'disabled'} title="${esc(plain(pw.text))}">⚡ ${esc(plain(pw.name))} (${pw.cost})</button>
           ${canHit ? '<button id="hh">⚔ โจมตีด้วยอาวุธ</button>' : ''}
           <button id="end" ${myTurn ? '' : 'disabled'}>จบเทิร์น ▶</button>
-          <span>🃏 เด็ค ${p.deck.length} · ☠ ${p.graveyard.length}</span></div>
+          <button id="autoBtn" style="${st.auto ? 'outline:2px solid #22c55e' : ''}">🤖 AUTO ${st.auto ? 'ON' : 'OFF'}</button>
+          <button id="graveBtn">☠ ${p.graveyard.length}</button><span id="timer">⏱ ${g.active === 0 && !g.over ? st.left : '-'}</span>
+          <span>🃏 เด็ค ${p.deck.length}</span></div>
         <div class="row" id="hand">${p.hand.map((inst, i) => handCardHTML(inst, i, myTurn)).join('')}</div>
         <div class="log" id="log">${g.log.slice(-40).map(esc).join('<br>')}</div>
         <p><button id="quit">ออก</button></p>${modalHTML()}`;
       const lg = box.querySelector('#log'); lg.scrollTop = lg.scrollHeight;
       wire();
-      if (g.over && !st.recorded) { st.recorded = true; recordResult(); }
+      if (g.over && !st.recorded) { st.recorded = true; recordResult(); if (st.onOver) st.onOver(); }
     }
     function recordResult() {
       const won = g.winner === 0;
@@ -198,8 +252,16 @@ export function mountHub(root) {
       q('.hero').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); onBoard(refOfEl(el)); }));
       q('[data-disc]').forEach((el) => (el.onclick = () => { E.resolvePending(g, el.dataset.disc); afterAction(); }));
       q('[data-branch]').forEach((el) => (el.onclick = () => { E.resolvePending(g, +el.dataset.branch); afterAction(); }));
+      q('[data-mull]').forEach((el) => (el.onclick = () => { if (el.dataset.mull === '') return; const i = +el.dataset.mull; st.mull.marked.has(i) ? st.mull.marked.delete(i) : st.mull.marked.add(i); render(); }));
+      q('[data-forge]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); st.forge = { i: +el.dataset.forge }; render(); }));
+      q('[data-refine]').forEach((el) => (el.onclick = () => { const r = E.doRefine(g, 0, st.forge.i, el.dataset.refine === '1'); if (r) { SFX[r.ok ? 'win' : 'lose'](); if (!r.ok) st.forge = null; } afterAction(); }));
       const on = (id, fn) => { const b = box.querySelector(id); if (b) b.onclick = fn; };
-      on('#end', () => { cancel(); enemyTurn(); });
+      on('#mullOk', () => { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; afterAction(); });
+      on('#forgeX', () => { st.forge = null; render(); });
+      on('#forgeEquip', () => { const i = st.forge.i; st.forge = null; E.playCard(g, 0, i, null); afterAction(); });
+      on('#graveBtn', () => { st.grave = true; render(); }); on('#graveX', () => { st.grave = false; render(); });
+      on('#autoBtn', () => { st.auto = !st.auto; g.ai0 = st.auto; if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); render(); });
+      on('#end', () => { cancel(); st.left = 45; enemyTurn(); });
       on('#pw', () => {
         const pw = E.heroPower(g, 0);
         if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
@@ -210,7 +272,7 @@ export function mountHub(root) {
       box.onclick = () => { if (st.mode || st.sel) { cancel(); render(); } };
     }
     const cancel = () => { st.mode = null; st.sel = null; };
-    function afterAction() { st.flash = new Set(g.events.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; render(); }
+    function afterAction() { const evs = [...g.events]; st.flash = new Set(evs.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; render(); showFx(box, evs); }
 
     function onHand(i) {
       if (g.active !== 0 || st.busy || g.over || g.pending) return;
@@ -245,13 +307,44 @@ export function mountHub(root) {
       st.busy = true; E.endTurn(g); g.events.length = 0; render();
       let guard = 80;
       while (!g.over && g.active === 1 && guard-- > 0) {
-        await sleep(600);
-        const acted = E.aiStep(g, 1); st.flash = new Set(g.events.filter((e) => e.type === 'dmg' && e.ref.uid).map((e) => e.ref.uid)); g.events.length = 0; render();
+        await sleep(st.auto ? 350 : 600);
+        const acted = E.aiStep(g, 1); afterAction();
         if (!acted) break;
       }
       if (!g.over && g.active === 1) { await sleep(300); E.endTurn(g); }
-      st.busy = false; g.events.length = 0; render();
+      st.busy = false; st.left = 45; g.events.length = 0; render();
+      if (st.auto && !g.over && g.active === 0) autoLoop();
     }
+    async function autoLoop() {
+      if (st.busy) return; st.busy = true; render();
+      let guard = 80;
+      while (st.auto && !g.over && g.active === 0 && guard-- > 0) {
+        await sleep(450);
+        if (g.pending) E.resolvePending(g, g.pending.type === 'discover' ? g.pending.choices[0] : 0);
+        const acted = E.aiStep(g, 0); afterAction();
+        if (!acted) break;
+      }
+      st.busy = false;
+      if (st.auto && !g.over && g.active === 0) { await sleep(250); cancel(); return enemyTurn(); }
+      render();
+    }
+    // 45s turn timer
+    clearInterval(window.__roTimer);
+    window.__roTimer = setInterval(() => {
+      if (!box.isConnected || g.over) { clearInterval(window.__roTimer); return; }
+      if (g.active !== 0 || st.busy || g.pending || st.mull || st.forge) return;
+      st.left--; const t = box.querySelector('#timer'); if (t) t.textContent = '⏱ ' + st.left;
+      if (st.left <= 0) { st.left = 45; cancel(); enemyTurn(); }
+    }, 1000);
+    // Auto-Farm Climb: go to next boss after a win
+    st.onOver = () => {
+      if (g.winner === 0) SFX.win(); else SFX.lose();
+      if (opts.auto && g.winner === 0) {
+        const list = heroesData.MVP_BOSSES; const ni = (opts.idx + 1) % list.length;
+        setTimeout(() => { if (box.isConnected) startMatch(mine, list[ni], { auto: true, idx: ni }); }, 2200);
+      }
+    };
     render();
+    if (st.auto && !st.mull) autoLoop();
   }
 }
