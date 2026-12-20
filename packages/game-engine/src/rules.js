@@ -1,0 +1,30 @@
+// Core RO x Hearthstone Pure Rules (Zero DOM dependencies)
+export const GAME_RULES = {
+  DECK_SIZE: 30,
+  MAX_HAND: 10,
+  MAX_BOARD: 7,
+  MAX_MANA: 10,
+  TURN_SECONDS: 45,
+  ARMOR_COUNTS_AS_DAMAGE_DEALT: true, // Hearthstone original rule
+  TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
+  PHASE2_HP_THRESHOLD: 0.5 // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
+};
+
+export const ELEMENT_ADVANTAGE = {
+  fire: { strongVs: 'wind', weakVs: 'water' },
+  water: { strongVs: 'fire', weakVs: 'wind' },
+  wind: { strongVs: 'water', weakVs: 'fire' },
+  holy: { strongVs: 'shadow', weakVs: null },
+  shadow: { strongVs: 'holy', weakVs: null }
+};
+
+export function calcElementBonus(atkElem, defElem) {
+  if (!atkElem || !defElem) return 0;
+  const rule = ELEMENT_ADVANTAGE[atkElem];
+  return rule && rule.strongVs === defElem ? 1 : 0;
+}
+
+export function shouldTriggerBossPhase2(bossHero, currentHp, alreadyTriggered) {
+  if (!bossHero?.boss || alreadyTriggered) return false;
+  return currentHp > 0 && currentHp <= Math.ceil(bossHero.bossHp * GAME_RULES.PHASE2_HP_THRESHOLD);
+}
