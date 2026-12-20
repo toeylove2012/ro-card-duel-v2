@@ -34,9 +34,9 @@ const CSS = `
 .cs-arch .cs-frame{position:relative;width:148px;height:184px;border-radius:74px 74px 12px 12px;overflow:hidden;padding:6px;background:linear-gradient(180deg,#fff1b0,#d6a33c 30%,#8a5a14 62%,#f5d27a 100%);box-shadow:0 0 0 2px #3a0610,0 10px 22px #000c,inset 0 2px 0 #fff8d0,inset 0 -2px 0 #5a3408}
 .cs-arch .cs-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 22px #000;filter:saturate(1.05)}
 .cs-arch .cs-frame::after{content:'';position:absolute;inset:6px;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 24px 6px #000b;pointer-events:none}
-.cs-arch .cs-name{margin-top:-4px;z-index:2;min-width:120px;padding:5px 10px;text-align:center;font:900 14px/1.1 Georgia,serif;letter-spacing:.5px;color:#fff;background:linear-gradient(180deg,#2b0610,#14020a);border:2px solid #d6a33c;border-radius:6px;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #000a}
-.cs-arch .cs-prog{margin-top:4px;font:700 11px system-ui,sans-serif;color:#ffd79a;text-shadow:0 1px 2px #000}
-.cs-arch .cs-medal{position:absolute;left:-8px;top:146px;z-index:3;width:42px;height:42px;border-radius:50%;overflow:hidden;border:3px solid #e8b94a;box-shadow:0 0 0 2px #3a0610,0 4px 10px #000c;background:#1a0408}
+.cs-arch .cs-name{margin-top:-4px;z-index:2;min-width:120px;padding:5px 10px;text-align:center;font:900 14px/1.1 Georgia,'Noto Sans Thai',serif;letter-spacing:.5px;color:#fff;background:linear-gradient(180deg,#2b0610,#14020a);border:2px solid #d6a33c;border-radius:6px;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #000a}
+.cs-arch .cs-prog{margin-top:4px;font:700 11px system-ui,'Noto Sans Thai',sans-serif;color:#ffd79a;text-shadow:0 1px 2px #000}
+.cs-arch .cs-medal{position:absolute;left:-8px;top:146px;z-index:3;width:42px;height:42px;border-radius:50%;overflow:hidden;border:3px solid #e8b94a;box-shadow:0 0 0 2px #3a0610,0 4px 10px #000c;background:radial-gradient(circle at 40% 35%,#ffe9a8,#b8862c 55%,#4a2a08)}
 .cs-arch .cs-medal img{width:100%;height:100%;object-fit:cover}
 .cs-arch:hover,.cs-arch.sel{transform:translateY(-8px)}
 .cs-arch:hover .cs-frame,.cs-arch.sel .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 22px 6px #ffcf5acc,0 14px 26px #000c,inset 0 2px 0 #fff8d0}
@@ -50,8 +50,8 @@ const CSS = `
 .cs-arch .cs-aura i+i{border-color:rgba(255,215,90,.85);box-shadow:0 0 16px rgba(255,200,60,.85);width:150px;left:-75px;top:-12px;height:40px;animation-direction:reverse;animation-duration:1.9s}
 .cs-arch.aura99 .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 24px 8px rgba(110,190,255,.75),0 0 12px 3px #ffd24a,0 10px 22px #000c}
 @keyframes csAura{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-.cs-detail{position:sticky;top:10px;min-height:260px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#2a0610ee,#12020aee);border:2px solid #b8862c;box-shadow:0 10px 26px #000c;font-family:system-ui,sans-serif;font-size:13px;line-height:1.4}
-.cs-detail h3{margin:0 0 8px;font:900 20px Georgia,serif;color:#ffe7a8}
+.cs-detail{position:sticky;top:10px;min-height:260px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#2a0610ee,#12020aee);border:2px solid #b8862c;box-shadow:0 10px 26px #000c;font-family:system-ui,'Noto Sans Thai',sans-serif;font-size:13px;line-height:1.4}
+.cs-detail h3{margin:0 0 8px;font:900 20px Georgia,'Noto Sans Thai',serif;color:#ffe7a8}
 .cs-detail .cs-sec{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff1c}
 .cs-detail .cs-sec>b{display:block;color:#ffcf6a;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
 .cs-detail small{color:#e0c9a8}
@@ -62,7 +62,19 @@ const CSS = `
 .dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
 .dz .cs-go:disabled{opacity:.45;box-shadow:none}
 @media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}.cs-arch .cs-aura{top:104px}.cs-screen{padding:10px 8px 84px}}
-.dz{max-width:1120px;margin:0 auto;padding:8px;user-select:none;color:#f7efe0;font-family:Georgia,'Times New Roman',serif}
+button,input,textarea,select{font-family:inherit}
+#roRotate{display:none;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1a08,#070d1c 70%);color:#ffe7a8;font:800 15px system-ui,'Noto Sans Thai',sans-serif}
+#roRotate b{font:900 24px Georgia,'Noto Sans Thai',serif;color:#fff1c8}
+#roRotate span{color:#e0c9a8;max-width:300px}
+#roRotate button{margin-top:10px;padding:10px 22px;border-radius:12px;border:2px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;font:800 14px inherit}
+#roRotate .rh-phone{width:64px;height:108px;border:5px solid #ffd76a;border-radius:14px;position:relative;animation:rhTurn 2.2s ease-in-out infinite;box-shadow:0 0 22px #ffb02e88}
+#roRotate .rh-phone i{position:absolute;left:50%;bottom:6px;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#ffd76a}
+@keyframes rhTurn{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){body.in-duel #roRotate:not(.dismissed){display:flex}}
+.mull-loading{display:flex;gap:10px;justify-content:center;padding:18px}
+.mull-loading i{width:60px;height:84px;border-radius:8px;background:linear-gradient(110deg,#1a2036 30%,#3a4a7a 50%,#1a2036 70%);background-size:220% 100%;animation:mlShim 1.1s linear infinite;border:2px solid #3a4a7a}
+@keyframes mlShim{from{background-position:120% 0}to{background-position:-120% 0}}
+.dz{max-width:1120px;margin:0 auto;padding:8px;user-select:none;color:#f7efe0;font-family:Georgia,'Times New Roman','Noto Sans Thai',serif}
 .dz h2{margin:6px 0;color:#fde68a}
 .dz button{cursor:pointer;border:1px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold;font-family:inherit}
 .dz button:hover:not(:disabled){filter:brightness(1.25)}
@@ -71,12 +83,14 @@ const CSS = `
 .hubbox{width:min(520px,94vw);border:4px solid #c99d56;border-radius:14px;background:linear-gradient(#7a4a1e,#4b2c10);padding:26px;box-shadow:0 0 40px #000a}
 .hubtitle{text-align:center;margin:0 auto 14px;display:table;background:#1a1208;border:2px solid #c99d56;border-radius:20px;padding:4px 18px;font-size:12px;letter-spacing:2px;color:#fde68a}
 .hubbtn{display:block;width:100%;margin:10px 0;padding:14px;font-size:18px;background:linear-gradient(#f7e7bd,#c9a867)!important;color:#3a2410!important;border:2px solid #7a5420!important}
-.hubrow{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.hubrow{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:nowrap}
+.dz .hubrow button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 4px;font-size:clamp(11px,1.5vw,14px)}
 .hubgold{margin-top:12px;text-align:center;color:#fde68a}
 .dz .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .dz .pick{background:#141926;border:2px solid #3a3f55;border-radius:12px;padding:8px;text-align:center;cursor:pointer}
 .dz .pick:hover{border-color:#c99d56}
-.dz .pick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.dz .pick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:radial-gradient(circle at 50% 40%,#3a4a7a,#141926 70%)}
+.dz img{background-color:#1a1f30}
 .dz .pick small{color:#93c5fd;display:block;font-size:11px}
 .dz .pick.done{border-color:#22c55e}
 .dz .row{display:flex;gap:6px;justify-content:center;align-items:center;min-height:128px;flex-wrap:wrap}
@@ -102,8 +116,8 @@ const CSS = `
 .dz .card.loc{width:100px;border-color:#38bdf8;border-radius:50px 50px 10px 10px}
 .dz .card.quest{border-color:#fbbf24}
 .dz .flash{animation:fl .35s}@keyframes fl{0%{filter:brightness(2.5)}100%{filter:none}}
-.dz .log{height:90px;overflow:auto;background:#0b0f1a;border-radius:8px;padding:6px;font-size:12px;color:#cbd5e1;margin-top:6px;font-family:system-ui}
-.dz .tip{min-height:30px;background:#141926;border-radius:8px;padding:6px;font-size:12px;color:#fde68a;margin:4px 0;font-family:system-ui}
+.dz .log{height:90px;overflow:auto;background:#0b0f1a;border-radius:8px;padding:6px;font-size:12px;color:#cbd5e1;margin-top:6px;font-family:system-ui,'Noto Sans Thai',sans-serif}
+.dz .tip{min-height:30px;background:#141926;border-radius:8px;padding:6px;font-size:12px;color:#fde68a;margin:4px 0;font-family:system-ui,'Noto Sans Thai',sans-serif}
 .dz .modal{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:9;padding:12px;text-align:center}
 .dz .modal .cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .dz .modal .card{width:130px;height:180px}
@@ -217,6 +231,27 @@ function showFx(box, evs) {
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 const store = () => loadUnifiedStore();
+const powerArtOf = (id) => asset(manifest.CARD_ARTS[(HEROES[id] && HEROES[id].power && HEROES[id].power.artKey) || ''] || manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
+// Warm the browser cache so arches, medallions, packs and hand cards are ready before they are shown.
+const preloaded = new Set();
+function preloadImages(urls, timeoutMs = 1500) {
+  const jobs = [...new Set(urls.filter(Boolean))].map((u) => new Promise((res) => {
+    if (preloaded.has(u)) return res(); const im = new Image(); im.decoding = 'async';
+    im.onload = im.onerror = () => { preloaded.add(u); res(); }; im.src = u;
+  }));
+  return Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, timeoutMs))]);
+}
+const classImages = () => Object.keys(HEROES).filter((k) => HEROES[k].selectable).flatMap((k) => [portrait(k), powerArtOf(k)]);
+// Mobile: fullscreen + landscape lock on Android (needs a user gesture); iOS gets the rotate hint instead.
+const isTouch = () => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+function goLandscape() {
+  if (!isTouch()) return;
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch {} };
+  try {
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && rq) { const pr = rq.call(el, { navigationUI: 'hide' }); if (pr && pr.then) pr.then(lock, () => {}); else lock(); } else lock();
+  } catch {}
+}
 // Hero Mastery (thresholds live in GAME_RULES)
 const masteryOf = (w) => ({ golden: w >= GAME_RULES.GOLDEN_HERO_WINS, aura: w >= GAME_RULES.AURA99_HERO_WINS });
 const masteryLabel = (w) => { const m = masteryOf(w);
@@ -241,6 +276,8 @@ export function mountHub(root) {
   hub();
 
   function hub() {
+    preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
+    document.body.classList.remove('in-duel');
     const s = store();
     box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
       <div class="hubtitle">RO CARD DUEL</div>
@@ -249,7 +286,7 @@ export function mountHub(root) {
       <button class="hubbtn" id="bTower">Endless Tower</button>
       <button class="hubbtn" id="bAuto">Auto-Farm Climb</button>
       <button class="hubbtn" id="bDeck">Deck Builder</button>
-      <div class="hubrow"><button id="bShop">💰 Shop</button><button id="bJournal">🪶 Journal${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 Open Packs (${s.packs})</button><button id="bCol">📚 My Collection</button></div>
+      <div class="hubrow"><button id="bShop">💰 ${L('Shop', 'ร้านค้า')}</button><button id="bJournal">🪶 ${L('Journal', 'เควสต์')}${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 ${L('Open Packs', 'เปิดซอง')} (${s.packs})</button><button id="bCol">📚 ${L('Collection', 'คลังการ์ด')}</button></div>
       <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
       <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? L('🔇 Sound off', '🔇 เสียงปิด') : L('🔊 Sound on', '🔊 เสียงเปิด')}</button></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">${L('v2 beta — Duel · MVP Tower · Shop · Packs · Collection/Dust · Deck Builder · Daily Quests', 'v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน')}</p></div></div>`;
@@ -293,7 +330,7 @@ export function mountHub(root) {
     const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
       return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${m.aura ? ' aura99' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
         ${m.aura ? '<span class="cs-aura"><i></i><i></i></span>' : ''}<span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
-        <span class="cs-medal"><img src="${asset(manifest.CARD_ARTS[h.power && h.power.artKey] || manifest.PORTRAITS[id])}" alt=""></span>
+        <span class="cs-medal"><img src="${powerArtOf(id)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${portrait(id)}'"></span>
         <span class="cs-name">${esc(h.name)}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
     box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
@@ -305,7 +342,7 @@ export function mountHub(root) {
       const h = HEROES[id], pw = h.power || {}, w = wins[id] || 0, m = masteryOf(w);
       const custom = getActiveDeck(id), golden = goldenCopies(deckIdsFor(id));
       el.innerHTML = `<h3>${esc(h.name)}</h3>
-        <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${asset(manifest.CARD_ARTS[pw.artKey] || manifest.PORTRAITS[id])}" alt=""><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? thCardText(pw.text || '') : (pw.text || '')}</small></div></div></div>
+        <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${powerArtOf(id)}" alt="" onerror="this.onerror=null;this.src='${portrait(id)}'"><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? thCardText(pw.text || '') : (pw.text || '')}</small></div></div></div>
         <div class="cs-sec"><b>${L('Job path', 'สายอาชีพ')}</b><div>${esc(h.path || '-')}</div>${(h.tags || []).length ? `<small>${esc(h.tags.join(' · '))}</small>` : ''}</div>
         <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
           <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / (m.golden ? GAME_RULES.AURA99_HERO_WINS : GAME_RULES.GOLDEN_HERO_WINS))}%"></i></div>
@@ -347,6 +384,15 @@ export function mountHub(root) {
     g.ai0 = st.auto;
     const cards = g.cards; // this match's card set (shared data + generated job cards)
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
+    // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
+    preloadImages([portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
+    goLandscape(); document.body.classList.add('in-duel');
+    if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel
+      const rh = document.createElement('div'); rh.id = 'roRotate';
+      rh.innerHTML = `<div class="rh-phone"><i></i></div><b id="rhTitle"></b><span id="rhSub"></span><button id="rhGo" type="button"></button>`;
+      document.body.appendChild(rh); rh.querySelector('#rhGo').onclick = () => { rh.classList.add('dismissed'); goLandscape(); };
+    }
+    { const rh = document.getElementById('roRotate'); rh.querySelector('#rhTitle').textContent = L('Rotate your phone', 'หมุนโทรศัพท์เป็นแนวนอน'); rh.querySelector('#rhSub').textContent = L('RO Card Duel plays best in landscape.', 'RO Card Duel เล่นได้ดีที่สุดในแนวนอน'); rh.querySelector('#rhGo').textContent = L('Continue anyway', 'เล่นต่อแบบนี้'); }
     const isBoss = !!HEROES[opp].boss;
     box.style.display = 'none';
     const MAST = masteryOf((store().classWins || {})[mine] || 0);
@@ -361,7 +407,8 @@ export function mountHub(root) {
 
     function modalHTML() {
       const P0 = g.players[0];
-      if (st.mull && !g.over) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Choose cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)</button></div>`;
+      if (st.mull && !g.over && !st.mullReady) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Shuffling your deck…', 'กำลังสับเด็ค…')}</div><div class="mull-loading"><i></i><i></i><i></i></div></div>`;
+      if (st.mull && !g.over) return `<div class="panel mull-panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Choose cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
       if (st.grave) return `<div class="panel"><div class="modal-title">&#9760; ${L('Your Graveyard', 'สุสานของคุณ')} (${P0.graveyard.length})</div><div class="grave">${P0.graveyard.map((id) => S.cardEl(id)).join('') || `<i>${L('Empty', 'ยังว่าง')}</i>`}</div><button class="btn" id="graveX">${L('Close', 'ปิด')}</button></div>`;
       if (g.over) {
         const won = g.winner === 0;

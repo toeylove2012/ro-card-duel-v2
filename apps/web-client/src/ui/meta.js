@@ -13,11 +13,13 @@ const PACK_FULLBLEED = `
 #packModal.pk-full::before{content:'';position:absolute;inset:-40px;background:url('${(import.meta.env.BASE_URL || './')}assets/arena.webp') center/cover no-repeat;filter:blur(16px) brightness(.42) saturate(1.15);z-index:0}
 #packModal.pk-full .pk-shell{position:relative;z-index:1;width:100vw;height:100vh;max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;background:transparent;display:grid;grid-template-columns:240px 1fr;grid-template-rows:1fr 44px;overflow:hidden}
 #packModal.pk-full .pk-side{background:linear-gradient(90deg,rgba(6,8,16,.55),transparent);border:none;box-shadow:none}
-#packModal.pk-full .pk-arena{border:none;box-shadow:none;background:transparent}
+#packModal.pk-full .pk-arena{border:none;box-shadow:none;background:transparent;padding-top:max(16px,env(safe-area-inset-top))}
+#packModal.pk-full .pk-plaque{top:max(14px,env(safe-area-inset-top));border-top:3px solid #8a6b48;border-radius:12px}
+#packModal.pk-full .pk-count-pill{top:10px;right:10px}
 #packModal.pk-full .pk-stone-bg{opacity:.55;border:none;box-shadow:none}
 #packModal.pk-full .pk-bottom-bar{background:rgba(0,0,0,.38);border:none;color:#f5ebd6}
-#packModal.pk-full .pk-gold{font:900 15px system-ui,sans-serif;color:#ffe699}
-#packModal.pk-full .pk-act{cursor:pointer;padding:10px 26px;border-radius:10px;border:2px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;font:800 15px Georgia,serif}
+#packModal.pk-full .pk-gold{font:900 15px system-ui,'Noto Sans Thai',sans-serif;color:#ffe699}
+#packModal.pk-full .pk-act{cursor:pointer;padding:10px 26px;border-radius:10px;border:2px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;font:800 15px Georgia,'Noto Sans Thai',serif}
 #packModal.pk-full .hidden{display:none!important}
 #packModal.pk-full .pk-drag-ghost{display:none;z-index:950}
 @media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
@@ -201,7 +203,7 @@ export function mountMeta(box, screen, back) {
       <div class="pk-arena" id="pkArena">
         <div class="pk-stone-bg"></div>
         <div class="pk-plaque">${T('Open Packs', 'เปิดซองการ์ด')}</div>
-        <div class="pk-top-bar" style="top:46px"><div></div><div id="pkBanner" class="pk-banner"></div><div></div></div>
+        <div class="pk-top-bar" style="top:70px"><div></div><div id="pkBanner" class="pk-banner"></div><div></div></div>
         <div id="pkAltar" class="pk-altar">
           <div class="pk-stone-socket"><div class="pk-socket-rune">&#127744;</div><div class="pk-altar-txt" style="font-size:11.5px;color:rgba(214,195,165,.7)">${T('Drop Pack Here', 'วางซองที่นี่')}</div></div>
           <div class="pk-altar-pack"><img src="${PACK}" alt=""></div>
@@ -211,7 +213,7 @@ export function mountMeta(box, screen, back) {
         <div class="pk-foot-bar"><button id="pkRevealAllBtn" class="pk-act hidden" type="button">${T('Reveal All (Space)', 'เปิดทั้งหมด (Space)')}</button><button id="pkDoneBtn" class="pk-act hidden" type="button">${T('Done', 'เสร็จสิ้น')}</button></div>
         <button id="pkCloseBtn" class="pk-back-corner" type="button">${T('Back', 'กลับ')}</button>
       </div>
-      <div class="pk-bottom-bar"><div id="pkStats" style="font:700 11.5px/1 system-ui,sans-serif;color:#d6d3d1"></div><div class="pk-gold"><span id="pkGoldVal">0</span> G</div></div>
+      <div class="pk-bottom-bar"><div id="pkStats" style="font:700 11.5px/1 system-ui,'Noto Sans Thai',sans-serif;color:#d6d3d1"></div><div class="pk-gold"><span id="pkGoldVal">0</span> G</div></div>
     </div>
     <div id="pkDragGhost" class="pk-drag-ghost"><img src="${PACK}" alt=""></div>`;
     document.body.appendChild(wrap);

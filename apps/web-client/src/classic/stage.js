@@ -232,8 +232,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     }, (el) => el.animate([{ transform: 'translate3d(0,-48px,0) scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' }));
   }
   function handLayout(n) {
-    const W = 138, span = 880, step = n > 1 ? Math.min(116, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = 480 - total / 2;
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 1.1 : 1.7), r: off * (n > 6 ? 2.4 : 3.6) }; };
+    const W = 138, span = 500, step = n > 1 ? Math.min(104, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 0.55 : 0.9), r: off * (n > 6 ? 1.8 : 2.8) }; };
   }
   function renderHand(g, st, active) {
     const P = g.players[0], L = handLayout(P.hand.length);
@@ -732,10 +732,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     pv.classList.add('on');
     const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
     let x, y;
-    if (isHand) { // next to the lifted card (it grows to ~1.36x and rises above the hand)
-      const half = (R.r - R.l) * 0.68;
-      x = R.cx + half + GAP; if (x + W > 1588) { x = R.cx - half - GAP - W; pv.classList.add('flip'); }
-      y = 888 - Hh - 120;
+    if (isHand) { // above the lifted card (it rises 122px and grows 1.36x), centred on it, clear of the Hero Power
+      const hr = rectOf($('#hand')), liftTop = hr.t + 97 - 122 - 132;
+      x = R.cx - W / 2; y = liftTop - Hh - 10;
+      const pw = rectOf($('#power-0'));
+      if (y < 12) { // not enough room above: beside the card, on the side away from the Hero Power
+        y = 12; const half = (R.r - R.l) * 0.68;
+        x = R.cx + half + GAP; if (x + W > Math.min(1588, pw.l - GAP)) { x = R.cx - half - GAP - W; pv.classList.add('flip'); }
+      }
     } else {
       x = R.r + GAP; if (x + W > 1588) x = R.l - GAP - W;
       if (x < 12) { x = Math.max(12, Math.min(1588 - W, R.cx - W / 2)); }
@@ -778,9 +782,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const bb = $('#bgmBtn'); const setBgm = (on) => { bb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" stroke="${on ? '#7cffb0' : '#f0dcae'}" stroke-width="2" fill="none"/><circle cx="7" cy="18" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/><circle cx="17" cy="16" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/></svg>`; }; 
   const wheel = $('#emoteWheel');
   function emoteWheel(on, list) { if (!on) { wheel.classList.remove('on'); return; } wheel.innerHTML = list.map((t, i) => { const a = Math.PI + (i / (list.length - 1)) * Math.PI; return `<button class="emote-btn" data-emote="${i}" style="left:${Math.cos(a) * 190}px;top:${Math.sin(a) * 120 - 40}px">${t}</button>`; }).join(''); wheel.classList.add('on'); }
-  function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
+  function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,'Noto Sans Thai',serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
   const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
-  const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+  const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { if (document.fullscreenElement) { document.exitFullscreen(); return; } const pr = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); const lock = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch {} }; pr && pr.then ? pr.then(lock, () => {}) : lock(); } catch {} };
   // full log is folded by default so the history tiles show; it opens over them (choice is remembered)
   try { if (localStorage.getItem('ro_duel_log_open_v2') !== '1') $('#logPanel').classList.add('collapsed'); } catch { $('#logPanel').classList.add('collapsed'); }
   const syncLogState = () => stage.classList.toggle('log-open', !$('#logPanel').classList.contains('collapsed'));

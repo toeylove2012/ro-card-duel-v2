@@ -1,7 +1,7 @@
 {
   "name": "RO Card Duel (Emberfall Duel)",
   "short_name": "RO Card Duel",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#070d1c",
   "theme_color": "#c99d56",
