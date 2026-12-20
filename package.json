@@ -1,6 +1,7 @@
 {
   "name": "ro-card-duel-v2",
   "private": true,
+  "packageManager": "pnpm@10.28.0",
   "version": "2.0.0-alpha.1",
   "description": "Ragnarok Online x Hearthstone Modular WebGL + PWA + Online PvP Monorepo",
   "scripts": {

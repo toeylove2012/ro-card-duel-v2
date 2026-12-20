@@ -1,4 +1,5 @@
 import * as E from '@engine/index.js';
+import { GAME_RULES } from '@engine/rules.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import questsData from '@shared/quests.json';
@@ -9,6 +10,7 @@ import { watchLang, toggleLang, onLang, isTH } from '../classic/i18n.js';
 import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, loadEcon } from './meta.js';
 
 const HEROES = heroesData.HEROES;
+const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
@@ -149,7 +151,7 @@ export function mountHub(root) {
       <button class="hubbtn" id="bDeck">Deck Builder</button>
       <div class="hubrow"><button id="bShop">💰 Shop</button><button id="bJournal">🪶 Journal${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 Open Packs (${s.packs})</button><button id="bCol">📚 My Collection</button></div>
       <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
-      <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button> <a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
+      <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน</p></div></div>`;
     box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
     box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
@@ -181,7 +183,7 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
-    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: 60, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
+    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
@@ -294,7 +296,7 @@ export function mountHub(root) {
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
-      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = 60; enemyTurn(); } return; }
+      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = TURN_SECONDS; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
       if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
@@ -348,7 +350,7 @@ export function mountHub(root) {
       }
       if (!g.over && g.active === 1 && !st.gone) { await st.fx; await sleep(200); E.endTurn(g); afterAction(); }
       await st.fx; if (st.gone) return;
-      st.busy = false; st.left = 60; render();
+      st.busy = false; st.left = TURN_SECONDS; render();
       if (st.auto && !g.over && g.active === 0) autoLoop();
     }
     async function autoLoop() {
@@ -365,13 +367,13 @@ export function mountHub(root) {
       if (st.auto && !g.over && g.active === 0) { await sleep(200); cancel(); return enemyTurn(); }
       render();
     }
-    // 45s turn timer
+    // turn timer (GAME_RULES.TURN_SECONDS)
     clearInterval(window.__roTimer);
     window.__roTimer = setInterval(() => {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
-      if (g.active !== 0 || st.busy || g.pending || st.mull || st.forge || st.grave) { return; }
+      if (g.active !== 0 || st.busy || g.pending || st.mull) { return; }
       st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left);
-      if (st.left <= 0) { st.left = 60; cancel(); enemyTurn(); }
+      if (st.left <= 0) { st.left = TURN_SECONDS; cancel(); enemyTurn(); }
     }, 1000);
     // Auto-Farm Climb: go to next boss after a win
     st.onOver = () => {

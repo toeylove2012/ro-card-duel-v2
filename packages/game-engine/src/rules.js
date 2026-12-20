@@ -4,7 +4,7 @@ export const GAME_RULES = {
   MAX_HAND: 10,
   MAX_BOARD: 7,
   MAX_MANA: 10,
-  TURN_SECONDS: 45,
+  TURN_SECONDS: 60, // SSOT for turn fuse timer (web-client imports this)
   ARMOR_COUNTS_AS_DAMAGE_DEALT: true, // Hearthstone original rule
   TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
   PHASE2_HP_THRESHOLD: 0.5 // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP

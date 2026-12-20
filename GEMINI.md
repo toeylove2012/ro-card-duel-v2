@@ -1,0 +1,38 @@
+# GEMINI.md — Project Rules (RO Card Duel v2)
+
+These rules are locked. Read them before changing anything in this repo.
+See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
+
+## 1. Ragnarok Online data: never guess
+
+- Do NOT guess any Ragnarok Online data: skills, monsters, cards, Endless Tower (ET) floors/bosses, drop rates, elements, stats.
+- Always look it up in an official or well-established RO database first (for example iRO Wiki, divine-pride, rateMyServer / RODB), then cite or note the source in the commit or PR.
+- If it cannot be verified, say so and leave the value unchanged. Do not invent a plausible number.
+
+## 2. Locked gameplay and UI rules
+
+- **Armor (Hearthstone original rule):** Armor counts as damage dealt (for Lifesteal, quests, etc.). Flag: `GAME_RULES.ARMOR_COUNTS_AS_DAMAGE_DEALT = true`.
+- **Turn Timer:** does NOT pause when the Graveyard is opened. Flag: `GAME_RULES.TURN_TIMER_PAUSES_ON_GRAVEYARD = false`.
+- **Weapon Forge:** Hold-Drag interaction only. No click-to-forge or other input.
+- **Language:** UI defaults to English (`en`) with a 100% complete Thai (`th`) toggle. Every new UI string, card text, log line and banner needs both languages.
+
+## 3. Single source of truth
+
+- Game constants live in `packages/game-engine/src/rules.js` (`GAME_RULES`). `TURN_SECONDS` is defined there and only there; `apps/web-client` must import it from `@engine/rules.js`, never hard-code it.
+- Card, hero, quest and asset data live in `packages/shared-data`.
+
+## 4. Before every push
+
+Both commands must pass with 0 errors:
+
+```bash
+pnpm sim:verify     # data integrity + drop-rate audit
+pnpm build:client   # production build of apps/web-client
+```
+
+Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same checks.
+
+## 5. Repo hygiene
+
+- Do not commit large single-file HTML builds (such as the old `ro-card-duel.html`) or copy them into `apps/web-client/public/`; everything there is shipped in the Pages artifact.
+- Use `pnpm install --frozen-lockfile` in CI; commit `pnpm-lock.yaml` changes with the dependency change.
