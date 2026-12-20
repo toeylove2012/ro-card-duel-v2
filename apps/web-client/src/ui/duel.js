@@ -219,7 +219,7 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
-    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, snap: {}, fx: Promise.resolve(), gone: false };
+    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
@@ -258,16 +258,20 @@ export function mountHub(root) {
     }
     const cancel = () => { st.mode = null; st.aimHold = false; clearAim(); };
     // run engine events through Classic-style VFX; chained so animations never overlap
+    // The engine resolves instantly; the board is re-rendered by the animation queue so every hit,
+    // death and trap can be seen in order. Input is locked while the queue plays (the turn timer is not).
     function afterAction() {
-      const evs = [...g.events]; g.events.length = 0; const snap = st.snap;
+      const evs = [...g.events]; g.events.length = 0;
+      if (!evs.length) { render(); return st.fx; }
       if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
-      render();
-      st.fx = st.fx.then(() => (st.gone ? null : S.playEvents(g, evs, snap))).catch(() => {});
+      st.pendingFx++; S.animating = true;
+      st.fx = st.fx.then(() => (st.gone ? null : S.playEvents(g, evs, st.snap, render))).catch(() => {})
+        .then(() => { st.pendingFx--; if (!st.gone) render(); });
       return st.fx;
     }
 
     function onHand(i) {
-      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
+      if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull) return;
       cancel();
       if (!E.canPlay(g, 0, i)) return render();
       const spec = E.needsTarget(g, 0, i);
@@ -277,6 +281,7 @@ export function mountHub(root) {
     function startHeroAttack() { cancel(); st.mode = { type: 'attack', from: { side: 0, kind: 'hero' }, targets: E.attackTargets(g, 0) }; render(); }
     function onBoard(ref, isLoc) {
       if (g.over || st.busy || g.pending || st.mull) return;
+      if (st.pendingFx && !(st.mode && isT(ref))) return;
       if (st.mode && isT(ref)) {
         const m = st.mode; cancel();
         if (m.type === 'play') E.playCard(g, 0, m.hand, ref);
@@ -300,7 +305,7 @@ export function mountHub(root) {
       cancel(); render();
     }
     function usePowerClick() {
-      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
+      if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
       const pw = E.heroPower(g, 0); cancel();
       if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
       E.usePower(g, 0, null); afterAction();
@@ -327,9 +332,9 @@ export function mountHub(root) {
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
-      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.forge = null; st.left = TURN_SECONDS; enemyTurn(); } return; }
+      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); st.forge = null; st.left = TURN_SECONDS; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
-      if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
+      if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
       if ((el = c('.minion'))) return onBoard({ side: +el.dataset.owner, kind: 'minion', uid: +el.dataset.uid }, el.classList.contains('is-location'));
       if ((el = c('.hero'))) return onBoard({ side: +el.id.split('-')[1], kind: 'hero' });
@@ -373,7 +378,7 @@ export function mountHub(root) {
     // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
     S.root.addEventListener('pointerdown', (ev) => {
       const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
-      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
+      if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull) return;
       const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
       // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
       const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
@@ -419,7 +424,7 @@ export function mountHub(root) {
     // hold-drag from Hero Power, an attacking minion or your armed hero; release on a target = act, elsewhere = cancel.
     // Plain clicks keep the click-then-pick-a-target flow (handled by the click listener).
     S.root.addEventListener('pointerdown', (ev) => {
-      if (ev.button > 0 || g.active !== 0 || st.busy || g.over || g.pending || st.mull || st.forge) return;
+      if (ev.button > 0 || g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || st.forge) return;
       const pEl = ev.target.closest('#power-0'), mEl = !pEl && ev.target.closest('#board-0 .minion:not(.is-location)'), hEl = !pEl && !mEl && ev.target.closest('#hero-0, #weapon-0');
       let kind = null, from = null, srcEl = null;
       if (pEl && E.powerUsable(g, 0)) { kind = 'power'; srcEl = pEl; }
@@ -527,14 +532,17 @@ export function mountHub(root) {
       if (st.gone || st.forge !== f) return; // turn ended or window closed meanwhile
       f.busy = false; f.fx = r.ok ? 'is-ok' : 'is-fail';
       if (!r.ok) { const box = $('#rfBox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+      { const d = cards[f.inst.id], lv = f.inst.refine || 0;
+        S.pushHistory({ owner: 0, kind: 'weapon', img: artOf(d), title: r.ok ? L(`Refine +${lv} OK!`, `ตีบวก +${lv} สำเร็จ!`) : L('Refine FAILED!', 'ตีบวกล้มเหลว!'),
+          detail: r.ok ? `<b>+${lv} ${esc(d.name)}</b> (${r.rate}%)` : `<b>${esc(d.name)}</b> ${L('shattered', 'แตกสลาย')} (${r.rate}%)` }); }
       afterAction();
     }
 
     async function enemyTurn() {
-      st.busy = true; E.endTurn(g); afterAction(); render();
+      st.busy = true; E.endTurn(g); afterAction();
       let guard = 80;
       while (!g.over && g.active === 1 && guard-- > 0 && !st.gone) {
-        await st.fx; await sleep(st.auto ? 260 : 420);
+        await st.fx; await sleep((st.auto ? 260 : 420) / S.getSpeed());
         const acted = E.aiStep(g, 1); afterAction();
         if (!acted) break;
       }
@@ -547,7 +555,7 @@ export function mountHub(root) {
       if (st.busy) return; st.busy = true; render();
       let guard = 80;
       while (st.auto && !g.over && g.active === 0 && guard-- > 0 && !st.gone) {
-        await st.fx; await sleep(380);
+        await st.fx; await sleep(380 / S.getSpeed());
         if (g.pending) E.resolvePending(g, g.pending.type === 'discover' ? g.pending.choices[0] : 0);
         const acted = E.aiStep(g, 0); afterAction();
         if (!acted) break;

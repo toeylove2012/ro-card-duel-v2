@@ -706,6 +706,7 @@ export function usePower(g, side, target) {
   const combo = p.played > 0;
   p.mana -= pw.cost; p.powerUsed = true;
   note(g, `${p.name} uses ${pw.name}.`);
+  emit(g, 'power', { side, target: pw.target ? target : null });
   runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell);
   resolveDeaths(g); resolveQuests(g);
   return true;
@@ -737,9 +738,9 @@ export function attack(g, side, attackerRef, target) {
   trackQuest(g, side, 'attack'); trackQuest(g, side, 'attack_or_buff');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${a.name} attacks ${refName(g, target)}.`);
-  emit(g, 'attack', { from: attackerRef, to: target });
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a) });
   if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); return true; }
+  emit(g, 'attack', { from: attackerRef, to: target }); // after traps, so the UI shows the trap before the swing
   const ae = elementOf(g.cards[a.id]);
   if (target.kind === 'hero') dealDamage(g, target, a.atk, side, { elem: ae, lifesteal: a.lifesteal });
   else {
@@ -766,9 +767,9 @@ function heroAttack(g, side, target) {
   trackQuest(g, side, 'attack');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${p.name} strikes ${refName(g, target)} with ${w.name} (${w.atk} dmg)!`);
-  emit(g, 'attack', { from: R(side), to: target });
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: R(side) });
   if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); return true; }
+  emit(g, 'attack', { from: R(side), to: target });
   if (target.kind === 'hero') dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);

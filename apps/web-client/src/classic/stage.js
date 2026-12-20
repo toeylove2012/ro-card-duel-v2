@@ -327,6 +327,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   let lastG = null;
   function render(g, st) {
     lastG = g;
+    if (S.animating) ghostDeparted(g);
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
@@ -342,12 +343,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- FX playback ----------
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
-  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = centerOf(e); } return m; }
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id }); } return m; }
   function floatText(ref, text, cls) {
     const p = ptOfRef(ref); if (!p) return;
     const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + 'px'; f.style.top = p.y + 'px'; $('#fx').appendChild(f); setTimeout(() => f.remove(), 1200);
   }
-  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); await sleep(1100); b.className = ''; }
+  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); await pace(1100); b.className = ''; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {
     const d = cards[id]; if (!d) return; const r = $('#reveal');
@@ -356,60 +357,144 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   async function lunge(aEl, tEl) {
     if (!aEl || !tEl || !aEl.animate) return null;
     const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50';
-    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${-dx * 0.1}px,${-dy * 0.1}px,0) scale(1.08)`, offset: 0.28 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(1.16)` }], { duration: 240, easing: 'cubic-bezier(.55,0,.92,.4)', fill: 'forwards' });
+    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${-dx * 0.1}px,${-dy * 0.1}px,0) scale(1.08)`, offset: 0.28 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(1.16)` }], { duration: 220 / SPEED, easing: 'cubic-bezier(.55,0,.92,.4)', fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
   async function lungeBack(aEl, lg) {
     if (!aEl || !lg) return;
-    const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(1.14)` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 190, easing: 'ease-out' });
+    const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(1.14)` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 190 / SPEED, easing: 'ease-out' });
     lg.an.cancel(); await back.finished.catch(() => {}); aEl.style.zIndex = '';
   }
   const flashRef = (ref) => { const e = elOfRef(ref); if (e && e.animate) e.animate([{ filter: 'brightness(2.3) saturate(0.2)' }, { filter: 'none' }], { duration: 280 }); };
   const heroPt = (side) => ptOfRef({ side, kind: 'hero' }) || { x: 800, y: side === 0 ? 700 : 150 };
 
-  // Replays engine events with Classic-style VFX. State is already final; `snap` holds pre-action positions.
-  async function playEvents(g, evs, snap) {
-    try { await playEvents2(g, evs, snap); } finally { if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+  // ---------- pacing (UI only: the engine has already resolved everything instantly) ----------
+  let SPEED = 1; try { SPEED = localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1; } catch {}
+  const pace = (ms) => sleep(ms / SPEED);
+  const spdBtn = $('#speedBtn');
+  const syncSpeed = () => { spdBtn.textContent = SPEED + 'x'; spdBtn.title = U('Game speed (1x / 2x)', 'ความเร็วเกม (1x / 2x)'); spdBtn.classList.toggle('fast', SPEED === 2); };
+  syncSpeed(); spdBtn.onclick = () => { SPEED = SPEED === 2 ? 1 : 2; try { localStorage.setItem('ro_duel_speed_v2', String(SPEED)); } catch {} syncSpeed(); };
+
+  // ---------- corpses: a dying minion stays on screen until its death animation has played ----------
+  const corpses = new Map();
+  function ghostDeparted(g) {
+    const alive = new Set(); for (const o of [0, 1]) for (const m of g.players[o].board) if (m.hp > 0) alive.add(m.uid);
+    for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
+      const uid = +el.dataset.uid; if (alive.has(uid) || corpses.has(uid)) continue;
+      const r = el.getBoundingClientRect(), tl = stagePt(r.left, r.top);
+      const c = el.cloneNode(true); c.classList.add('corpse'); c.classList.remove('targetable', 'can-attack');
+      c.style.cssText = `position:absolute;left:${tl.x}px;top:${tl.y}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px;margin:0;flex:none;transform:none;transition:none`;
+      $('#corpseLayer').appendChild(c); corpses.set(uid, c);
+    }
   }
-  async function playEvents2(g, evs, snap) {
-    let castStyle = null, castSide = 0, castCard = null;
-    for (const e of evs) {
+  async function killCorpse(uid, fallbackPt) {
+    const c = corpses.get(uid);
+    const p = c ? centerOf(c) : fallbackPt;
+    if (p) VFX.deathPuff(p, false); sfx.die();
+    if (!c) return pace(200);
+    corpses.delete(uid);
+    const an = c.animate([{ transform: 'scale(1)', filter: 'none', opacity: 1 }, { transform: 'scale(1.1) rotate(-4deg)', filter: 'brightness(2) saturate(.3)', opacity: 1, offset: 0.3 }, { transform: 'scale(.55) rotate(9deg) translateY(22px)', filter: 'grayscale(1) blur(3px)', opacity: 0 }], { duration: 350 / SPEED, easing: 'ease-in', fill: 'forwards' });
+    await an.finished.catch(() => {}); c.remove();
+  }
+  function clearCorpses() { for (const c of corpses.values()) c.remove(); corpses.clear(); }
+
+  // ---------- combat history tiles (Hearthstone / Classic side strip) ----------
+  const HISTORY = [];
+  const HKIND_ICO = { attack: '&#9876;', weapon: '&#128481;', secret: '?', secret_trigger: '&#9889;', power: '&#9733;', location: '&#127963;', spell: '&#10022;', minion: '&#10022;' };
+  function pushHistory(h) { HISTORY.unshift(h); if (HISTORY.length > 8) HISTORY.pop(); renderHistory(); return h; }
+  function renderHistory() {
+    $('#historyBar').innerHTML = HISTORY.map((h) => {
+      const rows = [h.detail, h.dmg ? `<span class="h-pop-dmg">${U('Total damage', 'ดาเมจรวม')}: ${h.dmg}</span>` : '', h.heal ? `<span class="h-pop-heal">${U('Healed', 'ฟื้นฟู')}: ${h.heal}</span>` : '',
+        h.kills && h.kills.length ? `&#9760; ${U('Destroyed', 'ทำลาย')}: <b>${h.kills.join(', ')}</b>` : ''].filter(Boolean);
+      return `<div class="h-tile ${h.owner === 1 ? 'foe' : ''}${h.kind === 'secret_trigger' ? ' secret-trig' : ''}"><div class="h-img"><img src="${h.img}" alt=""></div><div class="h-ico">${HKIND_ICO[h.kind] || '&#10022;'}</div>` +
+        `<div class="h-pop"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div>`;
+    }).join('');
+  }
+  const refLabel = (g, ref, snap) => {
+    if (!ref) return '';
+    if (ref.kind === 'hero') return g.players[ref.side].name;
+    const f = E.findMinion(g, ref.uid); const id = f ? f.m.id : snap && snap[ref.uid] && snap[ref.uid].id;
+    return id && cards[id] ? cards[id].name : '?';
+  };
+  const HIDDEN_SECRET = { name: 'Secret Trap', type: 'spell', isSecret: true, cost: '?', artKey: 'art_trap_bomb', text: 'Hidden enemy trap!', art: { icon: 'seed', c1: '#86ffae', c2: '#0d3a1e' } };
+
+  // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
+  // right moments; minions that died are kept as corpses until their own death animation.
+  async function playEvents(g, evs, snap, refresh = () => {}) {
+    S.animating = true;
+    try { await playEvents2(g, evs, snap || {}, refresh); }
+    finally { S.animating = false; clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+  }
+  async function playEvents2(g, evs, snap, refresh) {
+    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false;
+    const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
+    for (let i = 0; i < evs.length; i++) {
+      const e = evs[i];
       if (e.type === 'play') {
-        const d = cards[e.id]; castSide = e.side; castCard = d; sfx.play();
-        castStyle = d && (d.type === 'spell') ? H.vfxStyleOf(d) : null;
-        if (d && d.type === 'location') { await playLocationCutscene(e.id); }
-        if (e.side === 1 && d) { reveal(e.id); await sleep(380); }
+        const d = cards[e.id]; castSide = e.side; castCard = d; acted = true;
+        castStyle = d && d.type === 'spell' && !d.isSecret ? H.vfxStyleOf(d) : null;
+        if (e.side === 1 && d) { // show what the AI just played (never reveal a hidden trap)
+          const r = $('#reveal'), shown = d.isSecret ? HIDDEN_SECRET : d;
+          r.innerHTML = `<div class="card is-${shown.type}${shown.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(shown)}">${cardInner(shown, { cost: shown.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
+          await pace(900);
+        }
+        refresh(); sfx.play();
+        if (d && d.type === 'location') await playLocationCutscene(e.id);
+        const hidden = d && d.isSecret && e.side === 1;
+        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id),
+          title: hidden ? U('Set a Secret (?)', 'วางกับดักลับ (?)') : d ? d.name : '?',
+          detail: hidden ? U('Set a hidden Secret Trap', 'วางกับดักลับที่ซ่อนอยู่') : d && d.type === 'minion' ? U('Played a minion', 'ลงมินเนี่ยน') : d && d.type === 'weapon' ? U('Equipped a weapon', 'สวมอาวุธ') : d && d.isSecret ? U('Armed a Secret Trap', 'วางกับดักลับ') : U('Cast a spell', 'ร่ายเวท') });
+        await pace(d && d.type === 'minion' ? 420 : 300);
+      } else if (e.type === 'power') {
+        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; acted = true; sfx.play();
+        const pp = centerOf($('#power-' + e.side)); if (pp) VFX.buffAura(pp, false);
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
+        await pace(320);
       } else if (e.type === 'attack') {
+        acted = true;
         const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
         const tEl = elOfRef(e.to);
+        const aName = refLabel(g, e.from, snap), aId = e.from.kind === 'minion' ? ((E.findMinion(g, e.from.uid) || {}).m || {}).id || (snap[e.from.uid] || {}).id : null;
+        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
         const lg = await lunge(aEl, tEl);
         const tp = tEl ? centerOf(tEl) : null;
-        if (tp) { const ac = e.from.kind === 'minion' ? (cards[(E.findMinion(g, e.from.uid) || {}).m?.id] || null) : null; VFX.addSlash(tp.x, tp.y, ac ? H.vfxStyleOf(ac) : 'physical', null, false); }
-        sfx.hit(); lungeBack(aEl, lg);
-        castStyle = null;
+        if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
+        sfx.hit(); lungeBack(aEl, lg); castStyle = null;
       } else if (e.type === 'dmg') {
         const tp = ptOfRef(e.ref);
-        if (castStyle && castCard && tp) { await VFX.castProjectile(heroPt(castSide), tp, castStyle); }
-        if (tp) { VFX.addSlash && !castStyle && e.amt >= 4 && VFX.critBurst && VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!'); }
+        if (castStyle && castCard && tp) await VFX.castProjectile(heroPt(castSide), tp, castStyle);
+        if (tp && !castStyle && e.amt >= 4 && VFX.critBurst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!');
         flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : ''); if (e.weak) floatText(e.ref, 'WEAK!', 'weak');
-        triggerShake(Math.min(12, 4 + e.amt)); await sleep(90);
+        triggerShake(Math.min(12, 4 + e.amt));
+        if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; renderHistory(); }
+        refresh(); await pace(250);
+      } else if (e.type === 'pop') {
+        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'heal') {
         const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
+        if (cur) { cur.heal = (cur.heal || 0) + e.amt; renderHistory(); } refresh(); await pace(160);
       } else if (e.type === 'summon') {
+        refresh();
         const el = $(`.minion[data-uid="${e.uid}"]`); const m = (E.findMinion(g, e.uid) || {}).m; const c = m && cards[m.id];
-        if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await sleep(60);
+        if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await pace(220);
       } else if (e.type === 'die') {
-        const p = snap && snap[e.uid]; const dr = false; if (p) VFX.deathPuff(p, dr); sfx.die();
+        const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); renderHistory(); }
+        refresh(); await killCorpse(e.uid, snap[e.uid]);
       } else if (e.type === 'secret') {
-        VFX.secretPop(heroPt(e.side)); await showTrapReveal(e.side, e.id);
+        acted = true; const d = cards[e.id];
+        stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
+        cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? thCardText(d.text || '').replace(/<[^>]+>/g, '') : '' });
+        await showTrapReveal(e.side, e.id);
+        stage.classList.remove('slowmo');
       } else if (e.type === 'jobchange') {
-        VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
+        refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
       } else if (e.type === 'phase2') {
-        await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
+        refresh(); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        sfx.turn(); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+        refresh(); sfx.turn(); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
+    if (acted) await pace(260); // breathing room so each action can be read
   }
 
   // ---------- location cutscene / trap reveal / turn fuse ----------
@@ -439,11 +524,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   async function showTrapReveal(side, id) {
     const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
     const mine = side === 0;
-    $('#trBanner').innerHTML = mine ? U('&#10022; YOUR TRAP ACTIVATED! &#10022;', '&#10022; กับดักของคุณทำงาน! &#10022;') : U('&#9888; ENEMY TRAP ACTIVATED! &#9888;', '&#9888; กับดักศัตรูทำงาน! &#9888;');
+    $('#trBanner').innerHTML = (mine ? '&#10022; ' : '&#9888; ') + U('TRAP TRIGGERED!', 'กับดักทำงาน!') + `<small>${mine ? U('YOUR TRAP', 'กับดักของคุณ') : U('ENEMY TRAP', 'กับดักศัตรู')}</small>`;
     $('#trCardWrap').innerHTML = `<div class="card is-spell">${cardInner(d)}</div>`;
     $('#trSub').textContent = thCardText(d.text || '').replace(/<[^>]+>/g, '');
     el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
-    await sleep(1480); el.className = mine ? 'is-player' : ''; await sleep(220); $('#trCardWrap').innerHTML = '';
+    await pace(1200); el.className = mine ? 'is-player' : ''; await pace(200); $('#trCardWrap').innerHTML = '';
   }
   function fuse(left, warn = 15) {
     const f = $('#turnFuse'), bar = $('#tfBar'), pill = $('#turnTimerPill');
@@ -560,20 +645,34 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     return null;
   }
   let pvEl = null;
+  const rectOf = (el) => { const r = el.getBoundingClientRect(), a = stagePt(r.left, r.top), b = stagePt(r.right, r.bottom); return { l: a.x, t: a.y, r: b.x, b: b.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  // One group: [main card][reward / token cards][keyword box]. Reward cards sit to the RIGHT of the main card;
+  // the group flips (row-reverse) only when it would not fit inside the right edge.
   function showPreview(el) {
     const g = lastG; if (!g || !el) return hidePreview();
     const c = previewContent(g, el); if (!c) return hidePreview();
-    pvEl = el;
+    const isHand = !!el.closest('#hand');
     const side = c.d ? sideCards(c.d) : [];
+    // a hovered hand card is already enlarged in place: never draw it twice
+    if (isHand && !side.length && !c.tips) return hidePreview();
+    pvEl = el;
     const pv = $('#preview');
-    pv.className = 'pv2';
-    pv.innerHTML = side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + `<div class="pv-main">${c.main}</div>` + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
+    pv.className = 'pv2' + (isHand ? ' pv-hand' : '');
+    pv.innerHTML = (isHand ? '' : `<div class="pv-main">${c.main}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
     pv.classList.add('on');
-    const W = pv.offsetWidth, Hh = pv.offsetHeight, p = centerOf(el);
-    let x = p.x < 800 ? p.x + 90 : p.x - 90 - W;
-    x = Math.max(12, Math.min(1588 - W, x));
-    const y = Math.max(12, Math.min(888 - Hh, p.y - Hh / 2));
-    pv.style.left = x + 'px'; pv.style.top = y + 'px';
+    const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
+    let x, y;
+    if (isHand) { // next to the lifted card (it grows to ~1.36x and rises above the hand)
+      const half = (R.r - R.l) * 0.68;
+      x = R.cx + half + GAP; if (x + W > 1588) { x = R.cx - half - GAP - W; pv.classList.add('flip'); }
+      y = 888 - Hh - 120;
+    } else {
+      x = R.r + GAP; if (x + W > 1588) x = R.l - GAP - W;
+      if (x < 12) { x = Math.max(12, Math.min(1588 - W, R.cx - W / 2)); }
+      y = R.cy - Hh / 2;
+    }
+    pv.style.left = Math.max(12, Math.min(1588 - W, x)) + 'px';
+    pv.style.top = Math.max(12, Math.min(888 - Hh, y)) + 'px';
   }
   function hidePreview() { pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); }
   const PV_SEL = '#hand .card[data-hand], .minion, .power, .quest-badge.on';
@@ -612,13 +711,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
   const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
   const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
-  setLogToggleLabel();
+  // full log is folded by default so the history tiles show; it opens over them (choice is remembered)
+  try { if (localStorage.getItem('ro_duel_log_open_v2') !== '1') $('#logPanel').classList.add('collapsed'); } catch { $('#logPanel').classList.add('collapsed'); }
+  const syncLogState = () => stage.classList.toggle('log-open', !$('#logPanel').classList.contains('collapsed'));
+  setLogToggleLabel(); syncLogState();
   $('#logToggle').onclick = () => {
     const ol = $('#log'), collapsed = $('#logPanel').classList.toggle('collapsed');
-    setLogToggleLabel();
+    try { localStorage.setItem('ro_duel_log_open_v2', collapsed ? '0' : '1'); } catch {}
+    setLogToggleLabel(); syncLogState();
     if (!collapsed) ol.scrollTop = ol.scrollHeight;
   };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

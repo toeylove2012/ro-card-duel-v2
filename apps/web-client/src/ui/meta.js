@@ -4,6 +4,25 @@ import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
 import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
+import { isTH, thCardText } from '../classic/i18n.js';
+import packCss from './packs.css?raw';
+
+// Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
+const PACK_FULLBLEED = `
+#packModal.pk-full{position:fixed;inset:0;z-index:900;display:block;overflow:hidden;background:#05070d}
+#packModal.pk-full::before{content:'';position:absolute;inset:-40px;background:url('${(import.meta.env.BASE_URL || './')}assets/arena.webp') center/cover no-repeat;filter:blur(16px) brightness(.42) saturate(1.15);z-index:0}
+#packModal.pk-full .pk-shell{position:relative;z-index:1;width:100vw;height:100vh;max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;background:transparent;display:grid;grid-template-columns:240px 1fr;grid-template-rows:1fr 44px;overflow:hidden}
+#packModal.pk-full .pk-side{background:linear-gradient(90deg,rgba(6,8,16,.55),transparent);border:none;box-shadow:none}
+#packModal.pk-full .pk-arena{border:none;box-shadow:none;background:transparent}
+#packModal.pk-full .pk-stone-bg{opacity:.55;border:none;box-shadow:none}
+#packModal.pk-full .pk-bottom-bar{background:rgba(0,0,0,.38);border:none;color:#f5ebd6}
+#packModal.pk-full .pk-gold{font:900 15px system-ui,sans-serif;color:#ffe699}
+#packModal.pk-full .pk-act{cursor:pointer;padding:10px 26px;border-radius:10px;border:2px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;font:800 15px Georgia,serif}
+#packModal.pk-full .hidden{display:none!important}
+#packModal.pk-full .pk-drag-ghost{display:none;z-index:950}
+@media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
+`;
+function ensurePackCss() { if (document.getElementById('pack-css')) return; const st = document.createElement('style'); st.id = 'pack-css'; st.textContent = packCss + PACK_FULLBLEED; document.head.appendChild(st); }
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
@@ -94,23 +113,156 @@ export function mountMeta(box, screen, back) {
     box.querySelector('#toPacks').onclick = packs;
   }
 
+  // Full-screen pack opening (Classic style, no frame): drag or click the pack onto the altar -> burst -> 5 cards.
   function packs() {
-    const s = loadEcon();
-    box.innerHTML = `${head('🎴 เปิดซองการ์ด')}<div class="row" style="flex-direction:column;gap:10px"><img src="${asset(manifest.CARD_ARTS.ro_booster_pack)}" style="width:180px;border-radius:12px;box-shadow:0 0 30px #c99d56" alt=""><button id="open" ${s.packs <= 0 ? 'disabled' : ''}>เปิดซอง (เหลือ ${s.packs})</button></div><div id="res" class="row"></div>`;
-    wireBack();
-    box.querySelector('#open').onclick = () => {
-      const st = loadEcon(); if (st.packs <= 0) return; st.packs--;
-      const picked = rollHearthstonePack(st, cards);
-      const flags = picked.map((p) => addCardToCollection(st, p.id, p.golden));
-      saveEcon(st);
-      const res = box.querySelector('#res');
-      res.innerHTML = picked.map((p, i) => `<div class="card back" data-i="${i}" style="cursor:pointer;background:repeating-linear-gradient(45deg,#1e293b,#1e293b 6px,#0f172a 6px,#0f172a 12px)"><div class="n" style="top:50%;bottom:auto">คลิกเพื่อเปิด</div></div>`).join('') + `<div style="width:100%;text-align:center"><button id="flipAll">เปิดทั้งหมด</button> <button id="more">เปิดอีกซอง</button></div>`;
-      const flip = (i) => { const el = res.querySelector(`[data-i="${i}"]`); if (!el || !el.classList.contains('back')) return; const p = picked[i]; el.outerHTML = cardTile(p.id, `${flags[i] ? '<span style="position:absolute;top:24px;left:2px;background:#16a34a;border-radius:6px;padding:0 4px;font-size:9px">NEW</span>' : ''}${p.golden ? '<span style="position:absolute;top:24px;right:2px;font-size:14px">★</span>' : ''}`, p.golden ? 'golden' : '') ; };
-      res.querySelectorAll('.back').forEach((el) => (el.onclick = () => flip(+el.dataset.i)));
-      res.querySelector('#flipAll').onclick = () => picked.forEach((_, i) => flip(i));
-      res.querySelector('#more').onclick = packs;
-      box.querySelector('#open').disabled = true;
+    ensurePackCss();
+    document.getElementById('packModal')?.remove();
+    const T = (en, th) => (isTH() ? th : en);
+    const PACK = asset(manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback.webp');
+    const wrap = document.createElement('div'); wrap.id = 'packModal'; wrap.className = 'pk-full';
+    wrap.innerHTML = `<div class="pk-shell">
+      <div class="pk-side">
+        <div class="pk-stack-wrap">
+          <div id="pkStack" class="pk-stack" title="${T('Drag to the altar, click, or press Space', 'ลากไปที่แท่น คลิก หรือกด Space')}">
+            <div class="pk-stack-card layer-2"><img src="${PACK}" alt=""></div><div class="pk-stack-card layer-1"><img src="${PACK}" alt=""></div><div class="pk-stack-card layer-0"><img src="${PACK}" alt=""></div>
+            <div id="pkCountPill" class="pk-count-pill">0</div>
+          </div>
+          <div class="pk-drag-hint">${T('Drag the pack onto the altar (Space)', 'ลากซองไปวางบนแท่น (Space)')}</div>
+        </div>
+        <button id="pkShopOrbBtn" class="pk-shop-orb" type="button"><span style="font-size:32px">&#128176;</span><span>${T('Shop', 'ร้านค้า')}</span></button>
+      </div>
+      <div class="pk-arena" id="pkArena">
+        <div class="pk-stone-bg"></div>
+        <div class="pk-plaque">${T('Open Packs', 'เปิดซองการ์ด')}</div>
+        <div class="pk-top-bar" style="top:46px"><div></div><div id="pkBanner" class="pk-banner"></div><div></div></div>
+        <div id="pkAltar" class="pk-altar">
+          <div class="pk-stone-socket"><div class="pk-socket-rune">&#127744;</div><div class="pk-altar-txt" style="font-size:11.5px;color:rgba(214,195,165,.7)">${T('Drop Pack Here', 'วางซองที่นี่')}</div></div>
+          <div class="pk-altar-pack"><img src="${PACK}" alt=""></div>
+        </div>
+        <div id="pkShockwave" class="pk-shockwave"></div><div id="pkFlash" class="pk-flash"></div><div id="pkParticles" class="pk-particles"></div>
+        <div id="pkStage" class="pk-stage"></div>
+        <div class="pk-foot-bar"><button id="pkRevealAllBtn" class="pk-act hidden" type="button">${T('Reveal All (Space)', 'เปิดทั้งหมด (Space)')}</button><button id="pkDoneBtn" class="pk-act hidden" type="button">${T('Done', 'เสร็จสิ้น')}</button></div>
+        <button id="pkCloseBtn" class="pk-back-corner" type="button">${T('Back', 'กลับ')}</button>
+      </div>
+      <div class="pk-bottom-bar"><div id="pkStats" style="font:700 11.5px/1 system-ui,sans-serif;color:#d6d3d1"></div><div class="pk-gold"><span id="pkGoldVal">0</span> G</div></div>
+    </div>
+    <div id="pkDragGhost" class="pk-drag-ghost"><img src="${PACK}" alt=""></div>`;
+    document.body.appendChild(wrap);
+    const $ = (q) => wrap.querySelector(q);
+    const pk = { opening: false, cards: [], dragging: false, overAltar: false, moved: false, sx: 0, sy: 0 };
+    const sync = () => { const s = loadEcon(); $('#pkCountPill').textContent = s.packs; $('#pkStack').classList.toggle('empty', s.packs <= 0); $('#pkGoldVal').textContent = s.gold; $('#pkStats').textContent = `${T('Packs', 'ซอง')}: ${s.packs} · Dust: ${s.dust}`; };
+    const muted = () => { try { return localStorage.getItem('ro_duel_mute_v2') === '1'; } catch { return false; } };
+    let AC = null;
+    const tone = (freq, dur, type = 'sine', vol = 0.14, delay = 0) => {
+      if (muted()) return;
+      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03); } catch {}
     };
+    const explodeSfx = () => { [[110, 0.35, 'sawtooth', 0.12, 0], [220, 0.3, 'triangle', 0.14, 0.08], [440, 0.25, 'sine', 0.12, 0.16], [70, 0.55, 'sawtooth', 0.22, 0.36], [523.25, 0.45, 'triangle', 0.16, 0.38], [659.25, 0.45, 'triangle', 0.14, 0.41], [783.99, 0.55, 'sine', 0.15, 0.44]].forEach((a) => tone(...a)); };
+    const raritySfx = (rar, golden) => {
+      if (rar === 'legend') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.75, 'triangle', 0.18, i * 0.07)); tone(261.63, 0.9, 'sawtooth', 0.11, 0.02); }
+      else if (rar === 'epic') [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.48, 'triangle', 0.14, i * 0.06));
+      else if (rar === 'rare') [392, 493.88, 587.33].forEach((f, i) => tone(f, 0.34, 'sine', 0.13, i * 0.05));
+      else tone(golden ? 587.33 : 420, 0.18, 'sine', 0.09);
+    };
+    function reset() {
+      pk.opening = false; pk.cards = [];
+      const st = $('#pkStage'); st.classList.remove('active'); st.innerHTML = '';
+      $('#pkArena').classList.remove('is-revealed'); $('#pkAltar').classList.remove('hidden', 'charging', 'drag-over');
+      $('#pkBanner').className = 'pk-banner'; $('#pkBanner').textContent = '';
+      $('#pkRevealAllBtn').classList.add('hidden'); $('#pkDoneBtn').classList.add('hidden'); sync();
+    }
+    function particles() {
+      const box = $('#pkParticles'); box.innerHTML = '';
+      const colors = ['#fde047', '#60a5fa', '#ffffff', '#f59e0b', '#c084fc', '#93c5fd'];
+      for (let i = 0; i < 38; i++) {
+        const pt = document.createElement('div'); pt.className = 'pk-pt';
+        const ang = (Math.PI * 2 * i) / 38 + (Math.random() - 0.5) * 0.25, dist = 160 + Math.random() * 280, sz = 5 + Math.random() * 7, col = colors[i % colors.length];
+        pt.style.setProperty('--dx', `${Math.cos(ang) * dist}px`); pt.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+        pt.style.background = col; pt.style.boxShadow = `0 0 12px ${col}`; pt.style.width = sz + 'px'; pt.style.height = sz + 'px'; box.appendChild(pt);
+      }
+    }
+    function open() {
+      if (pk.opening || pk.cards.length) return;
+      const st = loadEcon(); if (st.packs <= 0) { tone(180, 0.16, 'sawtooth', 0.08); return; }
+      st.packs--;
+      const rolled = rollHearthstonePack(st, cards).map((p) => ({ ...p, isNew: addCardToCollection(st, p.id, p.golden), revealed: false }));
+      saveEcon(st); sync();
+      pk.opening = true; pk.cards = rolled;
+      const altar = $('#pkAltar'), sw = $('#pkShockwave'), fl = $('#pkFlash');
+      altar.classList.remove('drag-over'); altar.classList.add('charging'); explodeSfx();
+      setTimeout(() => {
+        altar.classList.remove('charging'); altar.classList.add('hidden');
+        sw.classList.remove('boom'); fl.classList.remove('boom'); void sw.offsetWidth; sw.classList.add('boom'); fl.classList.add('boom');
+        particles(); deal(); pk.opening = false;
+      }, 420);
+    }
+    function deal() {
+      const stage = $('#pkStage'); stage.innerHTML = ''; stage.classList.add('active'); $('#pkArena').classList.add('is-revealed');
+      pk.cards.forEach((item, idx) => {
+        const c = cards[item.id] || {};
+        const slot = document.createElement('div'); slot.className = 'pk-slot'; slot.dataset.idx = String(idx); slot.dataset.rar = item.rarity;
+        slot.innerHTML = `<div class="pk-vortex"></div><div class="pk-flipper">
+          <div class="pk-face pk-back"><img src="${BACK}" alt=""></div>
+          <div class="pk-face pk-front rar-${item.rarity} ${item.golden ? 'is-golden' : ''}">
+            <div class="pk-card-art"><img src="${artOf(c)}" alt=""><div class="pk-mana">${c.cost ?? 0}</div>${item.isNew ? `<div class="pk-new-tag">${T('NEW!', 'ใหม่!')}</div>` : ''}${item.golden ? '<div class="pk-gold-tag">GOLDEN</div>' : ''}</div>
+            <div class="pk-card-body"><div><div class="pk-card-name">${esc(c.name || '?')}</div><div class="pk-rar-gem ${item.rarity}"></div><div class="pk-card-desc">${isTH() ? thCardText(c.text || '') : (c.text || '')}</div></div>
+              <div class="pk-card-stats">${c.type === 'minion' || c.type === 'weapon' ? `<span class="pk-st-atk">${c.atk ?? 0}</span>` : '<span></span>'}<span class="pk-st-cls">${esc(c.cardClass || (isTH() ? RAR_TH[item.rarity] : item.rarity))}</span>${c.type === 'minion' ? `<span class="pk-st-hp">${c.hp ?? 0}</span>` : c.type === 'weapon' ? `<span class="pk-st-hp">${c.durability ?? 2}</span>` : '<span></span>'}</div>
+            </div></div></div>`;
+        slot.addEventListener('mouseenter', () => { if (!item.revealed) tone({ common: 330, rare: 440, epic: 554.37, legend: 659.25 }[item.rarity] || 330, 0.14, 'sine', 0.05); });
+        slot.addEventListener('click', () => reveal(idx, slot));
+        stage.appendChild(slot); setTimeout(() => slot.classList.add('dealt'), 55 + idx * 80);
+      });
+      $('#pkRevealAllBtn').classList.remove('hidden');
+    }
+    function reveal(idx, slot) {
+      const item = pk.cards[idx]; if (!item || item.revealed) return;
+      item.revealed = true; slot.classList.add('revealed'); raritySfx(item.rarity, item.golden);
+      const col = { common: '#e2e8f0', rare: '#3b82f6', epic: '#a855f7', legend: '#fbbf24' }[item.rarity];
+      const ring = document.createElement('div'); ring.className = 'pk-burst-ring'; ring.style.border = `4px solid ${col}`; ring.style.boxShadow = `0 0 28px ${col}`; slot.appendChild(ring); setTimeout(() => ring.remove(), 580);
+      if (item.rarity !== 'common') {
+        const L = isTH() ? { rare: '★ หายาก (RARE)! ★', epic: '✦ มหากาพย์ (EPIC)! ✦', legend: '🌟 ระดับตำนาน (LEGENDARY)! 🌟' } : { rare: '★ RARE! ★', epic: '✦ EPIC! ✦', legend: '🌟 WHOA! LEGENDARY! 🌟' };
+        const b = $('#pkBanner'); b.className = `pk-banner show rar-${item.rarity}`; b.textContent = (item.golden ? '✨ GOLDEN ' : '') + L[item.rarity];
+      }
+      if (pk.cards.every((x) => x.revealed)) { $('#pkRevealAllBtn').classList.add('hidden'); $('#pkDoneBtn').classList.remove('hidden'); }
+    }
+    const revealAll = () => wrap.querySelectorAll('#pkStage .pk-slot').forEach((slot, i) => setTimeout(() => reveal(i, slot), i * 110));
+    // drag the pack onto the altar (a plain click also opens)
+    const stack = $('#pkStack'), ghost = $('#pkDragGhost'), altar = $('#pkAltar');
+    stack.addEventListener('pointerdown', (e) => {
+      if (loadEcon().packs <= 0 || pk.opening || pk.cards.length) return;
+      e.preventDefault(); pk.dragging = true; pk.moved = false; pk.sx = e.clientX; pk.sy = e.clientY;
+      ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; ghost.style.display = 'block';
+    });
+    const onMove = (e) => {
+      if (!pk.dragging) return;
+      if (Math.hypot(e.clientX - pk.sx, e.clientY - pk.sy) > 8) pk.moved = true;
+      const tilt = Math.max(-18, Math.min(18, (e.movementX || 0) * 1.1));
+      ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; ghost.style.transform = `translate(-50%,-50%) rotate(${tilt}deg) scale(1.06)`;
+      const r = altar.getBoundingClientRect(); pk.overAltar = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.78;
+      altar.classList.toggle('drag-over', pk.overAltar);
+    };
+    const onUp = () => {
+      if (!pk.dragging) return; pk.dragging = false; ghost.style.display = 'none'; altar.classList.remove('drag-over');
+      if (pk.overAltar || !pk.moved) { pk.overAltar = false; open(); }
+    };
+    const onKey = (e) => {
+      if (e.code === 'Escape') return close();
+      if (e.code !== 'Space') return; e.preventDefault();
+      if (pk.opening) return;
+      if (!pk.cards.length) open(); else if (pk.cards.some((x) => !x.revealed)) revealAll(); else { reset(); open(); }
+    };
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('keydown', onKey);
+    function close(next) {
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey);
+      wrap.remove(); (next || back)();
+    }
+    $('#pkRevealAllBtn').onclick = revealAll;
+    $('#pkDoneBtn').onclick = reset;
+    $('#pkCloseBtn').onclick = () => close();
+    $('#pkShopOrbBtn').onclick = () => close(shop);
+    reset();
   }
 
   function journal() {
