@@ -377,11 +377,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // topbar
   const tb = $('#topbar');
-  tb.querySelector('#bgmBtn')?.remove(); tb.querySelector('#langBtn')?.remove();
+  tb.querySelector('#langBtn')?.remove();
+  const bb = $('#bgmBtn'); const setBgm = (on) => { bb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" stroke="${on ? '#7cffb0' : '#f0dcae'}" stroke-width="2" fill="none"/><circle cx="7" cy="18" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/><circle cx="17" cy="16" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/></svg>`; }; 
+  const wheel = $('#emoteWheel');
+  function emoteWheel(on, list) { if (!on) { wheel.classList.remove('on'); return; } wheel.innerHTML = list.map((t, i) => { const a = Math.PI + (i / (list.length - 1)) * Math.PI; return `<button class="emote-btn" data-emote="${i}" style="left:${Math.cos(a) * 190}px;top:${Math.sin(a) * 120 - 40}px">${t}</button>`; }).join(''); wheel.classList.add('on'); }
+  function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
   const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
   const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
   $('#logToggle').onclick = () => $('#logPanel').classList.toggle('collapsed');
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return { $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg };
+  return { setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg };
 }

@@ -71,6 +71,24 @@ const CSS = `
 // ---------- Simple WebAudio SFX ----------
 let AC = null, MUTED = false;
 try { MUTED = localStorage.getItem('ro_duel_mute_v2') === '1'; } catch {}
+
+// Procedural fantasy BGM (WebAudio): slow pad + arpeggio loop.
+let BGM = null;
+function bgmToggle(on) {
+  if (!on) { if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.ac.close(); } catch {} }, 600); BGM = null; } return false; }
+  if (BGM) return true;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), g = ac.createGain(); g.gain.value = 0.05; g.connect(ac.destination);
+    const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
+    let step = 0;
+    const note = (f, d, type, vol) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0.0001, ac.currentTime); e.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(e); e.connect(g); o.start(); o.stop(ac.currentTime + d + 0.05); };
+    const tick = () => { const ch = chords[Math.floor(step / 8) % 4], i = step % 8; if (i === 0) ch.forEach((f) => note(f / 2, 3.6, 'sine', 0.6)); note(ch[[0, 1, 2, 1, 2, 1, 0, 1][i]] * 2, 0.9, 'triangle', 0.35); step++; };
+    tick(); BGM = { ac, g, t: setInterval(tick, 450) };
+    return true;
+  } catch { return false; }
+}
+let BGM_ON = false; try { BGM_ON = localStorage.getItem('ro_duel_bgm_v2') === '1'; } catch {}
+
 function tone(f, d = 0.12, type = 'sine', vol = 0.06, slide = 0) {
   if (MUTED) return;
   try {
@@ -106,6 +124,8 @@ function showFx(box, evs) {
   }
 }
 
+const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
+const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 const store = () => loadUnifiedStore();
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
@@ -161,8 +181,10 @@ export function mountHub(root) {
     box.style.display = 'none';
     const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
     S.setMute(MUTED);
+    if (BGM_ON) bgmToggle(true);
+    S.setBgm(BGM_ON);
     const isT = (ref) => st.mode && st.mode.targets.some((t) => E.sameRef(t, ref));
-    const leave = (fn) => { st.gone = true; clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); };
+    const leave = (fn) => { st.gone = true; bgmToggle(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); };
 
     function modalHTML() {
       const P0 = g.players[0];
@@ -245,6 +267,7 @@ export function mountHub(root) {
       E.usePower(g, 0, null); afterAction();
     }
     S.root.addEventListener('click', (ev) => {
+      if (st.noClick) return;
       const t = ev.target, c = (s) => t.closest(s);
       let el;
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
@@ -259,6 +282,8 @@ export function mountHub(root) {
       if (c('#menu') || c('#homeBtn')) return leave(hub);
       if (c('#grave-0') || c('#grave-1')) { st.grave = true; return render(); }
       if (c('#muteBtn')) { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} return S.setMute(MUTED); }
+      if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
+      if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
       if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = 45; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
@@ -266,7 +291,35 @@ export function mountHub(root) {
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
       if ((el = c('.minion'))) return onBoard({ side: +el.dataset.owner, kind: 'minion', uid: +el.dataset.uid }, el.classList.contains('is-location'));
       if ((el = c('.hero'))) return onBoard({ side: +el.id.split('-')[1], kind: 'hero' });
+      S.emoteWheel(false);
       if (st.mode) { cancel(); render(); }
+    });
+    S.root.addEventListener('contextmenu', (ev) => { if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); } });
+    S.root.addEventListener('dblclick', (ev) => { if (ev.target.closest('#hero-0') && !st.mode) S.emoteWheel(true, EMOTES); });
+    // drag a hand card onto the board to play it
+    S.root.addEventListener('pointerdown', (ev) => {
+      const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
+      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
+      const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false;
+      const r = S.stage.getBoundingClientRect(), k = r.width / 1600;
+      const move = (e) => {
+        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
+        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone'); }
+        const x = (e.clientX - r.left) / k - 69, y = (e.clientY - r.top) / k - 97;
+        ghost.style.transform = `translate3d(${x}px,${y}px,0) scale(1.15) rotate(-3deg)`;
+      };
+      const up = (e) => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        if (!moved) return;
+        ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone');
+        st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+        const y = (e.clientY - r.top) / k;
+        if (y > 640) return render();
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        onHand(idx);
+        if (st.mode && under) { const tEl = under.closest('.minion, .hero'); if (tEl) { const ref = tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid }; if (isT(ref)) onBoard(ref); } }
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     });
     // targeting arrow follows the pointer
     S.root.addEventListener('mousemove', (ev) => {
