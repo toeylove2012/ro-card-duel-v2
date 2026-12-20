@@ -196,10 +196,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const cls = ['power'];
     if (P.powerUsed) cls.push('used'); else if (o === 0 && active && !st.mode && E.powerUsable(g, 0)) cls.push('usable');
     if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');
+    if (o === 0 && st.powerHold) cls.push('holding');
     if (el.classList.contains('upgraded')) cls.push('upgraded');
     setClass(el, cls.join(' '));
-    const art = dArt(pw);
-    setHTML(el, `<div class="pw-face"><img src="${cardArtImg(pw)}" alt="">${H.miniIconSVG(art.icon, art.c1)}</div>${H.costGem(pw.cost)}<div class="pw-name">${pw.name}</div>`);
+    setHTML(el, `<div class="pw-face"><img src="${cardArtImg(pw)}" alt=""></div>${H.costGem(pw.cost)}<div class="pw-name">${pw.name}</div>`);
   }
   function renderBoard(g, st, o, active) {
     const P = g.players[o];
@@ -274,10 +274,49 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   let logN = 0, logLang = '';
   const LANGNOW = () => (isTH() ? 'th' : 'en');
+  // Combat log: newest at the bottom, line types (turn/sys/quest), you/foe and card-name highlights.
+  const LOG_TURN = /^(Your turn · Turn \d+|.+'s turn)$/;
+  const LOG_QUEST = /^(JOB CHANGE!|Quest |QUEST )/;
+  const LOG_SYS = /^(The duel begins!|MVP BOSS ENCOUNTER!|The board is full\.|\(effect |⚠|TRAP ACTIVATED!|Refine (SUCCESS|FAILED)!)|is out of cards!|hand is full —|arms a Secret Trap!|mulligans \d+ card/;
+  const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let logRx = null, logRxKey = '';
+  function logMatcher(g) {
+    const p0 = g.players[0].name, p1 = g.players[1].name;
+    const pw0 = E.heroPower(g, 0)?.name || '', pw1 = E.heroPower(g, 1)?.name || '';
+    const key = [p0, p1, pw0, pw1].join('|');
+    if (logRx && logRxKey === key) return logRx;
+    const cls = new Map();
+    for (const id in cards) { const n = cards[id] && cards[id].name; if (n && n.length > 2) cls.set(n, 'log-card'); }
+    for (const n of [pw0, pw1]) if (n) cls.set(n, 'log-card');
+    if (p1) cls.set(p1, 'foe');
+    if (p0) cls.set(p0, 'you');
+    const names = [...cls.keys()].sort((a, b) => b.length - a.length);
+    logRxKey = key;
+    logRx = { rx: new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls }; // whole names only
+    return logRx;
+  }
+  function logLine(g, raw) {
+    const text = String(raw).replace(/<[^>]+>/g, '');
+    const type = LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
+    const m = logMatcher(g);
+    const body = trMsg(text).replace(m.rx, (n) => `<span class="${m.cls.get(n)}">${n}</span>`);
+    return `<li${type ? ` class="${type}"` : ''}>${body}</li>`;
+  }
+  function setLogToggleLabel() {
+    const open = !$('#logPanel').classList.contains('collapsed');
+    $('#logToggle').innerHTML = (open ? '&#9662; ' : '&#9656; ') + U('Combat Log', 'บันทึกการต่อสู้');
+    $('#logToggle').setAttribute('aria-expanded', String(open));
+  }
   function renderLog(g) {
     const ol = $('#log'); const lines = g.log;
-    if (logN === lines.length && ol.children.length && logLang === LANGNOW()) return; logLang = LANGNOW(); logN = lines.length;
-    ol.innerHTML = lines.slice(-80).map((l) => `<li>${trMsg(String(l))}</li>`).join(''); ol.scrollTop = ol.scrollHeight;
+    const langChanged = logLang !== LANGNOW();
+    if (logN === lines.length && ol.children.length && !langChanged) return;
+    if (langChanged) setLogToggleLabel();
+    // stick to the bottom unless the reader scrolled up on purpose
+    const stick = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 24 || !ol.children.length;
+    logLang = LANGNOW(); logN = lines.length;
+    ol.innerHTML = lines.slice(-80).map((l) => logLine(g, l)).join('');
+    if (stick) ol.scrollTop = ol.scrollHeight;
   }
 
   function playerHasMoves(g) {
@@ -435,8 +474,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
   const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
   const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
-  $('#logToggle').innerHTML = U('&#9662; Combat Log', '&#9662; บันทึกการต่อสู้');
-  $('#logToggle').onclick = () => $('#logPanel').classList.toggle('collapsed');
+  setLogToggleLabel();
+  $('#logToggle').onclick = () => {
+    const ol = $('#log'), collapsed = $('#logPanel').classList.toggle('collapsed');
+    setLogToggleLabel();
+    if (!collapsed) ol.scrollTop = ol.scrollHeight;
+  };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });

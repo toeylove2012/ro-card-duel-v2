@@ -183,7 +183,7 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
-    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
+    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
@@ -332,11 +332,49 @@ export function mountHub(root) {
       };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     });
-    // targeting arrow follows the pointer
-    S.root.addEventListener('mousemove', (ev) => {
-      if (!st.mode) return;
+    // Hero Power: hold-drag from the button (click-to-target still works through the click handler)
+    const refUnder = (x, y) => {
+      const u = document.elementFromPoint(x, y), tEl = u && u.closest('.minion, .hero');
+      if (!tEl) return null;
+      return tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid };
+    };
+    S.root.addEventListener('pointerdown', (ev) => {
+      const pEl = ev.target.closest('#power-0'); if (!pEl || ev.button > 0) return;
+      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
+      const pw = E.heroPower(g, 0), x0 = ev.clientX, y0 = ev.clientY; let moved = false;
+      const r = S.stage.getBoundingClientRect(), k = r.width / 1600;
+      const move = (e) => {
+        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
+        if (!moved) {
+          moved = true; cancel(); st.powerHold = true;
+          if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) st.mode = { type: 'power', targets: ts }; }
+          else S.$('#board-0').classList.add('dropzone');
+          render();
+        }
+        if (st.mode && st.mode.type === 'power') S.arrow.set(S.centerOf(pEl), { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k });
+      };
+      const up = (e) => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        if (!moved) return; // a plain tap/click: handled by the click listener
+        st.powerHold = false; S.$('#board-0').classList.remove('dropzone');
+        st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+        if (e.type === 'pointercancel') { cancel(); return render(); }
+        if (pw.target) {
+          const ref = refUnder(e.clientX, e.clientY);
+          if (st.mode && st.mode.type === 'power' && ref && isT(ref)) return onBoard(ref); // release on a valid target = cast
+          cancel(); return render(); // released elsewhere = cancel
+        }
+        const y = (e.clientY - r.top) / k;
+        if (y < 640 && !pEl.contains(document.elementFromPoint(e.clientX, e.clientY))) { cancel(); E.usePower(g, 0, null); return afterAction(); }
+        render();
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+    // targeting arrow follows the pointer (mouse, pen and touch)
+    S.root.addEventListener('pointermove', (ev) => {
+      if (!st.mode || st.powerHold) return;
       const r = S.stage.getBoundingClientRect(), k = r.width / 1600, to = { x: (ev.clientX - r.left) / k, y: (ev.clientY - r.top) / k };
-      const from = st.mode.type === 'attack' ? S.ptOfRef(st.mode.from) : S.ptOfRef({ side: 0, kind: 'hero' });
+      const from = st.mode.type === 'attack' ? S.ptOfRef(st.mode.from) : st.mode.type === 'power' ? S.centerOf(S.$('#power-0')) : S.ptOfRef({ side: 0, kind: 'hero' });
       S.arrow.set(from, to);
     });
 
