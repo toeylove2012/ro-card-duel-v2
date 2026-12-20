@@ -1,0 +1,533 @@
+{
+  "QUESTS": {
+    "q_knight": {
+      "name": "Trial of the Knight",
+      "goal": 4,
+      "track": [
+        "play_minion",
+        "attack"
+      ],
+      "desc": "Play minions or attack 4 times",
+      "evolveTo": "knight",
+      "reward": {
+        "kind": "summon",
+        "token": "tok_peco_charge",
+        "n": 1
+      },
+      "branches": [
+        {
+          "evolveTo": "knight",
+          "path": "Knight → Rune Knight",
+          "tag": "2-1 Offense & Armor",
+          "tagTH": "สาย 2-1 บุกทะลวง & เกราะ",
+          "sigs": [
+            "sig_parry_aura",
+            "sig_sonic_wave"
+          ]
+        },
+        {
+          "evolveTo": "crusader",
+          "path": "Crusader → Royal Guard",
+          "tag": "2-2 Holy Shield & Reflect",
+          "tagTH": "สาย 2-2 โล่สะท้อน & แทงก์ศักดิ์สิทธิ์",
+          "sigs": [
+            "sig_grand_cross",
+            "sig_reflect_shield"
+          ]
+        }
+      ]
+    },
+    "q_rune_knight": {
+      "name": "Rune Mastery",
+      "goal": 12,
+      "track": [
+        "damage_dealt"
+      ],
+      "desc": "Deal 12 damage to enemies",
+      "evolveTo": "rune_knight",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_sonic_wave"
+      }
+    },
+    "q_royal_guard": {
+      "name": "Oath of the Royal Guard",
+      "goal": 4,
+      "track": [
+        "play_minion",
+        "attack",
+        "heal_or_buff"
+      ],
+      "desc": "Play minions, attack, or buff 4 times",
+      "evolveTo": "royal_guard",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_reflect_shield"
+      }
+    },
+    "q_wizard": {
+      "name": "Trial of the Wizard",
+      "goal": 3,
+      "track": [
+        "play_spell"
+      ],
+      "desc": "Cast 3 Spells",
+      "evolveTo": "wizard",
+      "reward": {
+        "kind": "draw",
+        "n": 1
+      },
+      "branches": [
+        {
+          "evolveTo": "wizard",
+          "path": "Wizard → Warlock",
+          "tag": "2-1 Freeze & Quagmire",
+          "tagTH": "สาย 2-1 แช่แข็ง & โคลนดูด",
+          "sigs": [
+            "sig_quagmire",
+            "sig_tetra_vortex"
+          ]
+        },
+        {
+          "evolveTo": "sage",
+          "path": "Sage → Sorcerer",
+          "tag": "2-2 Land Protector & Ice Control",
+          "tagTH": "สาย 2-2 แลนด์โปรเทกเตอร์ & คุมธาตุ",
+          "sigs": [
+            "sig_land_protector",
+            "sig_diamond_dust"
+          ]
+        }
+      ]
+    },
+    "q_warlock": {
+      "name": "Arcane Transcendence",
+      "goal": 4,
+      "track": [
+        "play_spell"
+      ],
+      "desc": "Cast 4 Spells",
+      "evolveTo": "warlock",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_tetra_vortex"
+      }
+    },
+    "q_sorcerer": {
+      "name": "Elemental Convergence",
+      "goal": 4,
+      "track": [
+        "play_spell"
+      ],
+      "desc": "Cast 4 Spells",
+      "evolveTo": "sorcerer",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_land_protector"
+      }
+    },
+    "q_assassin": {
+      "name": "Trial of the Assassin",
+      "goal": 3,
+      "track": [
+        "face_or_kill"
+      ],
+      "desc": "Hit enemy Hero or kill minions 3 times",
+      "evolveTo": "assassin",
+      "reward": {
+        "kind": "addCard",
+        "card": "venom_knife_0"
+      },
+      "branches": [
+        {
+          "evolveTo": "assassin",
+          "path": "Assassin → Guillotine X",
+          "tag": "2-1 Deadly Poison & Katar",
+          "tagTH": "สาย 2-1 เคลือบพิษ & เบิร์สต์กาตาร์",
+          "sigs": [
+            "venom_knife_0",
+            "sig_enchant_deadly"
+          ]
+        },
+        {
+          "evolveTo": "rogue",
+          "path": "Rogue → Shadow Chaser",
+          "tag": "2-2 Strip Weapon & Backstab",
+          "tagTH": "สาย 2-2 ปลดอาวุธ & ลอบแทง",
+          "sigs": [
+            "sig_divest_weapon",
+            "sig_backstab"
+          ]
+        }
+      ]
+    },
+    "q_guillotine": {
+      "name": "Shadow Execution",
+      "goal": 5,
+      "track": [
+        "play_card"
+      ],
+      "desc": "Play 5 cards",
+      "evolveTo": "guillotine_cross",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_enchant_deadly"
+      }
+    },
+    "q_shadow_chaser": {
+      "name": "Phantom Plagiarism",
+      "goal": 5,
+      "track": [
+        "play_card"
+      ],
+      "desc": "Play 5 cards",
+      "evolveTo": "shadow_chaser",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_full_strip"
+      }
+    },
+    "q_hunter": {
+      "name": "Trial of the Hunter",
+      "goal": 4,
+      "track": [
+        "play_spell",
+        "attack"
+      ],
+      "desc": "Cast Spells or attack 4 times",
+      "evolveTo": "hunter",
+      "reward": {
+        "kind": "summon",
+        "token": "tok_falcon_charge",
+        "n": 1
+      },
+      "branches": [
+        {
+          "evolveTo": "hunter",
+          "path": "Hunter → Ranger",
+          "tag": "2-1 Snare Trap & Unlimit",
+          "tagTH": "สาย 2-1 กับดักขา & ยิงรัว",
+          "sigs": [
+            "sig_ankle_snare",
+            "sig_unlimit"
+          ]
+        },
+        {
+          "evolveTo": "bard",
+          "path": "Bard → Minstrel",
+          "tag": "2-2 Poem of Bragi & Sound AoE",
+          "tagTH": "สาย 2-2 บากิลดร่าย & คลื่นเสียง",
+          "sigs": [
+            "sig_bragi",
+            "sig_metallic_sound"
+          ]
+        }
+      ]
+    },
+    "q_ranger": {
+      "name": "Way of the Ranger",
+      "goal": 12,
+      "track": [
+        "damage_dealt"
+      ],
+      "desc": "Deal 12 damage to enemies",
+      "evolveTo": "ranger",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_unlimit"
+      }
+    },
+    "q_minstrel": {
+      "name": "Ballad of Midgard",
+      "goal": 4,
+      "track": [
+        "play_spell",
+        "attack"
+      ],
+      "desc": "Cast Spells or attack 4 times",
+      "evolveTo": "minstrel",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_bragi"
+      }
+    },
+    "q_priest": {
+      "name": "Trial of the Priest",
+      "goal": 3,
+      "track": [
+        "heal_or_buff"
+      ],
+      "desc": "Heal or Buff friendly targets 3 times",
+      "evolveTo": "priest",
+      "reward": {
+        "kind": "summon",
+        "token": "tok_holy_spirit",
+        "n": 1
+      },
+      "branches": [
+        {
+          "evolveTo": "priest",
+          "path": "Priest → Arch Bishop",
+          "tag": "2-1 Lex Aeterna & Assumptio",
+          "tagTH": "สาย 2-1 เล็กซ์ & บัฟคุ้มครอง",
+          "sigs": [
+            "sig_lex_aeterna",
+            "sig_assumptio"
+          ]
+        },
+        {
+          "evolveTo": "monk",
+          "path": "Monk → Sura",
+          "tag": "2-2 Asura Strike & Tiger Cannon",
+          "tagTH": "สาย 2-2 หมัดอาชูร่า & ระเบิดปราณ",
+          "sigs": [
+            "sig_asura_strike",
+            "sig_tiger_cannon"
+          ]
+        }
+      ]
+    },
+    "q_archbishop": {
+      "name": "Arch Bishop's Grace",
+      "goal": 5,
+      "track": [
+        "play_card"
+      ],
+      "desc": "Play 5 cards",
+      "evolveTo": "arch_bishop",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_assumptio"
+      }
+    },
+    "q_sura": {
+      "name": "Way of the Sura",
+      "goal": 12,
+      "track": [
+        "damage_dealt"
+      ],
+      "desc": "Deal 12 damage to enemies",
+      "evolveTo": "sura",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_asura_strike"
+      }
+    },
+    "q_blacksmith": {
+      "name": "Forge of Blacksmith",
+      "goal": 4,
+      "track": [
+        "play_minion"
+      ],
+      "desc": "Play 4 minions",
+      "evolveTo": "blacksmith",
+      "reward": {
+        "kind": "gainZeny",
+        "n": 3
+      },
+      "branches": [
+        {
+          "evolveTo": "blacksmith",
+          "path": "Blacksmith → Mechanic",
+          "tag": "2-1 Meltdown & Forge Rush",
+          "tagTH": "สาย 2-1 ทำลายอาวุธ & เร่งตีบวก",
+          "sigs": [
+            "sig_meltdown",
+            "mc_adren"
+          ]
+        },
+        {
+          "evolveTo": "alchemist",
+          "path": "Alchemist → Genetic",
+          "tag": "2-2 Acid Bomb & Homunculus",
+          "tagTH": "สาย 2-2 ปากรดเจาะเกราะ & โฮมุนคลูส",
+          "sigs": [
+            "sig_acid_demo",
+            "sig_homunculus"
+          ]
+        }
+      ]
+    },
+    "q_mechanic": {
+      "name": "Mado Gear License",
+      "goal": 4,
+      "track": [
+        "attack_or_buff"
+      ],
+      "desc": "Attack or Buff 4 times",
+      "evolveTo": "mechanic",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_meltdown"
+      }
+    },
+    "q_genetic": {
+      "name": "Bioethics Mastery",
+      "goal": 4,
+      "track": [
+        "play_spell",
+        "play_minion"
+      ],
+      "desc": "Play 4 Spells or Minions",
+      "evolveTo": "genetic",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_acid_demo"
+      }
+    },
+    "q_supernovice": {
+      "name": "Break the Limit",
+      "goal": 5,
+      "track": [
+        "play_card"
+      ],
+      "desc": "Play 5 cards",
+      "evolveTo": "super_novice",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_novice_miracle"
+      }
+    },
+    "q_starglad": {
+      "name": "Book of Sun & Moon",
+      "goal": 4,
+      "track": [
+        "attack"
+      ],
+      "desc": "Attack with minions 4 times",
+      "evolveTo": "star_gladiator",
+      "reward": {
+        "kind": "draw",
+        "n": 1
+      },
+      "branches": [
+        {
+          "evolveTo": "star_gladiator",
+          "path": "Star Gladiator → Star Emperor",
+          "tag": "2-1 Solar Heat & Kick",
+          "tagTH": "สาย 2-1 ไฟสุริยัน & เตะทะลวง",
+          "sigs": [
+            "tk_fly_kick",
+            "sig_solar_heat"
+          ]
+        },
+        {
+          "evolveTo": "soul_linker",
+          "path": "Soul Linker → Soul Reaper",
+          "tag": "2-2 Kaizel & Kaupe Soul",
+          "tagTH": "สาย 2-2 วิญญาณคุ้มครอง & คาฮี",
+          "sigs": [
+            "sig_kaizel",
+            "sig_kaupe"
+          ]
+        }
+      ]
+    },
+    "q_staremp": {
+      "name": "Universe Alignment",
+      "goal": 12,
+      "track": [
+        "damage_dealt"
+      ],
+      "desc": "Deal 12 damage to enemies",
+      "evolveTo": "star_emperor",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_solar_heat"
+      }
+    },
+    "q_soul_reaper": {
+      "name": "Reaper's Covenant",
+      "goal": 4,
+      "track": [
+        "play_spell",
+        "attack"
+      ],
+      "desc": "Cast Spells or attack 4 times",
+      "evolveTo": "soul_reaper",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_kaupe"
+      }
+    },
+    "q_kagerou": {
+      "name": "Path of Shadow",
+      "goal": 4,
+      "track": [
+        "play_spell",
+        "play_shield"
+      ],
+      "desc": "Cast Spells or Divine Shield 4 times",
+      "evolveTo": "kagerou",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_cicada_shed"
+      }
+    },
+    "q_rebellion": {
+      "name": "Desperado's Bounty",
+      "goal": 3,
+      "track": [
+        "play_spell"
+      ],
+      "desc": "Cast 3 Spells",
+      "evolveTo": "rebellion",
+      "reward": {
+        "kind": "addCard",
+        "card": "sig_disarm"
+      }
+    }
+  },
+  "KAFRA_POOLS": {
+    "swordsman": [
+      "sig_reflect_shield",
+      "sig_grand_cross",
+      "sig_sonic_wave"
+    ],
+    "magician": [
+      "sig_land_protector",
+      "sig_quagmire",
+      "sig_diamond_dust"
+    ],
+    "thief": [
+      "sig_full_strip",
+      "sig_enchant_deadly",
+      "sig_backstab"
+    ],
+    "archer": [
+      "sig_bragi",
+      "sig_ankle_snare",
+      "sig_severe_rainstorm"
+    ],
+    "acolyte": [
+      "sig_asura_strike",
+      "sig_assumptio",
+      "sig_lex_aeterna"
+    ],
+    "merchant": [
+      "sig_acid_demo",
+      "sig_meltdown",
+      "sig_homunculus"
+    ],
+    "novice": [
+      "sig_novice_miracle",
+      "sig_bragi",
+      "sig_full_strip"
+    ],
+    "taekwon": [
+      "sig_kaizel",
+      "sig_kaupe",
+      "sig_solar_heat"
+    ],
+    "ninja": [
+      "sig_cicada_shed",
+      "sig_full_strip",
+      "sig_diamond_dust"
+    ],
+    "gunslinger": [
+      "sig_disarm",
+      "sig_triangle_shot",
+      "sig_unlimit"
+    ]
+  }
+}
