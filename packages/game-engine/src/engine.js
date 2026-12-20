@@ -20,11 +20,11 @@ export function elementOf(d) {
   return null;
 }
 
-export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1 }) {
+export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
   const rng = createSeededRng(seed);
   const g = {
     cards, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
-    log: [], events: [], pending: null, players: [null, null],
+    log: [], events: [], pending: null, players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
     otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_)/.test(id); })
   };
   g.players[0] = makePlayer(g, 0, hero0, deck0);
@@ -810,7 +810,7 @@ function refName(g, r) {
 const AI = {
   value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
 };
-export function aiStep(g, side) {
+export function autoStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (g.pending && g.pending.side === side) resolvePending(g, g.pending.type === 'discover' ? pick(g, g.pending.choices) : 0);
   if (g.pending) return false;
@@ -879,6 +879,153 @@ export function aiStep(g, side) {
     if (ok && usePower(g, side, tgt)) return true;
     p.powerUsed = true;
   }
+  return false;
+}
+
+// ---------- Classic AI (faithful port of the original scoring AI; used for the opponent) ----------
+function classicChoose(g, side) {
+  const me = g.players[side], en = g.players[foe(side)], mvp = g.aiDiff === 'mvp';
+  const meHero = R(side), enHero = R(foe(side));
+  const val = AI.value;
+  const hasMin = (uid) => findMinion(g, uid);
+  const canLoc = (m) => m.isLocation && m.durability > 0 && m.cooldown === 0 && m.hp > 0;
+  const damageTarget = (amount, canFace) => {
+    let best = { ref: null, bonus: 0 };
+    for (const m of en.board) {
+      if (m.hp <= 0 || m.stealth || m.isLocation) continue;
+      const b = m.shield ? val(m) * 0.4 : (amount >= m.hp ? val(m) + (m.taunt ? 3 : 0) : amount * 0.6);
+      if (b > best.bonus) best = { ref: MR(m), bonus: b };
+    }
+    if (canFace) { const fb = amount * (en.hp <= 12 ? 1.4 : 0.85); if (!best.ref || best.bonus < fb) best = { ref: enHero, bonus: fb }; }
+    return best;
+  };
+  const aoeValue = (amount) => { let v = 0; for (const m of en.board) { if (m.isLocation || m.hp <= 0) continue; if (m.shield) v += 1; else if (amount >= m.hp) v += val(m) + 1; else v += amount * 0.6; } return v; };
+  const buffTarget = () => {
+    const mine = me.board.filter((m) => !m.isLocation && m.hp > 0); if (!mine.length) return null;
+    mine.sort((a, b) => ((minionCanAttack(g, b) ? 5 : 0) + val(b)) - ((minionCanAttack(g, a) ? 5 : 0) + val(a)));
+    return MR(mine[0]);
+  };
+  const healTarget = (amount) => {
+    let best = null; const miss = me.maxHp - me.hp;
+    if (miss >= amount - 1 || (me.hp <= 14 && miss >= 2)) best = { ref: meHero, gain: Math.min(amount, miss) };
+    for (const m of me.board) { const mm = m.maxHp - m.hp; if (!m.isLocation && m.hp > 0 && mm >= 2) { const gn = Math.min(amount, mm) + 1; if (!best || gn > best.gain) best = { ref: MR(m), gain: gn }; } }
+    return best;
+  };
+  // 1. quest
+  if (!me.quest) { const i = me.hand.findIndex((c) => g.cards[c.id].type === 'quest' && g.cards[c.id].cost <= me.mana); if (i >= 0) return { type: 'play', i, target: null }; }
+  // 2. location
+  for (const m of me.board) {
+    if (!canLoc(m)) continue;
+    const d = g.cards[m.id];
+    if (!d.locTarget) return { type: 'location', uid: m.uid, target: null };
+    const vt = validTargets(g, side, d.locTarget); if (!vt.length) continue;
+    if (d.locTarget === 'enemyMinion') { const t = damageTarget(2, false); if (t.ref) return { type: 'location', uid: m.uid, target: t.ref }; }
+    else if (d.locTarget === 'friendlyMinion') { const t = buffTarget(); if (t) return { type: 'location', uid: m.uid, target: t }; }
+    else if (d.locTarget === 'friendly') { const t = healTarget(3); return { type: 'location', uid: m.uid, target: t ? t.ref : vt[0] }; }
+    return { type: 'location', uid: m.uid, target: vt[0] };
+  }
+  // 3. best play
+  {
+    let best = null;
+    const consider = (score, act) => { if (score > 0 && (!best || score > best.score)) best = { score, act }; };
+    me.hand.forEach((c, i) => {
+      const d = g.cards[c.id];
+      if (d.type === 'quest' || !canPlay(g, side, i)) return;
+      const A = (t) => ({ type: 'play', i, target: t });
+      if (d.isSecret) consider(17 + d.cost * 3, A(null));
+      else if (d.type === 'location') consider(21, A(null));
+      else if (d.type === 'weapon') { if (!me.weapon || (d.atk || 1) > me.weapon.atk) consider(16 + (d.atk || 1) * 3 + (d.durability || 2) * 1.5, A(null)); }
+      else if (d.type === 'minion') {
+        let score = 12 + d.cost * 9 + (d.atk + d.hp) * 0.5, target = null; const bc = d.battlecry;
+        if (bc && bc.target) {
+          if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true); target = t.ref; score += t.bonus; }
+          else if (bc.kind === 'buff') { target = buffTarget(); if (target) score += 4; }
+        }
+        const spec = targetSpec(d);
+        if (target === null && spec && validTargets(g, side, spec).length) return;
+        consider(score, A(target));
+      } else {
+        const e = d.effect; if (!e) return; const k = e.kind;
+        if (k === 'gainZeny' || k === 'gainCoins' || k === 'gainManaAndZeny') consider(18, A(null));
+        else if (['damage', 'spendZenyDmg', 'spendCoinsDmg', 'damageAndMulti', 'asuraStrike', 'acidDemo'].includes(k)) {
+          const amt = k === 'asuraStrike' ? ((e.base || 4) + Math.min(6, me.mana - effectiveCost(g, side, c))) : k === 'acidDemo' ? 6 : (e.amount || e.base || 2);
+          const t = damageTarget(amt, d.target === 'any' || d.target === 'enemy');
+          if (t.ref && t.bonus >= 2) consider(10 + t.bonus * 2, A(t.ref));
+        } else if (k === 'aoe' || k === 'spendCoinsAoE' || k === 'quagmire') {
+          const v = k === 'quagmire' ? en.board.filter((m) => !m.isLocation).length * 3 : aoeValue(e.amount || e.base || 2);
+          if (v >= 4) consider(12 + v * 3, A(null));
+        } else if (k === 'randomMulti' || k === 'spendCoinsMulti' || k === 'tetraVortex') consider(12 + en.board.length * 3, A(null));
+        else if (k === 'heal') { const t = healTarget(e.amount); if (t) consider(7 + t.gain, A(t.ref)); }
+        else if (k === 'buff' || k === 'spendZenyBuff' || k === 'copyFriendly') { const t = buffTarget(); if (t) consider(14 + d.cost * 4, A(t)); }
+        else if (k === 'bragi') { const sp = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === 'spell').length; if (sp >= 1 || me.powerUsed) consider(20 + sp * 5, A(null)); }
+        else if (k === 'divestWeapon') { if (en.weapon) consider(28, A(null)); else if (en.board.length > 0) consider(15, A(null)); }
+        else if (k === 'silence') {
+          const vt = validTargets(g, side, 'enemyMinion').map((r) => hasMin(r.uid).m).filter((m) => m.taunt || m.shield || m.poison || m.windfury || m.spellDmg || m.spellGrow || m.counter);
+          if (vt.length) { vt.sort((a, b) => (b.atk + b.hp + (b.taunt ? 4 : 0) + (b.windfury ? 4 : 0) + (b.poison ? 4 : 0)) - (a.atk + a.hp + (a.taunt ? 4 : 0) + (a.windfury ? 4 : 0) + (a.poison ? 4 : 0))); consider(mvp ? 24 : 15, A(MR(vt[0]))); }
+        } else if (['resurrect', 'summon', 'gainArmor', 'steal', 'addRandomClassSpell', 'castRandomSpell', 'buffAll', 'landProtector', 'unlimit', 'assumptio', 'noviceMiracle', 'kaupe', 'cicadaShed'].includes(k)) consider(14 + d.cost * 4, A(null));
+        else if (k === 'draw') { if (me.hand.length <= 5) consider(8 + (me.hand.length <= 2 ? 10 : 0), A(null)); }
+      }
+    });
+    if (best) return best.act;
+  }
+  // 4. weapon attack
+  if (canHeroAttack(g, side)) {
+    const w = me.weapon, targets = attackTargets(g, side); let best = null;
+    for (const r of targets) {
+      let s;
+      if (r.kind === 'hero') s = w.atk * (en.hp <= w.atk ? 40 : 1.3);
+      else { const m = hasMin(r.uid).m; const kill = !m.shield && w.atk >= m.hp; s = (kill ? val(m) + 2 : w.atk * 0.6) - m.atk * (me.hp <= 12 ? 1.5 : 0.7); }
+      if (!best || s > best.s) best = { s, target: r };
+    }
+    if (best && best.s > 0.5) return { type: 'heroAttack', target: best.target };
+  }
+  // 5. minion attack
+  {
+    const attackers = me.board.filter((m) => minionCanAttack(g, m));
+    if (attackers.length) {
+      const total = attackers.reduce((sum, a) => sum + a.atk * a.attacks, 0);
+      if (total >= en.hp + (en.armor || 0)) { const a = attackers.find((x) => minionTargets(g, x).some((r) => r.kind === 'hero')); if (a) return { type: 'attack', uid: a.uid, target: enHero }; }
+      const faceW = mvp ? (en.hp <= 16 ? 1.85 : 1.15) : (en.hp <= 12 ? 1.6 : 1.0);
+      let best = null;
+      for (const a of attackers) {
+        for (const r of minionTargets(g, a)) {
+          let s;
+          if (r.kind === 'hero') s = a.atk * faceW;
+          else {
+            const m = hasMin(r.uid).m, kill = !m.shield && (a.atk >= m.hp || a.poison), survive = a.shield || (m.atk < a.hp && !m.poison);
+            if (kill && survive) s = 6 + val(m) * 2; else if (kill) s = (val(m) - val(a)) * 2 + (m.taunt ? 4 : 0) + 1; else s = survive ? a.atk * 0.8 : -4;
+            if (m.taunt) s += 2;
+          }
+          if (!best || s > best.s) best = { s, a, r };
+        }
+      }
+      if (best && best.s >= -2) return { type: 'attack', uid: best.a.uid, target: best.r };
+    }
+  }
+  // 6. hero power
+  if (powerUsable(g, side)) {
+    const pw = heroPower(g, side), k = pw.effect.kind;
+    if (!pw.target) return { type: 'power', target: null };
+    if (k === 'buff') { const t = buffTarget(); return t ? { type: 'power', target: t } : null; }
+    if (k === 'heal') { const t = healTarget(pw.effect.amount); return t ? { type: 'power', target: t.ref } : null; }
+    const t = damageTarget(pw.effect.amount || 1, true);
+    return { type: 'power', target: t.ref || enHero };
+  }
+  return null;
+}
+export function aiStep(g, side) {
+  if (g.over || g.active !== side) return false;
+  if (side === 0) return autoStep(g, side); // player-side auto bot keeps the simple heuristics (as in the classic)
+  if (g.pending && g.pending.side === side) resolvePending(g, g.pending.type === 'discover' ? pick(g, g.pending.choices) : 0);
+  if (g.pending) return false;
+  let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
+  if (!act) return false;
+  const p = g.players[side];
+  if (act.type === 'play') return !!playCard(g, side, act.i, act.target);
+  if (act.type === 'attack') return !!attack(g, side, { side, kind: 'minion', uid: act.uid }, act.target);
+  if (act.type === 'heroAttack') return !!attack(g, side, R(side), act.target);
+  if (act.type === 'location') return !!activateLocation(g, side, act.uid, act.target);
+  if (act.type === 'power') return !!usePower(g, side, act.target);
   return false;
 }
 function bestDamageTarget(g, side, pool) {

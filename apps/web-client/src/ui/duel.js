@@ -69,7 +69,8 @@ const CSS = `
 
 
 // ---------- Simple WebAudio SFX ----------
-let AC = null, MUTED = false;
+let AC = null, MUTED = false, DIFF = 'normal';
+try { DIFF = localStorage.getItem('ro_duel_diff_v2') === 'mvp' ? 'mvp' : 'normal'; } catch {}
 try { MUTED = localStorage.getItem('ro_duel_mute_v2') === '1'; } catch {}
 
 // Procedural fantasy BGM (WebAudio): slow pad + arpeggio loop.
@@ -139,6 +140,7 @@ export function mountHub(root) {
     box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
       <div class="hubtitle">RO CARD DUEL</div>
 <button class="hubbtn" id="bDuel">RO Duel</button>
+      <button class="hubbtn" id="bDiff" style="font-size:13px;padding:6px">AI: ${DIFF === 'mvp' ? 'MVP (โหด)' : 'Normal'} — คลิกเพื่อสลับ</button>
       <button class="hubbtn" id="bTower">Endless Tower</button>
       <button class="hubbtn" id="bAuto">Auto-Farm Climb</button>
       <button class="hubbtn" id="bDeck">Deck Builder</button>
@@ -147,6 +149,7 @@ export function mountHub(root) {
       <p style="text-align:center;margin:10px 0 0"><button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button> <a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน</p></div></div>`;
     box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
+    box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
     box.querySelector('#bTower').onclick = () => tower();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)');
@@ -173,7 +176,7 @@ export function mountHub(root) {
   }
 
   function startMatch(mine, opp, opts = {}) {
-    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0 });
+    const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
     const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: 45, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
