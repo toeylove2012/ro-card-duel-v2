@@ -470,6 +470,7 @@ export function mountHub(root) {
       cancel();
       if (!E.canPlay(g, 0, i)) return render();
       const spec = E.needsTarget(g, 0, i);
+      S.setHandOpen(false); // fold the hand so the whole board (and your own hero) can be targeted
       if (spec) { st.mode = { type: 'play', hand: i, targets: E.validTargets(g, 0, spec) }; return render(); }
       E.playCard(g, 0, i, null); afterAction();
     }
@@ -509,6 +510,9 @@ export function mountHub(root) {
       if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
       const t = ev.target, c = (s) => t.closest(s);
       let el;
+      // Hearthstone hand: a click on the docked hand opens it; any click outside the open hand folds it back
+      if (c('#hand')) { if (!S.handOpen()) { S.setHandOpen(true); return; } }
+      else if (S.handOpen()) S.setHandOpen(false);
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
       if ((el = c('[data-branch]'))) { E.resolvePending(g, +el.dataset.branch); return afterAction(); }
       if ((el = c('[data-mull]'))) { if (el.dataset.mull === '') return; const i = +el.dataset.mull; st.mull.marked.has(i) ? st.mull.marked.delete(i) : st.mull.marked.add(i); return render(); }
@@ -537,9 +541,17 @@ export function mountHub(root) {
       if (st.mode) { cancel(); render(); }
     });
     S.root.addEventListener('contextmenu', (ev) => {
+      if (S.handOpen()) { ev.preventDefault(); S.setHandOpen(false); if (!st.mode) return; }
       if (st.mode) { ev.preventDefault(); st.cancelledAim = !!st.aimHold; cancel(); st.powerHold = false; render(); return; } // right-click = cancel aiming
       if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); }
     });
+    const onKey = (ev) => {
+      if (st.gone) return window.removeEventListener('keydown', onKey);
+      if (ev.key !== 'Escape') return;
+      if (S.handOpen()) S.setHandOpen(false);
+      if (st.mode && !st.aimHold) { cancel(); render(); }
+    };
+    window.addEventListener('keydown', onKey);
     S.root.addEventListener('dblclick', (ev) => { if (ev.target.closest('#hero-0') && !st.mode) S.emoteWheel(true, EMOTES); });
     // ---------- aiming: one red-line arrow + lethal skull for every targeting mode ----------
     const stageXY = (cx, cy) => S.stagePt(cx, cy);
@@ -585,13 +597,13 @@ export function mountHub(root) {
       const move = (e) => {
         if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
         if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
-        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
+        if (!moved) { moved = true; cancel(); S.setHandOpen(false); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
           if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
         }
         const p = stageXY(e.clientX, e.clientY);
         // targeted card dragged above the hand: switch the ghost for the aiming arrow (Hearthstone style)
         if (tgts.length && !overForge) {
-          if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: S.centerOf(cardEl) }; st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
+          if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: stageXY(x0, y0) }; st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
           else if (aiming && p.y > 660) { aiming = false; ghost.style.visibility = 'visible'; st.mode = null; st.aimHold = false; clearAim(); render(); S.$('#board-0').classList.add('dropzone'); }
         }
         if (aiming) { aim(e.clientX, e.clientY); return; }
@@ -735,6 +747,7 @@ export function mountHub(root) {
     }
 
     async function enemyTurn() {
+      S.setHandOpen(false);
       st.busy = true; E.endTurn(g); afterAction();
       let guard = 80;
       while (!g.over && g.active === 1 && guard-- > 0 && !st.gone) {

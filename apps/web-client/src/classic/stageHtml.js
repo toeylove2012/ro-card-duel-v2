@@ -37,7 +37,7 @@ export const STAGE_INNER = `  <div id="shaker">
       <div class="fdz-title" id="fdzTitle">RO FORGE</div>
       <div class="fdz-sub" id="fdzSub">Drop to Refine (1 Mana)</div>
     </div>
-    <div id="hand"></div>
+    <div id="hand" class="docked"></div>
 
     <div id="topbar">
       <button id="muteBtn" class="icon-btn" title="Mute / unmute" aria-label="Mute"></button>

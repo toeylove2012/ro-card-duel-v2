@@ -1487,3 +1487,9 @@ button{font-family:inherit;cursor:pointer}
 .c-art img,.pw-face img,.hero-frame img{background:radial-gradient(circle at 50% 40%,#3a4a7a,#141a2c 70%)}
 #clsModal .mrow .card.mc{box-shadow:0 8px 18px #000c!important}
 #clsModal .mrow .card.mc.marked{box-shadow:0 0 0 4px #4cc9ff,0 0 24px 8px #4cc9ffaa!important;opacity:.6}
+/* === HEARTHSTONE HAND: docked bottom-right (right of the Hero Power, above the mana bar) -> click to open at the bottom centre === */
+#hand{left:400px;top:680px;width:800px;height:200px;transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.85,.25,1)}
+#hand.docked{transform:translate(600px,34px) scale(.55);z-index:20;cursor:pointer}
+#hand.expanded{transform:none;z-index:70}
+#hand.docked .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 44px),0) scale(1.08) rotate(0deg)!important;z-index:100!important}
+#hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important;z-index:100!important}

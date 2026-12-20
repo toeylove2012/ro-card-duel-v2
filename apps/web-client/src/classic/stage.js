@@ -231,12 +231,22 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       setClass(el, cls.join(' ')); setHTML(el, minionInner(g, m));
     }, (el) => el.animate([{ transform: 'translate3d(0,-48px,0) scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' }));
   }
+  // Hearthstone hand: the fan is laid out at full size in an 800px box at the bottom centre (expanded);
+  // docked, the same box is shrunk into the bottom-right corner (CSS transform on #hand)
   function handLayout(n) {
-    const W = 138, span = 500, step = n > 1 ? Math.min(104, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 0.55 : 0.9), r: off * (n > 6 ? 1.8 : 2.8) }; };
+    const W = 138, span = 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 0.45 : 0.8), r: off * (n > 6 ? 1.6 : 2.4) }; };
+  }
+  let handOpen = false;
+  function setHandOpen(v) {
+    v = !!v && !!lastG && lastG.players[0].hand.length > 0;
+    const h = $('#hand'); if (!h) return;
+    handOpen = v; h.classList.toggle('expanded', v); h.classList.toggle('docked', !v);
+    if (!v && pvEl && pvEl.closest('#hand')) hidePreview();
   }
   function renderHand(g, st, active) {
     const P = g.players[0], L = handLayout(P.hand.length);
+    if (!P.hand.length && handOpen) setHandOpen(false);
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
       const d = cards[c.id], p = L(i), cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
@@ -722,6 +732,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const g = lastG; if (!g || !el) return hidePreview();
     const c = previewContent(g, el); if (!c) return hidePreview();
     const isHand = !!el.closest('#hand');
+    if (isHand && !handOpen) return hidePreview(); // docked hand: tap/click opens the hand first
     const side = c.d ? sideCards(c.d) : [];
     // a hovered hand card is already enlarged in place: never draw it twice
     if (isHand && !side.length && !c.tips) return hidePreview();
@@ -797,5 +808,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setMastery: (m) => { MASTERY = { golden: !!m.golden, aura: !!m.aura }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden, aura: !!m.aura }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }
