@@ -1,0 +1,387 @@
+// Classic-look duel stage: 1600x900 scaled stage, parchment board, hero portraits, fanned hands, canvas VFX.
+// Pure view layer: reads engine state `g` and UI state `st`, never mutates game rules.
+import cssText from './classic.css?raw';
+import { STAGE_INNER } from './stageHtml.js';
+import { createVFX } from './vfx.js';
+import * as H from './helpers.js';
+
+const LOCS = {
+  loc_prontera: { name: 'Prontera Sanctuary', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'board_prontera' },
+  loc_geffen: { name: 'Geffen Tower', icon: '&#10022;', border: '#c49cff', motes: ['#d8b4ff', '#7ec8ff'], art: 'board_geffen' },
+  loc_morroc: { name: 'Morroc Pyramid', icon: '&#9650;', border: '#ffba70', motes: ['#ffd08a', '#ff8642'], art: 'board_morroc' },
+  loc_payon: { name: 'Payon Forest', icon: '&#127807;', border: '#8ef5b4', motes: ['#9effbe', '#ffb8d9'], art: 'board_payon' },
+  loc_juperos: { name: 'Juperos Ruins', icon: '&#9889;', border: '#7ef2ff', motes: ['#8ef7ff', '#60b8ff'], art: 'board_juperos' }
+};
+const LOC_TINT = {
+  loc_prontera: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(255,236,155,.55),rgba(255,196,70,.24) 55%,rgba(30,22,8,.18) 100%)',
+  loc_geffen: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(166,110,255,.52),rgba(86,120,255,.26) 55%,rgba(14,10,36,.22) 100%)',
+  loc_morroc: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(255,168,72,.52),rgba(210,88,36,.28) 55%,rgba(38,16,8,.22) 100%)',
+  loc_payon: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(92,235,148,.48),rgba(255,168,205,.24) 58%,rgba(10,32,20,.2) 100%)',
+  loc_juperos: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(74,235,255,.5),rgba(42,135,230,.28) 55%,rgba(8,22,36,.22) 100%)'
+};
+const EXTRA_CSS = `
+#clsRoot{position:fixed;inset:0;z-index:9000;background:#06080e;overflow:hidden}
+#clsModal .mrow{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+#clsModal .card.mc{position:relative;left:auto;top:auto;transform:none;cursor:pointer;flex:none}
+#clsModal .card.mc:hover{transform:scale(1.08)}
+#clsModal .card.mc.marked{box-shadow:0 0 0 4px #ff6a3d,0 0 26px 8px #ff6a3d88;opacity:.55}
+#clsModal .panel{max-width:1280px;max-height:840px;overflow:auto}
+#clsModal .pickb{display:inline-block;width:230px;margin:8px;padding:14px;border-radius:14px;border:2px solid #d9b46a;background:linear-gradient(#3c2a16,#1b1208);color:#f3e1b6;cursor:pointer;text-align:left;font-size:14px}
+#clsModal .pickb:hover{filter:brightness(1.2)}
+#clsModal .forge{display:flex;gap:14px;justify-content:center;margin:12px 0}
+#clsModal .forge .tipbox{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:10px;padding:10px 14px;min-width:230px;text-align:left;font-size:14px}
+#clsModal .grave{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#timerPill{margin-left:6px}
+#topbar #autoBtn.on{border-color:#6dff9a;color:#bfffd2;box-shadow:0 0 12px #3bff7a88}
+#clsRoot .hero.targetable,#clsRoot .minion.targetable{cursor:crosshair}
+`;
+
+export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, sfx, onTopbar }) {
+  const styleEl = document.createElement('style'); styleEl.id = 'cls-css'; styleEl.textContent = cssText + EXTRA_CSS; document.head.appendChild(styleEl);
+  const rootEl = document.createElement('div'); rootEl.id = 'clsRoot';
+  rootEl.innerHTML = `<div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
+  const $ = (s) => rootEl.querySelector(s);
+  const stage = $('#stage');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let SCALE = 1, LEFT = 0, TOP = 0;
+  function fit() {
+    const W = window.innerWidth, Hh = window.innerHeight;
+    SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
+    stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
+  }
+  fit(); window.addEventListener('resize', fit);
+  stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
+  $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
+  const stagePt = (cx, cy) => ({ x: (cx - LEFT) / SCALE, y: (cy - TOP) / SCALE });
+  const centerOf = (el) => { const r = el.getBoundingClientRect(); return stagePt(r.left + r.width / 2, r.top + r.height / 2); };
+
+  // ---------- art helpers ----------
+  const CA = manifest.CARD_ARTS, PO = manifest.PORTRAITS;
+  const artUrl = (k) => (CA[k] ? asset(CA[k]) : '');
+  function cardArtImg(d) {
+    if (d.artKey && CA[d.artKey]) return asset(CA[d.artKey]);
+    const st = H.vfxStyleOf(d);
+    const k = { fire: 'fire', ice: 'ice', lightning: 'lightning', poison: 'poison', arrow: 'spell_arrow_trap', holy: 'holy', heal: 'holy', bullet: 'gun', shadow: 'spell_shuriken' }[st] || 'knight';
+    return artUrl(k) || artUrl('knight');
+  }
+  const portraitOf = (heroId) => asset(PO[heroId] || PO[heroes[heroId]?.power?.artKey] || PO.swordsman);
+  const dArt = (d) => d.art || { icon: 'sprite', c1: '#ffe49c', c2: '#3a2810' };
+
+  // ---------- VFX ----------
+  const triggerShake = (px = 8) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
+  const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf });
+  VFX.start();
+
+  // ---------- reconcile helpers ----------
+  const setClass = (el, c) => { if (el.className !== c) el.className = c; };
+  const setHTML = (el, h) => { if (el._html !== h) { el.innerHTML = h; el._html = h; } };
+  function reconcile(box, items, keyFn, create, update, onEnter) {
+    const old = new Map(); for (const ch of Array.from(box.children)) old.set(ch.dataset.key, ch);
+    const keep = new Set();
+    items.forEach((it, i) => {
+      const key = String(keyFn(it)); let el = old.get(key), isNew = false;
+      if (!el) { el = create(it); el.dataset.key = key; isNew = true; }
+      keep.add(key); update(el, it, i);
+      const at = box.children[i]; if (at !== el) box.insertBefore(el, at || null);
+      if (isNew && onEnter) onEnter(el, it);
+    });
+    for (const [k, el] of old) if (!keep.has(k)) el.remove();
+  }
+
+  // ---------- card / minion inner ----------
+  function cardInner(d, o = {}) {
+    const refLv = o.refine ?? (d.type === 'weapon' ? 0 : (d.refine || 0));
+    const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? d.hp;
+    const dur = o.durability ?? ((d.durability ?? 2) + (o.bonusDur || 0));
+    const dispName = (d.type === 'weapon' && refLv > 0) ? `+${refLv} ${d.name}` : d.name;
+    const type = d.isSecret ? '&#10022; SECRET &#10022;' : d.type === 'weapon' ? '' : d.type === 'location' ? '&#127963; LOCATION' : d.type === 'spell' ? '' : d.type === 'quest' ? '&#9733; JOB QUEST &#9733;' : d.type === 'power' ? 'Hero Power' : 'Minion';
+    const rar = H.rarityOf(d), elem = E.elementOf(d), tribe = d.type === 'minion' ? H.tribeOf(d) : null, art = dArt(d);
+    const dispCost = o.cost !== undefined ? o.cost : d.cost;
+    let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
+      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div>${H.elemPipHTML(elem)}<div class="art-badge">${H.miniIconSVG(art.icon, art.c1)}</div></div>` +
+      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? '<b>Forge</b><br>' : ''}${d.text || ''}</span></div>`;
+    if (d.type === 'minion') {
+      s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
+      if (tribe) s += `<div class="c-tribe">${tribe}</div>`;
+    } else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
+    else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
+    else if (d.isSecret) s += `<div class="c-seal">?</div>`;
+    else if (d.type === 'spell') {
+      if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${H.ELEM_META[elem].label}</div>`;
+      else s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#bfe8ff')}</div>`;
+    } else if (d.type === 'quest') s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#fff3b0')}</div>`;
+    return s;
+  }
+  function minionInner(g, m) {
+    const d = cards[m.id];
+    if (m.isLocation) {
+      const tag = m.cooldown > 0 ? `<div class="loc-tag cd">CD ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; USE</div>`;
+      return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
+    }
+    const pills = [];
+    if (m.silenced) pills.push('<span class="m-kw-pill silenced">SIL</span>');
+    else {
+      if (m.shield) pills.push('<span class="m-kw-pill shield">&#128737; SHIELD</span>');
+      if (m.poison) pills.push('<span class="m-kw-pill poison">&#9760; PSN</span>');
+      if (m.windfury) pills.push('<span class="m-kw-pill windfury">&#9889;x2</span>');
+      if (m.cleave) pills.push('<span class="m-kw-pill cleave">CLV</span>');
+      if (m.counter > 0) pills.push(`<span class="m-kw-pill counter">CNT ${m.counter}</span>`);
+      if (m.spellDmg > 0) pills.push(`<span class="m-kw-pill spell">+${m.spellDmg} SD</span>`);
+      if (m.rush) pills.push('<span class="m-kw-pill rush">&#9889; RUSH</span>');
+      if (m.lifesteal) pills.push('<span class="m-kw-pill lifesteal">&#9829; LS</span>');
+      if (m.stealth) pills.push('<span class="m-kw-pill stealth">STL</span>');
+    }
+    const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
+    return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge +
+      `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
+      (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? '<div class="m-frozen"></div>' : '') +
+      (pills.length ? `<div class="m-kw-strip">${pills.join('')}</div>` : '') +
+      (m.dr ? `<div class="m-dr">${H.miniIconSVG('hornskull', '#e6c4ff')}</div>` : '') +
+      ((m.sick && !m.charge && !m.frozen) ? '<div class="zzz">z</div>' : '') +
+      H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, m.hp), m.hp < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
+  }
+
+  // ---------- section renderers ----------
+  const isT = (st, ref) => !!(st.mode && st.mode.targets.some((t) => E.sameRef(t, ref)));
+  function renderHero(g, st, o, active) {
+    const P = g.players[o], h = heroes[P.heroId], el = $('#hero-' + o);
+    const cls = ['hero', 'tier-' + (h.tier || 1)];
+    if (isT(st, { side: o, kind: 'hero' })) cls.push('targetable');
+    if (P.hp <= 0) cls.push('dead');
+    if (P.enraged) cls.push('enraged');
+    if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
+    const tierLabel = h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; P2` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? '1st Class' : h.tier === 2 ? '2nd Class' : 'Transcendent');
+    setClass(el, cls.join(' '));
+    let sec = '';
+    if (P.secrets.length) {
+      const L = { 1: [[0, 14]], 2: [[-24, 17], [24, 17]], 3: [[-30, 19], [0, 14], [30, 19]], 4: [[-45, 24], [-16, 15], [16, 15], [45, 24]], 5: [[-54, 26], [-28, 17], [0, 14], [28, 17], [54, 26]] };
+      const act = P.secrets.slice(0, 5), pts = L[act.length] || L[5];
+      sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `Trap: ${cd.name}` : 'Enemy Secret Trap (?)'; return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
+    }
+    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, P.hp), P.hp < P.maxHp ? 'damaged' : '')}${P.armor > 0 ? H.badge('armor', P.armor) : ''}`);
+  }
+  function renderWeapon(g, st, o, active) {
+    const P = g.players[o], el = $('#weapon-' + o), w = P.weapon;
+    if (!w) { el.className = 'weapon-slot'; setHTML(el, ''); return; }
+    const cls = ['weapon-slot', 'on'];
+    if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('ready'); else if (g.active !== o) cls.push('sheathed');
+    setClass(el, cls.join(' '));
+    const d = cards[w.id] || { artKey: 'knight', name: w.name };
+    setHTML(el, `${w.refine > 0 ? `<div class="refine-badge${w.refine >= 7 ? ' high' : ''}">+${w.refine}</div>` : ''}<div class="weapon-art"><img src="${cardArtImg(d)}" alt=""></div><div class="wpn-atk">${w.atk}</div><div class="wpn-dur">${w.durability}</div>`);
+  }
+  function renderRes(g, o) {
+    const P = g.players[o], el = $('#res-' + o);
+    const sd = P.board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
+    const isM = P.baseHeroId === 'merchant' || P.zeny > 0, isG = P.baseHeroId === 'gunslinger' || P.coins > 0, parts = [];
+    if (isM) parts.push(`&#128176; Zeny: <b>${P.zeny}</b>`);
+    if (isG) parts.push(`&#129689; Coins: <b>${P.coins}</b>`);
+    if (sd > 0) parts.push(`&#10024; Spell Dmg: <b>+${sd}</b>`);
+    if (!parts.length) { el.classList.remove('on'); return; }
+    el.className = 'res-badge on' + (isG && !isM ? ' coins' : ''); setHTML(el, parts.join(' &middot; '));
+  }
+  function renderQuest(g, o) {
+    const P = g.players[o], el = $('#quest-' + o);
+    if (!P.quest) { el.classList.remove('on'); return; }
+    const q = quests[P.quest.id]; if (!q) { el.classList.remove('on'); return; }
+    const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal));
+    el.classList.add('on');
+    setHTML(el, `<div class="qb-top"><span>&#9733; RO QUEST</span><span>${P.quest.progress}/${q.goal}</span></div><div class="qb-name">${q.name}</div><div class="qb-bar"><div class="qb-fill" style="width:${pct}%"></div></div>`);
+  }
+  function renderPower(g, st, o, active) {
+    const P = g.players[o], pw = E.heroPower(g, o), el = $('#power-' + o);
+    const cls = ['power'];
+    if (P.powerUsed) cls.push('used'); else if (o === 0 && active && !st.mode && E.powerUsable(g, 0)) cls.push('usable');
+    if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');
+    if (el.classList.contains('upgraded')) cls.push('upgraded');
+    setClass(el, cls.join(' '));
+    const art = dArt(pw);
+    setHTML(el, `<div class="pw-face"><img src="${cardArtImg(pw)}" alt="">${H.miniIconSVG(art.icon, art.c1)}</div>${H.costGem(pw.cost)}<div class="pw-name">${pw.name}</div>`);
+  }
+  function renderBoard(g, st, o, active) {
+    const P = g.players[o];
+    reconcile($('#board-' + o), P.board, (m) => m.uid, (m) => { const el = document.createElement('div'); el.dataset.kind = 'minion'; el.dataset.uid = m.uid; el.dataset.owner = o; return el; }, (el, m) => {
+      const cls = ['minion'];
+      if (m.isLocation) {
+        cls.push('is-location');
+        if (o === 0 && active && !st.mode && m.durability > 0 && m.cooldown === 0) cls.push('loc-ready'); else if (m.cooldown > 0) cls.push('loc-cd');
+        if (st.mode && st.mode.type === 'loc' && st.mode.uid === m.uid) cls.push('selected');
+      } else {
+        if (m.taunt) cls.push('taunt'); if (m.stealth) cls.push('stealth');
+        if (o === 0 && active && !st.mode && E.minionCanAttack(g, m)) cls.push(m.sick && m.rush && !m.charge ? 'rush-ready' : 'ready');
+        if (st.mode && st.mode.type === 'attack' && st.mode.from.uid === m.uid) cls.push('selected');
+        if (isT(st, { side: o, kind: 'minion', uid: m.uid })) cls.push('targetable');
+      }
+      setClass(el, cls.join(' ')); setHTML(el, minionInner(g, m));
+    }, (el) => el.animate([{ transform: 'translate3d(0,-48px,0) scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' }));
+  }
+  function handLayout(n) {
+    const W = 138, span = 880, step = n > 1 ? Math.min(116, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = 480 - total / 2;
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 1.1 : 1.7), r: off * (n > 6 ? 2.4 : 3.6) }; };
+  }
+  function renderHand(g, st, active) {
+    const P = g.players[0], L = handLayout(P.hand.length);
+    reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
+      const d = cards[c.id], p = L(i), cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
+      if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend');
+      if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
+      if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
+      const ec = E.effectiveCost(g, 0, c);
+      setClass(el, cls.join(' ')); el.dataset.hand = i;
+      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec }));
+      el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
+      el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
+    }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
+  }
+  function renderEnemyHand(g) {
+    const P = g.players[1], n = P.hand.length;
+    const step = n > 1 ? Math.min(42, (340 - 68) / (n - 1)) : 0, total = 68 + step * Math.max(0, n - 1), sx = 180 - total / 2;
+    reconcile($('#enemyHand'), P.hand, (c) => c.uid, () => { const el = document.createElement('div'); el.className = 'back back-face'; return el; }, (el, c, i) => {
+      const off = i - (n - 1) / 2; el.style.transform = `translate3d(${sx + i * step}px,${-off * off * 1.3}px,0) rotate(${-off * 3.8}deg)`; el.style.zIndex = String(i + 1);
+    }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
+    $('#enemyHandCount').textContent = `${n} card${n === 1 ? '' : 's'} in hand`;
+  }
+  function renderMana(g, o) {
+    const P = g.players[o]; let s = '';
+    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
+    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div>`);
+  }
+  function renderDeck(g, o) {
+    const n = g.players[o].deck.length, thick = n ? Math.max(4, Math.min(16, Math.round(n * 0.55))) : 0, el = $('#deck-' + o);
+    el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
+    setHTML(el, `<div class="deck-pocket" style="--thick:${thick}px"><div class="deck-edge"></div><div class="back-face stack" style="${n ? '' : 'opacity:.18;filter:grayscale(1)'}"></div></div><div class="count">${n}</div>`);
+  }
+  let lastEnv = '';
+  function activeLoc(g, o) { const b = g.players[o].board; for (let i = b.length - 1; i >= 0; i--) if (b[i].isLocation && b[i].hp > 0 && LOCS[b[i].id]) return b[i].id; return null; }
+  function applyEnvHalf(el, id) {
+    if (!id) { el.classList.remove('on'); return; }
+    const L = LOCS[id]; el.classList.add('on');
+    const art = el.querySelector('.env-art'), tint = el.querySelector('.env-tint'), bdg = el.querySelector('.env-badge');
+    if (art.dataset.loc !== id) { art.dataset.loc = id; art.style.backgroundImage = `url("${asset('/assets/' + L.art + '.webp')}")`; }
+    tint.style.background = LOC_TINT[id];
+    bdg.innerHTML = `${L.icon} ${L.name}`; bdg.style.borderColor = L.border; bdg.classList.add('show');
+  }
+  function renderEnv(g) {
+    const layer = $('#envLayer'), top = activeLoc(g, 1), bot = activeLoc(g, 0), sig = `${top || ''}|${bot || ''}`;
+    if (sig === lastEnv) return; lastEnv = sig;
+    if (!top && !bot) { layer.classList.remove('on', 'full', 'split'); $('#envTop').classList.remove('on'); $('#envBot').classList.remove('on'); VFX.setEnvThemes(null, null); return; }
+    layer.classList.add('on');
+    if (top && bot) { layer.classList.remove('full'); layer.classList.add('split'); applyEnvHalf($('#envTop'), top); applyEnvHalf($('#envBot'), bot); VFX.setEnvThemes(LOCS[top].motes, LOCS[bot].motes); VFX.realmShift(bot, true); }
+    else { const solo = bot || top; layer.classList.remove('split'); layer.classList.add('full'); $('#envTop').classList.remove('on'); applyEnvHalf($('#envBot'), solo); VFX.setEnvThemes(LOCS[solo].motes, LOCS[solo].motes); VFX.realmShift(solo, false); }
+  }
+  let logN = 0;
+  function renderLog(g) {
+    const ol = $('#log'); const lines = g.log;
+    if (logN === lines.length && ol.children.length) return; logN = lines.length;
+    ol.innerHTML = lines.slice(-80).map((l) => `<li>${String(l)}</li>`).join(''); ol.scrollTop = ol.scrollHeight;
+  }
+
+  function playerHasMoves(g) {
+    const P = g.players[0];
+    return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
+  }
+  function render(g, st) {
+    const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
+    renderEnv(g);
+    for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
+    renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
+    for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
+    const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? 'GAME OVER' : g.active === 0 ? 'END TURN' : 'ENEMY TURN';
+    et.classList.toggle('nomoves', active && !playerHasMoves(g));
+    $('#board-0').classList.toggle('dropzone', false);
+    $('#turnInfo').innerHTML = `${g.turn ? `Turn ${Math.ceil(g.turn / 2)} &middot; ${g.active === 0 ? 'Your Move' : g.players[1].name + ' thinking…'}` : ''}<span id="timerPill">${g.active === 0 && !g.over ? '&#9201; ' + st.left : ''}</span>`;
+    const ab = $('#autoBtn'); if (ab) { ab.classList.toggle('on', !!st.auto); ab.classList.toggle('active', !!st.auto); }
+  }
+
+  // ---------- FX playback ----------
+  const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
+  const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = centerOf(e); } return m; }
+  function floatText(ref, text, cls) {
+    const p = ptOfRef(ref); if (!p) return;
+    const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + 'px'; f.style.top = p.y + 'px'; $('#fx').appendChild(f); setTimeout(() => f.remove(), 1200);
+  }
+  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); await sleep(1100); b.className = ''; }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
+  function reveal(id) {
+    const d = cards[id]; if (!d) return; const r = $('#reveal');
+    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
+  }
+  async function lunge(aEl, tEl) {
+    if (!aEl || !tEl || !aEl.animate) return null;
+    const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50';
+    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${-dx * 0.1}px,${-dy * 0.1}px,0) scale(1.08)`, offset: 0.28 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(1.16)` }], { duration: 240, easing: 'cubic-bezier(.55,0,.92,.4)', fill: 'forwards' });
+    await an.finished.catch(() => {}); return { an, dx, dy };
+  }
+  async function lungeBack(aEl, lg) {
+    if (!aEl || !lg) return;
+    const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(1.14)` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 190, easing: 'ease-out' });
+    lg.an.cancel(); await back.finished.catch(() => {}); aEl.style.zIndex = '';
+  }
+  const flashRef = (ref) => { const e = elOfRef(ref); if (e && e.animate) e.animate([{ filter: 'brightness(2.3) saturate(0.2)' }, { filter: 'none' }], { duration: 280 }); };
+  const heroPt = (side) => ptOfRef({ side, kind: 'hero' }) || { x: 800, y: side === 0 ? 700 : 150 };
+
+  // Replays engine events with Classic-style VFX. State is already final; `snap` holds pre-action positions.
+  async function playEvents(g, evs, snap) {
+    let castStyle = null, castSide = 0, castCard = null;
+    for (const e of evs) {
+      if (e.type === 'play') {
+        const d = cards[e.id]; castSide = e.side; castCard = d; sfx.play();
+        castStyle = d && (d.type === 'spell') ? H.vfxStyleOf(d) : null;
+        if (e.side === 1 && d) { reveal(e.id); await sleep(380); }
+      } else if (e.type === 'attack') {
+        const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
+        const tEl = elOfRef(e.to);
+        const lg = await lunge(aEl, tEl);
+        const tp = tEl ? centerOf(tEl) : null;
+        if (tp) { const ac = e.from.kind === 'minion' ? (cards[(E.findMinion(g, e.from.uid) || {}).m?.id] || null) : null; VFX.addSlash(tp.x, tp.y, ac ? H.vfxStyleOf(ac) : 'physical', null, false); }
+        sfx.hit(); lungeBack(aEl, lg);
+        castStyle = null;
+      } else if (e.type === 'dmg') {
+        const tp = ptOfRef(e.ref);
+        if (castStyle && castCard && tp) { await VFX.castProjectile(heroPt(castSide), tp, castStyle); }
+        if (tp) { VFX.addSlash && !castStyle && e.amt >= 4 && VFX.critBurst && VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!'); }
+        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : ''); if (e.weak) floatText(e.ref, 'WEAK!', 'weak');
+        triggerShake(Math.min(12, 4 + e.amt)); await sleep(90);
+      } else if (e.type === 'heal') {
+        const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
+      } else if (e.type === 'summon') {
+        const el = $(`.minion[data-uid="${e.uid}"]`); const m = (E.findMinion(g, e.uid) || {}).m; const c = m && cards[m.id];
+        if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await sleep(60);
+      } else if (e.type === 'die') {
+        const p = snap && snap[e.uid]; const dr = false; if (p) VFX.deathPuff(p, dr); sfx.die();
+      } else if (e.type === 'secret') {
+        VFX.secretPop(heroPt(e.side)); await sleep(120);
+      } else if (e.type === 'jobchange') {
+        VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner('JOB CHANGE!', 'job');
+      } else if (e.type === 'phase2') {
+        await banner('PHASE 2!', 'foe');
+      } else if (e.type === 'turn') {
+        sfx.turn(); await banner(e.side === 0 ? 'YOUR TURN' : 'ENEMY TURN', e.side === 0 ? '' : 'foe');
+      }
+    }
+  }
+
+  // ---------- arrow while targeting ----------
+  const arrow = {
+    set(from, to) {
+      const path = $('#arrowPath'), glow = $('#arrowGlow'), tip = $('#arrowTip');
+      if (!from || !to) { path.setAttribute('d', ''); glow.setAttribute('d', ''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
+      const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 90, d = `M${from.x},${from.y} Q${mx},${my} ${to.x},${to.y}`;
+      path.setAttribute('d', d); glow.setAttribute('d', d); tip.setAttribute('cx', to.x); tip.setAttribute('cy', to.y);
+    }
+  };
+
+  // ---------- modal ----------
+  const cardEl = (id, extra = '', o = {}) => { const d = cards[id]; return `<div class="card mc is-${d.type} cls-${H.cardClassOf(d)} ${H.rarityOf(d) === 'legend' ? 'is-legend' : ''}" ${extra}>${cardInner(d, o)}</div>`; };
+  const setModal = (html) => { const m = $('#clsModal'); if (m._h !== html) { m.innerHTML = html ? `<div class="overlay">${html}</div>` : ''; m._h = html; } };
+
+  // topbar
+  const tb = $('#topbar');
+  tb.querySelector('#bgmBtn')?.remove(); tb.querySelector('#langBtn')?.remove();
+  const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
+  const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+  $('#logToggle').onclick = () => $('#logPanel').classList.toggle('collapsed');
+
+  function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
+  return { $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg };
+}
