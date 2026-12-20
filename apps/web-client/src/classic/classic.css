@@ -1323,3 +1323,48 @@ button{font-family:inherit;cursor:pointer}
 /* drag sources: stop the page from scrolling under a finger while dragging */
 #hand .card,#power-0,#weapon-0{touch-action:none;-webkit-touch-callout:none}
 .power.holding{cursor:grabbing}
+
+/* === TARGETING: arrow above board & hand, lethal skull === */
+#arrowLayer{z-index:150}
+#skullLayer{position:absolute;inset:0;pointer-events:none;z-index:152}
+.lethal-skull{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;filter:drop-shadow(0 0 10px #ff2a1acc) drop-shadow(0 4px 6px #000);animation:skullIn .18s ease-out,skullPulse 1s ease-in-out .18s infinite}
+.lethal-skull svg{width:100%;height:100%}
+@keyframes skullIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes skullPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+
+/* === TOOLTIP v2: [side cards][main card][tips] in one row (Hearthstone style) === */
+#preview.pv2{width:auto;display:none;gap:14px;align-items:flex-start}
+#preview.pv2.on{display:flex}
+#preview.pv2 .pv-main{position:relative;width:194px;height:272px;flex:none}
+#preview.pv2 .pv-main .card{position:absolute;left:0;top:0;transform:scale(1.4);transform-origin:top left;cursor:default}
+#preview.pv2 .pv-side{position:relative;width:157px;height:222px;flex:none;margin-top:24px}
+#preview.pv2 .pv-side .card{position:absolute;left:0;top:0;transform:scale(1.14);transform-origin:top left;border-style:dashed;border-color:#7fe9ff;box-shadow:0 0 18px rgba(96,210,255,.35),0 8px 18px #000b}
+#preview.pv2 .pv-side .pv-ghost-tag{z-index:5;top:-20px;white-space:nowrap}
+#preview.pv2 .pv-tips{width:236px;display:flex;flex-direction:column;gap:5px;flex:none}
+#preview.pv2 .pv-tips>div{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.35;box-shadow:0 6px 16px #000c;color:#f3e8cc}
+#preview.pv2 .pv-tips b{color:#ffe48f}
+#preview.pv2 .pv-tips small{color:#b9c3d6}
+#preview.pv2 .pv-tips .pv-status{border-color:#7fe9ff99}
+#preview.pv2 .pv-tips .pv-power{border-color:#ffd55a}
+
+/* === RO FORGE additions: big +N, level strip Safe/Risk/Break, ore icons, hit/fail feedback === */
+.rf-plus-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 40px/1 Georgia,serif;color:#fff6c8;text-shadow:0 0 14px #ffb300,0 3px 0 #5a3200,-2px -2px 0 #5a3200,2px -2px 0 #5a3200,-2px 2px 0 #5a3200,2px 2px 0 #5a3200;pointer-events:none;z-index:8;transition:transform .2s}
+.rf-plus-big.hi{color:#d8fbff;text-shadow:0 0 16px #39b8ff,0 3px 0 #08265a,-2px -2px 0 #08265a,2px -2px 0 #08265a,-2px 2px 0 #08265a,2px 2px 0 #08265a}
+.rf-stage.is-ok .rf-plus-big{animation:rfPlusPop .6s ease-out}
+.rf-stage.is-fail .rf-plus-big{opacity:0}
+@keyframes rfPlusPop{0%{transform:translate(-50%,-50%) scale(.6)}45%{transform:translate(-50%,-50%) scale(1.5);filter:brightness(1.8)}100%{transform:translate(-50%,-50%) scale(1)}}
+.rf-stage.is-ok .rf-anvil-slot{box-shadow:0 0 0 3px #fde047,0 0 34px 12px #ffd54fcc}
+.rf-box.shake{animation:rfShake .42s ease-in-out}
+@keyframes rfShake{0%,100%{transform:translate(0)}15%{transform:translate(-9px,3px)}30%{transform:translate(8px,-3px)}45%{transform:translate(-6px,2px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,1px)}}
+.rf-levels{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.rf-lv{height:22px;border-radius:5px;display:grid;place-items:center;font:900 10px system-ui,sans-serif;border:1.5px solid transparent}
+.rf-lv.safe{background:#dcfce7;color:#166534;border-color:#86efac}
+.rf-lv.risk{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+.rf-lv.done{background:linear-gradient(180deg,#fde68a,#f59e0b);color:#3a2200;border-color:#b45309}
+.rf-lv.next{outline:2px solid #2563eb;outline-offset:1px;transform:scale(1.08)}
+.rf-break-chip{font-size:11px;font-weight:900;padding:2px 9px;border-radius:999px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+.rf-break-chip.danger{background:#7f1d1d;color:#fee2e2;border-color:#ef4444}
+.rf-ore-hex.ore-normal{background:radial-gradient(circle at 35% 30%,#e0f2ff,#3b82f6 55%,#1e3a8a);border-color:#1e40af;box-shadow:inset 0 0 6px #fff8}
+.rf-ore-hex.ore-enriched{background:radial-gradient(circle at 35% 30%,#fff7d6,#facc15 45%,#a16207);border-color:#854d0e;box-shadow:inset 0 0 6px #fff,0 0 10px #facc15aa}
+.rf-ore-hex::after{content:'';width:14px;height:18px;background:#ffffffcc;clip-path:polygon(50% 0,100% 35%,80% 100%,20% 100%,0 35%)}
+.rf-btn:disabled,.rf-ore-tile:disabled{pointer-events:none}

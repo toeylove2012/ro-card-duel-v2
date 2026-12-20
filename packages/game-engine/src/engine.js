@@ -1100,3 +1100,50 @@ export function doRefine(g, side, handIdx, enriched) {
   }
   return { ok, rate: prof.rate };
 }
+
+// ---------- UI previews (pure: simulate on a throwaway copy, never mutate g) ----------
+const PREVIEW_SHARED = new Set(['cards', 'heroes', 'quests', 'kafra', 'otherSpells']);
+function previewCopy(g, side, seed) {
+  const c = {};
+  for (const k of Object.keys(g)) {
+    const v = g[k];
+    if (typeof v === 'function') continue;
+    c[k] = PREVIEW_SHARED.has(k) || !v || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v));
+  }
+  c.rng = createSeededRng(seed); c.log = []; c.events = [];
+  c.players[foe(side)].secrets = []; // never leak hidden enemy traps through a preview
+  return c;
+}
+function previewDead(c, ref) {
+  if (ref.kind === 'hero') return c.players[ref.side].hp <= 0;
+  const f = findMinion(c, ref.uid);
+  if (f) return f.m.hp <= 0;
+  return !c.players.some((p) => p.hand.some((h) => h.uid === ref.uid)); // bounced back to hand is not a death
+}
+// Which of {target, attacker} would die if `action` happened now. Uses the real rules (spell damage,
+// element bonus, armor, divine shield, poison, counter...). Random outcomes must die in every sampled run.
+// action: { type: 'attack', from, target } | { type: 'power', target } | { type: 'play', hand, target } | { type: 'loc', uid, target }
+export function previewLethal(g, side, action) {
+  if (!action || !action.target) return [];
+  const watch = [action.target];
+  if (action.type === 'attack' && action.from) watch.push(action.from);
+  const runs = [];
+  for (const seed of [11, 977, 40503]) {
+    try {
+      const c = previewCopy(g, side, seed);
+      let ok = false;
+      if (action.type === 'attack') ok = attack(c, side, action.from, action.target);
+      else if (action.type === 'power') ok = usePower(c, side, action.target);
+      else if (action.type === 'play') ok = playCard(c, side, action.hand, action.target);
+      else if (action.type === 'loc') ok = activateLocation(c, side, action.uid, action.target);
+      if (ok === false) return [];
+      runs.push(watch.map((r) => previewDead(c, r)));
+    } catch { return []; }
+  }
+  return watch.filter((r, i) => runs.every((run) => run[i]));
+}
+// Damage an effect would deal right now (spell damage included); null if it does not deal damage.
+export function effectDamagePreview(g, side, e, isSpell) {
+  if (!e || !(e.amount > 0) || (e.kind !== 'damage' && e.kind !== 'aoe')) return null;
+  return e.amount + ((isSpell || e.isSpell) ? spellBonus(g, side) : 0);
+}

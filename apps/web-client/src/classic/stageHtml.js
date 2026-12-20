@@ -61,6 +61,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <path id="arrowPath" d="" marker-end="url(#ah)"/>
     <circle id="arrowTip" r="20" cx="-100" cy="-100"/>
   </svg>
+  <div id="skullLayer" aria-hidden="true"></div>
   <div id="fx"></div>
   <div id="drawLayer"></div>
   <div id="dragLayer"></div>
@@ -99,4 +100,42 @@ export const STAGE_INNER = `  <div id="shaker">
   </div>
   <div id="turnFuse"><div class="tf-track"><div id="tfBar" class="tf-bar"><div class="tf-spark"></div></div></div></div>
   <div id="turnTimerPill">&#9203; 15s</div>
+<div id="refineModal" class="overlay hidden">
+  <div class="rf-box" id="rfBox">
+    <div class="rf-titlebar">
+      <span id="rfTitleTxt">&#9874; Refine</span>
+      <div class="rf-title-right"><span id="rfLvTag" class="rf-lv-tag">Lv.3</span><button id="rfCloseBtn" class="rf-x-btn" title="Close">&times;</button></div>
+    </div>
+    <div id="rfFurnace" class="rf-stage">
+      <div class="rf-top-hud">
+        <div class="rf-rate-pill"><span id="rfRateLbl">Success</span> <span id="rfRatePct" class="pct">100%</span></div>
+        <div id="rfRateMods" class="rf-rate-mods"></div>
+      </div>
+      <div id="rfBannerOk" class="rf-banner ok">SUCCESS</div>
+      <div id="rfBannerFail" class="rf-banner fail">FAILED</div>
+      <div class="rf-anvil-area">
+        <div class="rf-anvil-wrap">
+          <div id="rfAnvilSlot" class="rf-anvil-slot"></div>
+          <div id="rfPlusBig" class="rf-plus-big">+0</div>
+          <div class="rf-sparks"></div>
+          <svg id="rfHammer" class="rf-hammer" viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="40" y="32" width="10" height="44" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2.5" transform="rotate(-18 45 54)"/>
+            <rect x="14" y="10" width="44" height="24" rx="5" fill="#94a3b8" stroke="#1e293b" stroke-width="3" transform="rotate(-18 36 22)"/>
+            <rect x="16" y="12" width="40" height="7" rx="3" fill="#e2e8f0" opacity="0.7" transform="rotate(-18 36 22)"/>
+          </svg>
+        </div>
+        <div class="rf-wpn-plate"><div id="rfWpnName" class="rf-wpn-name"></div><div id="rfWpnStats" class="rf-wpn-stats"></div></div>
+      </div>
+    </div>
+    <div class="rf-footer">
+      <div id="rfLevels" class="rf-levels"></div>
+      <div class="rf-meta-strip"><span id="rfWarn" class="rf-safe-badge safe"></span><span id="rfBreak" class="rf-break-chip"></span><span id="rfManaLeft" class="rf-mana-chip"></span></div>
+      <div class="rf-ore-grid">
+        <button id="rfOreNormal" type="button" class="rf-ore-tile active"><span class="rf-ore-hex ore-normal"></span><span class="rf-ore-info"><span id="rfOreNormalName" class="rf-ore-name">Oridecon</span><span id="rfOreNormalCost" class="rf-ore-cost"></span></span></button>
+        <button id="rfOreEnriched" type="button" class="rf-ore-tile"><span class="rf-ore-hex ore-enriched"></span><span class="rf-ore-info"><span id="rfOreEnrName" class="rf-ore-name">Enriched</span><span id="rfOreEnrCost" class="rf-ore-cost"></span></span></button>
+      </div>
+      <div class="rf-actions"><button id="rfForgeBtn" class="rf-btn forge"></button><button id="rfEquipBtn" class="rf-btn equip"></button></div>
+    </div>
+  </div>
+</div>
 <div id="clsModal"></div>`;

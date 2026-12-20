@@ -104,11 +104,46 @@ function tone(f, d = 0.12, type = 'sine', vol = 0.06, slide = 0) {
     o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
   } catch {}
 }
+// ---- RO-style refine sounds (WebAudio synth; silent when muted) ----
+function acx() { if (MUTED) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } }
+function noiseHit(ac, t, dur, freq, q, vol, type = 'bandpass') {
+  const n = Math.max(1, Math.floor(ac.sampleRate * dur)), buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+  src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q; gn.gain.value = vol;
+  src.connect(f); f.connect(gn); gn.connect(ac.destination); src.start(t);
+}
+function partial(ac, t, freq, dur, vol, type = 'sine', slide = 0) {
+  const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.004); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+// hammer on anvil: bright noise crack + inharmonic metal partials + low thump
+function anvilClang(ac, t) {
+  noiseHit(ac, t, 0.07, 3200, 1.2, 0.35);
+  [1180, 1735, 2610, 3480].forEach((f, i) => partial(ac, t, f, 0.55 - i * 0.09, 0.05 / (i + 1), 'triangle'));
+  partial(ac, t, 130, 0.16, 0.18, 'sine', -60);
+}
+function refineSfx(ok) {
+  const ac = acx(); if (!ac) return;
+  const t = ac.currentTime + 0.02;
+  anvilClang(ac, t + 0.18); anvilClang(ac, t + 0.6); // synced to the two hammer strikes of rfHammerDouble (18% / 58% of 1.02s)
+  const r = t + 1.06;
+  if (ok) { // clear bell + rising fanfare
+    [[1318.5, 0], [1568, 0.09], [2093, 0.18], [2637, 0.3]].forEach(([f, d]) => { partial(ac, r + d, f, 0.9, 0.06, 'sine'); partial(ac, r + d, f * 2.01, 0.5, 0.015, 'sine'); });
+    partial(ac, r, 523.25, 0.9, 0.04, 'triangle'); partial(ac, r + 0.3, 784, 1.0, 0.035, 'triangle');
+  } else { // dull crack + shatter + heavy drop
+    noiseHit(ac, r, 0.32, 900, 0.6, 0.45, 'lowpass'); noiseHit(ac, r + 0.03, 0.4, 4200, 0.8, 0.18);
+    partial(ac, r, 92, 0.5, 0.22, 'sine', -50); partial(ac, r, 220, 0.45, 0.05, 'sawtooth', -150);
+  }
+}
 const SFX = {
   play: () => tone(440, 0.12, 'triangle'), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
   die: () => tone(180, 0.25, 'square', 0.04, -120), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.07), i * 130)),
   lose: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sawtooth', 0.05), i * 160)), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03),
   ultInhale: () => { tone(140, 0.6, 'sine', 0.06, 340); [293.7, 440, 587.3].forEach((f, i) => setTimeout(() => tone(f, 1.2, 'triangle', 0.03), 350 + i * 70)); }, ultBoom: () => { tone(132, 0.9, 'sine', 0.12, -96); tone(66, 1.0, 'triangle', 0.1, -32); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.8, 'triangle', 0.04), 40 + i * 45)); }, trapTrigger: () => { tone(190, 0.12, 'sawtooth', 0.07, 480); tone(1180, 0.4, 'triangle', 0.06); },
+  refine: (ok) => refineSfx(ok),
   coin: () => tone(1200, 0.1, 'square', 0.04), fire: () => tone(220, 0.25, 'sawtooth', 0.05, 200), ice: () => tone(1000, 0.2, 'triangle', 0.05, -500), lightning: () => tone(300, 0.15, 'square', 0.05, 600), silence: () => tone(200, 0.2, 'sine', 0.04, -100), quest: () => tone(784, 0.2, 'triangle', 0.05, 200)
 };
 function showFx(box, evs) {
@@ -184,7 +219,7 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
-    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, snap: {}, fx: Promise.resolve(), gone: false };
+    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
@@ -201,14 +236,6 @@ export function mountHub(root) {
       const P0 = g.players[0];
       if (st.mull && !g.over) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)</button></div>`;
       if (st.grave) return `<div class="panel"><div class="modal-title">&#9760; สุสานของคุณ (${P0.graveyard.length})</div><div class="grave">${P0.graveyard.map((id) => S.cardEl(id)).join('') || '<i>ยังว่าง</i>'}</div><button class="btn" id="graveX">ปิด</button></div>`;
-      if (st.forge) {
-        const inst = P0.hand[st.forge.i];
-        if (inst) {
-          const c = cards[inst.id], p1 = E.refineProfile(g, 0, inst, false), p2 = E.refineProfile(g, 0, inst, true), mana = P0.mana;
-          const b1 = (pr, en) => `<div class="tipbox"><b>${en ? L('Enriched', 'Enriched (เสริมพลัง)') : L('Normal', 'ธรรมดา')} ${esc(pr.ore)}</b> &rarr; +${pr.next}<br>${pr.isRisky ? `⚠ ${L('Risky', 'เสี่ยง')} · ${L('chance', 'โอกาส')} <b>${pr.rate}%</b>` : L('✔ Safe 100%', '✔ ปลอดภัย 100%')}<br><small>${pr.mods.map(esc).join(' · ')}</small><br><button class="btn" style="margin:8px 0 0;padding:8px 18px" data-refine="${en ? 1 : 0}" ${mana >= pr.manaCost && (inst.refine || 0) < 10 ? '' : 'disabled'}>🔨 ${L('Refine', 'ตีบวก')} (${pr.manaCost} ${L('Mana', 'มานา')})</button></div>`;
-          return `<div class="panel"><div class="modal-title">🔨 RO Forge — ${(inst.refine || 0) > 0 ? '+' + inst.refine + ' ' : ''}${esc(c.name)}</div><div class="modal-sub">ATK ${c.atk + (inst.bonusAtk || 0)} / DUR ${(c.durability || 2) + (inst.bonusDur || 0)} · ${L('Mana', 'มานา')} ${mana}</div><div class="forge">${b1(p1, false)}${b1(p2, true)}</div><div class="modal-sub">${esc(plain(trMsg(g.log[g.log.length - 1] || '')))}</div><button class="btn" id="forgeEquip" ${mana >= E.effectiveCost(g, 0, inst) ? '' : 'disabled'}>⚔ ${L('Equip', 'สวมอาวุธ')} (${c.cost})</button><button class="btn ghost" id="forgeX">${L('Close', 'ปิด')}</button></div>`;
-        }
-      }
       if (g.over) {
         const won = g.winner === 0;
         return `<div class="panel"><div class="modal-title">${won ? '🏆 ชนะ!' : g.winner === -1 ? 'เสมอ' : '💀 แพ้'}</div><div class="modal-sub">${esc(st.reward).replace(/\n/g, '<br>')}</div>${opts.auto ? `<div class="modal-sub">Auto-Farm: ${won ? 'ชนะ — ขึ้นชั้นถัดไปในอีกครู่…' : 'จบการไต่'}</div>` : ''}<button class="btn" id="again">เล่นอีกครั้ง</button><button class="btn ghost" id="menu">เมนูหลัก</button></div>`;
@@ -220,7 +247,7 @@ export function mountHub(root) {
     }
     function render() {
       if (st.gone) return;
-      S.render(g, st); S.setModal(modalHTML()); st.snap = S.snapshot(g);
+      S.render(g, st); S.setModal(modalHTML()); renderForge(); st.snap = S.snapshot(g);
       if (g.over && !st.recorded) { st.recorded = true; recordResult(); if (st.onOver) st.onOver(); }
     }
     function recordResult() {
@@ -229,7 +256,7 @@ export function mountHub(root) {
       st.reward = recordMatchEconomy(won, opp, isBoss);
       render();
     }
-    const cancel = () => { st.mode = null; S.arrow.set(null); };
+    const cancel = () => { st.mode = null; st.aimHold = false; clearAim(); };
     // run engine events through Classic-style VFX; chained so animations never overlap
     function afterAction() {
       const evs = [...g.events]; g.events.length = 0; const snap = st.snap;
@@ -279,16 +306,19 @@ export function mountHub(root) {
       E.usePower(g, 0, null); afterAction();
     }
     S.root.addEventListener('click', (ev) => {
-      if (st.noClick) return;
+      if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
       const t = ev.target, c = (s) => t.closest(s);
       let el;
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
       if ((el = c('[data-branch]'))) { E.resolvePending(g, +el.dataset.branch); return afterAction(); }
       if ((el = c('[data-mull]'))) { if (el.dataset.mull === '') return; const i = +el.dataset.mull; st.mull.marked.has(i) ? st.mull.marked.delete(i) : st.mull.marked.add(i); return render(); }
-      if ((el = c('[data-refine]'))) { const r = E.doRefine(g, 0, st.forge.i, el.dataset.refine === '1'); if (r) { SFX[r.ok ? 'win' : 'lose'](); if (!r.ok) st.forge = null; } return afterAction(); }
+      if (c('#rfOreNormal')) { if (st.forge && !st.forge.busy) { st.forge.enriched = false; st.forge.fx = ''; renderForge(); } return; }
+      if (c('#rfOreEnriched')) { if (st.forge && !st.forge.busy) { st.forge.enriched = true; st.forge.fx = ''; renderForge(); } return; }
+      if (c('#rfForgeBtn')) { forgeRefine(); return; }
+      if (c('#rfEquipBtn')) { const f = st.forge; if (f && !f.busy) { const i = g.players[0].hand.indexOf(f.inst); if (i >= 0 && E.canPlay(g, 0, i)) { st.forge = null; E.playCard(g, 0, i, null); return afterAction(); } } return; }
+      if (c('#rfCloseBtn')) return closeForge();
+      if (c('#refineModal')) return; // clicks inside the Forge window never fall through to the board
       if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
-      if (c('#forgeX')) { st.forge = null; return render(); }
-      if (c('#forgeEquip')) { const i = st.forge.i; st.forge = null; E.playCard(g, 0, i, null); return afterAction(); }
       if (c('#graveX')) { st.grave = false; return render(); }
       if (c('#again')) return leave(() => startMatch(mine, opp));
       if (c('#menu') || c('#homeBtn')) return leave(hub);
@@ -306,89 +336,199 @@ export function mountHub(root) {
       S.emoteWheel(false);
       if (st.mode) { cancel(); render(); }
     });
-    S.root.addEventListener('contextmenu', (ev) => { if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); } });
-    S.root.addEventListener('dblclick', (ev) => { if (ev.target.closest('#hero-0') && !st.mode) S.emoteWheel(true, EMOTES); });
-    // drag a hand card onto the board to play it
-    S.root.addEventListener('pointerdown', (ev) => {
-      const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
-      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
-      const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false;
-      const r = S.stage.getBoundingClientRect(), k = r.width / 1600;
-      // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
-      const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
-      const fdz = S.$('#forgeDropZone');
-      const inForge = (x, y) => x >= 1272 && x <= 1498 && y >= 488 && y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
-      const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
-      const move = (e) => {
-        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
-        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
-          if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
-        }
-        const sx = (e.clientX - r.left) / k, sy = (e.clientY - r.top) / k, x = sx - 69, y = sy - 97;
-        const of = canForge && inForge(sx, sy);
-        if (of !== overForge) { overForge = of; if (fdz) fdz.classList.toggle('hot', of); S.$('#board-0').classList.toggle('dropzone', !of); }
-        ghost.style.transform = `translate3d(${x}px,${y}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
-      };
-      const up = (e) => {
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        if (!moved) return;
-        ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
-        st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
-        if (e.type === 'pointercancel') return render();
-        if (canForge && inForge((e.clientX - r.left) / k, (e.clientY - r.top) / k)) { cancel(); st.forge = { i: idx }; return render(); } // open the existing Forge modal
-        const y = (e.clientY - r.top) / k;
-        if (y > 640) return render();
-        const under = document.elementFromPoint(e.clientX, e.clientY);
-        onHand(idx);
-        if (st.mode && under) { const tEl = under.closest('.minion, .hero'); if (tEl) { const ref = tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid }; if (isT(ref)) onBoard(ref); } }
-      };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    S.root.addEventListener('contextmenu', (ev) => {
+      if (st.mode) { ev.preventDefault(); st.cancelledAim = !!st.aimHold; cancel(); st.powerHold = false; render(); return; } // right-click = cancel aiming
+      if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); }
     });
-    // Hero Power: hold-drag from the button (click-to-target still works through the click handler)
+    S.root.addEventListener('dblclick', (ev) => { if (ev.target.closest('#hero-0') && !st.mode) S.emoteWheel(true, EMOTES); });
+    // ---------- aiming: one red-line arrow + lethal skull for every targeting mode ----------
+    const stageXY = (cx, cy) => S.stagePt(cx, cy);
     const refUnder = (x, y) => {
       const u = document.elementFromPoint(x, y), tEl = u && u.closest('.minion, .hero');
       if (!tEl) return null;
       return tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid };
     };
+    const modeOrigin = (m) => {
+      if (!m) return null;
+      if (m.origin) return m.origin;
+      if (m.type === 'attack') return S.ptOfRef(m.from);
+      if (m.type === 'power') return S.centerOf(S.$('#power-0'));
+      if (m.type === 'loc') return S.ptOfRef({ side: 0, kind: 'minion', uid: m.uid });
+      return S.ptOfRef({ side: 0, kind: 'hero' });
+    };
+    const modeAction = (m, target) => m.type === 'attack' ? { type: 'attack', from: m.from, target } : m.type === 'power' ? { type: 'power', target }
+      : m.type === 'loc' ? { type: 'loc', uid: m.uid, target } : { type: 'play', hand: m.hand, target };
+    let aimKey = '';
+    function aim(cx, cy) {
+      const m = st.mode; if (!m) return;
+      S.arrow.set(modeOrigin(m), stageXY(cx, cy));
+      const ref = refUnder(cx, cy), ok = !!(ref && isT(ref));
+      S.arrow.valid(ok);
+      const key = ok ? `${m.type}|${ref.kind}${ref.side}${ref.uid || ''}` : '';
+      if (key === aimKey) return; aimKey = key;
+      S.lethal(ok ? E.previewLethal(g, 0, modeAction(m, ref)) : []);
+    }
+    const clearAim = () => { aimKey = ''; S.arrow.set(null); S.lethal([]); };
+
+    // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
     S.root.addEventListener('pointerdown', (ev) => {
-      const pEl = ev.target.closest('#power-0'); if (!pEl || ev.button > 0) return;
-      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
-      const pw = E.heroPower(g, 0), x0 = ev.clientX, y0 = ev.clientY; let moved = false;
-      const r = S.stage.getBoundingClientRect(), k = r.width / 1600;
+      const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
+      if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
+      const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
+      // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
+      const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
+      const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec) : [];
+      const fdz = S.$('#forgeDropZone');
+      const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
+      const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
       const move = (e) => {
         if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
-        if (!moved) {
-          moved = true; cancel(); st.powerHold = true;
-          if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) st.mode = { type: 'power', targets: ts }; }
-          else S.$('#board-0').classList.add('dropzone');
-          render();
+        if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
+        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
+          if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
         }
-        if (st.mode && st.mode.type === 'power') S.arrow.set(S.centerOf(pEl), { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k });
+        const p = stageXY(e.clientX, e.clientY);
+        // targeted card dragged above the hand: switch the ghost for the aiming arrow (Hearthstone style)
+        if (tgts.length && !overForge) {
+          if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: S.centerOf(cardEl) }; st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
+          else if (aiming && p.y > 660) { aiming = false; ghost.style.visibility = 'visible'; st.mode = null; st.aimHold = false; clearAim(); render(); S.$('#board-0').classList.add('dropzone'); }
+        }
+        if (aiming) { aim(e.clientX, e.clientY); return; }
+        const of = canForge && inForge(p);
+        if (of !== overForge) { overForge = of; if (fdz) fdz.classList.toggle('hot', of); S.$('#board-0').classList.toggle('dropzone', !of); }
+        ghost.style.transform = `translate3d(${p.x - 69}px,${p.y - 97}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
       };
       const up = (e) => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        if (!moved) return; // a plain tap/click: handled by the click listener
-        st.powerHold = false; S.$('#board-0').classList.remove('dropzone');
+        st.cancelledAim = false;
+        if (!moved) return;
+        ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
         st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
-        if (e.type === 'pointercancel') { cancel(); return render(); }
-        if (pw.target) {
-          const ref = refUnder(e.clientX, e.clientY);
-          if (st.mode && st.mode.type === 'power' && ref && isT(ref)) return onBoard(ref); // release on a valid target = cast
-          cancel(); return render(); // released elsewhere = cancel
-        }
-        const y = (e.clientY - r.top) / k;
-        if (y < 640 && !pEl.contains(document.elementFromPoint(e.clientX, e.clientY))) { cancel(); E.usePower(g, 0, null); return afterAction(); }
-        render();
+        if (aiming) { st.aimHold = false; const ref = refUnder(e.clientX, e.clientY); if (e.type !== 'pointercancel' && st.mode && ref && isT(ref)) return onBoard(ref); cancel(); return render(); }
+        if (e.type === 'pointercancel') return render();
+        const p = stageXY(e.clientX, e.clientY);
+        if (canForge && inForge(p)) { cancel(); openForge(inst); return; } // open the RO Forge window
+        if (p.y > 640) return render();
+        const under = refUnder(e.clientX, e.clientY);
+        onHand(idx);
+        if (st.mode && under && isT(under)) onBoard(under);
       };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
-    // targeting arrow follows the pointer (mouse, pen and touch)
-    S.root.addEventListener('pointermove', (ev) => {
-      if (!st.mode || st.powerHold) return;
-      const r = S.stage.getBoundingClientRect(), k = r.width / 1600, to = { x: (ev.clientX - r.left) / k, y: (ev.clientY - r.top) / k };
-      const from = st.mode.type === 'attack' ? S.ptOfRef(st.mode.from) : st.mode.type === 'power' ? S.centerOf(S.$('#power-0')) : S.ptOfRef({ side: 0, kind: 'hero' });
-      S.arrow.set(from, to);
+
+    // hold-drag from Hero Power, an attacking minion or your armed hero; release on a target = act, elsewhere = cancel.
+    // Plain clicks keep the click-then-pick-a-target flow (handled by the click listener).
+    S.root.addEventListener('pointerdown', (ev) => {
+      if (ev.button > 0 || g.active !== 0 || st.busy || g.over || g.pending || st.mull || st.forge) return;
+      const pEl = ev.target.closest('#power-0'), mEl = !pEl && ev.target.closest('#board-0 .minion:not(.is-location)'), hEl = !pEl && !mEl && ev.target.closest('#hero-0, #weapon-0');
+      let kind = null, from = null, srcEl = null;
+      if (pEl && E.powerUsable(g, 0)) { kind = 'power'; srcEl = pEl; }
+      else if (mEl) { const f = E.findMinion(g, +mEl.dataset.uid); if (f && E.minionCanAttack(g, f.m)) { kind = 'attack'; from = { side: 0, kind: 'minion', uid: f.m.uid }; srcEl = mEl; } }
+      else if (hEl && E.canHeroAttack(g, 0)) { kind = 'attack'; from = { side: 0, kind: 'hero' }; srcEl = hEl; }
+      if (!kind) return;
+      const pw = kind === 'power' ? E.heroPower(g, 0) : null, x0 = ev.clientX, y0 = ev.clientY; let moved = false;
+      const move = (e) => {
+        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
+        if (!moved) {
+          moved = true; cancel(); st.aimHold = true;
+          if (kind === 'attack') st.mode = { type: 'attack', from, targets: from.kind === 'hero' ? E.attackTargets(g, 0) : E.minionTargets(g, E.findMinion(g, from.uid).m) };
+          else { st.powerHold = true; if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) st.mode = { type: 'power', targets: ts }; } }
+          render();
+          if (kind === 'power' && !pw.target) S.$('#board-0').classList.add('dropzone');
+        }
+        if (st.mode) aim(e.clientX, e.clientY);
+      };
+      const up = (e) => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        st.cancelledAim = false;
+        if (!moved) return; // a plain tap/click
+        st.aimHold = false; st.powerHold = false; S.$('#board-0').classList.remove('dropzone');
+        st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+        if (e.type === 'pointercancel') { cancel(); return render(); }
+        if (kind === 'power' && !pw.target) {
+          const p = stageXY(e.clientX, e.clientY);
+          if (p.y < 640 && !srcEl.contains(document.elementFromPoint(e.clientX, e.clientY)) && E.powerUsable(g, 0)) { cancel(); E.usePower(g, 0, null); return afterAction(); }
+          return render();
+        }
+        const ref = refUnder(e.clientX, e.clientY);
+        if (st.mode && ref && isT(ref)) return onBoard(ref); // release on a valid target
+        cancel(); render(); // released elsewhere (or right-clicked away) = cancel
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
+    // click-to-target: the arrow follows the pointer (mouse, pen and touch)
+    S.root.addEventListener('pointermove', (ev) => { if (st.mode && !st.aimHold) aim(ev.clientX, ev.clientY); });
+
+    // ---------- RO Forge window (Hold-Drag only to open; Turn Timer keeps running) ----------
+    const MOD_TH = [[/Normal/, 'ธรรมดา'], [/Enriched/, 'แร่เทพ'], [/Whitesmith/, 'ไวท์สมิธ'], [/Blessing/, 'พรศักดิ์สิทธิ์'], [/Fresh Anvil/, 'ทั่งใหม่'], [/Overheat/, 'ทั่งร้อนเกิน'], [/Demon\/Undead Curse/, 'คำสาปปีศาจ/อันเดด']];
+    const modLabel = (t) => (isTH() ? MOD_TH.reduce((s, [rx, th]) => s.replace(rx, th), t) : t);
+    function openForge(inst) { if (!inst) return; st.forge = { inst, enriched: false, busy: false, fx: '' }; render(); }
+    function closeForge() { if (st.forge && st.forge.busy) return; st.forge = null; render(); }
+    function renderForge() {
+      const $ = S.$, modal = $('#refineModal');
+      const f = st.forge;
+      if (!f || g.over) { modal.classList.add('hidden'); return; }
+      const P = g.players[0], inst = f.inst, d = cards[inst.id], inHand = P.hand.indexOf(inst) >= 0;
+      const cur = inst.refine || 0, maxed = cur >= 10;
+      if (!E.refineProfile(g, 0, inst, false).isRisky || maxed) f.enriched = false;
+      const prof = E.refineProfile(g, 0, inst, f.enriched);
+      const curAtk = d.atk + (inst.bonusAtk || 0), curDur = (d.durability || 2) + (inst.bonusDur || 0);
+      const nextDur = curDur + (prof.next === 7 || prof.next === 10 ? 1 : 0);
+      const myTurn = g.active === 0 && !st.busy;
+      modal.classList.remove('hidden');
+      $('#rfTitleTxt').innerHTML = '&#9874; ' + L('Refine Forge', 'เตาตีบวก');
+      $('#rfCloseBtn').title = L('Close', 'ปิด');
+      $('#rfLvTag').textContent = `${L('Weapon', 'อาวุธ')} Lv.${prof.lv}`;
+      $('#rfRateLbl').textContent = L('Success', 'โอกาสสำเร็จ');
+      const pct = $('#rfRatePct'); pct.textContent = maxed ? 'MAX' : `${prof.rate}%`; pct.className = 'pct' + (maxed || prof.rate >= 70 ? '' : prof.rate >= 40 ? ' mid' : ' low');
+      $('#rfRateMods').innerHTML = maxed ? '<span class="rf-mod pos">+10 MAX</span>' : prof.mods.map((m, i) => `<span class="rf-mod ${i === 0 ? 'base' : /-\d+%/.test(m) ? 'neg' : 'pos'}">${esc(modLabel(m))}</span>`).join('');
+      $('#rfBannerOk').textContent = L('SUCCESS!', 'ตีติด!'); $('#rfBannerFail').textContent = L('FAILED! BROKEN!', 'แตก! ล้มเหลว!');
+      if (!f.busy) {
+        const furn = $('#rfFurnace'); furn.className = 'rf-stage' + (f.fx ? ' ' + f.fx : '');
+        const slot = $('#rfAnvilSlot'); slot.className = 'rf-anvil-slot' + (f.fx === 'is-fail' ? ' shattered' : '');
+        slot.innerHTML = `<img src="${artOf(d)}" alt="">`;
+        const big = $('#rfPlusBig'); big.textContent = `+${cur}`; big.classList.toggle('hi', cur >= 7);
+        $('#rfWpnName').textContent = (cur > 0 ? `+${cur} ` : '') + d.name;
+        $('#rfWpnStats').innerHTML = !inHand ? L('Shattered — removed from your hand.', 'แตกสลาย — หายไปจากมือแล้ว')
+          : maxed ? `ATK <b>${curAtk}</b> / DUR <b>${curDur}</b>` : `ATK ${curAtk} / DUR ${curDur} &rarr; <b>+${prof.next} (ATK ${curAtk + 1} / DUR ${nextDur})</b>`;
+      }
+      // Safe / Risk / Break strip: levels 1..10 coloured by this weapon's safe limit
+      $('#rfLevels').innerHTML = Array.from({ length: 10 }, (_, i) => { const lv = i + 1; return `<div class="rf-lv ${lv <= cur ? 'done' : lv <= prof.safe ? 'safe' : 'risk'}${lv === prof.next && !maxed && inHand ? ' next' : ''}">+${lv}</div>`; }).join('');
+      const warn = $('#rfWarn');
+      if (maxed) { warn.className = 'rf-safe-badge maxed'; warn.innerHTML = '&#11088; +10 MAX'; }
+      else if (!prof.isRisky) { warn.className = 'rf-safe-badge safe'; warn.innerHTML = `&#9989; ${L('Safe', 'ปลอดภัย')} (+${prof.safe})`; }
+      else { warn.className = 'rf-safe-badge danger'; warn.innerHTML = `&#9888; ${L('Risk', 'เสี่ยง')} (${L('safe', 'ปลอดภัยถึง')} +${prof.safe})`; }
+      const brk = $('#rfBreak'), br = maxed || !prof.isRisky ? 0 : 100 - prof.rate;
+      brk.className = 'rf-break-chip' + (br > 0 ? ' danger' : ''); brk.textContent = `${L('Break', 'แตก')} ${br}%`;
+      $('#rfManaLeft').innerHTML = `&#128311; ${P.mana}/${P.maxMana}`;
+      $('#rfOreNormalName').textContent = prof.ore; $('#rfOreNormalCost').innerHTML = `&#128311; 1 ${L('Mana', 'มานา')}`;
+      $('#rfOreEnrName').textContent = L('Enriched', 'แร่เทพ'); $('#rfOreEnrCost').innerHTML = `&#128311; 2 ${L('Mana', 'มานา')}`;
+      const oN = $('#rfOreNormal'), oE = $('#rfOreEnriched');
+      oN.disabled = maxed || f.busy || !inHand; oE.disabled = maxed || f.busy || !inHand || !prof.isRisky;
+      oN.classList.toggle('active', !f.enriched); oE.classList.toggle('active', !!f.enriched);
+      const cost = f.enriched ? 2 : 1, eqCost = inHand ? E.effectiveCost(g, 0, inst) : d.cost;
+      const fb = $('#rfForgeBtn'), eb = $('#rfEquipBtn');
+      fb.innerHTML = maxed ? '&#11088; MAX +10' : `&#128296; ${L('Refine', 'ตีบวก')} +${prof.next} (&#128311; ${cost})`;
+      fb.disabled = f.busy || maxed || !inHand || !myTurn || P.mana < cost;   // not enough mana = greyed out & not clickable
+      eb.innerHTML = `&#9876; ${L('Equip', 'สวมใส่')} (&#128311; ${eqCost})`;
+      eb.disabled = f.busy || !inHand || !myTurn || P.mana < eqCost;
+    }
+    async function forgeRefine() {
+      const f = st.forge; if (!f || f.busy) return;
+      const P = g.players[0], idx = P.hand.indexOf(f.inst); if (idx < 0) return;
+      const cost = f.enriched ? 2 : 1; if (P.mana < cost || g.active !== 0) return;
+      const r = E.doRefine(g, 0, idx, f.enriched); if (!r) return;
+      f.busy = true; f.fx = ''; render();
+      const $ = S.$, furn = $('#rfFurnace'), slot = $('#rfAnvilSlot');
+      furn.className = 'rf-stage'; slot.className = 'rf-anvil-slot'; void furn.offsetWidth;
+      furn.className = 'rf-stage is-hammer'; slot.className = 'rf-anvil-slot hit-bounce';
+      SFX.refine(r.ok);
+      await sleep(1040);
+      if (st.gone || st.forge !== f) return; // turn ended or window closed meanwhile
+      f.busy = false; f.fx = r.ok ? 'is-ok' : 'is-fail';
+      if (!r.ok) { const box = $('#rfBox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+      afterAction();
+    }
 
     async function enemyTurn() {
       st.busy = true; E.endTurn(g); afterAction(); render();

@@ -6,6 +6,7 @@ import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { RO_LOCATION_LORE } from './lore.js';
 import { isTH, thCardText, trMsg, TRIBE_TH, ELEM_LABEL_TH, onLang, toggleLang, LANG } from './i18n.js';
+import { TH_KEYWORDS } from './i18n_data.js';
 const U = (e, t) => (isTH() ? t : e);
 
 const LOCS = {
@@ -451,15 +452,152 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     f.className = urgent ? 'on urgent' : 'on'; bar.style.width = Math.max(0, (left / warn) * 100) + '%'; pill.className = urgent ? 'on urgent' : 'on'; pill.innerHTML = `&#9203; ${sec}s`;
   }
 
-  // ---------- arrow while targeting ----------
+  // ---------- arrow while targeting (stage coords, 1600x900) ----------
   const arrow = {
     set(from, to) {
-      const path = $('#arrowPath'), glow = $('#arrowGlow'), tip = $('#arrowTip');
-      if (!from || !to) { path.setAttribute('d', ''); glow.setAttribute('d', ''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
+      const layer = $('#arrowLayer'), path = $('#arrowPath'), glow = $('#arrowGlow'), tip = $('#arrowTip');
+      if (!from || !to) { layer.classList.remove('on'); tip.classList.remove('valid'); path.setAttribute('d', ''); glow.setAttribute('d', ''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
       const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 90, d = `M${from.x},${from.y} Q${mx},${my} ${to.x},${to.y}`;
       path.setAttribute('d', d); glow.setAttribute('d', d); tip.setAttribute('cx', to.x); tip.setAttribute('cy', to.y);
-    }
+      layer.classList.add('on');
+    },
+    valid(v) { $('#arrowTip').classList.toggle('valid', !!v); }
   };
+
+  // ---------- lethal preview: skull over every ref that would die ----------
+  const SKULL_SVG = '<svg viewBox="0 0 64 64"><path d="M32 4C17 4 7 14.5 7 28c0 8 3.6 14.2 9 18v8.5c0 2 1.6 3.5 3.5 3.5H24v-6h4v6h8v-6h4v6h4.5c1.9 0 3.5-1.5 3.5-3.5V46c5.4-3.8 9-10 9-18C57 14.5 47 4 32 4z" fill="#f4efe6" stroke="#2a0d0d" stroke-width="3" stroke-linejoin="round"/><ellipse cx="22" cy="29" rx="7" ry="8" fill="#2a0d0d"/><ellipse cx="42" cy="29" rx="7" ry="8" fill="#2a0d0d"/><circle cx="22" cy="30" r="2.4" fill="#ff3b2e"/><circle cx="42" cy="30" r="2.4" fill="#ff3b2e"/><path d="M32 36l-4.5 7h9z" fill="#2a0d0d"/></svg>';
+  let lethalKey = '';
+  function lethal(refs) {
+    const layer = $('#skullLayer'), list = (refs || []).filter(Boolean);
+    const key = list.map((r) => r.kind + r.side + (r.uid || '')).join(',');
+    if (key === lethalKey) return; lethalKey = key;
+    layer.innerHTML = list.map((r) => { const e = elOfRef(r); if (!e) return ''; const p = centerOf(e); return `<div class="lethal-skull" style="left:${p.x}px;top:${p.y}px">${SKULL_SVG}</div>`; }).join('');
+  }
+
+  // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
+  const KW_EN = {
+    taunt: ['Taunt', 'Enemies must attack this minion first.'], shield: ['Divine Shield', 'Ignores the first damage taken.'],
+    charge: ['Charge', 'Can attack immediately on the turn played.'], battlecry: ['Arrival', 'Triggers when played from your hand.'],
+    deathrattle: ['Last Breath', 'Triggers when this minion dies.'], quest: ['RO Job Quest', 'Play to track your class trial and evolve mid-game!'],
+    cleave: ['Cleave', 'Also damages minions adjacent to the target when attacking.'], counter: ['Counter', 'Deals bonus retaliation damage when attacked.'],
+    poison: ['Poisonous', 'Destroys any minion it deals damage to.'], stealth: ['Stealth', 'Cannot be targeted by enemies until it attacks.'],
+    windfury: ['Windfury', 'Can attack TWICE each turn.'], combo: ['Combo', 'Triggers a stronger bonus if you played another card earlier this turn.'],
+    spellDmg: ['Spell Damage', 'Increases the damage of all your Spells.'], spellGrow: ['Spell Growth', 'Gains +1/+1 every time you cast a Spell.'],
+    frozen: ['Frozen', 'Skips its next attack.'], secret: ['Secret Trap', 'Hidden above your Hero until an enemy triggers it!'],
+    location: ['RO Location', 'Activate on your turn for 0 Mana (-1 Durability, 1-turn cooldown). Cannot be attacked.'],
+    rush: ['Rush', 'Can attack enemy minions immediately on the turn played (not Heroes).'], lifesteal: ['Lifesteal', 'Damage dealt also restores that much Health to your Hero.'],
+    weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
+    forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).']
+  };
+  const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'] };
+  const kwTip = (k) => { const p = isTH() ? (TH_KEYWORDS[k] || KW_TH_EXTRA[k] || KW_EN[k]) : KW_EN[k]; return p ? `<div><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
+  const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];
+  const kwOf = (o) => KW_KEYS.filter((k) => o[k]);
+  const cardBox = (d, o = {}, extraCls = '') => `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${extraCls}">${cardInner(d, o)}</div>`;
+  const tokenOf = (d) => (d.effect && (d.effect.token || d.effect.card || d.effect.addCard)) || (d.battlecry && (d.battlecry.token || d.battlecry.card)) ||
+    (d.deathrattle && (d.deathrattle.token || d.deathrattle.card)) || (d.secret && d.secret.effect && d.secret.effect.token) || (d.onEquip && (d.onEquip.token || d.onEquip.card)) || (d.locEffect && d.locEffect.token);
+  const questCardOf = (qid) => { for (const id in cards) if (cards[id].type === 'quest' && cards[id].questId === qid) return cards[id]; return null; };
+  // Hearthstone-style side cards: generated token, quest reward token, evolved hero + upgraded Hero Power
+  function sideCards(d) {
+    const out = [];
+    const tok = tokenOf(d);
+    if (tok && cards[tok]) out.push({ tag: cards[tok].type === 'minion' ? U('SUMMONS', 'อัญเชิญ') : U('GIVES', 'ได้รับ'), html: cardBox(cards[tok]) });
+    if (d.type === 'quest' && quests[d.questId]) {
+      const q = quests[d.questId];
+      const rt = q.reward && q.reward.token;
+      if (rt && cards[rt]) out.push({ tag: U('REWARD', 'รางวัล'), html: cardBox(cards[rt]) });
+      const nh = heroes[q.evolveTo];
+      if (nh && nh.power) {
+        const pw = nh.power, br = (q.branches || []).length > 1;
+        const fake = { name: nh.name, type: 'power', cost: pw.cost, artKey: q.evolveTo, art: { icon: 'crown', c1: '#ffe89e', c2: '#5e3a0a' },
+          text: `<b>${pw.name}:</b> ${pw.text}` + (br ? U('<br><i>(choose 1 of 2 job paths)</i>', '<br><i>(เลือกได้ 1 จาก 2 สายอาชีพ)</i>') : '') };
+        out.push({ tag: br ? U('JOB CHANGE (2 PATHS)', 'เปลี่ยนอาชีพ (2 สาย)') : U('JOB CHANGE', 'เปลี่ยนอาชีพ'), html: `<div class="card is-quest is-legend">${cardInner(fake)}</div>` });
+      }
+    }
+    return out.slice(0, 3);
+  }
+  const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? (ELEM_LABEL_TH[el] || m.label) : m.label}</b> ${U('element', 'ธาตุ')}</div>` : ''; };
+  function previewContent(g, el) {
+    const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge');
+    if (handEl) {
+      const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
+      const kws = kwOf(d); if (d.type === 'quest') kws.push('quest'); if (d.type === 'weapon') kws.push('weapon', 'forge'); if (d.isSecret) kws.push('secret');
+      return { d, main: cardBox(d, d.type === 'weapon' ? { refine: inst.refine || 0, bonusAtk: inst.bonusAtk || 0, bonusDur: inst.bonusDur || 0 } : {}), tips: elemTip(d) + kws.map(kwTip).join('') };
+    }
+    if (minEl) {
+      const f = E.findMinion(g, +minEl.dataset.uid); if (!f) return null; const m = f.m, d = cards[m.id];
+      if (m.isLocation) {
+        const stx = m.cooldown >= 2 ? U('Used this turn', 'ใช้ไปแล้วเทิร์นนี้') : m.cooldown === 1 ? U('Recharging (ready next turn)', 'กำลังชาร์จ (พร้อมเทิร์นหน้า)') : U('Ready (0 Mana)', 'พร้อมใช้ (0 มานา)');
+        return { d, main: cardBox(d, { durability: m.durability }), tips: `<div><b>${U('Durability', 'ความทนทาน')} ${m.durability}</b> · ${stx}</div>` + kwTip('location') };
+      }
+      const st = [];
+      if (m.atk !== d.atk) st.push(`${U('Attack', 'พลังโจมตี')} <b>${m.atk}</b> (${U('base', 'ฐาน')} ${d.atk}, ${m.atk > d.atk ? '+' : ''}${m.atk - d.atk})`);
+      if (m.maxHp !== d.hp) st.push(`${U('Max Health', 'พลังชีวิตสูงสุด')} <b>${m.maxHp}</b> (${U('base', 'ฐาน')} ${d.hp}, ${m.maxHp > d.hp ? '+' : ''}${m.maxHp - d.hp})`);
+      if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
+      if (m.silenced) st.push(U('Silenced: all text removed', 'ถูกใบ้: ความสามารถถูกลบ'));
+      if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
+      if (m.sick && !m.charge && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
+      if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
+      const tr = H.tribeOf(d);
+      const info = `<div><b>${H.RARITY_LABELS[H.rarityOf(d)]}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
+      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + info + elemTip(d) + kwOf(m).map(kwTip).join('') };
+    }
+    if (pwEl) {
+      const o = pwEl.id === 'power-1' ? 1 : 0, P = g.players[o], pw = E.heroPower(g, o);
+      const dmg = E.effectDamagePreview(g, o, pw.effect, !!(pw.effect && pw.effect.isSpell));
+      const stx = o === 1 ? U('Enemy Hero Power', 'สกิลฮีโร่ของศัตรู') : P.powerUsed ? U('Used this turn', 'ใช้ไปแล้วเทิร์นนี้') : P.mana < pw.cost ? U(`Needs ${pw.cost} Mana`, `ต้องใช้ ${pw.cost} มานา`) : U('Ready to use', 'พร้อมใช้งาน');
+      const how = o === 0 ? (pw.target ? U('Hold-drag onto a target, or click then pick a target.', 'กดค้างลากไปที่เป้า หรือคลิกแล้วเลือกเป้า') : U('Click, or drag onto the board.', 'คลิก หรือลากขึ้นไปบนบอร์ด')) : '';
+      const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${thCardText(pw.text)}</div>` +
+        (dmg !== null ? `<div>${U('Net damage', 'ดาเมจสุทธิ')}: <b>${dmg}</b>${pw.effect.kind === 'aoe' ? U(' to each enemy minion', ' ใส่มินเนี่ยนศัตรูทุกตัว') : ''}<br><small>${U('+50% (min +1) vs a weaker element · Armor absorbs damage first', '+50% (อย่างน้อย +1) เมื่อชนะทางธาตุ · เกราะรับดาเมจก่อน')}</small></div>` : '') +
+        `<div>${stx}${how ? '<br><small>' + how + '</small>' : ''}</div>`;
+      return { d: null, main: cardBox(Object.assign({}, pw, { type: 'power' })), tips };
+    }
+    if (qEl) {
+      const o = qEl.id === 'quest-1' ? 1 : 0, P = g.players[o]; if (!P.quest) return null;
+      const q = quests[P.quest.id], d = questCardOf(P.quest.id); if (!q || !d) return null;
+      return { d, main: cardBox(d), tips: `<div><b>${U('Progress', 'ความคืบหน้า')}: ${P.quest.progress}/${q.goal}</b></div>` + kwTip('quest') };
+    }
+    return null;
+  }
+  let pvEl = null;
+  function showPreview(el) {
+    const g = lastG; if (!g || !el) return hidePreview();
+    const c = previewContent(g, el); if (!c) return hidePreview();
+    pvEl = el;
+    const side = c.d ? sideCards(c.d) : [];
+    const pv = $('#preview');
+    pv.className = 'pv2';
+    pv.innerHTML = side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + `<div class="pv-main">${c.main}</div>` + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
+    pv.classList.add('on');
+    const W = pv.offsetWidth, Hh = pv.offsetHeight, p = centerOf(el);
+    let x = p.x < 800 ? p.x + 90 : p.x - 90 - W;
+    x = Math.max(12, Math.min(1588 - W, x));
+    const y = Math.max(12, Math.min(888 - Hh, p.y - Hh / 2));
+    pv.style.left = x + 'px'; pv.style.top = y + 'px';
+  }
+  function hidePreview() { pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); }
+  const PV_SEL = '#hand .card[data-hand], .minion, .power, .quest-badge.on';
+  let pvTouchT = 0;
+  stage.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const el = e.target.closest(PV_SEL);
+    if (el && el !== pvEl) return showPreview(el);
+    // a hovered hand card lifts out from under the pointer: keep its preview while still inside the hand area
+    if (!el && pvEl && !(pvEl.closest('#hand') && e.target.closest('#hand'))) hidePreview();
+  });
+  stage.addEventListener('pointerleave', hidePreview);
+  stage.addEventListener('pointerdown', (e) => {
+    hidePreview(); clearTimeout(pvTouchT);
+    if (e.pointerType === 'mouse') return;
+    const el = e.target.closest(PV_SEL); if (!el) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let shown = false;
+    const stop = () => { clearTimeout(pvTouchT); window.removeEventListener('pointermove', mv); };
+    const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) stop(); };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', () => { stop(); if (shown) { S.noClickUntil = Date.now() + 350; setTimeout(hidePreview, 1400); } }, { once: true });
+    pvTouchT = setTimeout(() => { shown = true; showPreview(el); }, 450); // long-press on touch = inspect, not play
+  });
 
   // ---------- modal ----------
   const cardEl = (id, extra = '', o = {}) => { const d = cards[id]; return `<div class="card mc is-${d.type} cls-${H.cardClassOf(d)} ${H.rarityOf(d) === 'legend' ? 'is-legend' : ''}" ${extra}>${cardInner(d, o)}</div>`; };
@@ -482,5 +620,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }
