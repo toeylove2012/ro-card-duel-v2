@@ -69,4 +69,34 @@ export const STAGE_INNER = `  <div id="shaker">
   <div id="reveal"></div>
   <div id="banner"></div>
   <div id="toast"></div>
+  <div id="trapReveal">
+    <div id="trBanner" class="tr-banner">&#9888; ENEMY TRAP ACTIVATED!</div>
+    <div class="tr-stage">
+      <div class="tr-ring"></div>
+      <div id="trCardWrap" class="tr-card-wrap"></div>
+    </div>
+    <div id="trSub" class="tr-sub"></div>
+  </div>
+  <div id="locCutscene">
+    <div class="lc-veil"></div>
+    <div class="lc-bars"></div>
+    <div class="lc-sigil"></div>
+    <div class="lc-cutin">
+      <div id="lcCutinBg" class="lc-cutin-bg"></div>
+      <div class="lc-cutin-grad"></div>
+    </div>
+    <div class="lc-flare"></div>
+    <div class="lc-impact-layer"><div class="lc-impact-slash"></div></div>
+    <div class="lc-wave"></div>
+    <div class="lc-flash"></div>
+    <div class="lc-typo">
+      <div id="lcKicker" class="lc-kicker">&#10022; TERRITORY LIBERATION &middot; RUNE-MIDGARTS &#10022;</div>
+      <div id="lcTitle" class="lc-title">PRONTERA SANCTUARY</div>
+      <div class="lc-divider"></div>
+      <div id="lcLore" class="lc-lore"></div>
+    </div>
+    <div class="lc-skip">Click to skip &raquo;</div>
+  </div>
+  <div id="turnFuse"><div class="tf-track"><div id="tfBar" class="tf-bar"><div class="tf-spark"></div></div></div></div>
+  <div id="turnTimerPill">&#9203; 15s</div>
 <div id="clsModal"></div>`;

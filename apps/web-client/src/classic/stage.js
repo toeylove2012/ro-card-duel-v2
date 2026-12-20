@@ -4,6 +4,9 @@ import cssText from './classic.css?raw';
 import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
+import { RO_LOCATION_LORE } from './lore.js';
+import { isTH, thCardText, trMsg, TRIBE_TH, ELEM_LABEL_TH, onLang, toggleLang, LANG } from './i18n.js';
+const U = (e, t) => (isTH() ? t : e);
 
 const LOCS = {
   loc_prontera: { name: 'Prontera Sanctuary', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'board_prontera' },
@@ -69,6 +72,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- VFX ----------
   const triggerShake = (px = 8) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
+  const S = {};
   const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf });
   VFX.start();
 
@@ -94,20 +98,20 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? d.hp;
     const dur = o.durability ?? ((d.durability ?? 2) + (o.bonusDur || 0));
     const dispName = (d.type === 'weapon' && refLv > 0) ? `+${refLv} ${d.name}` : d.name;
-    const type = d.isSecret ? '&#10022; SECRET &#10022;' : d.type === 'weapon' ? '' : d.type === 'location' ? '&#127963; LOCATION' : d.type === 'spell' ? '' : d.type === 'quest' ? '&#9733; JOB QUEST &#9733;' : d.type === 'power' ? 'Hero Power' : 'Minion';
+    const type = d.isSecret ? U('&#10022; SECRET &#10022;', '&#10022; กับดักลับ &#10022;') : d.type === 'weapon' ? '' : d.type === 'location' ? U('&#127963; LOCATION', '&#127963; พื้นที่') : d.type === 'spell' ? '' : d.type === 'quest' ? U('&#9733; JOB QUEST &#9733;', '&#9733; เควสต์เปลี่ยนอาชีพ &#9733;') : d.type === 'power' ? U('Hero Power', 'สกิลฮีโร่') : U('Minion', 'มินเนี่ยน');
     const rar = H.rarityOf(d), elem = E.elementOf(d), tribe = d.type === 'minion' ? H.tribeOf(d) : null, art = dArt(d);
     const dispCost = o.cost !== undefined ? o.cost : d.cost;
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div>${H.elemPipHTML(elem)}<div class="art-badge">${H.miniIconSVG(art.icon, art.c1)}</div></div>` +
-      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? '<b>Forge</b><br>' : ''}${d.text || ''}</span></div>`;
+      `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${thCardText(d.text || '')}</span></div>`;
     if (d.type === 'minion') {
       s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
-      if (tribe) s += `<div class="c-tribe">${tribe}</div>`;
+      if (tribe) s += `<div class="c-tribe">${isTH() ? (TRIBE_TH[tribe] || tribe) : tribe}</div>`;
     } else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
     else if (d.isSecret) s += `<div class="c-seal">?</div>`;
     else if (d.type === 'spell') {
-      if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${H.ELEM_META[elem].label}</div>`;
+      if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${isTH() ? (ELEM_LABEL_TH[elem] || H.ELEM_META[elem].label) : H.ELEM_META[elem].label}</div>`;
       else s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#bfe8ff')}</div>`;
     } else if (d.type === 'quest') s += `<div class="c-seal">${H.miniIconSVG(art.icon, '#fff3b0')}</div>`;
     return s;
@@ -115,7 +119,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function minionInner(g, m) {
     const d = cards[m.id];
     if (m.isLocation) {
-      const tag = m.cooldown > 0 ? `<div class="loc-tag cd">CD ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; USE</div>`;
+      const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>`;
       return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
     }
     const pills = [];
@@ -150,7 +154,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (P.hp <= 0) cls.push('dead');
     if (P.enraged) cls.push('enraged');
     if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
-    const tierLabel = h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; P2` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? '1st Class' : h.tier === 2 ? '2nd Class' : 'Transcendent');
+    const tierLabel = h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
     setClass(el, cls.join(' '));
     let sec = '';
     if (P.secrets.length) {
@@ -185,7 +189,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const q = quests[P.quest.id]; if (!q) { el.classList.remove('on'); return; }
     const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal));
     el.classList.add('on');
-    setHTML(el, `<div class="qb-top"><span>&#9733; RO QUEST</span><span>${P.quest.progress}/${q.goal}</span></div><div class="qb-name">${q.name}</div><div class="qb-bar"><div class="qb-fill" style="width:${pct}%"></div></div>`);
+    setHTML(el, `<div class="qb-top"><span>&#9733; ${U('RO QUEST', 'เควสต์ RO')}</span><span>${P.quest.progress}/${q.goal}</span></div><div class="qb-name">${q.name}</div><div class="qb-bar"><div class="qb-fill" style="width:${pct}%"></div></div>`);
   }
   function renderPower(g, st, o, active) {
     const P = g.players[o], pw = E.heroPower(g, o), el = $('#power-' + o);
@@ -238,7 +242,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     reconcile($('#enemyHand'), P.hand, (c) => c.uid, () => { const el = document.createElement('div'); el.className = 'back back-face'; return el; }, (el, c, i) => {
       const off = i - (n - 1) / 2; el.style.transform = `translate3d(${sx + i * step}px,${-off * off * 1.3}px,0) rotate(${-off * 3.8}deg)`; el.style.zIndex = String(i + 1);
     }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
-    $('#enemyHandCount').textContent = `${n} card${n === 1 ? '' : 's'} in hand`;
+    $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
   function renderMana(g, o) {
     const P = g.players[o]; let s = '';
@@ -268,27 +272,30 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (top && bot) { layer.classList.remove('full'); layer.classList.add('split'); applyEnvHalf($('#envTop'), top); applyEnvHalf($('#envBot'), bot); VFX.setEnvThemes(LOCS[top].motes, LOCS[bot].motes); VFX.realmShift(bot, true); }
     else { const solo = bot || top; layer.classList.remove('split'); layer.classList.add('full'); $('#envTop').classList.remove('on'); applyEnvHalf($('#envBot'), solo); VFX.setEnvThemes(LOCS[solo].motes, LOCS[solo].motes); VFX.realmShift(solo, false); }
   }
-  let logN = 0;
+  let logN = 0, logLang = '';
+  const LANGNOW = () => (isTH() ? 'th' : 'en');
   function renderLog(g) {
     const ol = $('#log'); const lines = g.log;
-    if (logN === lines.length && ol.children.length) return; logN = lines.length;
-    ol.innerHTML = lines.slice(-80).map((l) => `<li>${String(l)}</li>`).join(''); ol.scrollTop = ol.scrollHeight;
+    if (logN === lines.length && ol.children.length && logLang === LANGNOW()) return; logLang = LANGNOW(); logN = lines.length;
+    ol.innerHTML = lines.slice(-80).map((l) => `<li>${trMsg(String(l))}</li>`).join(''); ol.scrollTop = ol.scrollHeight;
   }
 
   function playerHasMoves(g) {
     const P = g.players[0];
     return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
+  let lastG = null;
   function render(g, st) {
+    lastG = g;
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
-    renderEnv(g);
+    if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
     renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
-    const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? 'GAME OVER' : g.active === 0 ? 'END TURN' : 'ENEMY TURN';
+    const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? U('GAME OVER', 'จบเกม') : g.active === 0 ? U('END TURN', 'จบเทิร์น') : U('ENEMY TURN', 'เทิร์นศัตรู');
     et.classList.toggle('nomoves', active && !playerHasMoves(g));
     $('#board-0').classList.toggle('dropzone', false);
-    $('#turnInfo').innerHTML = `${g.turn ? `Turn ${Math.ceil(g.turn / 2)} &middot; ${g.active === 0 ? 'Your Move' : g.players[1].name + ' thinking…'}` : ''}<span id="timerPill">${g.active === 0 && !g.over ? '&#9201; ' + st.left : ''}</span>`;
+    $('#turnInfo').innerHTML = `${g.turn ? `${U('Turn', 'เทิร์น')} ${Math.ceil(g.turn / 2)} &middot; ${g.active === 0 ? U('Your Move', 'ตาของคุณ') : g.players[1].name + U(' thinking…', ' กำลังคิด…')}` : ''}<span id="timerPill">${g.active === 0 && !g.over ? '&#9201; ' + st.left : ''}</span>`;
     const ab = $('#autoBtn'); if (ab) { ab.classList.toggle('on', !!st.auto); ab.classList.toggle('active', !!st.auto); }
   }
 
@@ -322,11 +329,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // Replays engine events with Classic-style VFX. State is already final; `snap` holds pre-action positions.
   async function playEvents(g, evs, snap) {
+    try { await playEvents2(g, evs, snap); } finally { if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+  }
+  async function playEvents2(g, evs, snap) {
     let castStyle = null, castSide = 0, castCard = null;
     for (const e of evs) {
       if (e.type === 'play') {
         const d = cards[e.id]; castSide = e.side; castCard = d; sfx.play();
         castStyle = d && (d.type === 'spell') ? H.vfxStyleOf(d) : null;
+        if (d && d.type === 'location') { await playLocationCutscene(e.id); }
         if (e.side === 1 && d) { reveal(e.id); await sleep(380); }
       } else if (e.type === 'attack') {
         const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
@@ -350,15 +361,55 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       } else if (e.type === 'die') {
         const p = snap && snap[e.uid]; const dr = false; if (p) VFX.deathPuff(p, dr); sfx.die();
       } else if (e.type === 'secret') {
-        VFX.secretPop(heroPt(e.side)); await sleep(120);
+        VFX.secretPop(heroPt(e.side)); await showTrapReveal(e.side, e.id);
       } else if (e.type === 'jobchange') {
-        VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner('JOB CHANGE!', 'job');
+        VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
       } else if (e.type === 'phase2') {
-        await banner('PHASE 2!', 'foe');
+        await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        sfx.turn(); await banner(e.side === 0 ? 'YOUR TURN' : 'ENEMY TURN', e.side === 0 ? '' : 'foe');
+        sfx.turn(); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
+  }
+
+  // ---------- location cutscene / trap reveal / turn fuse ----------
+  const sx = sfx;
+  async function playLocationCutscene(locId) {
+    const el = $('#locCutscene'); if (!el) return;
+    const d = cards[locId] || {}; const meta = RO_LOCATION_LORE[locId] || RO_LOCATION_LORE.loc_prontera;
+    const envLayer = $('#envLayer'), cutBg = $('#lcCutinBg');
+    const bgImg = LOCS[locId] ? asset('/assets/' + LOCS[locId].art + '.webp') : cardArtImg(d);
+    el.style.setProperty('--lc-color', meta.color); el.style.setProperty('--lc-glow', meta.glow);
+    if (cutBg) cutBg.style.backgroundImage = bgImg ? `url("${bgImg}")` : 'none';
+    $('#lcKicker').innerHTML = `&#10022; ${U('TERRITORY LIBERATION', 'ปลดปล่อยดินแดน')} &middot; ${meta.region.replace('FIELD SHIFT · ', '')} &#10022;`;
+    $('#lcTitle').textContent = (d.name || 'LOCATION').toUpperCase();
+    $('#lcLore').textContent = isTH() ? meta.loreTh : meta.loreEn;
+    let skipped = false; const onSkip = () => { skipped = true; }; el.addEventListener('click', onSkip, { once: true });
+    const waitS = async (ms) => { let t = 0; while (t < ms && !skipped) { await sleep(40); t += 40; } };
+    stage.classList.remove('ult-settle'); stage.classList.add('ult-zoom'); el.className = 'on phase-inhale'; sx.ultInhale && sx.ultInhale(); await waitS(560);
+    if (!skipped) { el.className = 'on phase-slowmo'; await waitS(1720); }
+    if (!skipped) { el.className = 'on phase-impact'; await sleep(160); }
+    sx.ultBoom && sx.ultBoom();
+    if (envLayer) { envLayer.classList.remove('field-shifting'); void envLayer.offsetWidth; envLayer.classList.add('field-shifting'); }
+    S.holdEnv = false; renderEnv(lastG);
+    el.className = 'on phase-shatter'; stage.classList.remove('ult-zoom'); stage.classList.add('ult-settle');
+    await sleep(skipped ? 420 : 1240);
+    el.removeEventListener('click', onSkip); el.className = ''; if (envLayer) envLayer.classList.remove('field-shifting'); stage.classList.remove('ult-zoom', 'ult-settle');
+  }
+  async function showTrapReveal(side, id) {
+    const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
+    const mine = side === 0;
+    $('#trBanner').innerHTML = mine ? U('&#10022; YOUR TRAP ACTIVATED! &#10022;', '&#10022; กับดักของคุณทำงาน! &#10022;') : U('&#9888; ENEMY TRAP ACTIVATED! &#9888;', '&#9888; กับดักศัตรูทำงาน! &#9888;');
+    $('#trCardWrap').innerHTML = `<div class="card is-spell">${cardInner(d)}</div>`;
+    $('#trSub').textContent = thCardText(d.text || '').replace(/<[^>]+>/g, '');
+    el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
+    await sleep(1480); el.className = mine ? 'is-player' : ''; await sleep(220); $('#trCardWrap').innerHTML = '';
+  }
+  function fuse(left, warn = 15) {
+    const f = $('#turnFuse'), bar = $('#tfBar'), pill = $('#turnTimerPill');
+    if (left === null || left > warn) { f.className = ''; pill.className = ''; return; }
+    const sec = Math.ceil(left), urgent = sec <= 5;
+    f.className = urgent ? 'on urgent' : 'on'; bar.style.width = Math.max(0, (left / warn) * 100) + '%'; pill.className = urgent ? 'on urgent' : 'on'; pill.innerHTML = `&#9203; ${sec}s`;
   }
 
   // ---------- arrow while targeting ----------
@@ -377,15 +428,16 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // topbar
   const tb = $('#topbar');
-  tb.querySelector('#langBtn')?.remove();
+  const lb = $('#langBtn'); const syncLb = () => { lb.textContent = isTH() ? 'ไทย' : 'EN'; }; syncLb(); lb.onclick = () => { toggleLang(); syncLb(); };
   const bb = $('#bgmBtn'); const setBgm = (on) => { bb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" stroke="${on ? '#7cffb0' : '#f0dcae'}" stroke-width="2" fill="none"/><circle cx="7" cy="18" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/><circle cx="17" cy="16" r="2.5" fill="${on ? '#7cffb0' : '#f0dcae'}"/></svg>`; }; 
   const wheel = $('#emoteWheel');
   function emoteWheel(on, list) { if (!on) { wheel.classList.remove('on'); return; } wheel.innerHTML = list.map((t, i) => { const a = Math.PI + (i / (list.length - 1)) * Math.PI; return `<button class="emote-btn" data-emote="${i}" style="left:${Math.cos(a) * 190}px;top:${Math.sin(a) * 120 - 40}px">${t}</button>`; }).join(''); wheel.classList.add('on'); }
   function say(side, text) { const p = ptOfRef({ side, kind: 'hero' }); if (!p) return; const b = document.createElement('div'); b.className = 'float info'; b.style.cssText = `left:${p.x + 90}px;top:${p.y - 70}px;background:#fff8e4;color:#2a1a08;-webkit-text-stroke:0;border:2px solid #c69f59;border-radius:14px;padding:8px 14px;font:700 17px Georgia,serif;white-space:nowrap`; b.textContent = text; $('#fx').appendChild(b); setTimeout(() => b.remove(), 2600); }
   const mb = $('#muteBtn'); const setMute = (m) => { mb.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f0dcae"/>${m ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a5a" stroke-width="2"/>' : '<path d="M16 8c2 2 2 6 0 8M18.5 5.5c4 4 4 9 0 13" stroke="#f0dcae" stroke-width="2" fill="none"/>'}</svg>`; };
   const fsb = $('#fsBtn'); if (fsb) fsb.onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+  $('#logToggle').innerHTML = U('&#9662; Combat Log', '&#9662; บันทึกการต่อสู้');
   $('#logToggle').onclick = () => $('#logPanel').classList.toggle('collapsed');
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return { setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg };
+  return Object.assign(S, { fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

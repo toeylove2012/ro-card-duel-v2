@@ -1,0 +1,84 @@
+// Language layer: EN default, TH toggle (shared storage key with the Classic build).
+import { setLangRaw, isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from './i18n_data.js';
+import { trMsg as trMsgBase } from './i18n_data.js';
+export { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH };
+const LOGR = [
+  [/^The duel begins! (.+) vs (.+)\.$/, 'การดวลเริ่มต้น! $1 พบ $2'], [/^Your turn · Turn (\d+)$/, 'ตาของคุณ · เทิร์น $1'], [/^(.+)'s turn$/, 'เทิร์นของ $1'],
+  [/^(.+) plays (.+)\.$/, '$1 เล่น $2'], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],
+  [/^(.+) strikes (.+) with (.+) \((\d+) dmg\)!$/, '$1 ฟัน $2 ด้วย $3 ($4 ดาเมจ)!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
+  [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! /, 'กับดักทำงาน! '],
+  [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
+  [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!']
+];
+export function trMsg(txt) {
+  if (!txt || !isTH()) return txt;
+  const raw = String(txt).replace(/<[^>]+>/g, '');
+  for (const [rx, rep] of LOGR) if (rx.test(raw)) return raw.replace(rx, rep);
+  return trMsgBase(txt);
+}
+
+const KEY = 'ro_duel_lang';
+export let LANG = 'en';
+try { const v = localStorage.getItem(KEY); if (v === 'th' || v === 'en') LANG = v; } catch {}
+setLangRaw(LANG);
+const listeners = new Set();
+export const onLang = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+export function setLang(l) { LANG = l; setLangRaw(l); try { localStorage.setItem(KEY, l); } catch {} translateTree(document.body); listeners.forEach((f) => f(l)); }
+export const toggleLang = () => setLang(LANG === 'th' ? 'en' : 'th');
+
+// [English, Thai] fragment pairs for the v2 UI (hub, pickers, shop, packs, collection, deck builder, modals).
+const PAIRS = [
+  ['Your Graveyard (', 'สุสานของคุณ ('], ['Choose Class', 'เลือกคลาส'], ['(bot plays until it loses)', '(บอทเล่นแทนจนกว่าจะแพ้)'], ['Challenge', 'ท้าสู้'],
+  ['MVP (hard)', 'MVP (โหด)'], ['click to switch', 'คลิกเพื่อสลับ'],
+  ['v2 beta — Duel · MVP Tower · Shop · Packs · Collection/Dust · Deck Builder · Daily Quests', 'v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน'],
+  ['Climb ended', 'จบการไต่'], ['Victory — advancing to the next floor shortly…', 'ชนะ — ขึ้นชั้นถัดไปในอีกครู่…'], ['Close', 'ปิด'], ['Empty', 'ยังว่าง'],
+  ['Confirm (swap', 'ยืนยัน (เปลี่ยน'], ['cards)', 'ใบ)'], ['Open Classic version', 'เปิดเกมเดิม (Classic)'], ['Main Menu', 'เมนูหลัก'],
+  ['Pick the cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)'], ['Choose a boss to challenge (cleared = ✔)', 'เลือกบอสที่จะท้า (ชนะแล้วจะมีเครื่องหมาย ✔)'],
+  ['Choose your branch', 'เลือกสายอาชีพ'], ['Play Again', 'เล่นอีกครั้ง'], ['Draw', 'เสมอ'], ['← Back', '← กลับ'], ['⚔ Equip (', '⚔ สวมอาวุธ ('],
+  ['⚠ Risky · chance', '⚠ เสี่ยง · โอกาส'], ['✔ Safe 100%', '✔ ปลอดภัย 100%'], ['🏆 Victory!', '🏆 ชนะ!'], ['💀 Defeat', '💀 แพ้'],
+  ['🔇 Sound off', '🔇 เสียงปิด'], ['🔊 Sound on', '🔊 เสียงเปิด'], ['🔨 Refine (', '🔨 ตีบวก ('], ['mana)', 'มานา)'],
+  ['Import failed:', 'Import ไม่สำเร็จ:'], ['Legendary: 1 copy max', 'Legendary ใส่ได้ 1 ใบ'], ['Invalid Save Code', 'Save Code ไม่ถูกต้อง'],
+  ['MVP cards must drop from the Tower (0.01%) before they can be used', 'การ์ด MVP ต้องดรอปจากหอคอย (0.01%) ก่อนจึงจะใส่เด็คได้'], ['Wrong class', 'คนละคลาส'],
+  ['Craft (', 'คราฟต์ ('], ['Craft golden (', 'คราฟต์ทอง ('],
+  ['Click a card on the left to add · click an entry on the right to remove · 2 copies per card (Legendary 1)', 'คลิกการ์ดด้านซ้ายเพื่อเพิ่ม · คลิกรายการด้านขวาเพื่อลบ · 2 ใบ/การ์ด (Legendary 1 ใบ)'],
+  ['Click an owned card: disenchant extras (→ Dust) · click a missing card: craft with Dust', 'คลิกการ์ดที่มี: ซ่อมแซมใบเกิน (Disenchant → Dust) · คลิกการ์ดที่ไม่มี: คราฟต์ด้วย Dust'],
+  ['Click to open', 'คลิกเพื่อเปิด'], ['Win 2 matches', 'ชนะ 2 แมตช์'], ['Win 5 matches', 'ชนะ 5 แมตช์'], ['Win 3 times:', 'ชนะครบ 3 ครั้ง:'],
+  ['5 cards per pack · Pity: Epic every 10 packs / Legendary within the first 10, then every 40 · golden cards can drop', 'ซองละ 5 ใบ · Pity Timer: Epic ทุก 10 ซอง / Legendary 10 ซองแรก แล้วทุก 40 ซอง · การ์ดทองได้ในซอง'],
+  ['Buy', 'ซื้อ'], ['Legendary', 'ตำนาน'], ['Needs exactly 30 cards', 'ต้องครบ 30 ใบ'], ['Common', 'ทั่วไป'], ['All', 'ทั้งหมด'], ['Every card', 'ทุกใบ'],
+  ['Defeat 1 Endless Tower boss', 'ปราบบอส Endless Tower 1 ตัว'], ['Epic', 'มหากาพย์'], ['Owned', 'มีแล้ว'], ['Not owned', 'ยังไม่มี'], ['Rare', 'หายาก'],
+  ['Disenchant golden extras (+', 'ย่อยทองเกิน (+'], ['Disenchant extras (+', 'ย่อยใบเกิน (+'], ['Disenchant all extras in collection', 'ย่อยใบเกินทั้งหมดในคลัง'],
+  ['Tower reward +', 'รางวัลหอคอย +'], ['Reset', 'รีเซ็ต'], ['Reset to the standard deck', 'รีเซ็ตเป็นเด็คมาตรฐานแล้ว'], ['Quest', 'เควสต์'], ['Deck is full 30/30', 'เด็คเต็ม 30/30 แล้ว'],
+  ['Auto-fill', 'เติมให้ครบ'], ['Open pack (', 'เปิดซอง (เหลือ'], ['Open owned packs (', 'เปิดซองที่มี ('], ['Open all', 'เปิดทั้งหมด'], ['Open another', 'เปิดอีกซอง'],
+  ['3-win bonus +', 'โบนัสชนะ 3 ครั้ง +'], ['Max 2 copies per card', 'ใส่ได้ 2 ใบต่อการ์ด'], ['✔ Imported', '✔ นำเข้าแล้ว'], ['✔ Saved — used whenever you pick this class', '✔ บันทึกแล้ว — จะใช้เด็คนี้เมื่อเลือกคลาสนี้'],
+  ['🌟 MVP cards (0.01% Tower drop):', '🌟 การ์ด MVP (ดรอป 0.01% จากหอคอย):'], ['🌟 0.01% JACKPOT! Legendary drop:', '🌟 แจ็กพอต 0.01%! ดรอปการ์ดตำนาน:'],
+  ['🎴 Open Card Packs', '🎴 เปิดซองการ์ด'], ['💾 Save', '💾 บันทึก'], ['📚 Collection (', '📚 คลังการ์ด ('], ['🛠 Deck Builder —', '🛠 เด็คบิลเดอร์ —'],
+  ['🧰 RO Card Pack Shop', '🧰 ร้านค้าซองการ์ด RO'], ['🪶 Daily Quest Journal', '🪶 บันทึกเควสต์ประจำวัน'],
+  ['Mulligan', 'เปลี่ยนการ์ดเริ่มต้น'], ['Endless Tower', 'หอคอยไร้สิ้นสุด'], ['Auto-Farm Climb', 'ออโต้ฟาร์มไต่หอคอย'], ['Deck Builder', 'เด็คบิลเดอร์'],
+  ['My Collection', 'คลังการ์ดของฉัน'], ['Open Packs', 'เปิดซองการ์ด'], ['Shop', 'ร้านค้า'], ['Journal', 'บันทึกเควสต์'], ['Export Save Code', 'ส่งออก Save Code'], ['Export Code', 'ส่งออกโค้ด'],
+  ['Today', 'วันนี้'], ['packs', 'ซอง'], ['pack', 'ซอง'], ['Mana', 'มานา'], ['AI: Normal', 'AI: ปกติ'], ['AI: MVP', 'AI: MVP'], ['Language', 'ภาษา']
+].sort((a, b) => b[0].length - a[0].length);
+
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT']);
+function swap(str, toTh) {
+  let out = str;
+  for (const [en, th] of PAIRS) { const from = toTh ? en : th, to = toTh ? th : en; if (out.includes(from)) out = out.split(from).join(to); }
+  return out;
+}
+let busy = false;
+export function translateTree(root) {
+  if (!root || busy) return; busy = true;
+  try {
+    const toTh = LANG === 'th';
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !SKIP.has(n.parentElement.tagName) && !n.parentElement.closest('.card,.c-text,.c-name,#log') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    for (const n of nodes) { const v = swap(n.nodeValue, toTh); if (v !== n.nodeValue) n.nodeValue = v; }
+    root.querySelectorAll && root.querySelectorAll('[title],[placeholder]').forEach((el) => { for (const a of ['title', 'placeholder']) { const v = el.getAttribute(a); if (v) { const nv = swap(v, toTh); if (nv !== v) el.setAttribute(a, nv); } } });
+  } finally { busy = false; }
+}
+let obs = null;
+export function watchLang(root) {
+  if (obs) obs.disconnect();
+  obs = new MutationObserver((muts) => { if (busy) return; for (const m of muts) { for (const n of m.addedNodes) if (n.nodeType === 1) translateTree(n); if (m.type === 'characterData' && m.target.parentElement) translateTree(m.target.parentElement); } });
+  obs.observe(root, { childList: true, subtree: true, characterData: true });
+  translateTree(root);
+}

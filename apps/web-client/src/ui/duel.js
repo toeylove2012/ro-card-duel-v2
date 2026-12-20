@@ -5,6 +5,7 @@ import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
+import { watchLang, toggleLang, onLang, isTH } from '../classic/i18n.js';
 import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, loadEcon } from './meta.js';
 
 const HEROES = heroesData.HEROES;
@@ -104,6 +105,7 @@ const SFX = {
   play: () => tone(440, 0.12, 'triangle'), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
   die: () => tone(180, 0.25, 'square', 0.04, -120), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.07), i * 130)),
   lose: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sawtooth', 0.05), i * 160)), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03),
+  ultInhale: () => { tone(140, 0.6, 'sine', 0.06, 340); [293.7, 440, 587.3].forEach((f, i) => setTimeout(() => tone(f, 1.2, 'triangle', 0.03), 350 + i * 70)); }, ultBoom: () => { tone(132, 0.9, 'sine', 0.12, -96); tone(66, 1.0, 'triangle', 0.1, -32); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.8, 'triangle', 0.04), 40 + i * 45)); }, trapTrigger: () => { tone(190, 0.12, 'sawtooth', 0.07, 480); tone(1180, 0.4, 'triangle', 0.06); },
   coin: () => tone(1200, 0.1, 'square', 0.04), fire: () => tone(220, 0.25, 'sawtooth', 0.05, 200), ice: () => tone(1000, 0.2, 'triangle', 0.05, -500), lightning: () => tone(300, 0.15, 'square', 0.05, 600), silence: () => tone(200, 0.2, 'sine', 0.04, -100), quest: () => tone(784, 0.2, 'triangle', 0.05, 200)
 };
 function showFx(box, evs) {
@@ -133,6 +135,7 @@ const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedSto
 export function mountHub(root) {
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
+  watchLang(document.body);
   hub();
 
   function hub() {
@@ -146,11 +149,12 @@ export function mountHub(root) {
       <button class="hubbtn" id="bDeck">Deck Builder</button>
       <div class="hubrow"><button id="bShop">💰 Shop</button><button id="bJournal">🪶 Journal${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 Open Packs (${s.packs})</button><button id="bCol">📚 My Collection</button></div>
       <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
-      <p style="text-align:center;margin:10px 0 0"><button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button> <a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
+      <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? '🔇 เสียงปิด' : '🔊 เสียงเปิด'}</button> <a href="./classic/" style="color:#fde68a;font-size:12px">เปิดเกมเดิม (Classic)</a></p>
       </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน</p></div></div>`;
     box.querySelector('#bDuel').onclick = () => pickClass((mine) => { const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== mine); startMatch(mine, ids[Math.floor(Math.random() * ids.length)]); }, 'RO Duel — เลือกคลาส');
     box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
     box.querySelector('#bTower').onclick = () => tower();
+    box.querySelector('#bLang').onclick = () => { toggleLang(); hub(); };
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)');
     box.querySelector('#bDeck').onclick = () => pickClass((k) => mountDeckBuilder(box, k, hub), 'Deck Builder — เลือกคลาส');
@@ -177,7 +181,7 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     const g = E.createGame({ cards, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
-    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: 45, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
+    const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: 60, mull: null, forge: null, grave: false, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
@@ -187,7 +191,8 @@ export function mountHub(root) {
     if (BGM_ON) bgmToggle(true);
     S.setBgm(BGM_ON);
     const isT = (ref) => st.mode && st.mode.targets.some((t) => E.sameRef(t, ref));
-    const leave = (fn) => { st.gone = true; bgmToggle(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); };
+    const offLang = onLang(() => { render(); });
+    const leave = (fn) => { offLang(); st.gone = true; bgmToggle(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); };
 
     function modalHTML() {
       const P0 = g.players[0];
@@ -225,6 +230,7 @@ export function mountHub(root) {
     // run engine events through Classic-style VFX; chained so animations never overlap
     function afterAction() {
       const evs = [...g.events]; g.events.length = 0; const snap = st.snap;
+      if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
       render();
       st.fx = st.fx.then(() => (st.gone ? null : S.playEvents(g, evs, snap))).catch(() => {});
       return st.fx;
@@ -288,7 +294,7 @@ export function mountHub(root) {
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
-      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = 45; enemyTurn(); } return; }
+      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = 60; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
       if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
@@ -342,7 +348,7 @@ export function mountHub(root) {
       }
       if (!g.over && g.active === 1 && !st.gone) { await st.fx; await sleep(200); E.endTurn(g); afterAction(); }
       await st.fx; if (st.gone) return;
-      st.busy = false; st.left = 45; render();
+      st.busy = false; st.left = 60; render();
       if (st.auto && !g.over && g.active === 0) autoLoop();
     }
     async function autoLoop() {
@@ -363,9 +369,9 @@ export function mountHub(root) {
     clearInterval(window.__roTimer);
     window.__roTimer = setInterval(() => {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
-      if (g.active !== 0 || st.busy || g.pending || st.mull || st.forge) return;
-      st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left;
-      if (st.left <= 0) { st.left = 45; cancel(); enemyTurn(); }
+      if (g.active !== 0 || st.busy || g.pending || st.mull || st.forge || st.grave) { return; }
+      st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left);
+      if (st.left <= 0) { st.left = 60; cancel(); enemyTurn(); }
     }, 1000);
     // Auto-Farm Climb: go to next boss after a win
     st.onOver = () => {
