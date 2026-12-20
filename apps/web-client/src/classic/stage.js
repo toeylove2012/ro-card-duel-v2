@@ -75,6 +75,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- VFX ----------
   const triggerShake = (px = 8) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
   const S = {};
+  let MASTERY = { golden: false, aura: false };
   const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf });
   VFX.start();
 
@@ -161,6 +162,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderHero(g, st, o, active) {
     const P = g.players[o], h = heroes[P.heroId], el = $('#hero-' + o);
     const cls = ['hero', 'tier-' + (h.tier || 1)];
+    if (o === 0 && MASTERY.golden) cls.push('golden-hero'); if (o === 0 && MASTERY.aura) cls.push('aura99');
     if (isT(st, { side: o, kind: 'hero' })) cls.push('targetable');
     if (P.hp <= 0) cls.push('dead');
     if (P.enraged) cls.push('enraged');
@@ -173,7 +175,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const act = P.secrets.slice(0, 5), pts = L[act.length] || L[5];
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `Trap: ${cd.name}` : 'Enemy Secret Trap (?)'; return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
-    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, P.hp), P.hp < P.maxHp ? 'damaged' : '')}${P.armor > 0 ? H.badge('armor', P.armor) : ''}`);
+    setHTML(el, `${o === 0 && MASTERY.aura ? '<div class="lv99-aura"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="pillar"></i></div>' : ''}${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, P.hp), P.hp < P.maxHp ? 'damaged' : '')}${P.armor > 0 ? H.badge('armor', P.armor) : ''}`);
   }
   function renderWeapon(g, st, o, active) {
     const P = g.players[o], el = $('#weapon-' + o), w = P.weapon;
@@ -204,7 +206,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   function renderPower(g, st, o, active) {
     const P = g.players[o], pw = E.heroPower(g, o), el = $('#power-' + o);
-    const cls = ['power'];
+    const cls = ['power']; if (o === 0 && MASTERY.golden) cls.push('golden-power');
     if (P.powerUsed) cls.push('used'); else if (o === 0 && active && !st.mode && E.powerUsable(g, 0)) cls.push('usable');
     if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');
     if (o === 0 && st.powerHold) cls.push('holding');
@@ -215,7 +217,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderBoard(g, st, o, active) {
     const P = g.players[o];
     reconcile($('#board-' + o), P.board, (m) => m.uid, (m) => { const el = document.createElement('div'); el.dataset.kind = 'minion'; el.dataset.uid = m.uid; el.dataset.owner = o; return el; }, (el, m) => {
-      const cls = ['minion'];
+      const cls = ['minion']; if (m.golden) cls.push('golden');
       if (m.isLocation) {
         cls.push('is-location');
         if (o === 0 && active && !st.mode && m.durability > 0 && m.cooldown === 0) cls.push('loc-ready'); else if (m.cooldown > 0) cls.push('loc-cd');
@@ -237,7 +239,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[0], L = handLayout(P.hand.length);
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
       const d = cards[c.id], p = L(i), cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
-      if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend');
+      if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
       const ec = E.effectiveCost(g, 0, c);
@@ -791,5 +793,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
 
   function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { setMastery: (m) => { MASTERY = { golden: !!m.golden, aura: !!m.aura }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

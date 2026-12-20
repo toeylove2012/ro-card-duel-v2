@@ -1460,3 +1460,25 @@ button{font-family:inherit;cursor:pointer}
 #mvpDrop .md-collect{position:relative;z-index:3;cursor:pointer;padding:11px 34px;border-radius:12px;border:2.5px solid #fff1b8;background:linear-gradient(180deg,#ffd36a,#e08a12);color:#3a1a00;font:900 18px Georgia,serif;box-shadow:0 0 26px #ffb02e,0 6px 14px #000c;opacity:0;animation:mdBanner .4s ease-out 2.2s forwards}
 #mvpDrop .md-collect:hover{filter:brightness(1.12)}
 #mvpDrop .md-card-wrap{margin-top:26px}
+
+/* === GOLDEN CARDS (hand) & GOLDEN MINIONS (board) === */
+#hand .card.golden{border-color:#ffd24a;background:linear-gradient(165deg,#8a6416 0%,#4a3208 52%,#2a1b04 100%);box-shadow:0 8px 18px #000c,0 0 0 2px #fff0a8,0 0 18px 4px #ffc93c99}
+#hand .card.golden::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:12;background:linear-gradient(115deg,transparent 30%,rgba(255,248,210,.55) 45%,rgba(255,215,90,.25) 52%,transparent 66%);background-size:260% 100%;mix-blend-mode:screen;animation:goldSheen 2.8s linear infinite}
+#hand .card.golden .c-name{background:linear-gradient(180deg,#fff1b8,#e0a82e);color:#3a2306}
+@keyframes goldSheen{from{background-position:130% 0}to{background-position:-130% 0}}
+.minion.golden .m-body{border-color:#ffd24a;box-shadow:0 0 0 2px #7a5208,0 0 0 5px #ffe58a,0 0 22px 6px #ffc93caa,0 10px 18px #000c}
+.minion.golden .m-body::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,248,210,.6) 46%,transparent 62%);background-size:260% 100%;mix-blend-mode:screen;animation:goldSheen 3.2s linear infinite}
+.minion.golden.ready .m-body{box-shadow:0 0 0 2px #1c7a22,0 0 0 5px #ffe58a,0 0 22px 6px #3cf04cb8,0 10px 18px #000c}
+
+/* === HERO MASTERY: Golden Hero (25 wins) & RO Lv.99 aura (50 wins) === */
+.hero.golden-hero .hero-frame{border-color:#ffd24a;box-shadow:0 0 0 3px #6a4508,0 0 0 6px #ffe58a,0 0 26px 8px #ffc93caa,0 12px 26px #000d}
+.hero.golden-hero .hero-frame::before{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,248,210,.55) 46%,transparent 60%);background-size:260% 100%;mix-blend-mode:screen;animation:goldSheen 3s linear infinite}
+.power.golden-power .pw-face{border-color:#ffd24a;box-shadow:0 0 0 2px #6a4508,0 0 0 5px #ffe58a,0 0 20px 6px #ffc93caa,inset 0 0 18px #000a}
+.power.golden-power .pw-face::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,248,210,.55) 46%,transparent 62%);background-size:260% 100%;mix-blend-mode:screen;animation:goldSheen 3s linear infinite}
+.lv99-aura{position:absolute;left:50%;top:50%;width:0;height:0;z-index:-1;pointer-events:none}
+.lv99-aura .ring{position:absolute;left:-112px;top:-30px;width:224px;height:150px;border-radius:50%;border:3px solid rgba(120,200,255,.75);box-shadow:0 0 18px rgba(80,170,255,.8),inset 0 0 18px rgba(80,170,255,.5);transform:rotateX(72deg);animation:aura99Spin 3s linear infinite}
+.lv99-aura .ring.r2{border-color:rgba(255,215,90,.8);box-shadow:0 0 18px rgba(255,200,60,.8),inset 0 0 14px rgba(255,200,60,.5);width:190px;left:-95px;top:-14px;animation-duration:2.2s;animation-direction:reverse}
+.lv99-aura .ring.r3{border-style:dashed;border-color:rgba(200,240,255,.7);width:250px;left:-125px;top:-44px;animation-duration:4.6s}
+.lv99-aura .pillar{position:absolute;left:-70px;top:-120px;width:140px;height:220px;border-radius:50%;background:radial-gradient(ellipse at 50% 80%,rgba(120,200,255,.55),rgba(255,215,90,.25) 45%,transparent 70%);filter:blur(6px);animation:aura99Pulse 1.6s ease-in-out infinite}
+@keyframes aura99Spin{from{transform:rotateX(72deg) rotateZ(0)}to{transform:rotateX(72deg) rotateZ(360deg)}}
+@keyframes aura99Pulse{0%,100%{opacity:.65;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.12)}}

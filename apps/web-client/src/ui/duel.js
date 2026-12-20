@@ -6,7 +6,7 @@ import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
-import { watchLang, toggleLang, onLang, isTH, trMsg } from '../classic/i18n.js';
+import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
 import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender } from './meta.js';
 
 const HEROES = heroesData.HEROES;
@@ -23,6 +23,44 @@ const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '
 const ELEM_ICON = { fire: '🔥', water: '❄', wind: '⚡', holy: '✨', shadow: '🌑' };
 
 const CSS = `
+.cs-screen{position:fixed;inset:0;z-index:20;overflow:auto;padding:14px 18px 90px;color:#fbe9c8;background:radial-gradient(ellipse at 50% 40%,#7a1424 0%,#4c0a14 46%,#22040a 78%,#0d0104 100%);box-shadow:inset 0 0 160px 40px #000c}
+.cs-screen::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+.cs-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cs-head h2{color:#ffe7a8!important;text-shadow:0 2px 0 #3a0610,0 0 14px #ffb54a66}
+.cs-body{position:relative;display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start;margin-top:10px}
+.cs-grid{--w:148px;--gx:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:22px var(--gx);padding:12px 4px;margin:0 auto;max-width:calc(var(--per,5) * var(--w) + (var(--per,5) - 1) * var(--gx))}
+.dz .cs-arch{all:unset;box-sizing:border-box;position:relative;width:148px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:transform .2s;outline:none}
+.cs-arch .cs-frame{position:relative;width:148px;height:184px;border-radius:74px 74px 12px 12px;overflow:hidden;padding:6px;background:linear-gradient(180deg,#fff1b0,#d6a33c 30%,#8a5a14 62%,#f5d27a 100%);box-shadow:0 0 0 2px #3a0610,0 10px 22px #000c,inset 0 2px 0 #fff8d0,inset 0 -2px 0 #5a3408}
+.cs-arch .cs-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 22px #000;filter:saturate(1.05)}
+.cs-arch .cs-frame::after{content:'';position:absolute;inset:6px;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 24px 6px #000b;pointer-events:none}
+.cs-arch .cs-name{margin-top:-4px;z-index:2;min-width:120px;padding:5px 10px;text-align:center;font:900 14px/1.1 Georgia,serif;letter-spacing:.5px;color:#fff;background:linear-gradient(180deg,#2b0610,#14020a);border:2px solid #d6a33c;border-radius:6px;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #000a}
+.cs-arch .cs-prog{margin-top:4px;font:700 11px system-ui,sans-serif;color:#ffd79a;text-shadow:0 1px 2px #000}
+.cs-arch .cs-medal{position:absolute;left:-8px;top:146px;z-index:3;width:42px;height:42px;border-radius:50%;overflow:hidden;border:3px solid #e8b94a;box-shadow:0 0 0 2px #3a0610,0 4px 10px #000c;background:#1a0408}
+.cs-arch .cs-medal img{width:100%;height:100%;object-fit:cover}
+.cs-arch:hover,.cs-arch.sel{transform:translateY(-8px)}
+.cs-arch:hover .cs-frame,.cs-arch.sel .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 22px 6px #ffcf5acc,0 14px 26px #000c,inset 0 2px 0 #fff8d0}
+.cs-arch.sel .cs-name{border-color:#ffe58a;box-shadow:0 0 14px #ffcf5a}
+.cs-arch:focus-visible .cs-frame{box-shadow:0 0 0 3px #fff,0 0 22px 6px #ffcf5acc}
+.cs-arch.golden .cs-frame{background:linear-gradient(180deg,#fffbe0,#ffd84a 28%,#c98a12 58%,#fff1a8 100%);box-shadow:0 0 0 2px #3a0610,0 0 18px 4px #ffd24acc,0 10px 22px #000c}
+.cs-arch.golden .cs-frame::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,250,215,.7) 46%,transparent 60%);background-size:260% 100%;mix-blend-mode:screen;animation:csSheen 2.6s linear infinite}
+@keyframes csSheen{from{background-position:130% 0}to{background-position:-130% 0}}
+.cs-arch .cs-aura{position:absolute;left:50%;top:150px;width:0;height:0;z-index:0;pointer-events:none}
+.cs-arch .cs-aura i{position:absolute;left:-92px;top:-22px;width:184px;height:60px;border-radius:50%;border:3px solid rgba(120,200,255,.8);box-shadow:0 0 16px rgba(80,170,255,.85);animation:csAura 2.6s linear infinite}
+.cs-arch .cs-aura i+i{border-color:rgba(255,215,90,.85);box-shadow:0 0 16px rgba(255,200,60,.85);width:150px;left:-75px;top:-12px;height:40px;animation-direction:reverse;animation-duration:1.9s}
+.cs-arch.aura99 .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 24px 8px rgba(110,190,255,.75),0 0 12px 3px #ffd24a,0 10px 22px #000c}
+@keyframes csAura{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.cs-detail{position:sticky;top:10px;min-height:260px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#2a0610ee,#12020aee);border:2px solid #b8862c;box-shadow:0 10px 26px #000c;font-family:system-ui,sans-serif;font-size:13px;line-height:1.4}
+.cs-detail h3{margin:0 0 8px;font:900 20px Georgia,serif;color:#ffe7a8}
+.cs-detail .cs-sec{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff1c}
+.cs-detail .cs-sec>b{display:block;color:#ffcf6a;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
+.cs-detail small{color:#e0c9a8}
+.cs-pw{display:flex;gap:8px;align-items:center}.cs-pw img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #d6a33c}
+.cs-bar{height:8px;margin:6px 0 4px;border-radius:99px;background:#00000066;overflow:hidden}.cs-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffcf5a,#fff1b0)}
+.cs-hint{color:#e0c9a8;font-style:italic}
+.cs-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px;background:linear-gradient(0deg,#0d0104f2,transparent)}
+.dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
+.dz .cs-go:disabled{opacity:.45;box-shadow:none}
+@media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}.cs-arch .cs-aura{top:104px}.cs-screen{padding:10px 8px 84px}}
 .dz{max-width:1120px;margin:0 auto;padding:8px;user-select:none;color:#f7efe0;font-family:Georgia,'Times New Roman',serif}
 .dz h2{margin:6px 0;color:#fde68a}
 .dz button{cursor:pointer;border:1px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold;font-family:inherit}
@@ -178,6 +216,19 @@ function showFx(box, evs) {
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 const store = () => loadUnifiedStore();
+// Hero Mastery (thresholds live in GAME_RULES)
+const masteryOf = (w) => ({ golden: w >= GAME_RULES.GOLDEN_HERO_WINS, aura: w >= GAME_RULES.AURA99_HERO_WINS });
+const masteryLabel = (w) => { const m = masteryOf(w);
+  if (m.aura) return L(`★ Lv.99 Aura · ${w} wins`, `★ ออร่า Lv.99 · ชนะ ${w}`);
+  if (m.golden) return L(`Wins: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · Lv.99 Aura`, `ชนะ: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · ออร่า Lv.99`);
+  return L(`Wins: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`, `ชนะ: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`); };
+// the deck a class plays with (saved custom deck, else the starter deck), with golden copies from the collection
+const deckIdsFor = (heroKey) => getActiveDeck(heroKey) || Object.entries(HEROES[heroKey].deck || {}).flatMap(([id, n]) => Array(n).fill(id));
+function goldenDeck(heroKey) {
+  const col = loadEcon().collection || {}, used = {};
+  return deckIdsFor(heroKey).map((id) => { const have = (col[id] && col[id].golden) || 0; used[id] = used[id] || 0; if (used[id] < have) { used[id]++; return { id, golden: true }; } return id; });
+}
+const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {}; let n = 0; for (const id of ids) { c[id] = (c[id] || 0) + 1; if (c[id] <= ((col[id] && col[id].golden) || 0)) n++; } return n; };
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
 export function mountHub(root) {
@@ -213,12 +264,51 @@ export function mountHub(root) {
     box.querySelector('#bCol').onclick = () => mountMeta(box, 'collection', hub);
   }
 
-  function pickClass(cb, title) {
-    setMetaRerender(() => { if (box.isConnected && box.querySelector('.grid .pick')) pickClass(cb, title); });
+  // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.
+  function pickClass(cb, title, sel) {
+    setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen); });
     const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
-    box.innerHTML = `<h2>${esc(L(...title))}</h2><div class="grid">${ids.map((id) => `<div class="pick" data-id="${id}"><img src="${portrait(id)}" alt=""><b>${esc(HEROES[id].name)}</b><small>${esc(HEROES[id].path || '')}</small><small>${esc((HEROES[id].tags || []).join(' · '))}</small></div>`).join('')}</div><p><button id="back">← ${L('Back', 'กลับ')}</button></p>`;
+    const st = store(), wins = st.classWins || {};
+    let chosen = sel && ids.includes(sel) ? sel : null;
+    const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
+      return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${m.aura ? ' aura99' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
+        ${m.aura ? '<span class="cs-aura"><i></i><i></i></span>' : ''}<span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
+        <span class="cs-medal"><img src="${asset(manifest.CARD_ARTS[h.power && h.power.artKey] || manifest.PORTRAITS[id])}" alt=""></span>
+        <span class="cs-name">${esc(h.name)}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
+    box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
+      <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
+      <aside class="cs-detail" id="csDetail"></aside></div>
+      <div class="cs-foot"><button id="csGo" class="cs-go" ${chosen ? '' : 'disabled'}>${L('Choose', 'เลือกคลาสนี้')}</button></div></div>`;
+    const detail = (id) => {
+      const el = box.querySelector('#csDetail');
+      if (!id) { el.innerHTML = `<div class="cs-hint">${L('Hover or tap a class to see its details. Double-click (or Choose) to start.', 'ชี้หรือแตะคลาสเพื่อดูรายละเอียด ดับเบิลคลิก (หรือกดเลือก) เพื่อเริ่ม')}</div>`; return; }
+      const h = HEROES[id], pw = h.power || {}, w = wins[id] || 0, m = masteryOf(w);
+      const custom = getActiveDeck(id), golden = goldenCopies(deckIdsFor(id));
+      el.innerHTML = `<h3>${esc(h.name)}</h3>
+        <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${asset(manifest.CARD_ARTS[pw.artKey] || manifest.PORTRAITS[id])}" alt=""><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? thCardText(pw.text || '') : (pw.text || '')}</small></div></div></div>
+        <div class="cs-sec"><b>${L('Job path', 'สายอาชีพ')}</b><div>${esc(h.path || '-')}</div>${(h.tags || []).length ? `<small>${esc(h.tags.join(' · '))}</small>` : ''}</div>
+        <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
+          <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / (m.golden ? GAME_RULES.AURA99_HERO_WINS : GAME_RULES.GOLDEN_HERO_WINS))}%"></i></div>
+          <small>${m.aura ? L('★ Lv.99 Aura unlocked', '★ ปลดล็อกออร่า Lv.99 แล้ว') : m.golden ? L(`★ Golden Hero unlocked · Lv.99 Aura at ${GAME_RULES.AURA99_HERO_WINS} wins`, `★ ปลดล็อกฮีโร่ทองแล้ว · ออร่า Lv.99 ที่ ${GAME_RULES.AURA99_HERO_WINS} ชนะ`) : L(`Golden Hero at ${GAME_RULES.GOLDEN_HERO_WINS} wins`, `ฮีโร่ทองที่ ${GAME_RULES.GOLDEN_HERO_WINS} ชนะ`)}</small></div>
+        <div class="cs-sec"><b>${L('Deck', 'เด็ค')}</b><div>${custom ? L('Custom deck (30)', 'เด็คที่จัดเอง (30 ใบ)') : L('Starter deck', 'เด็คเริ่มต้น')}${golden ? ` · ✨ ${golden} ${L('golden', 'ใบทอง')}` : ''}</div></div>`;
+    };
+    detail(chosen);
+    // symmetric rows for the real class count: the most columns that fit, preferring a count that divides evenly
+    const balance = () => { const grid = box.querySelector('.cs-grid'); if (!grid) return; const cs = getComputedStyle(grid), w = parseFloat(cs.getPropertyValue('--w')) || 148, gx = parseFloat(cs.getPropertyValue('--gx')) || 18;
+      const avail = grid.parentElement.clientWidth - (window.innerWidth > 820 ? 318 : 0) - 8, fit = Math.max(1, Math.min(6, Math.floor((avail + gx) / (w + gx)))), n = ids.length;
+      let per = fit; for (let c = fit; c >= 2; c--) if (n % c === 0) { per = c; break; } if (n % per !== 0) per = Math.ceil(n / Math.ceil(n / fit));
+      grid.style.setProperty('--per', per); };
+    balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);
+    const go = () => { if (!chosen) return; setMetaRerender(null); cb(chosen); };
     box.querySelector('#back').onclick = hub;
-    box.querySelectorAll('.pick').forEach((el) => (el.onclick = () => { setMetaRerender(null); cb(el.dataset.id); }));
+    box.querySelector('#csLang').onclick = () => toggleLang();
+    box.querySelector('#csGo').onclick = go;
+    box.querySelectorAll('.cs-arch').forEach((el) => {
+      el.onmouseenter = () => detail(el.dataset.id);
+      el.onmouseleave = () => detail(chosen);
+      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); box.querySelector('#csGo').disabled = false; detail(chosen); };
+      el.ondblclick = () => { chosen = el.dataset.id; go(); };
+    });
   }
 
   function tower() {
@@ -231,14 +321,16 @@ export function mountHub(root) {
   }
 
   function startMatch(mine, opp, opts = {}) {
-    const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: getActiveDeck(mine) || undefined, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
+    const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: goldenDeck(mine), seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (HEROES[opp].boss ? 'mvp' : DIFF) });
     const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
     g.ai0 = st.auto;
     const cards = g.cards; // this match's card set (shared data + generated job cards)
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     const isBoss = !!HEROES[opp].boss;
     box.style.display = 'none';
+    const MAST = masteryOf((store().classWins || {})[mine] || 0);
     const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
+    S.setMastery(MAST);
     S.setMute(MUTED);
     if (BGM_ON) bgmToggle(true);
     S.setBgm(BGM_ON);
@@ -286,7 +378,7 @@ export function mountHub(root) {
     }
     function recordResult() {
       const won = g.winner === 0;
-      patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) s.stats.wins = (s.stats.wins || 0) + 1; });
+      patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } });
       st.reward = recordMatchEconomy(won, opp, isBoss);
       if (st.reward.mvpCard) { st.mvpDrop = st.reward.mvpCard; showMvpDrop(st.reward.mvpCard); }
       render();

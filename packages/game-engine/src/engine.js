@@ -75,7 +75,7 @@ function makePlayer(g, side, heroId, customDeck) {
   const ids = [];
   if (customDeck) ids.push(...customDeck);
   else for (const [id, n] of Object.entries(h.deck)) for (let i = 0; i < n; i++) ids.push(id);
-  const deck = shuffle(g, ids.filter((id) => g.cards[id]).map((id) => mk(g, id)));
+  const deck = shuffle(g, ids.map((e) => (typeof e === 'string' ? { id: e } : e)).filter((e) => e && g.cards[e.id]).map((e) => (e.golden ? { ...mk(g, e.id), golden: true } : mk(g, e.id))));
   const hp = h.bossHp || 30;
   return {
     side, heroId, baseHeroId: heroId, name: h.name, hp, maxHp: hp, armor: h.bossArmor || 0, frozen: false,
@@ -96,7 +96,8 @@ function makeMinion(g, id, side) {
     taunt: !!d.taunt, shield: !!d.shield, charge: !!d.charge, rush: !!d.rush, lifesteal: !!d.lifesteal,
     cleave: !!d.cleave, counter: d.counter || 0, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
     spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker,
-    frozen: false, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0
+    frozen: false, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
+    golden: !!g.goldCtx // cosmetic: set while a golden card (or golden minion's Last Breath) resolves
   };
 }
 
@@ -581,11 +582,13 @@ export function resolveDeaths(g) {
         if (!m.isLocation) p.graveyard.push(m.id);
         emit(g, 'die', { uid: m.uid, side: s });
         if (m.dr && !m.isLocation) {
-          const d = m.dr;
+          const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
+          try {
           if (d.kind === 'summon') summonN(g, s, d.token, d.n || 1);
           else if (d.kind === 'randomEnemyDamage') { const t = pick(g, enemyCands(g, s)); if (t) dealDamage(g, t, d.amount, s, {}); }
           else if (d.kind === 'aoeAll') { const amt = d.amount; [...liveMinions(g, foe(s)).map(MR), R(foe(s))].forEach((r) => dealDamage(g, r, amt, s, {})); }
           else runEffect(g, d, s, null, m, false, false);
+          } finally { g.goldCtx = prevGold; }
         }
       }
     }
@@ -676,13 +679,18 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
     const d = g.cards[sec.id];
     note(g, `TRAP ACTIVATED! ${D.name}'s ${d.name} springs!`);
     emit(g, 'secret', { side: defSide, id: sec.id });
-    runEffect(g, d.secret.effect, defSide, ctx.target || null, null, false, true);
+    { const prevGold = g.goldCtx; g.goldCtx = !!sec.golden; try { runEffect(g, d.secret.effect, defSide, ctx.target || null, null, false, true); } finally { g.goldCtx = prevGold; } }
     resolveDeaths(g);
   }
 }
 
 // ---------- actions ----------
 export function playCard(g, side, idx, target, pos) {
+  const inst = g.players[side].hand[idx], prev = g.goldCtx;
+  g.goldCtx = !!(inst && inst.golden);
+  try { return playCardInner(g, side, idx, target, pos); } finally { g.goldCtx = prev; }
+}
+function playCardInner(g, side, idx, target, pos) {
   if (!canPlay(g, side, idx)) return false;
   const p = g.players[side], inst = p.hand[idx], c = g.cards[inst.id];
   const spec = targetSpec(c); let useTarget = null;
@@ -701,7 +709,7 @@ export function playCard(g, side, idx, target, pos) {
     return true;
   }
   trackQuest(g, side, 'play_card');
-  if (c.isSecret) { trackQuest(g, side, 'play_spell'); p.secrets.push({ uid: g.uid++, id: inst.id }); onSpellCast(g, side); resolveDeaths(g); resolveQuests(g); return true; }
+  if (c.isSecret) { trackQuest(g, side, 'play_spell'); p.secrets.push({ uid: g.uid++, id: inst.id, golden: !!inst.golden }); onSpellCast(g, side); resolveDeaths(g); resolveQuests(g); return true; }
   if (c.type === 'weapon') {
     const lv = inst.refine || 0;
     const atk = c.atk + (combo && c.comboAtk ? c.comboAtk : 0) + (inst.bonusAtk || 0), dur = (c.durability || 2) + (inst.bonusDur || 0);
