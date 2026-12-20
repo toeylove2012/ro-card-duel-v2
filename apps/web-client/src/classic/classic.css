@@ -143,9 +143,6 @@ button{font-family:inherit;cursor:pointer}
 .c-art{position:absolute;left:8px;right:8px;top:9px;height:84px;border-radius:50% 50% 10px 10px/56% 56% 10px 10px;overflow:hidden;box-shadow:inset 0 0 0 2px #0009,inset 0 0 16px #0009,0 2px 6px #0009;background:#18120c}
 .c-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .c-art .art-tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.34}
-.c-art .art-badge{position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:50%;background:#0a0d14cc;border:1.5px solid #e8c476aa;display:grid;place-items:center;box-shadow:0 2px 5px #000}
-.card.is-spell .c-art .art-badge{border-color:#7cd4ffcc;background:#091a38dd}
-.c-art .art-badge svg{width:15px;height:15px;position:static}
 .c-cost{position:absolute;left:-11px;top:-11px;width:40px;height:40px;display:grid;place-items:center;z-index:4}
 .c-cost svg{position:absolute;inset:0;width:100%;height:100%}
 .c-cost b{position:relative;font:900 21px Georgia,serif;color:#fff;text-shadow:0 0 4px #000,0 2px 2px #000}

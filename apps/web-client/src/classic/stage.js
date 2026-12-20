@@ -102,7 +102,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const rar = H.rarityOf(d), elem = E.elementOf(d), tribe = d.type === 'minion' ? H.tribeOf(d) : null, art = dArt(d);
     const dispCost = o.cost !== undefined ? o.cost : d.cost;
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
-      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div>${H.elemPipHTML(elem)}<div class="art-badge">${H.miniIconSVG(art.icon, art.c1)}</div></div>` +
+      `<div class="c-art"><img src="${cardArtImg(d)}" alt=""><div class="art-tint" style="background:${H.artBG(art)}"></div>${H.elemPipHTML(elem)}</div>` +
       `<div class="c-name">${dispName}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.RARITY_LABELS[rar]}"></div>` : ''}${type ? `<div class="c-type">${type}</div>` : '<div class="c-type" style="height:6px;margin:0;padding:0;background:none;border:none"></div>'}<div class="c-text"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${thCardText(d.text || '')}</span></div>`;
     if (d.type === 'minion') {
       s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');

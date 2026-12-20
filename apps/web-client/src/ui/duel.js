@@ -6,10 +6,11 @@ import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
-import { watchLang, toggleLang, onLang, isTH } from '../classic/i18n.js';
+import { watchLang, toggleLang, onLang, isTH, trMsg } from '../classic/i18n.js';
 import { mountMeta, mountDeckBuilder, getActiveDeck, recordMatchEconomy, loadEcon } from './meta.js';
 
 const HEROES = heroesData.HEROES;
+const L = (en, th) => (isTH() ? th : en);
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
@@ -204,8 +205,8 @@ export function mountHub(root) {
         const inst = P0.hand[st.forge.i];
         if (inst) {
           const c = cards[inst.id], p1 = E.refineProfile(g, 0, inst, false), p2 = E.refineProfile(g, 0, inst, true), mana = P0.mana;
-          const b1 = (pr, en) => `<div class="tipbox"><b>${en ? 'Enriched' : 'Normal'} ${esc(pr.ore)}</b> &rarr; +${pr.next}<br>${pr.isRisky ? `⚠ เสี่ยง · โอกาส <b>${pr.rate}%</b>` : '✔ ปลอดภัย 100%'}<br><small>${pr.mods.map(esc).join(' · ')}</small><br><button class="btn" style="margin:8px 0 0;padding:8px 18px" data-refine="${en ? 1 : 0}" ${mana >= pr.manaCost && (inst.refine || 0) < 10 ? '' : 'disabled'}>🔨 ตีบวก (${pr.manaCost} มานา)</button></div>`;
-          return `<div class="panel"><div class="modal-title">🔨 RO Forge — ${(inst.refine || 0) > 0 ? '+' + inst.refine + ' ' : ''}${esc(c.name)}</div><div class="modal-sub">ATK ${c.atk + (inst.bonusAtk || 0)} / DUR ${(c.durability || 2) + (inst.bonusDur || 0)} · มานา ${mana}</div><div class="forge">${b1(p1, false)}${b1(p2, true)}</div><div class="modal-sub">${esc(plain(g.log[g.log.length - 1] || ''))}</div><button class="btn" id="forgeEquip" ${mana >= E.effectiveCost(g, 0, inst) ? '' : 'disabled'}>⚔ สวมอาวุธ (${c.cost})</button><button class="btn ghost" id="forgeX">ปิด</button></div>`;
+          const b1 = (pr, en) => `<div class="tipbox"><b>${en ? L('Enriched', 'Enriched (เสริมพลัง)') : L('Normal', 'ธรรมดา')} ${esc(pr.ore)}</b> &rarr; +${pr.next}<br>${pr.isRisky ? `⚠ ${L('Risky', 'เสี่ยง')} · ${L('chance', 'โอกาส')} <b>${pr.rate}%</b>` : L('✔ Safe 100%', '✔ ปลอดภัย 100%')}<br><small>${pr.mods.map(esc).join(' · ')}</small><br><button class="btn" style="margin:8px 0 0;padding:8px 18px" data-refine="${en ? 1 : 0}" ${mana >= pr.manaCost && (inst.refine || 0) < 10 ? '' : 'disabled'}>🔨 ${L('Refine', 'ตีบวก')} (${pr.manaCost} ${L('Mana', 'มานา')})</button></div>`;
+          return `<div class="panel"><div class="modal-title">🔨 RO Forge — ${(inst.refine || 0) > 0 ? '+' + inst.refine + ' ' : ''}${esc(c.name)}</div><div class="modal-sub">ATK ${c.atk + (inst.bonusAtk || 0)} / DUR ${(c.durability || 2) + (inst.bonusDur || 0)} · ${L('Mana', 'มานา')} ${mana}</div><div class="forge">${b1(p1, false)}${b1(p2, true)}</div><div class="modal-sub">${esc(plain(trMsg(g.log[g.log.length - 1] || '')))}</div><button class="btn" id="forgeEquip" ${mana >= E.effectiveCost(g, 0, inst) ? '' : 'disabled'}>⚔ ${L('Equip', 'สวมอาวุธ')} (${c.cost})</button><button class="btn ghost" id="forgeX">${L('Close', 'ปิด')}</button></div>`;
         }
       }
       if (g.over) {
@@ -296,7 +297,7 @@ export function mountHub(root) {
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
       if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) autoLoop(); return; }
-      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.left = TURN_SECONDS; enemyTurn(); } return; }
+      if (c('#endTurn')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull) { cancel(); st.forge = null; st.left = TURN_SECONDS; enemyTurn(); } return; }
       if (c('#power-0')) return usePowerClick();
       if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
       if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
@@ -311,26 +312,37 @@ export function mountHub(root) {
     S.root.addEventListener('pointerdown', (ev) => {
       const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
       if (g.active !== 0 || st.busy || g.over || g.pending || st.mull) return;
-      const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false;
+      const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false;
       const r = S.stage.getBoundingClientRect(), k = r.width / 1600;
+      // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
+      const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
+      const fdz = S.$('#forgeDropZone');
+      const inForge = (x, y) => x >= 1272 && x <= 1498 && y >= 488 && y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
+      const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
       const move = (e) => {
         if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
-        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone'); }
-        const x = (e.clientX - r.left) / k - 69, y = (e.clientY - r.top) / k - 97;
-        ghost.style.transform = `translate3d(${x}px,${y}px,0) scale(1.15) rotate(-3deg)`;
+        if (!moved) { moved = true; cancel(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
+          if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
+        }
+        const sx = (e.clientX - r.left) / k, sy = (e.clientY - r.top) / k, x = sx - 69, y = sy - 97;
+        const of = canForge && inForge(sx, sy);
+        if (of !== overForge) { overForge = of; if (fdz) fdz.classList.toggle('hot', of); S.$('#board-0').classList.toggle('dropzone', !of); }
+        ghost.style.transform = `translate3d(${x}px,${y}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
       };
       const up = (e) => {
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         if (!moved) return;
-        ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone');
+        ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
         st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+        if (e.type === 'pointercancel') return render();
+        if (canForge && inForge((e.clientX - r.left) / k, (e.clientY - r.top) / k)) { cancel(); st.forge = { i: idx }; return render(); } // open the existing Forge modal
         const y = (e.clientY - r.top) / k;
         if (y > 640) return render();
         const under = document.elementFromPoint(e.clientX, e.clientY);
         onHand(idx);
         if (st.mode && under) { const tEl = under.closest('.minion, .hero'); if (tEl) { const ref = tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid }; if (isT(ref)) onBoard(ref); } }
       };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
     // Hero Power: hold-drag from the button (click-to-target still works through the click handler)
     const refUnder = (x, y) => {
@@ -411,7 +423,7 @@ export function mountHub(root) {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
       if (g.active !== 0 || st.busy || g.pending || st.mull) { return; }
       st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left);
-      if (st.left <= 0) { st.left = TURN_SECONDS; cancel(); enemyTurn(); }
+      if (st.left <= 0) { st.left = TURN_SECONDS; st.forge = null; cancel(); enemyTurn(); }
     }, 1000);
     // Auto-Farm Climb: go to next boss after a win
     st.onOver = () => {
