@@ -10,7 +10,7 @@ import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup
 import { openInspect } from './inspect.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount, deckIds,
-  cardAllowedIn, markSeen, openDustDialog, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE
+  cardAllowedIn, markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE
 } from './meta.js';
 
 const HEROES = heroesData.HEROES;
@@ -78,7 +78,7 @@ export function mountPlayScreen(box, ctx) {
         <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">📚 ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">📜${loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
       </section>
       <section class="hp-right">
-        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 Endless Tower</button></div>
+        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
         ${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}${m.aura ? ' aura99' : ''}">${m.aura ? '<span class="hp-aura"><i></i><i></i></span>' : ''}<span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.aura ? ' · ★ Lv.99' : m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
@@ -139,24 +139,48 @@ export function mountCollectionBook(box, ctx) {
   function render() {
     const s = loadDecks(), T = tabs();
     if (!st.tab || !T.includes(st.tab)) st.tab = T[0];
-    const list = filtered(st.tab), pages = Math.max(1, Math.ceil(list.length / PER));
-    st.page = Math.min(st.page, pages - 1);
-    const pageIds = list.slice(st.page * PER, (st.page + 1) * PER);
+    const B = bookPage(s);
     const newBy = {}; for (const id of Object.keys(s.newCards || {})) { const k = (cards[id] && (cards[id].cardClass || 'neutral')) || 'neutral'; newBy[k] = (newBy[k] || 0) + 1; }
     const d = editing();
     box.innerHTML = `<div class="hb-screen hs-wood">
       <section class="hb-book">
         <div class="hb-tabs">${T.map((k) => `<button type="button" class="hb-tab${k === st.tab ? ' on' : ''}" data-tab="${k}">${k === 'neutral' ? '' : `<img src="${portrait(k)}" alt="">`}<span>${esc(tabName(k))}</span>${newBy[k] ? `<i class="hb-tabnew">${newBy[k]}</i>` : ''}</button>`).join('')}</div>
-        <div class="hb-page"><button id="hbPrev" class="hs-arrow side" ${st.page ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button>
-          <div class="hb-cards">${pageIds.map((id) => cardHTML(id, s)).join('') || `<div class="hb-empty">${L('No cards match these filters.', 'ไม่มีการ์ดที่ตรงกับตัวกรอง')}</div>`}</div>
-          <button id="hbNext" class="hs-arrow side" ${st.page < pages - 1 ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button></div>
-        <div class="hb-pageno">${esc(tabName(st.tab))} · ${L('Page', 'หน้า')} ${st.page + 1} / ${pages}${st.craft ? ` · <b class="hb-craftlbl">${L('Crafting mode: click a card to craft or disenchant', 'โหมดคราฟต์: คลิกการ์ดเพื่อคราฟต์หรือย่อยฝุ่น')}</b>` : ''}</div>
+        <div class="hb-page"><button id="hbPrev" class="hs-arrow side" ${B.prevOk ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button>
+          <div class="hb-cards">${B.cards}</div>
+          <button id="hbNext" class="hs-arrow side" ${B.nextOk ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button></div>
+        <div class="hb-pageno">${B.pageno}</div>
         <div class="hb-filters"><div class="hb-mana">${['all', '0', '1', '2', '3', '4', '5', '6', '7'].map((v) => `<button type="button" class="hb-mgem${st.mana === v ? ' on' : ''}" data-mana="${v}">${v === 'all' ? L('ALL', 'ทั้งหมด') : v === '7' ? '7+' : v}</button>`).join('')}</div>
           <input id="hbSearch" class="hb-search" type="search" placeholder="${L('Search', 'ค้นหา')}" value="${esc(st.q)}">
           <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">⚒ ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">✨ ${s.dust || 0} <small>Arcane Dust</small></span></div>
       </section>
       <aside class="hb-side">${d ? editPanel(d) : decksPanel(s)}</aside></div>`;
-    fitCards(box); wire(pageIds);
+    fitCards(box); wire(B.ids);
+  }
+  // one page of the book; always PER slots so the grid keeps the same height on short pages
+  function bookPage(s) {
+    const T = tabs(), list = filtered(st.tab), pages = Math.max(1, Math.ceil(list.length / PER));
+    st.page = Math.min(st.page, pages - 1);
+    const ids = list.slice(st.page * PER, (st.page + 1) * PER), ti = T.indexOf(st.tab);
+    const pad = Array.from({ length: PER - ids.length }, () => '<span class="hb-card hb-ph" aria-hidden="true"></span>').join('');
+    return {
+      ids, prevOk: st.page > 0 || ti > 0, nextOk: st.page < pages - 1 || ti < T.length - 1,
+      cards: ids.map((id) => cardHTML(id, s)).join('') + pad + (ids.length ? '' : `<div class="hb-empty">${L('No cards match these filters.', 'ไม่มีการ์ดที่ตรงกับตัวกรอง')}</div>`),
+      pageno: `${esc(tabName(st.tab))} · ${L('Page', 'หน้า')} ${st.page + 1} / ${pages}${st.craft ? ` · <b class="hb-craftlbl">${L('Crafting mode: click a card to craft or disenchant', 'โหมดคราฟต์: คลิกการ์ดเพื่อคราฟต์หรือย่อยเป็น Dust')}</b>` : ''}`
+    };
+  }
+  // refresh only the cards / page number / arrows (the search box keeps focus and an in-progress Thai IME word)
+  function refreshBook() {
+    const s = loadDecks(), B = bookPage(s), q = (x) => box.querySelector(x);
+    q('.hb-cards').innerHTML = B.cards; q('.hb-pageno').innerHTML = B.pageno;
+    q('#hbPrev').disabled = !B.prevOk; q('#hbNext').disabled = !B.nextOk;
+    fitCards(box); wireCards();
+  }
+  // paging runs across class tabs: past the last page of a class -> page 1 of the next class (and back)
+  function turnPage(dir) {
+    const T = tabs(), pages = Math.max(1, Math.ceil(filtered(st.tab).length / PER)), ti = T.indexOf(st.tab);
+    if (dir > 0) { if (st.page < pages - 1) st.page++; else if (ti < T.length - 1) { st.tab = T[ti + 1]; st.page = 0; } }
+    else if (st.page > 0) st.page--; else if (ti > 0) { st.tab = T[ti - 1]; st.page = Math.max(0, Math.ceil(filtered(st.tab).length / PER) - 1); }
+    render();
   }
   function decksPanel(s) {
     const list = s.deckList;
@@ -171,7 +195,7 @@ export function mountCollectionBook(box, ctx) {
     exported: L('Deck code ready to copy', 'สร้างโค้ดเด็คแล้ว คัดลอกได้เลย'), imported: L('✔ Imported', '✔ นำเข้าแล้ว'), importFail: L('Import failed: invalid code, wrong class or not 30 cards', 'Import ไม่สำเร็จ: โค้ดผิด คนละคลาส หรือไม่ครบ 30 ใบ'),
     filled: L('Auto-filled', 'เติมการ์ดให้ครบแล้ว') });
   function editPanel(d) {
-    const n = deckCount(d), rows = Object.entries(d.cards).filter(([, q]) => q > 0).sort((a, b) => cards[a[0]].cost - cards[b[0]].cost || cards[a[0]].name.localeCompare(cards[b[0]].name));
+    const n = deckCount(d), rows = Object.entries(d.cards).filter(([id, q]) => q > 0 && cards[id]).sort((a, b) => cards[a[0]].cost - cards[b[0]].cost || cards[a[0]].name.localeCompare(cards[b[0]].name));
     return `<div class="hb-edithead" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><input id="hbName" class="hb-nameinput" maxlength="28" value="${esc(d.name)}" aria-label="${L('Deck name', 'ชื่อเด็ค')}"></div>
       <div class="hb-count${n === DECK_SIZE ? ' ok' : ''}"><i style="width:${(100 * n) / DECK_SIZE}%"></i><span>${n}/${DECK_SIZE}</span></div>
       ${st.msg ? `<div class="hb-msg">${esc(MSG()[st.msg] || st.msg)}</div>` : ''}
@@ -193,10 +217,13 @@ export function mountCollectionBook(box, ctx) {
     const $ = (q) => box.querySelector(q);
     box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.tab = el.dataset.tab; st.page = 0; render(); }));
     box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; render(); }));
-    $('#hbPrev').onclick = () => { st.page--; render(); }; $('#hbNext').onclick = () => { st.page++; render(); };
-    const sb = $('#hbSearch'); sb.oninput = () => { st.q = sb.value; st.page = 0; const pos = sb.selectionStart; render(); const nb = box.querySelector('#hbSearch'); nb.focus(); try { nb.setSelectionRange(pos, pos); } catch {} };
+    $('#hbPrev').onclick = () => turnPage(-1); $('#hbNext').onclick = () => turnPage(1);
+    const sb = $('#hbSearch'); sb.oninput = () => { st.q = sb.value; st.page = 0; refreshBook(); };
     $('#hbCraft').onclick = () => { st.craft = !st.craft; render(); };
-    box.querySelectorAll('.hb-card').forEach((el) => {
+    wireCards(); wireRest();
+  }
+  function wireCards() {
+    box.querySelectorAll('.hb-card:not(.hb-ph)').forEach((el) => {
       el.onmouseenter = () => { if (el.classList.contains('new')) { markSeen([el.dataset.card]); el.classList.remove('new'); const t = el.querySelector('.hb-new'); if (t) t.remove(); } };
       el.onclick = () => {
         const id = el.dataset.card, d = editing();
@@ -205,6 +232,9 @@ export function mountCollectionBook(box, ctx) {
       };
       el.oncontextmenu = (ev) => { ev.preventDefault(); openInspect(box, el.dataset.card, { onClose: render }); };
     });
+  }
+  function wireRest() {
+    const $ = (q) => box.querySelector(q);
     if ($('#hbNew')) $('#hbNew').onclick = () => { setMetaRerender(null); ctx.pickClass((classId) => { const d = createDeck(classId, L(`Custom ${HEROES[classId].name}`, `เด็ค ${HEROES[classId].name}`)); mountCollectionBook(box, { ...ctx, editDeckId: d && d.id }); }); };
     box.querySelectorAll('[data-edit]').forEach((el) => (el.onclick = () => { st.editId = el.dataset.edit; selectDeck(st.editId); st.msg = ''; st.io = ''; st.del = false; st.tab = null; render(); }));
     if ($('#hbBack')) $('#hbBack').onclick = () => { setMetaRerender(null); ctx.onBack(); };
@@ -218,11 +248,6 @@ export function mountCollectionBook(box, ctx) {
     if ($('#hbDoImport')) $('#hbDoImport').onclick = () => { const ok = importCode(d, $('#hbCode').value); if (ok) { saveDeck(d); st.io = ''; } st.msg = ok ? 'imported' : 'importFail'; render(); };
     $('#hbDelete').onclick = () => { if (!st.del) { st.del = true; render(); return; } deleteDeck(d.id); st.editId = null; st.del = false; st.msg = ''; st.tab = null; render(); };
     $('#hbDone').onclick = () => { const nm = $('#hbName'); if (nm) { d.name = nm.value.trim() || d.name; } saveDeck(d); st.editId = null; st.msg = ''; st.io = ''; st.del = false; st.tab = null; render(); };
-  }
-  function zoom(id) {
-    const c = cards[id]; const m = document.createElement('div'); m.className = 'hb-zoom';
-    m.innerHTML = `<div class="hb-zoomcard">${cardHTML(id, loadEcon())}</div><button class="hs-btn">${L('Close', 'ปิด')}</button>`;
-    m.onclick = () => m.remove(); box.appendChild(m);
   }
   render(); // after every helper above is initialised
 }
@@ -246,8 +271,9 @@ const CSS = `
 .hs-wood .hp-deck{all:unset;box-sizing:border-box;position:relative;cursor:pointer;min-height:118px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--cc),#1a0508);border:2px solid #d6a33c;box-shadow:0 4px 10px #000a;display:flex;flex-direction:column;align-items:center;overflow:visible;transition:transform .15s}
 .hs-wood .hp-deck.empty{cursor:default;background:#00000033;border:2px dashed #b8862c55;box-shadow:none}
 .hs-wood .hp-deck:not(.empty):hover{transform:translateY(-3px)}
-.hs-wood .hp-deck .hp-banner{width:100%;height:62px;overflow:hidden;border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)}
-.hs-wood .hp-deck .hp-banner img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+.hs-wood .hp-deck .hp-banner{width:100%;flex:1 1 auto;min-height:62px;overflow:hidden;border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,100% 94%,50% 100%,0 94%)}
+.hs-wood .hp-deck .hp-banner img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.hs-wood .hp-deck .hp-dname{flex:none}
 .hs-wood .hp-deck .hp-dname{margin:6px 8px 20px;text-align:center;font:800 13px/1.15 Georgia,'Noto Sans Thai',serif;color:#fff;text-shadow:0 1px 2px #000;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hs-wood .hp-deck .hp-medal{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #e8b94a;background:#1a0408;box-shadow:0 2px 6px #000}
 .hs-wood .hp-deck .hp-medal img{width:100%;height:100%;object-fit:cover}
@@ -355,8 +381,10 @@ const CSS = `
 .hs-wood .hb-card.new .rfx{filter:drop-shadow(0 0 10px rgba(73,191,255,.95))}
 .hs-wood .hb-card.missing{filter:grayscale(.9) brightness(.82);opacity:.7}
 .hs-wood .hb-card .hb-own{bottom:-22px;z-index:3}.hs-wood .hb-card .hb-new,.hs-wood .hb-card .hb-in{z-index:3}
-.dz .hb-zoom{position:fixed;inset:0;z-index:60;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-.dz .hb-zoomcard .hb-card{width:240px;cursor:default}.dz .hb-zoomcard .hb-text{font-size:13px}.dz .hb-zoomcard .hb-name{font-size:15px}
+.hs-wood .hb-card.hb-ph{visibility:hidden;pointer-events:none}
+.hs-wood .hb-cards{position:relative;row-gap:46px!important;padding-bottom:26px}
+.hs-wood .hb-cards .hb-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.hs-wood .hb-page{grid-template-columns:44px minmax(0,1fr) 44px;column-gap:22px}
 @media (max-width:900px){
   .hs-wood{position:fixed;padding:8px;gap:8px}
   .hs-wood.hp-screen,.hs-wood.hb-screen{grid-template-columns:minmax(0,1fr);align-content:start}
@@ -364,7 +392,7 @@ const CSS = `
   .hs-wood .hp-arch{width:160px;height:200px;border-radius:80px 80px 12px 12px}.hs-wood .hp-arch img{border-radius:74px 74px 8px 8px}
   .hs-wood .hp-play{width:120px;height:120px;font-size:28px;margin-top:6px}
   .hs-wood .hb-cards{grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:30px 14px}.hs-wood .hb-card{width:100%}
-  .hs-wood .hb-page{grid-template-columns:32px minmax(0,1fr) 32px}.hs-wood .hs-arrow.side{width:32px;height:32px}
+  .hs-wood .hb-page{grid-template-columns:32px minmax(0,1fr) 32px;column-gap:14px}.hs-wood .hs-arrow.side{width:32px;height:32px}
   .hs-wood .hb-side{max-height:none}
 }
 `;

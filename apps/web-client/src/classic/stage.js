@@ -127,7 +127,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
       (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
-      ((m.sick && !m.charge && !m.frozen) ? '<div class="zzz">z</div>' : '') +
+      ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, m.hp), m.hp < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }
 
@@ -207,14 +207,20 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   // Hearthstone hand: the fan is laid out at full size in an 800px box at the bottom centre (expanded);
   // docked, the same box is shrunk into the bottom-right corner (CSS transform on #hand)
+  // Desktop / large screens: the hand always sits at the bottom centre, ready to play (below the hero, clear of the Hero Power).
+  // Small touch screens (phones): docked bottom-right -> tap to expand at the bottom centre.
+  const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
+  const DESK = { scale: 0.55, lift: 30, hover: 2.05 }; // keep in sync with #hand.desk in classic.css
   function handLayout(n) {
-    const W = 138, span = 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (n > 6 ? 0.45 : 0.8), r: off * (n > 6 ? 1.6 : 2.4) }; };
+    const desk = deskMode(), W = 138, span = 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.25 : n > 6 ? 0.45 : 0.8), r: off * (n > 6 ? 1.6 : 2.4) }; };
   }
   let handOpen = false;
   function setHandOpen(v) {
-    v = !!v && !!lastG && lastG.players[0].hand.length > 0;
     const h = $('#hand'); if (!h) return;
+    if (deskMode()) { handOpen = true; h.classList.add('desk'); h.classList.remove('docked', 'expanded'); return; }
+    h.classList.remove('desk');
+    v = !!v && !!lastG && lastG.players[0].hand.length > 0;
     handOpen = v; h.classList.toggle('expanded', v); h.classList.toggle('docked', !v);
     if (!v && pvEl && pvEl.closest('#hand')) hidePreview();
   }
@@ -320,15 +326,16 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[0];
     return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
-  let lastG = null;
+  let lastG = null, lastSt = null, lastActive = false, modeInit = false;
   function render(g, st) {
-    lastG = g;
+    lastG = g; lastSt = st;
+    if (!modeInit) { modeInit = true; setHandOpen(false); }
     if (g.active !== 0 || g.over) fuse(null);
     if (S.animating) ghostDeparted(g);
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
-    renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
+    lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
     const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? U('GAME OVER', 'จบเกม') : g.active === 0 ? U('END TURN', 'จบเทิร์น') : U('ENEMY TURN', 'เทิร์นศัตรู');
     et.classList.toggle('nomoves', active && !playerHasMoves(g));
@@ -578,7 +585,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       `<small>${U('Attacker beats target: damage x1.5, rounded up, at least +1. No damage penalty for the weaker side. Neutral has no element.', 'ธาตุผู้โจมตีชนะทาง: ดาเมจ x1.5 ปัดขึ้น อย่างน้อย +1 ฝั่งที่แพ้ทางไม่ถูกลดดาเมจ ไม่มีธาตุ = Neutral')}</small>`;
     EB.title = U('Element chart', 'ผังธาตุ');
   }
-  syncElemChart(); onLang(syncElemChart);
+  syncElemChart(); const offLang = onLang(syncElemChart); // unsubscribed in destroy()
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   const KW_EN = {
@@ -659,10 +666,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.maxHp !== d.hp) st.push(`${U('Max Health', 'พลังชีวิตสูงสุด')} <b>${m.maxHp}</b> (${U('base', 'ฐาน')} ${d.hp}, ${m.maxHp > d.hp ? '+' : ''}${m.maxHp - d.hp})`);
       if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
       if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
-      if (m.sick && !m.charge && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
+      if (m.sick && !m.charge && !m.rush && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
+      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'พุ่งชน: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
       if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
       const tr = H.tribeOf(d);
-      const info = `<div><b>${H.RARITY_LABELS[H.rarityOf(d)]}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
+      const info = `<div><b>${H.rarityLabel(H.rarityOf(d))}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
       // buff / debuff chips (both sides)
       const chips = [];
       const da = m.atk - d.atk, dh = m.maxHp - d.hp;
@@ -718,7 +726,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
     let x, y;
     if (isHand) { // above the lifted card (it rises 122px and grows 1.36x), centred on it, clear of the Hero Power
-      const hr = rectOf($('#hand')), liftTop = hr.t + 97 - 122 - 132;
+      const hr = rectOf($('#hand')), liftTop = deskMode() ? hr.t + (194 - DESK.lift - 194 * DESK.hover) * DESK.scale : hr.t + 97 - 122 - 132;
       x = R.cx - W / 2; y = liftTop - Hh - 10;
       const pw = rectOf($('#power-0'));
       if (y < 12) { // not enough room above: beside the card, on the side away from the Hero Power
@@ -781,6 +789,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!collapsed) ol.scrollTop = ol.scrollHeight;
   };
 
-  function destroy() { window.removeEventListener('resize', fit); rootEl.remove(); styleEl.remove(); }
+  const onHandMode = () => { const was = handOpen; setHandOpen(was); if (lastG) renderHand(lastG, lastSt || {}, lastActive); };
+  window.addEventListener('resize', onHandMode);
+  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); offLang(); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden, aura: !!m.aura }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

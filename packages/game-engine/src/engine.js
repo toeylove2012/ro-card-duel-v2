@@ -309,8 +309,8 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'bragi': {
-      p.spellDiscount += e.amount || 2; p.powerUsed = false;
-      if (e.draw) draw(g, side);
+      p.spellDiscount += e.amount || 2; if (!e.noRefresh) p.powerUsed = false;
+      if (e.draw) for (let i = 0; i < (e.draw === true ? 1 : e.draw); i++) draw(g, side);
       break;
     }
     case 'divestWeapon': {
@@ -351,6 +351,11 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny);
       break;
     }
+    case 'shatterArmor': { // no target: strip the enemy Hero's Armor, then hit the enemy Hero
+      o.armor = 0;
+      hit(R(foe(side)), (e.amount || 3) + sd, { elem: 'shadow' });
+      break;
+    }
     case 'quagmire': {
       enemyMin().forEach((m) => { m.frozen = true; m.atk = Math.max(1, m.atk - (e.atkDebuff || 1)); });
       if (e.draw) draw(g, side);
@@ -365,6 +370,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'assumptio': {
       p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) { m.atk += e.atk || 1; m.hp += e.hp || 2; m.maxHp += e.hp || 2; m.shield = true; } });
       if (e.healHero) heal(g, R(side), e.healHero, side);
+      if (e.armor) p.armor += e.armor;
       break;
     }
     case 'noviceMiracle': {
@@ -525,7 +531,10 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       for (let i = 0; i < (e.n || 1) && p.board.length < MAX_BOARD; i++) p.board.push({ ...f.m, uid: g.uid++, side, sick: true, attacks: f.m.windfury ? 2 : 1 });
       break;
     }
-    case 'freezeEnemy': { const t = pick(g, enemyMin().filter((m) => !m.frozen)); if (t) t.frozen = true; break; }
+    case 'freezeEnemy': {
+      if (e.all) { enemyMin().forEach((m) => { if (e.amount) hit(MR(m), e.amount + sd, { freeze: true, elem: 'water' }); m.frozen = true; }); break; }
+      const t = pick(g, enemyMin().filter((m) => !m.frozen)); if (t) t.frozen = true; break;
+    }
     case 'gainZeny': { p.zeny = Math.min(20, p.zeny + e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
     case 'gainManaAndZeny': { p.mana = Math.min(10, p.mana + e.n); p.zeny = Math.min(20, p.zeny + (e.zeny || 0)); break; }
     case 'spendZenyDmg': { if (!target) return; const sp = Math.min(p.zeny, e.maxSpend); p.zeny -= sp; hit(target, e.base + sp * e.perZeny + sd); break; }

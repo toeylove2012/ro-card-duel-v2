@@ -1493,3 +1493,11 @@ button{font-family:inherit;cursor:pointer}
 #hand.expanded{transform:none;z-index:70}
 #hand.docked .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 44px),0) scale(1.08) rotate(0deg)!important;z-index:100!important}
 #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important;z-index:100!important}
+/* === Desktop / large screens: hand at the bottom centre, ready to play (under the hero, clear of the Hero Power) === */
+#hand.desk{left:400px;top:788px;width:800px;height:200px;transform:scale(.55);transform-origin:50% 0;z-index:40}
+#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 30px),0) scale(2.05) rotate(0deg)!important;z-index:100!important}
+/* deck stacks pulled in from the right edge (fully on screen) */
+.deck{right:18px!important;border-right:3px solid #8c6b36!important;border-radius:16px!important}
+/* the AI's played card sits clear of the Combat Log's right edge */
+#reveal{left:266px}
+#elemBtn{font-size:13px;letter-spacing:-2px;padding-left:6px;padding-right:8px}

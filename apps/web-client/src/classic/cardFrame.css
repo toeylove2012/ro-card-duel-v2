@@ -37,15 +37,17 @@
 .card .c-gem.epic{box-shadow:0 0 0 2px #3a2408,0 0 0 3.6px #e8c476,0 0 0 4.6px #2a1a06,0 0 10px rgba(184,66,245,.85)}
 .card .c-gem.legend{box-shadow:0 0 0 2px #3a2408,0 0 0 3.6px #ffe08a,0 0 0 4.6px #2a1a06,0 0 12px rgba(255,168,28,.95)}
 /* warm parchment text box, centred and filling its space */
-.card .c-text,.card.is-spell .c-text,.card.is-quest .c-text,.card.is-weapon .c-text{left:8px!important;right:8px!important;top:114px!important;bottom:10px!important;margin:0!important;padding:12px 6px 8px!important;z-index:2;
-  display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;
+.card .c-text,.card.is-spell .c-text,.card.is-quest .c-text,.card.is-weapon .c-text{left:8px!important;right:8px!important;top:114px!important;bottom:8px!important;margin:0!important;padding:19px 6px 5px!important;z-index:2;
+  display:flex;align-items:safe center;justify-content:center;text-align:center;overflow:hidden;
   background:repeating-linear-gradient(0deg,rgba(120,80,30,.045) 0 1px,transparent 1px 3px),radial-gradient(ellipse 90% 80% at 50% 42%,#fff6e0 0%,#f2e1b8 58%,#d9bd86 100%)!important;
   border:1.5px solid #7a5726!important;border-radius:7px 7px 11px 11px!important;
   box-shadow:inset 0 0 9px rgba(122,78,24,.5),inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.6)!important;
-  color:#2b1a0a!important;font:600 9.4px/1.2 system-ui,'Noto Sans Thai',sans-serif!important;text-shadow:none!important}
-.card .c-text.sh{font-size:11px!important;line-height:1.2!important}
-.card .c-text.lg{font-size:8.5px!important;line-height:1.15!important}
-.card .c-text.xl{font-size:7.6px!important;line-height:1.12!important}
+  color:#2b1a0a!important;font:600 9.2px/1.18 system-ui,'Noto Sans Thai',sans-serif!important;text-shadow:none!important}
+.card .c-text>span{display:block;width:100%;text-wrap:balance;overflow-wrap:break-word}
+.card .c-text.sh{font-size:10.6px!important;line-height:1.18!important}
+.card .c-text.md{font-size:8.5px!important;line-height:1.14!important}
+.card .c-text.lg{font-size:7.8px!important;line-height:1.1!important}
+.card .c-text.xl{font-size:7.1px!important;line-height:1.08!important}
 .card .c-text b,.card .c-text strong{color:#6e1606!important;font-weight:900}
 .card .c-text i,.card .c-text em{color:#4a3010}
 .card .c-text *{text-shadow:none!important}

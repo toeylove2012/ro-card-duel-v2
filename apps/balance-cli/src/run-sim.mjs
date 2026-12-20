@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, HEROES, MVP_BOSSES, ASSETS_MANIFEST, rollHearthstonePack, rollMvpCardDrop } from '../../../packages/shared-data/src/index.js';
+import { CARDS, HEROES, MVP_BOSSES, ASSETS_MANIFEST, rollHearthstonePack, rollMvpCardDrop, getCardRarity } from '../../../packages/shared-data/src/index.js';
 import { createSeededRng } from '../../../packages/game-engine/src/index.js';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -13,6 +13,16 @@ for (const bk of MVP_BOSSES) {
   for (const cid of Object.keys(HEROES[bk].deck || {})) {
     if (!CARDS[cid]) badDeckCards++;
   }
+}
+// every playable deck (10 starter + 23 boss): 30 cards, known ids, copy limits (Legendary 1, others 2)
+const REMOVED = ['tk_univ_st', 'nv_steel_b', 'neu_maya', 'tk_star_f', 'neu_osiris', 'th_rolling', 'sw_autocount', 'mg_meteor'];
+let badDecks = 0;
+const removedLeft = REMOVED.filter((id) => CARDS[id]).length;
+for (const [hk, h] of Object.entries(HEROES)) {
+  if (!h.deck || !(h.selectable || MVP_BOSSES.includes(hk))) continue;
+  const total = Object.values(h.deck).reduce((a, b) => a + b, 0);
+  const bad = Object.entries(h.deck).some(([cid, n]) => !CARDS[cid] || REMOVED.includes(cid) || n > (getCardRarity(CARDS[cid]) === 'legend' ? 1 : 2));
+  if (total !== 30 || bad) { badDecks++; console.log(`  bad deck: ${hk} (${total} cards)`); }
 }
 for (const rel of new Set([...Object.values(ASSETS_MANIFEST.CARD_ARTS), ...Object.values(ASSETS_MANIFEST.PORTRAITS)])) {
   if (rel.startsWith('/assets/') && !existsSync(join(assetsDir, rel))) missingAssets++;
@@ -41,7 +51,7 @@ let mvpDrops = 0;
 for (let i = 0; i < 100000; i++) if (rollMvpCardDrop(rng)) mvpDrops++;
 
 console.log('=== RO CARD DUEL v2 MONOREPO VERIFICATION ===');
-console.log(`Cards: ${Object.keys(CARDS).length} | ET MVP Bosses: ${MVP_BOSSES.length} | Bad Boss Deck Cards: ${badDeckCards} | Missing Assets: ${missingAssets}`);
+console.log(`Cards: ${Object.keys(CARDS).length} | ET MVP Bosses: ${MVP_BOSSES.length} | Bad Boss Deck Cards: ${badDeckCards} | Bad Decks: ${badDecks} | Removed MVP-name cards left: ${removedLeft} | Missing Assets: ${missingAssets}`);
 console.log(`10,000 Packs -> Rare+ Guarantee: ${(packsWithRarePlus/N_PACKS*100).toFixed(2)}% | Epics/Pack: ${(totalEpics/N_PACKS*100).toFixed(2)}% | Legs/Pack: ${(totalLegs/N_PACKS*100).toFixed(2)}% | Max Leg Pity Gap: ${maxGapLeg} (limit 40) | Golden Cards: ${totalGoldens}`);
 console.log(`100,000 ET Boss Kills -> 0.01% MVP Drops: ${mvpDrops} (${(mvpDrops/100000*100).toFixed(4)}%)`);
-if (badDeckCards > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40) process.exit(1);
+if (badDeckCards > 0 || badDecks > 0 || removedLeft > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40) process.exit(1);

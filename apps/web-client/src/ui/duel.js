@@ -288,17 +288,19 @@ export function mountHub(root) {
   watchLang(document.body);
   hub();
 
+  // Thai glyphs come from a web font: once it has loaded, redraw the Hub so its buttons never keep fallback-blank text
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }).catch(() => {});
   function hub() {
     preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
     document.body.classList.remove('in-duel');
     const s = store();
     box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
       <div class="hubtitle">RO CARD DUEL</div>
-<button class="hubbtn" id="bDuel">RO Duel</button>
+<button class="hubbtn" id="bDuel">${L('RO Duel', 'ดวลการ์ด RO')}</button>
       <button class="hubbtn" id="bDiff" style="font-size:13px;padding:6px">AI: ${DIFF === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')} — ${L('click to switch', 'คลิกเพื่อสลับ')}</button>
-      <button class="hubbtn" id="bTower">Endless Tower</button>
-      <button class="hubbtn" id="bAuto">Auto-Farm Climb</button>
-      <button class="hubbtn" id="bDeck">Deck Builder</button>
+      <button class="hubbtn" id="bTower">${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button>
+      <button class="hubbtn" id="bAuto">${L('Auto-Farm Climb', 'ไต่หอคอยอัตโนมัติ')}</button>
+      <button class="hubbtn" id="bDeck">${L('Deck Builder', 'จัดเด็ค')}</button>
       <div class="hubrow"><button id="bShop">💰 ${L('Shop', 'ร้านค้า')}</button><button id="bJournal">🪶 ${L('Journal', 'เควสต์')}${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 ${L('Open Packs', 'เปิดซอง')} (${s.packs})</button><button id="bCol">📚 ${L('Collection', 'คลังการ์ด')}</button></div>
       <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
       <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? L('🔇 Sound off', '🔇 เสียงปิด') : L('🔊 Sound on', '🔊 เสียงเปิด')}</button></p>
@@ -426,7 +428,7 @@ export function mountHub(root) {
       const P0 = g.players[0];
       if (st.mull && !g.over && !st.mullReady) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Shuffling your deck…', 'กำลังสับเด็ค…')}</div><div class="mull-loading"><i></i><i></i><i></i></div></div>`;
       if (st.mull && !g.over) return `<div class="panel mull-panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Choose cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
-      if (st.grave) return `<div class="panel"><div class="modal-title">&#9760; ${L('Your Graveyard', 'สุสานของคุณ')} (${P0.graveyard.length})</div><div class="grave">${P0.graveyard.map((id) => S.cardEl(id)).join('') || `<i>${L('Empty', 'ยังว่าง')}</i>`}</div><button class="btn" id="graveX">${L('Close', 'ปิด')}</button></div>`;
+      if (st.grave) { const gs = st.grave === 'foe' ? 1 : 0, GY = g.players[gs].graveyard; return `<div class="panel"><div class="modal-title">&#9760; ${gs ? L('Enemy Graveyard', 'สุสานของศัตรู') : L('Your Graveyard', 'สุสานของคุณ')} (${GY.length})</div><div class="grave">${GY.map((id) => S.cardEl(id)).join('') || `<i>${L('Empty', 'ยังว่าง')}</i>`}</div><button class="btn" id="graveX">${L('Close', 'ปิด')}</button></div>`; }
       if (g.over) {
         const won = g.winner === 0;
         if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
@@ -543,7 +545,7 @@ export function mountHub(root) {
       if (c('#graveX')) { st.grave = false; return render(); }
       if (c('#again')) return leave(() => startMatch(mine, opp, opts));
       if (c('#menu') || c('#homeBtn')) return leave(hub);
-      if (c('#grave-0') || c('#grave-1')) { st.grave = true; return render(); }
+      if (c('#grave-0') || c('#grave-1')) { st.grave = c('#grave-1') ? 'foe' : 'me'; return render(); } // 0 = your graveyard, 1 = the enemy's
       if (c('#muteBtn')) { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} return S.setMute(MUTED); }
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
       if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
@@ -782,8 +784,9 @@ export function mountHub(root) {
       let guard = 80;
       while (st.auto && !g.over && g.active === 0 && guard-- > 0 && !st.gone) {
         await st.fx; await sleep(380 / S.getSpeed());
-        if (g.pending) E.resolvePending(g, g.pending.type === 'discover' ? g.pending.choices[0] : 0);
+        if (g.pending) { E.resolvePending(g, g.pending.type === 'discover' ? g.pending.choices[0] : 0); afterAction(); if (g.over) break; }
         const acted = E.aiStep(g, 0); afterAction();
+        if (g.over) break;
         if (!acted) break;
       }
       if (st.gone) return;

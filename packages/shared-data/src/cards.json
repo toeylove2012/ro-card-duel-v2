@@ -1619,25 +1619,6 @@
       "c2": "#4a1808"
     }
   },
-  "sw_autocount": {
-    "id": "sw_autocount",
-    "name": "Orc Hero",
-    "type": "minion",
-    "artKey": "art_orc_hero",
-    "cost": 4,
-    "atk": 3,
-    "hp": 3,
-    "taunt": true,
-    "counter": 2,
-    "shield": true,
-    "text": "<b>Taunt</b>, <b>Divine Shield</b>, <b>Counter 2</b>.",
-    "cardClass": "swordsman",
-    "art": {
-      "icon": "sunshield",
-      "c1": "#f09a58",
-      "c2": "#4a1808"
-    }
-  },
   "sw_bowling": {
     "id": "sw_bowling",
     "name": "Abysmal Knight",
@@ -1994,27 +1975,6 @@
       "c2": "#14245a"
     }
   },
-  "mg_meteor": {
-    "id": "mg_meteor",
-    "name": "Dark Lord",
-    "type": "minion",
-    "cost": 7,
-    "atk": 6,
-    "hp": 7,
-    "artKey": "art_dark_lord",
-    "spellDmg": 2,
-    "battlecry": {
-      "kind": "aoe",
-      "amount": 2
-    },
-    "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> 2 dmg to enemy minions.",
-    "cardClass": "magician",
-    "art": {
-      "icon": "nova",
-      "c1": "#ff8a5a",
-      "c2": "#4a0c18"
-    }
-  },
   "th_dbl_atk": {
     "id": "th_dbl_atk",
     "name": "Sidewinder",
@@ -2305,26 +2265,6 @@
     "cardClass": "thief",
     "art": {
       "icon": "dagger",
-      "c1": "#c888ff",
-      "c2": "#260c42"
-    }
-  },
-  "th_rolling": {
-    "id": "th_rolling",
-    "name": "Doppelganger",
-    "type": "minion",
-    "artKey": "art_doppelganger",
-    "cost": 7,
-    "atk": 7,
-    "hp": 7,
-    "battlecry": {
-      "kind": "aoe",
-      "amount": 2
-    },
-    "text": "<b>Arrival:</b> Deal 2 damage to all enemy minions.",
-    "cardClass": "thief",
-    "art": {
-      "icon": "shuriken",
       "c1": "#c888ff",
       "c2": "#260c42"
     }
@@ -3544,25 +3484,6 @@
       "c2": "#5a1840"
     }
   },
-  "nv_steel_b": {
-    "id": "nv_steel_b",
-    "name": "Golden Thief Bug",
-    "type": "minion",
-    "artKey": "art_gtb",
-    "cost": 5,
-    "atk": 4,
-    "hp": 4,
-    "taunt": true,
-    "shield": true,
-    "tribe": "Insect",
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
-    "cardClass": "novice",
-    "art": {
-      "icon": "golem",
-      "c1": "#ffa8d8",
-      "c2": "#5a1840"
-    }
-  },
   "nv_snov_ex": {
     "id": "nv_snov_ex",
     "name": "Super Novice EX",
@@ -3863,23 +3784,6 @@
       "c2": "#5a2208"
     }
   },
-  "tk_star_f": {
-    "id": "tk_star_f",
-    "name": "Moonlight Flower",
-    "type": "minion",
-    "artKey": "art_moonlight_flower",
-    "cost": 4,
-    "atk": 3,
-    "hp": 4,
-    "windfury": true,
-    "text": "<b>Windfury</b> (attacks twice per turn).",
-    "cardClass": "taekwon",
-    "art": {
-      "icon": "nova",
-      "c1": "#ffd26a",
-      "c2": "#5a2208"
-    }
-  },
   "tk_st_glad": {
     "id": "tk_st_glad",
     "name": "Star Gladiator",
@@ -3894,27 +3798,6 @@
     "cardClass": "taekwon",
     "art": {
       "icon": "crown",
-      "c1": "#ffd26a",
-      "c2": "#5a2208"
-    }
-  },
-  "tk_univ_st": {
-    "id": "tk_univ_st",
-    "name": "Eddga Champion",
-    "type": "minion",
-    "artKey": "sig_eddga_wolf",
-    "cost": 7,
-    "atk": 6,
-    "hp": 7,
-    "windfury": true,
-    "battlecry": {
-      "kind": "aoe",
-      "amount": 2
-    },
-    "text": "<b>Windfury</b>. <b>Arrival:</b> 2 dmg to enemy minions.",
-    "cardClass": "taekwon",
-    "art": {
-      "icon": "sun",
       "c1": "#ffd26a",
       "c2": "#5a2208"
     }
@@ -4927,63 +4810,6 @@
       "c2": "#5a3210"
     }
   },
-  "neu_maya": {
-    "id": "neu_maya",
-    "cardClass": "neutral",
-    "name": "Maya",
-    "type": "minion",
-    "cost": 5,
-    "atk": 4,
-    "hp": 5,
-    "tribe": "Insect",
-    "rarity": "epic",
-    "shield": true,
-    "artKey": "art_maya",
-    "elem": "wind",
-    "battlecry": {
-      "kind": "buffTribe",
-      "tribes": [
-        "Insect",
-        "Brute"
-      ],
-      "atk": 1,
-      "hp": 1
-    },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Give all friendly <b>Insects &amp; Brutes</b> +1/+1.",
-    "art": {
-      "icon": "seed",
-      "c1": "#ffe07a",
-      "c2": "#4a380c"
-    }
-  },
-  "neu_osiris": {
-    "id": "neu_osiris",
-    "cardClass": "neutral",
-    "name": "Osiris",
-    "type": "minion",
-    "cost": 6,
-    "atk": 5,
-    "hp": 5,
-    "tribe": "Undead",
-    "rarity": "legend",
-    "artKey": "art_osiris",
-    "elem": "shadow",
-    "battlecry": {
-      "kind": "buffTribe",
-      "tribes": [
-        "Undead",
-        "Demon"
-      ],
-      "atk": 2,
-      "hp": 1
-    },
-    "text": "<b>Arrival:</b> Give all other friendly <b>Undead &amp; Demons</b> +2/+1.",
-    "art": {
-      "icon": "hornskull",
-      "c1": "#d896ff",
-      "c2": "#3a1454"
-    }
-  },
   "neu_ktullanux": {
     "id": "neu_ktullanux",
     "cardClass": "neutral",
@@ -5031,8 +4857,8 @@
       "kind": "gainArmor",
       "amount": 4
     },
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Permanent Endure — gain <b>+4 Armor</b>.",
-    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ผล Endure ถาวร — ได้รับ <b>+4 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Gain <b>4 Armor</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ได้รับ <b>4 เกราะ</b>"
   },
   "mvp_card_gtb": {
     "id": "mvp_card_gtb",
@@ -5053,10 +4879,11 @@
     "artKey": "art_boss_gtb",
     "elem": "fire",
     "battlecry": {
-      "kind": "landProtector"
+      "kind": "landProtector",
+      "armor": 4
     },
-    "text": "<b>Taunt</b>, <b>Divine Shield</b>. <b>Arrival:</b> Magic Immunity — clear enemy Locations &amp; gain <b>+4 Armor</b>.",
-    "textTH": "<b>ยั่วยุ</b>, <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> กันเวท — ทำลาย Location ศัตรูและได้ <b>+4 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy all enemy Locations, give your minions <b>Divine Shield</b> and gain <b>4 Armor</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลาย Location ศัตรูทั้งหมด มอบ<b>โล่ศักดิ์สิทธิ์</b>ให้มินเนี่ยนฝั่งเรา และได้รับ <b>4 เกราะ</b>"
   },
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",
@@ -5076,10 +4903,13 @@
     "artKey": "art_boss_mistress",
     "elem": "wind",
     "battlecry": {
-      "kind": "bragi"
+      "kind": "bragi",
+      "amount": 2,
+      "draw": 1,
+      "noRefresh": true
     },
-    "text": "<b>Windfury</b>. <b>Arrival:</b> No Gemstone cost — reduce next Spells cost by <b>2</b> &amp; draw a card.",
-    "textTH": "<b>ตีสองครั้ง</b> <b>ลงสนาม:</b> ร่ายไม่ใช้เจม — ลดค่าร่ายเวทถัดไป <b>2</b> และจั่ว 1 ใบ"
+    "text": "<b>Windfury</b>. <b>Arrival:</b> Your Spells cost <b>(2) less</b> this turn. Draw a card.",
+    "textTH": "<b>ตีสองครั้ง</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>2</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_maya": {
     "id": "mvp_card_maya",
@@ -5102,8 +4932,8 @@
       "kind": "aoe",
       "amount": 2
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Magic Reflect — deal <b>2 damage</b> to all enemies.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> สะท้อนเวท — ทำ <b>2 ดาเมจ</b> ศัตรูทั้งหมด"
+    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_drake": {
     "id": "mvp_card_drake",
@@ -5127,8 +4957,8 @@
       "atk": 2,
       "hp": 0
     },
-    "text": "<b>Rush</b>. <b>Arrival:</b> Ignore size penalty — give all friendly minions <b>+2 ATK</b>.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ตีเต็ม 100% ทุกขนาด — มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
+    "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2 Attack</b>.",
+    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
   },
   "mvp_card_moonlight": {
     "id": "mvp_card_moonlight",
@@ -5152,8 +4982,8 @@
       "kind": "draw",
       "n": 1
     },
-    "text": "<b>Rush</b>, <b>Windfury</b>. <b>Arrival:</b> Permanent Move Speed — <b>Draw 1 card</b>.",
-    "textTH": "<b>พุ่งชน</b>, <b>ตีสองครั้ง</b> <b>ลงสนาม:</b> วิ่งไวถาวร — <b>จั่วการ์ด 1 ใบ</b>"
+    "text": "<b>Rush</b>. <b>Windfury</b>. <b>Arrival:</b> Draw a card.",
+    "textTH": "<b>พุ่งชน</b> <b>ตีสองครั้ง</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
   },
   "mvp_card_white_lady": {
     "id": "mvp_card_white_lady",
@@ -5174,11 +5004,11 @@
     "elem": "wind",
     "battlecry": {
       "kind": "heal",
-      "target": "friendly",
+      "selfHero": true,
       "amount": 6
     },
-    "text": "<b>Lifesteal</b>. <b>Arrival:</b> +30% Healing — restore <b>6 HP</b> to your Hero.",
-    "textTH": "<b>ดูดเลือด</b> <b>ลงสนาม:</b> ฮีลแรง +30% — ฟื้นฟู <b>6 HP</b> ให้ฮีโร่"
+    "text": "<b>Lifesteal</b>. <b>Arrival:</b> Restore <b>6 Health</b> to your Hero.",
+    "textTH": "<b>ดูดเลือด</b> <b>ลงสนาม:</b> ฟื้นฟู <b>6 HP</b> ให้ฮีโร่เรา"
   },
   "mvp_card_turtle_gen": {
     "id": "mvp_card_turtle_gen",
@@ -5201,8 +5031,8 @@
       "kind": "aoe",
       "amount": 2
     },
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Auto-cast Magnum Break — deal <b>2 damage</b> to all enemies.",
-    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ออโต้ Magnum Break — ทำ <b>2 ดาเมจ</b> ศัตรูทั้งหมด"
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_samurai": {
     "id": "mvp_card_samurai",
@@ -5222,10 +5052,11 @@
     "artKey": "art_boss_samurai",
     "elem": "shadow",
     "battlecry": {
-      "kind": "acidDemo"
+      "kind": "shatterArmor",
+      "amount": 3
     },
-    "text": "<b>Rush</b>. <b>Arrival:</b> Ignore DEF — shatter enemy Armor and deal bonus damage.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> เจาะเกราะ DEF 100% — ทำลายเกราะศัตรูและทำดาเมจทะลุเกราะ"
+    "text": "<b>Rush</b>. <b>Arrival:</b> Destroy the enemy Hero's Armor, then deal <b>3 damage</b> to the enemy Hero.",
+    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ทำลายเกราะทั้งหมดของฮีโร่ศัตรู แล้วทำ <b>3 ดาเมจ</b> ใส่ฮีโร่ศัตรู"
   },
   "mvp_card_osiris": {
     "id": "mvp_card_osiris",
@@ -5248,8 +5079,8 @@
       "kind": "resurrect",
       "n": 2
     },
-    "text": "<b>Lifesteal</b>. <b>Arrival:</b> Full HP/SP Revival — <b>Resurrect 2</b> friendly minions.",
-    "textTH": "<b>ดูดเลือด</b> <b>ลงสนาม:</b> ฟื้นคืนชีพเต็มหลอด — <b>ชุบชีวิตมินเนี่ยนฝั่งเรา 2 ตัว</b>"
+    "text": "<b>Lifesteal</b>. <b>Arrival:</b> Summon <b>2</b> random friendly minions that died this game.",
+    "textTH": "<b>ดูดเลือด</b> <b>ลงสนาม:</b> ชุบชีวิตมินเนี่ยนฝั่งเราที่ตายไปแล้วในเกมนี้แบบสุ่ม <b>2 ตัว</b>"
   },
   "mvp_card_pharaoh": {
     "id": "mvp_card_pharaoh",
@@ -5268,10 +5099,13 @@
     "artKey": "art_boss_pharaoh",
     "elem": "shadow",
     "battlecry": {
-      "kind": "bragi"
+      "kind": "bragi",
+      "amount": 2,
+      "draw": 1,
+      "noRefresh": true
     },
-    "text": "<b>Arrival:</b> -30% SP Cost — discount your next Spells by <b>2</b> &amp; <b>Draw 1</b>.",
-    "textTH": "<b>ลงสนาม:</b> ลดใช้ SP 30% — ลดค่าร่ายเวทถัดไป <b>2</b> และ <b>จั่ว 1 ใบ</b>"
+    "text": "<b>Arrival:</b> Your Spells cost <b>(2) less</b> this turn. Draw a card.",
+    "textTH": "<b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>2</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_snake_lord": {
     "id": "mvp_card_snake_lord",
@@ -5292,10 +5126,11 @@
     "elem": "water",
     "battlecry": {
       "kind": "freezeEnemy",
+      "all": true,
       "amount": 2
     },
-    "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> Immune Blind/Curse — <b>Freeze</b> enemies &amp; deal <b>2 dmg</b>.",
-    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> กันตาบอด/คำสาป — <b>แช่แข็ง</b>ศัตรูและทำ <b>2 ดาเมจ</b>"
+    "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions and <b>Freeze</b> them.",
+    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b>"
   },
   "mvp_card_doppel": {
     "id": "mvp_card_doppel",
@@ -5315,8 +5150,8 @@
     "mvpFloor": "60F",
     "artKey": "art_boss_doppel",
     "elem": "shadow",
-    "text": "<b>Rush</b>, <b>Windfury</b>. Permanent Two-Hand Quicken ASPD overdrive.",
-    "textTH": "<b>พุ่งชน</b>, <b>ตีสองครั้ง</b> ผลเร่งความเร็วโจมตี ASPD สูงสุดถาวร"
+    "text": "<b>Rush</b>. <b>Windfury</b>.",
+    "textTH": "<b>พุ่งชน</b> <b>ตีสองครั้ง</b>"
   },
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
@@ -5340,8 +5175,8 @@
       "atk": 2,
       "hp": 1
     },
-    "text": "<b>Rush</b>. <b>Arrival:</b> ATK +25 frenzy — give all friendly minions <b>+2/+1</b>.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> คลั่ง ATK +25 — มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
+    "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2/+1</b>.",
+    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
   },
   "mvp_card_orc_hero": {
     "id": "mvp_card_orc_hero",
@@ -5365,8 +5200,8 @@
       "kind": "gainArmor",
       "amount": 5
     },
-    "text": "<b>Taunt</b>, <b>Divine Shield</b>. <b>Arrival:</b> VIT +3 &amp; Stun Immune — gain <b>+5 Armor</b>.",
-    "textTH": "<b>ยั่วยุ</b>, <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> VIT +3 &amp; กันสตัน — ได้รับ <b>+5 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Gain <b>5 Armor</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ได้รับ <b>5 เกราะ</b>"
   },
   "mvp_card_dark_lord": {
     "id": "mvp_card_dark_lord",
@@ -5388,8 +5223,8 @@
       "kind": "aoe",
       "amount": 3
     },
-    "text": "<b>Arrival:</b> Auto-cast Meteor Storm — deal <b>3 damage</b> to all enemies.",
-    "textTH": "<b>ลงสนาม:</b> ออโต้ Meteor Storm — ทำ <b>3 ดาเมจ</b> ศัตรูทั้งหมด"
+    "text": "<b>Arrival:</b> Deal <b>3 damage</b> to all enemy minions.",
+    "textTH": "<b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_baphomet": {
     "id": "mvp_card_baphomet",
@@ -5409,8 +5244,8 @@
     "mvpFloor": "75F-B",
     "artKey": "art_boss_baphomet",
     "elem": "shadow",
-    "text": "<b>Rush</b>, <b>Cleave</b>. 3&times;3 Splash Melee attacks damage adjacent enemies.",
-    "textTH": "<b>พุ่งชน</b>, <b>ฟันกวาด</b> โจมตีกระจาย 9 ช่องใส่ศัตรูข้างเคียง"
+    "text": "<b>Rush</b>. <b>Cleave</b> (attacks also hit minions next to the target).",
+    "textTH": "<b>พุ่งชน</b> <b>ฟันกวาด</b> (โจมตีโดนมินเนี่ยนข้างเป้าหมายด้วย)"
   },
   "mvp_card_hibram": {
     "id": "mvp_card_hibram",
@@ -5433,8 +5268,8 @@
       "kind": "aoe",
       "amount": 2
     },
-    "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> +50% Magic vs Demi-Human/Angel — deal <b>2 AoE</b>.",
-    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> เวทแรงขึ้นใส่กึ่งมนุษย์/เทวดา — ทำ <b>2 ดาเมจหมู่</b>"
+    "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
+    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_ifrit": {
     "id": "mvp_card_ifrit",
@@ -5457,8 +5292,8 @@
       "kind": "aoe",
       "amount": 3
     },
-    "text": "<b>Rush</b>. <b>Arrival:</b> Auto-cast Earthquake — deal <b>3 damage</b> to all enemies.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ออโต้ Earthquake — ทำ <b>3 ดาเมจ</b> ศัตรูทั้งหมด"
+    "text": "<b>Rush</b>. <b>Arrival:</b> Deal <b>3 damage</b> to all enemy minions.",
+    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_valkyrie": {
     "id": "mvp_card_valkyrie",
@@ -5478,10 +5313,13 @@
     "artKey": "art_boss_valkyrie",
     "elem": "holy",
     "battlecry": {
-      "kind": "assumptio"
+      "kind": "assumptio",
+      "atk": 1,
+      "hp": 2,
+      "armor": 5
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Indestructible &amp; Auto-Assumptio — shield allies &amp; gain Armor.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> อาวุธไม่พัง &amp; ออโต้ Assumptio — เสริมโล่และเกราะให้ฝั่งเรา"
+    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Give all your minions <b>+1/+2</b> and <b>Divine Shield</b>. Gain <b>5 Armor</b>.",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+1/+2</b> และ<b>โล่ศักดิ์สิทธิ์</b> ได้รับ <b>5 เกราะ</b>"
   },
   "mvp_card_beelzebub": {
     "id": "mvp_card_beelzebub",
@@ -5501,10 +5339,13 @@
     "artKey": "art_boss_beelzebub",
     "elem": "shadow",
     "battlecry": {
-      "kind": "bragi"
+      "kind": "bragi",
+      "amount": 3,
+      "draw": 1,
+      "noRefresh": true
     },
-    "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> -30% Cast Time — huge Spell discount &amp; <b>Draw 1</b>.",
-    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> ลดเวลาร่าย 30% — ลดค่าร่ายเวทมหาศาลและ <b>จั่ว 1 ใบ</b>"
+    "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> Your Spells cost <b>(3) less</b> this turn. Draw a card.",
+    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>3</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_entweihen": {
     "id": "mvp_card_entweihen",
@@ -5524,10 +5365,12 @@
     "artKey": "art_boss_entweihen",
     "elem": "shadow",
     "battlecry": {
-      "kind": "tetraVortex"
+      "kind": "tetraVortex",
+      "amount": 2,
+      "hits": 4
     },
-    "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> MATK +100 — unleash a 4-Element Arcane Barrage!",
-    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> MATK +100 — ปลดปล่อยเวทมหาธาตุ 4 สายถล่มศัตรู!"
+    "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> Deal <b>2 damage</b> to a random enemy <b>4</b> times.",
+    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่ศัตรูแบบสุ่ม <b>4 ครั้ง</b>"
   },
   "mvp_card_naght": {
     "id": "mvp_card_naght",
@@ -5551,7 +5394,7 @@
       "kind": "aoe",
       "amount": 4
     },
-    "text": "<b>Rush</b>, <b>Lifesteal</b>. <b>Arrival:</b> Ghost/Fire Overlord — deal <b>4 damage</b> to all enemies.",
-    "textTH": "<b>พุ่งชน</b>, <b>ดูดเลือด</b> <b>ลงสนาม:</b> จอมมารวิญญาณเพลิง — ทำ <b>4 ดาเมจ</b> ศัตรูทั้งหมด"
+    "text": "<b>Rush</b>. <b>Lifesteal</b>. <b>Arrival:</b> Deal <b>4 damage</b> to all enemy minions.",
+    "textTH": "<b>พุ่งชน</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   }
 }

@@ -7,6 +7,7 @@ import manifest from '@shared/assets-manifest.json';
 import { ARCANE_DUST, getCardRarity, RO_MVP_CARD_DROP_RATE } from '@shared/economy.js';
 import { elementOf } from '@engine/index.js';
 import { isTH, thCardText } from '../classic/i18n.js';
+import { rarityLabel } from '../classic/helpers.js';
 import { makeCardMarkup, ensureMetaCardCss, typeLabel, CARD_H, CARD_W } from '../classic/cardMarkup.js';
 import { RO_LOCATION_LORE } from '../classic/lore.js';
 import { loadEcon, saveEcon, addCardToCollection, copyCap, ownedCount } from './meta.js';
@@ -17,7 +18,6 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const L = (en, th) => (isTH() ? th : en);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const CM = makeCardMarkup({ elementOf, manifest, asset });
-const RAR = { common: ['Common', 'ธรรมดา'], rare: ['Rare', 'หายาก'], epic: ['Epic', 'มหากาพย์'], legend: ['Legendary', 'ตำนาน'] };
 const STARTER_OF = {}; // card id -> the classes whose Starter deck includes it
 for (const [k, h] of Object.entries(HEROES)) if (h.selectable) for (const id of Object.keys(h.deck || {})) (STARTER_OF[id] = STARTER_OF[id] || []).push(k);
 const bossName = (k) => String(HEROES[k]?.name || k).replace(/^MVP\s+/i, '');
@@ -57,7 +57,7 @@ export function openInspect(host, id, { onClose } = {}) {
 
   function zoom() {
     const W = window.innerWidth, Hh = window.innerHeight, row = W > Hh * 1.25;
-    return Math.max(0.8, Math.min(2.25, (Hh - (row ? 190 : 380)) / CARD_H, (W * (row ? 0.4 : 0.8)) / CARD_W));
+    return Math.max(0.8, Math.min(1.9, (Hh - (row ? 190 : 380)) / CARD_H, (W * (row ? 0.4 : 0.8)) / CARD_W)); // 1.9: card art (240-400px files) is never stretched far past its pixels
   }
   function render() {
     const s = loadEcon(), e = s.collection[id] || { normal: 0, golden: 0 }, n = ownedCount(s, id), starter = !n && !!STARTER_OF[id];
@@ -71,11 +71,13 @@ export function openInspect(host, id, { onClose } = {}) {
     const setName = c.mvpDrop ? L('Endless Tower MVP', 'MVP หอคอยไร้สิ้นสุด') : STARTER_OF[id] ? L('Core · Starter', 'ชุดหลัก · เริ่มต้น') : L('Core', 'ชุดหลัก');
     const cls = (c.cardClass || 'neutral') === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[c.cardClass]?.name || c.cardClass;
     const z = zoom();
+    // unowned look: spectral blue when it can be crafted right now, dim grey when Dust is short or it is an MVP card
+    const look = owned ? '' : !c.mvpDrop && (s.dust || 0) >= craft ? ' spectral' : ' dim';
     ov.innerHTML = `<div class="ins-bg"></div>
-      <button type="button" class="ins-x" aria-label="${L('Close', 'ปิด')}">&#10005;</button>
+      <button type="button" class="ins-x" aria-label="${L('Close', 'ปิด')}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#ffe7a8" stroke-width="3.2" stroke-linecap="round"/></svg></button>
       <div class="ins-main">
         <div class="ins-cardcol">
-          <div class="ins-cardwrap${owned ? '' : ' spectral'}${e.golden ? ' gold' : ''}"><span class="rfx" style="--z:${z.toFixed(3)}">${CM.cardHTML(c, {}, e.golden && !e.normal ? 'golden' : '')}</span></div>
+          <div class="ins-cardwrap${look}${e.golden ? ' gold' : ''}"><div class="ins-fx"><span class="rfx" style="--z:${z.toFixed(3)}">${CM.cardHTML(c, {}, e.golden && !e.normal ? 'golden' : '')}</span></div></div>
           <div class="ins-count">${n ? `x${n}${e.golden ? ` <b>★${e.golden}</b>` : ''}` : starter ? L('Starter deck card', 'การ์ดเด็คเริ่มต้น') : L('Not owned', 'ยังไม่มี')}</div>
           <div class="ins-pedestal">
             <button type="button" class="ins-btn dis" ${n ? '' : 'disabled'}><span>${L('Disenchant', 'ย่อยการ์ด')}</span><b>+${disGain}</b></button>
@@ -92,16 +94,18 @@ export function openInspect(host, id, { onClose } = {}) {
             <dt>${L('Type', 'ประเภท')}</dt><dd>${esc(typeLabel(c))}</dd>
             <dt>${L('Class', 'คลาส')}</dt><dd>${esc(cls)}</dd>
             <dt>${L('Set', 'ชุดการ์ด')}</dt><dd>${esc(setName)}</dd>
-            <dt>${L('Rarity', 'ความหายาก')}</dt><dd><i class="ins-gem ${r}"></i>${L(...RAR[r])}</dd>
+            <dt>${L('Rarity', 'ความหายาก')}</dt><dd><i class="ins-gem ${r}"></i>${rarityLabel(r)}</dd>
             <dt>${L('Owned', 'มีอยู่')}</dt><dd>${n} / ${cap}${e.golden ? ` (${L('golden', 'ทอง')} ${e.golden})` : ''}</dd>
           </dl>
           <div class="ins-obtain${c.mvpDrop ? ' mvp' : ''}"><b>${L('Obtain:', 'แหล่งที่มา:')}</b> ${esc(obtainText(id))}</div>
           <div class="ins-rule">${L(`Collection limit: ${cap} ${cap > 1 ? 'copies' : 'copy'} (Legendary 1, others 2). Extra copies from packs turn into Arcane Dust.`, `เพดานคอลเลกชัน: ${cap} ใบ (Legendary 1 ใบ ใบอื่น 2 ใบ) ใบเกินจากซองจะกลายเป็น Arcane Dust อัตโนมัติ`)}</div>
-          <div class="ins-text">${isTH() ? thCardText(c.text || '') : c.text || ''}</div>
+          <div class="ins-text">${isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || ''}</div>
         </aside>
       </div>`;
     const $ = (q) => ov.querySelector(q);
-    $('.ins-bg').onclick = close; $('.ins-x').onclick = close;
+    // any click outside the card, the parchment panel and the pedestal closes Inspect
+    ov.onclick = (ev) => { if (!ev.target.closest('.ins-cardwrap,.ins-parch,.ins-pedestal,.ins-count,.ins-undo,.ins-msg')) close(); };
+    $('.ins-x').onclick = (ev) => { ev.stopPropagation(); close(); };
     $('.ins-btn.create').onclick = () => {
       const st = loadEcon(); if (c.mvpDrop || ownedCount(st, id) >= cap || (st.dust || 0) < craft) return;
       undo.push(snap(st)); st.dust -= craft; addCardToCollection(st, id, false); saveEcon(st);
@@ -128,21 +132,24 @@ export function openInspect(host, id, { onClose } = {}) {
 const CSS = `
 .ins-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;font-family:Georgia,'Noto Sans Thai',serif;color:#3a2410}
 .ins-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,20,10,.55),rgba(4,3,2,.88));backdrop-filter:blur(9px) saturate(.8);-webkit-backdrop-filter:blur(9px) saturate(.8)}
-.ins-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2;width:44px;height:44px;border-radius:50%;border:2px solid #c99d56;background:radial-gradient(circle at 40% 35%,#6a4a1e,#2a1a08);color:#ffe7a8;font-size:18px;cursor:pointer}
+.ins-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid #e8c476;background:radial-gradient(circle at 40% 35%,#7a5424,#2a1a08);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 0 0 3px #2a1708,0 4px 12px #000c}
+.ins-x:hover{filter:brightness(1.2)}
 .ins-main{position:relative;z-index:1;display:flex;align-items:center;gap:clamp(16px,3vw,48px);max-width:96vw;max-height:96vh}
 .ins-cardcol{display:flex;flex-direction:column;align-items:center;gap:10px}
-.ins-cardwrap{position:relative;filter:drop-shadow(0 22px 30px rgba(0,0,0,.75));animation:insIn .32s cubic-bezier(.2,.9,.3,1.15)}
-.ins-cardwrap.spectral .rfx{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(3.2) brightness(1.12) contrast(.95);opacity:.8}
+.ins-cardwrap{position:relative;animation:insIn .32s cubic-bezier(.2,.9,.3,1.15)}
+.ins-fx{position:relative;isolation:isolate;filter:drop-shadow(0 22px 30px rgba(0,0,0,.75))}
+.ins-cardwrap.spectral .ins-fx{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(3.2) brightness(1.12) contrast(.95) opacity(.85) drop-shadow(0 0 18px rgba(70,190,255,.7))}
+.ins-cardwrap.dim .ins-fx{filter:grayscale(1) brightness(.62) contrast(.9) drop-shadow(0 22px 30px rgba(0,0,0,.75))}
 .ins-cardwrap.spectral::after{content:'';position:absolute;inset:-4px;border-radius:18px;pointer-events:none;
   background:repeating-linear-gradient(0deg,rgba(120,220,255,.16) 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,rgba(120,220,255,.16) 0 1px,transparent 1px 9px);
   box-shadow:0 0 34px 8px rgba(70,190,255,.55),inset 0 0 30px rgba(90,210,255,.45);animation:insSpec 2.4s ease-in-out infinite;mix-blend-mode:screen}
-.ins-cardwrap.gold{filter:drop-shadow(0 0 22px rgba(255,205,70,.7)) drop-shadow(0 22px 30px rgba(0,0,0,.75))}
+.ins-cardwrap.gold .ins-fx{filter:drop-shadow(0 0 22px rgba(255,205,70,.7)) drop-shadow(0 22px 30px rgba(0,0,0,.75))}
 .ins-cardwrap.fx-create{animation:insCreate .7s ease-out}
 .ins-cardwrap.fx-dis{animation:insDis .55s ease-out}
-@keyframes insIn{from{transform:scale(.82) translateY(20px);opacity:0}}
+@keyframes insIn{from{transform:scale(.82) translateY(20px)}}
 @keyframes insSpec{50%{box-shadow:0 0 46px 12px rgba(70,190,255,.75),inset 0 0 36px rgba(90,210,255,.6)}}
-@keyframes insCreate{0%{filter:brightness(3) drop-shadow(0 0 40px #7fe0ff)}100%{filter:drop-shadow(0 22px 30px rgba(0,0,0,.75))}}
-@keyframes insDis{0%{transform:scale(1)}40%{transform:scale(.94);filter:brightness(2) drop-shadow(0 0 30px #b78cff)}100%{transform:scale(1)}}
+@keyframes insCreate{0%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes insDis{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
 .ins-count{min-width:64px;text-align:center;font:900 18px Georgia,'Noto Sans Thai',serif;color:#3a2410;background:linear-gradient(180deg,#fff1c8,#e0c07a);border:2px solid #8a5a24;border-radius:12px;padding:2px 14px;box-shadow:0 3px 8px #000a}
 .ins-count b{color:#a06a00}
 .ins-pedestal{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px 18px 26px 26px;background:linear-gradient(180deg,#6a4a26,#3a2510 70%,#24170a);border:3px solid #b8862c;box-shadow:inset 0 2px 0 #e8c47688,0 10px 22px #000c}

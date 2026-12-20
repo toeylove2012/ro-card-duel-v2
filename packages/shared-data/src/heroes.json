@@ -23,15 +23,14 @@
         "sw_provoke": 1,
         "sw_endure": 2,
         "sw_spear_m": 2,
-        "sw_peco_egg": 1,
+        "sw_peco_egg": 2,
         "sw_charge_atk": 2,
         "sw_spear_boom": 2,
         "sw_magnum": 2,
         "sw_twohand": 2,
-        "sw_autocount": 2,
         "sw_bowling": 2,
         "sw_steel_kn": 2,
-        "sw_lord_kn": 1,
+        "sw_lord_kn": 2,
         "sw_dragon_br": 1
       },
       "power": {
@@ -129,8 +128,7 @@
         "mg_jupitel": 2,
         "mg_lov": 2,
         "mg_stone_g": 2,
-        "mg_storm_g": 1,
-        "mg_meteor": 1
+        "mg_storm_g": 2
       },
       "power": {
         "name": "Fire Bolt",
@@ -229,8 +227,7 @@
         "th_v_splash": 2,
         "th_sonic_b": 2,
         "th_cloaking": 2,
-        "th_sinx": 1,
-        "th_rolling": 1
+        "th_sinx": 2
       },
       "power": {
         "name": "Envenom",
@@ -612,7 +609,7 @@
         "nv_por_bud": 1,
         "nv_copycat": 1,
         "nv_steal_c": 2,
-        "nv_mini_ice": 1,
+        "nv_mini_ice": 2,
         "nv_por_egg": 2,
         "nv_son_nov": 2,
         "nv_soul_nov": 2,
@@ -620,8 +617,7 @@
         "nv_nov_sp": 2,
         "nv_g_angel": 2,
         "nv_bowl_nov": 2,
-        "nv_steel_b": 2,
-        "nv_snov_ex": 1,
+        "nv_snov_ex": 2,
         "nv_ang_fury": 1
       },
       "power": {
@@ -680,9 +676,9 @@
         "tk_sprint": 2,
         "tk_peaceful": 1,
         "tk_torn_st": 1,
-        "tk_warm_w": 1,
+        "tk_warm_w": 2,
         "tk_mild_w": 2,
-        "tk_sol_bar": 1,
+        "tk_sol_bar": 2,
         "tk_tumbling": 2,
         "tk_fly_kick": 2,
         "tk_heel_dr": 2,
@@ -690,9 +686,7 @@
         "tk_kihop": 2,
         "tk_lunar_p": 2,
         "tk_sol_exp": 2,
-        "tk_star_f": 2,
-        "tk_st_glad": 1,
-        "tk_univ_st": 1
+        "tk_st_glad": 2
       },
       "power": {
         "name": "Kick Stance",
@@ -1284,9 +1278,9 @@
         "tk_roundh": 2,
         "tk_lunar_p": 2,
         "tk_sol_exp": 2,
-        "tk_star_f": 2,
         "tk_st_glad": 2,
-        "tk_univ_st": 2
+        "tk_tumbling": 2,
+        "tk_kihop": 2
       },
       "power": {
         "name": "Magnum Break &amp; Bigfoot",
@@ -1365,12 +1359,12 @@
         "sw_peco": 2,
         "mc_cart_rev": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "mc_cart_ter": 2,
         "sw_lord_kn": 2,
         "mc_mado_g": 2,
-        "sw_dragon_br": 2
+        "sw_dragon_br": 2,
+        "sw_charge_atk": 2
       },
       "power": {
         "name": "Golden Carapace",
@@ -1447,8 +1441,8 @@
         "mg_storm_g": 2,
         "ar_windwalk": 2,
         "ar_f_scout": 2,
-        "mg_meteor": 2,
-        "ac_sanct": 2
+        "ac_sanct": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Jupitel Swarm",
@@ -1524,13 +1518,13 @@
         "sw_magnum": 2,
         "sw_bowling": 2,
         "th_grimtooth": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "th_cloaking": 2,
         "sw_lord_kn": 2,
         "th_sinx": 2,
         "sw_dragon_br": 2,
-        "th_rolling": 2
+        "th_sonic_a": 2,
+        "sw_charge_atk": 2
       },
       "power": {
         "name": "Ant Hell Ambush",
@@ -1609,8 +1603,8 @@
         "th_sinx": 2,
         "sw_lord_kn": 2,
         "mg_lov": 2,
-        "th_rolling": 2,
-        "sw_dragon_br": 2
+        "sw_dragon_br": 2,
+        "th_sonic_a": 2
       },
       "power": {
         "name": "Ghost Ship Volley",
@@ -1690,10 +1684,10 @@
         "tk_roundh": 2,
         "tk_lunar_p": 2,
         "tk_sol_exp": 2,
-        "tk_star_f": 2,
         "tk_st_glad": 2,
         "nj_exp_drg": 2,
-        "tk_univ_st": 2
+        "tk_sol_bar": 2,
+        "tk_tumbling": 2
       },
       "power": {
         "name": "Foxfire &amp; Nine Tail",
@@ -1849,7 +1843,6 @@
         "sw_spear_m": 2,
         "sw_magnum": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
         "mg_stone_g": 2,
@@ -1858,7 +1851,8 @@
         "tk_roundh": 2,
         "tk_st_glad": 2,
         "sw_dragon_br": 2,
-        "tk_univ_st": 2
+        "tk_lunar_p": 2,
+        "sw_charge_atk": 2
       },
       "power": {
         "name": "Shell Fortress",
@@ -1933,10 +1927,11 @@
         "th_cloaking": 2,
         "th_sinx": 2,
         "nj_crimson": 2,
-        "nj_huuma": 4,
+        "nj_huuma": 2,
         "nj_kagerou": 2,
-        "th_rolling": 2,
-        "nj_final_s": 2
+        "nj_final_s": 2,
+        "th_sonic_a": 2,
+        "nj_tatami": 2
       },
       "power": {
         "name": "Incantation Slash",
@@ -2013,9 +2008,9 @@
         "ac_resurrect": 2,
         "th_sinx": 2,
         "mg_lov": 2,
-        "mg_meteor": 2,
-        "th_rolling": 2,
-        "sw_lord_kn": 2
+        "sw_lord_kn": 2,
+        "th_sonic_a": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Pyramid Curse",
@@ -2080,7 +2075,7 @@
         "elem": "fire"
       },
       "deck": {
-        "mg_fire_ball": 4,
+        "mg_fire_ball": 2,
         "mg_sight": 2,
         "mg_jupitel": 2,
         "mg_energy_c": 2,
@@ -2090,10 +2085,11 @@
         "ac_sanct": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
-        "mg_meteor": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
-        "sw_dragon_br": 2
+        "sw_dragon_br": 2,
+        "mg_stone_g": 2,
+        "mg_light_b": 2
       },
       "power": {
         "name": "Sphinx Judgement",
@@ -2170,9 +2166,9 @@
         "mg_lov": 2,
         "th_cloaking": 2,
         "th_sinx": 2,
-        "mg_meteor": 2,
-        "th_rolling": 2,
-        "ac_lex_div": 2
+        "ac_lex_div": 2,
+        "th_sonic_a": 2,
+        "mg_myst_amp": 2
       },
       "power": {
         "name": "Kunlun Blizzard",
@@ -2246,7 +2242,6 @@
         "sw_magnum": 2,
         "sw_peco": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
         "sw_dragon_br": 2,
@@ -2254,7 +2249,8 @@
         "th_clone": 2,
         "th_grimtooth": 2,
         "th_sinx": 2,
-        "th_rolling": 2
+        "th_cloaking": 2,
+        "sw_charge_atk": 2
       },
       "power": {
         "name": "Shadow Quicken",
@@ -2335,10 +2331,10 @@
         "sw_bowling": 2,
         "tk_lunar_p": 2,
         "tk_sol_exp": 2,
-        "tk_star_f": 2,
         "tk_st_glad": 2,
         "sw_lord_kn": 2,
-        "tk_univ_st": 2
+        "tk_tumbling": 2,
+        "tk_kihop": 2
       },
       "power": {
         "name": "Dark Wolf Fang",
@@ -2416,14 +2412,14 @@
         "sw_magnum": 2,
         "sw_peco": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
         "sw_dragon_br": 2,
         "mc_mammon": 2,
         "mc_cart_rev": 2,
         "mc_cart_ter": 2,
-        "mc_mado_g": 2
+        "mc_mado_g": 2,
+        "sw_charge_atk": 2
       },
       "power": {
         "name": "Orcish Warcry",
@@ -2502,9 +2498,9 @@
         "th_cloaking": 2,
         "mg_storm_g": 2,
         "th_sinx": 2,
-        "mg_meteor": 2,
         "sw_dragon_br": 2,
-        "th_rolling": 2
+        "th_sonic_a": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Meteor &amp; Illusion",
@@ -2578,13 +2574,13 @@
         "sw_magnum": 2,
         "mg_light_b": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "mg_jupitel": 2,
         "sw_steel_kn": 2,
         "mg_lov": 2,
         "sw_lord_kn": 2,
-        "mg_meteor": 2,
-        "sw_dragon_br": 2
+        "sw_dragon_br": 2,
+        "sw_charge_atk": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Hell's Judgement",
@@ -2662,9 +2658,9 @@
         "mg_jupitel": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
-        "mg_meteor": 2,
         "th_cloaking": 2,
-        "th_sinx": 2
+        "th_sinx": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Dark Grand Cross",
@@ -2730,11 +2726,10 @@
         "elem": "fire"
       },
       "deck": {
-        "mg_fire_ball": 4,
+        "mg_fire_ball": 2,
         "sw_magnum": 2,
         "tk_warm_w": 2,
         "tk_sol_exp": 2,
-        "mg_meteor": 2,
         "sw_dragon_br": 2,
         "nj_crimson": 2,
         "nj_exp_drg": 2,
@@ -2742,8 +2737,10 @@
         "sw_lord_kn": 2,
         "mg_lov": 2,
         "tk_st_glad": 2,
-        "tk_univ_st": 2,
-        "mc_mado_g": 2
+        "mc_mado_g": 2,
+        "tk_lunar_p": 2,
+        "mg_stone_g": 2,
+        "mg_light_b": 2
       },
       "power": {
         "name": "Volcano Pulse",
@@ -2896,15 +2893,15 @@
         "mg_jupitel": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
-        "mg_meteor": 2,
         "th_cloaking": 2,
         "th_sinx": 2,
         "ac_lex_div": 2,
         "ac_heal_s": 2,
         "ac_resurrect": 2,
-        "th_rolling": 2,
         "sw_lord_kn": 2,
-        "sw_dragon_br": 2
+        "sw_dragon_br": 2,
+        "th_sonic_a": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Hell Fly Swarm",
@@ -2977,14 +2974,14 @@
         "mg_safety_w": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
-        "mg_meteor": 2,
         "ac_lex_div": 2,
         "ac_resurrect": 2,
         "ac_adoramus": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
         "sw_dragon_br": 2,
-        "th_sinx": 2
+        "th_sinx": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Crothen Thorns",
@@ -3055,18 +3052,18 @@
         "sw_endure": 2,
         "sw_magnum": 2,
         "sw_bowling": 2,
-        "sw_autocount": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 2,
         "sw_dragon_br": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
-        "mg_meteor": 2,
         "th_cloaking": 2,
         "th_sinx": 2,
-        "th_rolling": 2,
         "ac_resurrect": 2,
-        "ac_hpriest": 2
+        "ac_hpriest": 2,
+        "th_sonic_a": 2,
+        "sw_charge_atk": 2,
+        "mg_stone_g": 2
       },
       "power": {
         "name": "Twin Edge of Naght",

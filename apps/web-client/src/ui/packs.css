@@ -157,3 +157,6 @@
 .pk-front.rf-front .pk-new-tag{top:-6px;right:-8px;z-index:12;transform:rotate(8deg)}
 .pk-front.rf-front .pk-gold-tag{bottom:auto;top:-6px;left:-6px;right:auto;z-index:12}
 .pk-dust-tag{position:absolute;left:50%;top:40%;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#8a4ad0,#4a1a8a);border:1.5px solid #d8b4ff;color:#fff;font:800 11px/1.2 system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 0 12px rgba(168,85,247,.7);z-index:12}
+/* pack-count pill: number centred vertically; drag hint bright and roomy */
+.pk-count-pill{display:flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0 9px!important;height:30px}
+.pk-drag-hint{margin:12px auto 0;padding:6px 12px;max-width:190px;border-radius:10px;background:rgba(8,20,40,.72);border:1px solid rgba(147,197,253,.5);color:#e0f2fe!important;font:800 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif!important;text-shadow:0 1px 2px #000;box-shadow:0 0 14px rgba(59,130,246,.35)}

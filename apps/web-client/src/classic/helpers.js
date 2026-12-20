@@ -1,3 +1,5 @@
+import { getCardRarity } from '@shared/economy.js';
+import { isTH } from './i18n_data.js';
 // Static card/board drawing helpers copied from the Classic build.
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
@@ -66,20 +68,17 @@ export const ELEM_META = {
   water:  {icon:'&#10052;',  label:'Water',  beats:'fire',   weak:'wind'},
   wind:   {icon:'&#9889;',   label:'Wind',   beats:'water',  weak:'fire'},
   holy:   {icon:'&#10024;',  label:'Holy',   beats:'shadow', weak:'shadow'},
-  shadow: {icon:'&#127761;', label:'Shadow', beats:'holy',   weak:'holy'}
+  shadow: {icon:'&#9790;', label:'Shadow', beats:'holy',   weak:'holy'}
 };
 export function elemPipHTML(el){
   const m = el && ELEM_META[el];
   return m ? `<div class="elem-pip e-${el}" title="${m.label} Element">${m.icon}</div>` : '';
 }
 export const RARITY_LABELS = {common:'Common', rare:'Rare', epic:'Epic', legend:'Legendary'};
-export function rarityOf(d){
-  if (d.rarity) return d.rarity;
-  if (d.type==='quest' || d.cost>=6) return 'legend';
-  if (d.cost>=4) return 'epic';
-  if (d.cost>=2) return 'rare';
-  return 'common';
-}
+// Rarity SSOT: packages/shared-data/src/economy.js getCardRarity (gem colour, packs, crafting, copy limits all agree)
+export const rarityOf = (d) => getCardRarity(d);
+export const RARITY_TH = {common:'ทั่วไป', rare:'หายาก', epic:'มหากาพย์', legend:'ตำนาน'};
+export const rarityLabel = (r) => (isTH() ? RARITY_TH[r] : RARITY_LABELS[r]) || r;
 export function cardClassOf(d){
   if (!d) return 'neutral';
   return d.cardClass || 'neutral';

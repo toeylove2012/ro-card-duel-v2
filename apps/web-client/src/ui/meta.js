@@ -6,6 +6,7 @@ import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCar
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { isTH, thCardText, toggleLang, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
+import { rarityLabel } from '../classic/helpers.js';
 import { elementOf } from '@engine/index.js';
 import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 
@@ -35,10 +36,8 @@ const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 const RAR_COLOR = { common: '#9ca3af', rare: '#3b82f6', epic: '#a855f7', legend: '#f59e0b' };
-const RAR_TH = { common: 'ทั่วไป', rare: 'หายาก', epic: 'มหากาพย์', legend: 'ตำนาน' };
-const RAR_EN = { common: 'Common', rare: 'Rare', epic: 'Epic', legend: 'Legendary' };
 const L = (en, th) => (isTH() ? th : en);
-const rarName = (r) => (isTH() ? RAR_TH[r] : RAR_EN[r]);
+const rarName = (r) => rarityLabel(r);
 // daily quests are stored by id; their names are localised at render time (older saves stored Thai names)
 const DQ_NAMES = { dq_win2: ['Win 2 matches', 'ชนะ 2 แมตช์'], dq_et1: ['Defeat 1 Endless Tower boss', 'ปราบบอส Endless Tower 1 ตัว'], dq_win5: ['Win 5 matches', 'ชนะ 5 แมตช์'] };
 export const questName = (q) => (DQ_NAMES[q.id] ? L(...DQ_NAMES[q.id]) : q.name);
@@ -56,10 +55,25 @@ const defaultDailyQuests = () => [
   { id: 'dq_win5', name: 'Win 5 matches', kind: 'win', prog: 0, goal: 5, reward: 80, done: false }
 ];
 
+// Card ids that no longer exist (e.g. the 8 craftable MVP-name cards removed in v2) are dropped from old saves:
+// collection copies are refunded at full crafting cost, decks simply lose them (the deck shows as incomplete).
+const REMOVED_CARD_RARITY = { tk_univ_st: 'epic', nv_steel_b: 'rare', neu_maya: 'epic', tk_star_f: 'rare', neu_osiris: 'legend', th_rolling: 'epic', sw_autocount: 'rare', mg_meteor: 'epic' };
+export function pruneRemovedCards(s) {
+  for (const [id, e] of Object.entries(s.collection || {})) {
+    if (cards[id]) continue;
+    const r = REMOVED_CARD_RARITY[id]; if (r && e) s.dust = (s.dust || 0) + (e.normal || 0) * ARCANE_DUST.craft[r].normal + (e.golden || 0) * ARCANE_DUST.craft[r].golden;
+    delete s.collection[id];
+  }
+  if (s.newCards) for (const id of Object.keys(s.newCards)) if (!cards[id]) delete s.newCards[id];
+  const clean = (d) => { if (d && d.cards) for (const id of Object.keys(d.cards)) if (!cards[id] || !(d.cards[id] > 0)) delete d.cards[id]; };
+  if (Array.isArray(s.deckList)) s.deckList.forEach(clean);
+  for (const d of Object.values(s.decks || {})) clean(d);
+}
 export function loadEcon() {
   const s = loadUnifiedStore();
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
+  pruneRemovedCards(s);
   const td = todayISO();
   if (s.lastDay !== td || !Array.isArray(s.quests) || !s.quests.length) { s.lastDay = td; s.dailyWinGold = 0; s.quests = defaultDailyQuests(); }
   return s;
@@ -91,10 +105,11 @@ export function recordMatchEconomy(won, oppKey, isBoss) {
   if (s.winsTowardBonus >= 3) {
     s.winsTowardBonus = 0;
     if (s.dailyWinGold < DAILY_WIN_GOLD_CAP) { const add = Math.min(THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP - s.dailyWinGold); s.dailyWinGold += add; r.gold += add; r.items.push({ k: 'threeWin', g: add }); }
+    else r.threeWinCapped = true; // the 3rd win still resets the counter; today's bonus gold is already at its cap
   }
   if (isBoss) {
     const prev = s.mvpKills[oppKey] || 0; s.mvpKills[oppKey] = prev + 1;
-    const h = HEROES[oppKey]; const milestone = [25, 50, 75, 100, 101].includes(h.etFloor);
+    const h = HEROES[oppKey] || {}; const milestone = [25, 50, 75, 100, 101].includes(h.etFloor);
     const g = prev === 0 ? (milestone ? 50 : 25) : 5; r.gold += g; r.items.push({ k: 'tower', g });
     s.etCleared = s.etCleared || {}; s.etCleared[oppKey] = (s.etCleared[oppKey] || 0) + 1;
     const cid = BOSS_TO_MVP_CARD[oppKey];
@@ -108,6 +123,19 @@ export function recordMatchEconomy(won, oppKey, isBoss) {
   r.total = s.gold; r.winsTowardBonus = s.winsTowardBonus;
   return r;
 }
+function ensureShopCss() {
+  if (document.getElementById('shop-css')) return;
+  const st = document.createElement('style'); st.id = 'shop-css';
+  st.textContent = `.dz .shop-wrap{min-height:calc(100vh - 150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.dz .shop-pick{width:200px;padding:12px 10px 10px}
+.dz .shop-pick .sp-stack{position:relative;width:100%;aspect-ratio:1;margin-bottom:8px;overflow:visible}
+.dz .shop-pick .sp-stack img{position:absolute;left:calc(6% + var(--i) * 4%);top:calc(10% - var(--i) * 3%);width:76%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 6px 14px #000b;transform:rotate(calc((var(--i) - 1) * 5deg))}
+.dz .shop-pick .sp-stack.l1 img{left:4%;top:0;width:92%;transform:none}
+.dz .shop-pick .sp-stack.l3 img:nth-child(3),.dz .shop-pick .sp-stack.l4 img:nth-child(4){filter:none}
+.dz .shop-pick .sp-stack img:not(:last-of-type){filter:brightness(.7)}
+.dz .shop-pick .sp-badge{position:absolute;right:-4px;bottom:4px;z-index:5;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;font:900 18px Georgia,'Noto Sans Thai',serif;border:2px solid #fff1b0;box-shadow:0 3px 10px #000c}`;
+  document.head.appendChild(st);
+}
 export function formatReward(r) {
   if (!r || !r.won) return '';
   const lines = [];
@@ -115,12 +143,14 @@ export function formatReward(r) {
     const notes = r.items.map((it) => it.k === 'threeWin' ? L(`3-win bonus +${it.g}G`, `โบนัสชนะ 3 ครั้ง +${it.g}G`) : it.k === 'tower' ? L(`Tower reward +${it.g}G`, `รางวัลหอคอย +${it.g}G`)
       : L(`Quest "${questName(it)}" +${it.g}G`, `เควสต์ "${questName(it)}" +${it.g}G`));
     lines.push(`🪙 +${r.gold} Gold (${notes.join(' · ')}) · ${L('Total', 'รวม')} ${r.total}G`);
-  } else lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`));
-  if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} เข้าคอลเลกชันแล้ว 🌟`));
+  } else if (!r.threeWinCapped) lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`));
+  if (r.threeWinCapped) lines.push(L(`3-win bonus: today's cap of ${DAILY_WIN_GOLD_CAP}G is reached (resets tomorrow)`, `โบนัสชนะ 3 ครั้ง: วันนี้ครบเพดาน ${DAILY_WIN_GOLD_CAP}G แล้ว (รีเซ็ตพรุ่งนี้)`));
+  if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} — มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
+  else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} เข้าคอลเลกชันแล้ว 🌟`));
   return lines.join('\n');
 }
 
-const rarityOfDeck = (d) => (d.rarity ? (d.rarity === 'legendary' ? 'legend' : d.rarity) : d.type === 'quest' || d.cost >= 6 ? 'legend' : d.cost >= 4 ? 'epic' : d.cost >= 2 ? 'rare' : 'common');
+const rarityOfDeck = (d) => getCardRarity(d); // SSOT (economy.js)
 const allowedInDeck = (heroKey, c) => { const k = c.cardClass || 'neutral'; return k === heroKey || k === 'neutral'; };
 
 // ---------- Multi-deck storage: s.deckList = [{ id, name, classId, cards: { cardId: n } }] ----------
@@ -184,13 +214,11 @@ export function mountMeta(box, screen, back) {
 
   function shop() {
     const s = loadEcon();
-    const opt = (n) => `<div class="pick" style="width:190px"><img src="${asset(manifest.CARD_ARTS.ro_booster_pack)}" alt=""><b>${n} ${L(n > 1 ? 'packs' : 'pack', 'ซอง')}</b><div>${n * PACK_COST_GOLD} G</div><button data-buy="${n}" ${s.gold < n * PACK_COST_GOLD ? 'disabled' : ''}>${L('Buy', 'ซื้อ')}</button></div>`;
-    box.innerHTML = `${head(L('🧰 RO Card Pack Shop', '🧰 ร้านค้าซองการ์ด RO'))}<div class="row" style="gap:16px">${opt(1)}${opt(5)}${opt(10)}</div><p style="text-align:center;color:#93c5fd;font-size:12px">${L('5 cards per pack · Pity Timer: an Epic every 10 packs / a Legendary within your first 10 packs, then every 40 · Golden cards can appear in packs', 'ซองละ 5 ใบ · Pity Timer: Epic ทุก 10 ซอง / Legendary 10 ซองแรก แล้วทุก 40 ซอง · การ์ดทองได้ในซอง')}</p><p style="text-align:center"><button id="toPacks">${L('Open my packs', 'เปิดซองที่มี')} (${s.packs})</button></p>`;
+    const opt = (n) => `<div class="pick shop-pick"><div class="sp-stack l${n === 1 ? 1 : n === 5 ? 3 : 4}">${Array.from({ length: n === 1 ? 1 : n === 5 ? 3 : 4 }, (_, i) => `<img src="${asset(manifest.CARD_ARTS.ro_booster_pack)}" alt="" style="--i:${i}">`).join('')}${n > 1 ? `<span class="sp-badge">×${n}</span>` : ''}</div><b>${n} ${L(n > 1 ? 'packs' : 'pack', 'ซอง')}</b><div>${n * PACK_COST_GOLD} G</div><button data-buy="${n}" ${s.gold < n * PACK_COST_GOLD ? 'disabled' : ''}>${L('Buy', 'ซื้อ')}</button></div>`;
+    ensureShopCss(); box.innerHTML = `${head(L('🧰 RO Card Pack Shop', '🧰 ร้านค้าซองการ์ด RO'))}<div class="shop-wrap"><div class="row" style="gap:22px">${opt(1)}${opt(5)}${opt(10)}</div><p style="text-align:center;color:#93c5fd;font-size:12px">${L('5 cards per pack · Pity Timer: an Epic every 10 packs / a Legendary within your first 10 packs, then every 40 · Golden cards can appear in packs', 'ซองละ 5 ใบ · Pity Timer: Epic ทุก 10 ซอง / Legendary 10 ซองแรก แล้วทุก 40 ซอง · การ์ดทองได้ในซอง')}</p><p style="text-align:center"><button id="toPacks">${L('Open my packs', 'เปิดซองที่มี')} (${s.packs})</button></p></div>`;
     wireBack();
     box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { const n = +b.dataset.buy; const st = loadEcon(); if (st.gold < n * PACK_COST_GOLD) return; st.gold -= n * PACK_COST_GOLD; st.packs += n; saveEcon(st); shop(); }));
     box.querySelector('#toPacks').onclick = () => { setMetaRerender(null); packs(); };
-    return;
-    box.querySelector('#toPacks').onclick = packs;
   }
 
   // Full-screen pack opening (Classic style, no frame): drag or click the pack onto the altar -> burst -> 5 cards.
@@ -378,12 +406,13 @@ export function mountMeta(box, screen, back) {
 
 export function openDustDialog(host, id, onDone) {
   const s = loadEcon(); const c = cards[id]; const r = getCardRarity(c); const e = s.collection[id] || { normal: 0, golden: 0 };
-  const keep = r === 'legend' ? 1 : 2; const extraN = Math.max(0, e.normal - keep), extraG = Math.max(0, e.golden - keep);
+  // the copy cap counts normal + golden together (Legendary 1, others 2); extras come off the normal copies first
+  const keep = copyCap(id), over = Math.max(0, e.normal + e.golden - keep), extraN = Math.min(e.normal, over), extraG = over - extraN, full = e.normal + e.golden >= keep;
   const d = ARCANE_DUST.disenchant[r], cr = ARCANE_DUST.craft[r];
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="big">${esc(c.name)}</div><div>${rarName(r)} · ${L('Owned', 'มี')} ${e.normal} ${L('normal', 'ปกติ')} / ${e.golden} ${L('golden', 'ทอง')} · ✨ Dust ${s.dust}</div><div class="bar">
     <button id="de" ${extraN ? '' : 'disabled'}>${L('Disenchant extras', 'ย่อยใบเกิน')} (+${d.normal}✨ x${extraN})</button><button id="deg" ${extraG ? '' : 'disabled'}>${L('Disenchant golden extras', 'ย่อยทองเกิน')} (+${d.golden}✨ x${extraG})</button>
-    <button id="cr" ${s.dust >= cr.normal && !c.mvpDrop ? '' : 'disabled'}>${L('Craft', 'คราฟต์')} (${cr.normal}✨)</button><button id="crg" ${s.dust >= cr.golden && !c.mvpDrop ? '' : 'disabled'}>${L('Craft golden', 'คราฟต์ทอง')} (${cr.golden}✨)</button></div>
+    <button id="cr" ${s.dust >= cr.normal && !c.mvpDrop && !full ? '' : 'disabled'}>${L('Craft', 'คราฟต์')} (${cr.normal}✨)</button><button id="crg" ${s.dust >= cr.golden && !c.mvpDrop && !full ? '' : 'disabled'}>${L('Craft golden', 'คราฟต์ทอง')} (${cr.golden}✨)</button></div>
     ${c.mvpDrop ? `<div class="tip">${L('MVP cards cannot be crafted: they only drop from Endless Tower bosses (0.01%).', 'การ์ด MVP คราฟต์ไม่ได้ ต้องดรอปจากบอส Endless Tower (0.01%) เท่านั้น')}</div>` : ''}
     <div><button id="massde">${L('Disenchant all extras in my collection', 'ย่อยใบเกินทั้งหมดในคลัง')}</button> <button id="x">${L('Close', 'ปิด')}</button></div>`;
   host.appendChild(m);
@@ -393,7 +422,7 @@ export function openDustDialog(host, id, onDone) {
   m.querySelector('#deg').onclick = () => { const st = loadEcon(); st.collection[id].golden -= extraG; st.dust += d.golden * extraG; saveEcon(st); done(); };
   m.querySelector('#cr').onclick = () => { const st = loadEcon(); st.dust -= cr.normal; addCardToCollection(st, id, false); saveEcon(st); done(); };
   m.querySelector('#crg').onclick = () => { const st = loadEcon(); st.dust -= cr.golden; addCardToCollection(st, id, true); saveEcon(st); done(); };
-  m.querySelector('#massde').onclick = () => { const st = loadEcon(); let gain = 0; for (const [cid, en] of Object.entries(st.collection)) { const cc = cards[cid]; if (!cc) continue; const rr = getCardRarity(cc); const k = rr === 'legend' ? 1 : 2; const dd = ARCANE_DUST.disenchant[rr]; const xn = Math.max(0, en.normal - k), xg = Math.max(0, en.golden - k); en.normal -= xn; en.golden -= xg; gain += xn * dd.normal + xg * dd.golden; } st.dust += gain; saveEcon(st); done(); };
+  m.querySelector('#massde').onclick = () => { const st = loadEcon(); let gain = 0; for (const [cid, en] of Object.entries(st.collection)) { const cc = cards[cid]; if (!cc) continue; const rr = getCardRarity(cc); const k = copyCap(cid); const dd = ARCANE_DUST.disenchant[rr]; const ov = Math.max(0, en.normal + en.golden - k), xn = Math.min(en.normal, ov), xg = ov - xn; en.normal -= xn; en.golden -= xg; gain += xn * dd.normal + xg * dd.golden; } st.dust += gain; saveEcon(st); done(); };
 }
 
 // ---------- Deck builder ----------
@@ -434,7 +463,7 @@ export function mountDeckBuilder(box, heroKey, back) {
         const raw = decodeURIComponent(escape(atob(box.querySelector('#codebox').value.trim().replace(/^RO1-/, ''))));
         const [hk, rest] = raw.split('|'); if (hk !== heroKey) throw new Error('class');
         const d = {}; let tot = 0;
-        for (const part of rest.split(',')) { const [id, q] = part.split(':'); const c = cards[id], n = parseInt(q, 10); if (!c || c.token || c.type === 'quest' || !allowedInDeck(hk, c)) continue; if (!(n > 0 && n <= (rarityOfDeck(c) === 'legend' ? 1 : 2))) continue; d[id] = n; tot += n; }
+        for (const part of rest.split(',')) { const [id, q] = part.split(':'); const c = cards[id], n = parseInt(q, 10); if (!c || c.token || c.type === 'quest' || id.startsWith('tok_') || id.startsWith('sig_') || !allowedInDeck(hk, c) || d[id]) continue; if (c.mvpDrop) { const o = loadEcon().collection[id]; if (!o || o.normal + o.golden === 0) continue; } if (!(n > 0 && n <= (rarityOfDeck(c) === 'legend' ? 1 : 2))) continue; d[id] = n; tot += n; }
         if (tot !== 30) throw new Error('count'); draft = d; msg = 'imported'; render();
       } catch (e) { msg = 'importFail:' + (e && e.message === 'class' ? 'class' : e && e.message === 'count' ? 'count' : 'code'); render(); }
     };

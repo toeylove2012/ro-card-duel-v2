@@ -34,6 +34,7 @@ export const ARCANE_DUST = {
 
 export function getCardRarity(card) {
   if (!card) return 'common';
+  if (card.type === 'quest') return 'legend'; // Hearthstone quests are Legendary (quests are never in packs)
   if (card.rarity === 'legend' || card.rarity === 'legendary' || card.mvpDrop) return 'legend';
   if (card.rarity === 'epic') return 'epic';
   if (card.rarity === 'rare') return 'rare';
