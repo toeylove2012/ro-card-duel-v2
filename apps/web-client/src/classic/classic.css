@@ -1767,3 +1767,21 @@ button{font-family:inherit;cursor:pointer}
 #elemPop .ep-box b{color:#ffe48f}
 #elemPop .ep-hint{margin-top:8px;font-size:12px;opacity:.7;text-align:center}
 #hudMenu #elemChart{display:none!important}
+
+/* === draw / shuffle / burn / fatigue cards on #drawLayer (see animDrawMine etc. in stage.js) === */
+#drawLayer{overflow:visible;z-index:66}
+.dl-card{position:absolute;left:0;top:0;width:138px;height:194px;transform-style:preserve-3d;will-change:transform,opacity;pointer-events:none}
+.dl-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px}
+.dl-face .card{position:absolute;left:0;top:0;transition:none;cursor:default;box-shadow:0 14px 30px #000c,0 0 22px #ffe08a66}
+.dl-backf{transform:rotateY(180deg);border-radius:12px}
+.dl-card.back-only .dl-backf{transform:rotateY(180deg)}
+.dl-card.dl-burn .dl-front .card{box-shadow:0 0 0 3px #ff8a2a,0 0 26px 8px #ff4a12,0 0 60px 18px #ff2200aa}
+.dl-card.dl-burn::after{content:'';position:absolute;inset:-8px;border-radius:16px;pointer-events:none;background:radial-gradient(circle at 50% 110%,#ffcf5aaa,#ff5a1f66 40%,transparent 70%);mix-blend-mode:screen;animation:dlEmber .75s ease-in forwards}
+@keyframes dlEmber{from{opacity:0;transform:translateY(20px)}50%{opacity:1}to{opacity:0;transform:translateY(-60px)}}
+.dl-fatigue{border-radius:14px;background:radial-gradient(circle at 50% 35%,#3a1a2a,#120810 70%);border:3px solid #a33a4a;box-shadow:0 0 24px #ff3a5a88,0 12px 26px #000d}
+.dl-fat-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ffd6dc;text-align:center;font-family:Georgia,'Noto Sans Thai',serif}
+.dl-fat-in b{font-size:22px;letter-spacing:1px}.dl-fat-in span{font:900 44px/1 Georgia,serif;color:#ff4a5a;text-shadow:0 0 10px #000,0 0 18px #ff2a3a}.dl-fat-in small{font:600 12px system-ui,'Noto Sans Thai',sans-serif;opacity:.85}
+@keyframes deckPulse{0%{transform:scale(1);filter:none}35%{transform:scale(1.08);filter:brightness(1.4) drop-shadow(0 0 14px #ffd76a)}100%{transform:scale(1);filter:none}}
+.deck.dl-pulse{animation:deckPulse .8s ease-out}
+@keyframes deckShimmer{0%{filter:none}40%{filter:brightness(1.5) drop-shadow(0 0 16px #b08bff)}100%{filter:none}}
+.deck.dl-shimmer{animation:deckShimmer 1.05s ease-in-out}

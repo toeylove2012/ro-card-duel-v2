@@ -482,6 +482,84 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}">${cardInner(d, d.type === 'power' ? {} : { cost: d.cost })}</div>`;
     r.className = ''; void r.offsetWidth; r.className = 'show';
   }
+
+  // ---------- draw / shuffle / burn / fatigue on #drawLayer (stage units; durations follow the 1x/2x speed) ----------
+  const DLAY = () => $('#drawLayer');
+  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) scale(${k}) rotateY(${ry}deg)`;
+  const showSpot = (side) => { // where a drawn / burned / shuffled card is shown to be read: right of the board centre
+    const k = COMPACT_ON ? (0.52 * window.innerHeight) / (CARD_H * SCALE) : 1.55;
+    return { x: COMPACT_ON ? 1120 : 1180, y: side === 1 ? 330 : 450, k: side === 1 ? k * 0.8 : k };
+  };
+  function dlCard(d, faceUp) {
+    const el = document.createElement('div'); el.className = 'dl-card';
+    el.innerHTML = (d ? `<div class="dl-face dl-front">${cardBox(d, { cost: d.cost })}</div>` : '') + '<div class="dl-face dl-backf back-face"></div>';
+    if (!faceUp) el.classList.add('back-only');
+    DLAY().appendChild(el); return el;
+  }
+  const dlAnim = (el, frames, ms, easing = 'cubic-bezier(.2,.8,.3,1)') => el.animate(frames, { duration: ms / SPEED, easing, fill: 'forwards' }).finished.catch(() => {});
+  const deckPulse = (o) => { const dk = $('#deck-' + o); if (!dk) return; dk.classList.remove('dl-pulse'); void dk.offsetWidth; dk.classList.add('dl-pulse'); setTimeout(() => dk.classList.remove('dl-pulse'), 900); };
+  // your draw: back at the deck -> flips while flying to the showcase -> held to read -> glides into the hand
+  async function animDrawMine(id, uid) {
+    const d = cards[id]; if (!d) return;
+    const inHand = uid != null ? $(`#hand .card[data-uid="${uid}"]`) : null;
+    if (inHand) inHand.style.visibility = 'hidden';
+    const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0);
+    try {
+      await dlAnim(el, [{ transform: dlT(from, 0.42, 180), opacity: 0 }, { transform: dlT(from, 0.5, 180), opacity: 1, offset: 0.15 }, { transform: dlT(sp, sp.k, 0), opacity: 1 }], 560);
+      await pace(620);
+      const tgt = inHand || $('#hand'), to = centerOf(tgt), tk = inHand ? Math.max(0.3, inHand.getBoundingClientRect().width / (CARD_W * SCALE)) : 0.5;
+      await dlAnim(el, [{ transform: dlT(sp, sp.k, 0) }, { transform: dlT({ x: (sp.x + to.x) / 2, y: Math.max(to.y, sp.y) - 40 }, (sp.k + tk) / 2, 0), offset: 0.5 }, { transform: dlT(to, tk, 0) }], 420, 'ease-in');
+    } finally { el.remove(); if (inHand) inHand.style.visibility = ''; }
+  }
+  // the enemy's draw: a card back from its deck into its hand
+  async function animDrawFoe() {
+    const el = dlCard(null, false), from = centerOf($('#deck-1')), eh = $('#enemyHand').getBoundingClientRect(), to = stagePt(eh.left + eh.width * 0.75, eh.top + eh.height * 0.6);
+    try { await dlAnim(el, [{ transform: dlT(from, 0.55, 180), opacity: 0 }, { transform: dlT(from, 0.55, 180), opacity: 1, offset: 0.12 }, { transform: dlT(to, 0.45, 180), opacity: 1 }], 420); } finally { el.remove(); }
+  }
+  // shuffled / added into a deck: pops up, then shrinks and arcs into the deck (+ gold pulse)
+  async function animShuffle(side, id, count) {
+    const sp = showSpot(side), d = id ? cards[id] : null, to = centerOf($('#deck-' + side)), els = [];
+    for (let i = 0; i < Math.min(3, count || 1); i++) els.push(dlCard(d, !!d));
+    try {
+      await Promise.all(els.map((el, i) => { const p = { x: sp.x + (i - (els.length - 1) / 2) * 34, y: sp.y }; return dlAnim(el, [{ transform: dlT(p, 0.3, d ? 0 : 180), opacity: 0 }, { transform: dlT(p, d ? 1 : 0.8, d ? 0 : 180), opacity: 1 }], 450); }));
+      if (d) await pace(380);
+      sfx.play && sfx.play();
+      await Promise.all(els.map((el, i) => { const p = { x: sp.x + (i - (els.length - 1) / 2) * 34, y: sp.y }; return dlAnim(el, [{ transform: dlT(p, d ? 1 : 0.8, d ? 0 : 180), opacity: 1 }, { transform: dlT({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, 180), opacity: 1, offset: 0.55 }, { transform: dlT(to, 0.25, 180), opacity: 0.2 }], 460, 'ease-in'); }));
+      deckPulse(side);
+    } finally { els.forEach((el) => el.remove()); }
+  }
+  // hand full: the card is shown, then burns away
+  async function animBurn(side, id) {
+    const d = cards[id]; if (!d) return;
+    const el = dlCard(d, true), sp = showSpot(side), from = centerOf($('#deck-' + side));
+    pushHistory({ owner: side, kind: 'spell', img: cardArtImg(d), card: d, title: `${U('Burned', 'ไหม้ทิ้ง')}: ${d.name}`, detail: U('Hand full (10 cards)', 'มือเต็ม (10 ใบ)') });
+    try {
+      await dlAnim(el, [{ transform: dlT(from, 0.45, 180), opacity: 0 }, { transform: dlT(sp, sp.k * 0.85, 0), opacity: 1 }], 420);
+      el.classList.add('dl-burn'); sfx.fire && sfx.fire();
+      await dlAnim(el, [{ transform: dlT(sp, sp.k * 0.85, 0), opacity: 1, filter: 'none' }, { transform: dlT({ x: sp.x, y: sp.y - 10 }, sp.k * 0.9, 0), opacity: 1, filter: 'sepia(.8) saturate(2.4) brightness(1.25)', offset: 0.35 }, { transform: dlT({ x: sp.x, y: sp.y - 40 }, sp.k * 0.7, 0), opacity: 0, filter: 'sepia(1) saturate(3) brightness(.4) blur(2px)' }], 750, 'ease-in');
+      const p = { x: sp.x, y: sp.y }; VFX.deathPuff(p, false);
+    } finally { el.remove(); }
+  }
+  // empty deck: a Fatigue card pops out of the deck with its damage, shakes, then the hero is hit
+  async function animFatigue(side, dmg) {
+    const el = document.createElement('div'); el.className = 'dl-card dl-fatigue';
+    el.innerHTML = `<div class="dl-fat-in"><b>${U('Fatigue', 'หมดเด็ค')}</b><span>-${dmg}</span><small>${U('Your deck is empty', 'เด็คหมดแล้ว')}</small></div>`;
+    DLAY().appendChild(el);
+    const from = centerOf($('#deck-' + side)), sp = showSpot(side), hp = heroPt(side);
+    try {
+      const fk = sp.k * 0.7;
+      await dlAnim(el, [{ transform: dlT(from, 0.3), opacity: 0 }, { transform: dlT(sp, fk), opacity: 1 }], 380);
+      await dlAnim(el, [0, -10, 10, -8, 8, 0].map((dx) => ({ transform: dlT({ x: sp.x + dx, y: sp.y }, fk) })), 360, 'linear');
+      await dlAnim(el, [{ transform: dlT(sp, fk), opacity: 1 }, { transform: dlT(hp, 0.4), opacity: 0.1 }], 320, 'ease-in');
+    } finally { el.remove(); }
+  }
+  // Hero defeated: shake + burst on the portrait before the result screen
+  async function animDefeat(side) {
+    const h = $(`#hero-${side} .hero-frame`); const p = heroPt(side);
+    if (h && h.animate) h.animate([0, -12, 12, -9, 9, -5, 0].map((dx) => ({ transform: `translateX(${dx}px)`, filter: dx ? 'brightness(1.6) saturate(.4)' : 'none' })), { duration: 550 / SPEED });
+    VFX.critBurst ? VFX.critBurst(p, U('DEFEATED', 'พ่ายแพ้')) : VFX.deathPuff(p, false); triggerShake(10);
+    await pace(560);
+  }
   // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
   // right moments; minions that died are kept as corpses until their own death animation.
   async function playEvents(g, evs, snap, refresh = () => {}) {
@@ -490,7 +568,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     finally { S.animating = false; clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   async function playEvents2(g, evs, snap, refresh) {
-    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false;
+    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = [];
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
@@ -530,8 +608,40 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         triggerShake(Math.min(12, 4 + e.amt));
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; renderHistory(); }
         refresh(); await pace(250);
+      } else if (e.type === 'draw') {
+        // several draws in one effect start ~260ms apart so each can be read; the chain waits for the last one
+        drawQ.push(e.side === 0 && e.id ? animDrawMine(e.id, e.uid) : animDrawFoe());
+        const nx = evs[i + 1];
+        if (nx && nx.type === 'draw') await pace(260); else { await Promise.all(drawQ); drawQ.length = 0; }
+      } else if (e.type === 'shuffle') {
+        await animShuffle(e.side, e.id, e.count);
+      } else if (e.type === 'burn') {
+        await animBurn(e.side, e.id);
+      } else if (e.type === 'fatigue') {
+        await animFatigue(e.side, e.dmg);
+      } else if (e.type === 'freeze') {
+        const p = ptOfRef(e.ref); if (p) VFX.freezeBurst(p); sfx.ice && sfx.ice();
+      } else if (e.type === 'silence') {
+        const p = ptOfRef(e.ref); if (p) VFX.silenceWave(p); await pace(160);
+      } else if (e.type === 'poison') {
+        const p = ptOfRef(e.ref) || (snap[e.ref.uid] || null); if (p) VFX.poisonBurst(p);
+      } else if (e.type === 'coin') {
+        const p = e.side === 0 && $('#res-0') && $('#res-0').offsetParent ? centerOf($('#res-0')) : heroPt(e.side); VFX.coinBurst(p); sfx.coin && sfx.coin();
+      } else if (e.type === 'exile') {
+        const c = corpses.get(e.uid), p = c ? centerOf(c) : snap[e.uid];
+        if (p) VFX.silenceWave(p);
+        if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1, transform: 'scale(1)' }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, transform: 'scale(1.08)', offset: 0.35 }, { filter: 'hue-rotate(250deg) blur(6px)', opacity: 0, transform: 'scale(.6) rotate(-8deg)' }], { duration: 520 / SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); }
+      } else if (e.type === 'memory') {
+        const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) VFX.summonPop(p, '#b08bff'); }
+      } else if (e.type === 'predict') {
+        const dk = $('#deck-' + e.side); if (dk) { dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); }
+      } else if (e.type === 'weaponbreak') {
+        const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
+      } else if (e.type === 'over') {
+        refresh();
+        for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o);
       } else if (e.type === 'pop') {
-        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'heal') {
         const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
         if (cur) { cur.heal = (cur.heal || 0) + e.amt; renderHistory(); } refresh(); await pace(160);
@@ -985,8 +1095,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       for (const el of [$('#deck-0'), $('#grave-0'), H$('#hudMana'), $('#mem-0.on')]) { const r = rx(el); if (r && r.width && r.bottom > topV && r.left > left) right = Math.min(right, r.left); }
     }
     right -= 6;
-    HSPAN = Math.max(CARD_W, (right - left) / unit - 16);  // tilted corners stick out ~8 units each side
-    const padL = 8 * unit;
+    const tilt = open ? 15 : 8; // tilted corners of the end cards stick out this many card units (the open fan is steeper)
+    HSPAN = Math.max(CARD_W, (right - left) / unit - 2 * tilt);
+    const padL = tilt * unit;
     const tx = (left + padL - LEFT) / SCALE - 400, ty = (topV - TOP) / SCALE - 680; // #hand sits at stage (400, 680)
     h.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
   }

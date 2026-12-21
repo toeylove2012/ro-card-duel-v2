@@ -230,7 +230,7 @@ for (const vp of VIEWPORTS) {
       const dragTo = async (a, b) => { await touch('touchStart', [a]); for (let i = 1; i <= 14; i++) { await touch('touchMove', [[a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
       if (felt) await dragTo(felt, [bd.x + bd.w * 0.6, bd.y + bd.h / 2]);
       await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
-      const rush = await page.evaluate(() => { const e = document.querySelector('#board-0 .minion.rush-ready'); if (!e) return null; const r = e.getBoundingClientRect(), t = document.querySelector('#board-1 .minion').getBoundingClientRect(); return { a: [r.left + r.width / 2, r.top + r.height / 2], t: [t.left + t.width / 2, t.top + t.height / 2], n: document.querySelectorAll('#board-1 .minion').length }; });
+      const rush = await page.evaluate(() => { const e = document.querySelector('#board-0 .minion.rush-ready'); if (!e) return null; const T = window.__T, m = T.E.findMinion(T.g, +e.dataset.uid).m, tg = T.E.minionTargets(T.g, m).find((x) => x.kind === 'minion'); const te = tg && document.querySelector(`#board-1 .minion[data-uid="${tg.uid}"]`); if (!te) return null; const r = e.getBoundingClientRect(), t = te.getBoundingClientRect(); return { a: [r.left + r.width / 2, r.top + r.height / 2], t: [t.left + t.width / 2, t.top + t.height / 2], n: document.querySelectorAll('#board-1 .minion').length }; });
       if (!rush) fail(vp, 'rush', 'Felt (Rush) dragged diagonally to the board was not played / not ready to attack: ' + JSON.stringify({ felt, st: await page.evaluate(() => ({ act: window.__T.g.active, fx: window.__T.st.pendingFx, busy: window.__T.st.busy, mana: window.__T.g.players[0].mana, hand: window.__T.g.players[0].hand.map((c) => c.id), b0: window.__T.g.players[0].board.map((m) => m.id + (m.sick ? 's' : '')), b1: window.__T.g.players[1].board.length, cls: [...document.querySelectorAll('#board-0 .minion')].map((e) => e.className) })) }));
       else {
         await dragTo(rush.a, rush.t); await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
@@ -322,6 +322,25 @@ for (const vp of VIEWPORTS) {
       await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(250);
       if (await page.evaluate(() => !!document.querySelector('.h-tile.open'))) fail(vp, 'match', 'History card stays open after tapping the board');
     } }
+  // card draw on #drawLayer: a face-up card big enough to read, inside the screen; then shuffle / burn / fatigue / shield break / freeze / coin / weapon break run cleanly
+  if (await page.evaluate(() => !!(window.__T && window.__T.afterAction))) {
+    await page.evaluate(() => { const T = window.__T; if (T.g.over) return; T.g.events.length = 0; T.E.draw(T.g, 0); T.afterAction(); });
+    let best = null;
+    for (let i = 0; i < 30; i++) { await page.waitForTimeout(60); const r = await page.evaluate(() => { const c = document.querySelector('#drawLayer .dl-card .dl-front .card'); if (!c) return null; const q = c.getBoundingClientRect(); return { x: q.left, y: q.top, r: q.right, b: q.bottom, h: q.height }; }); if (r && (!best || r.h > best.h)) best = r; if (best && best.h > 100 && i > 12) break; }
+    if (!best) fail(vp, 'draw', 'no drawn card shown on #drawLayer');
+    else { const min = vp.height <= 520 ? vp.height * 0.45 : 200; if (best.h < min || best.x < 0 || best.y < 0 || best.r > vp.width || best.b > vp.height) fail(vp, 'draw', `drawn card ${Math.round(best.h)}px tall at ${Math.round(best.x)},${Math.round(best.y)} (want >= ${Math.round(min)}px, inside the screen)`); else console.log(`  ${vp.width}x${vp.height} draw: card shown ${Math.round(best.h)}px tall, inside the screen`); }
+    await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 10000 }).catch(() => fail(vp, 'draw', 'draw animation never finished'));
+    const errBefore = failures.length;
+    await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E, P = g.players[0]; if (g.over) return;
+      const m = g.players[1].board[0] || P.board[0];
+      g.events.push({ type: 'shuffle', side: 0, id: 'rz_tok_insignia', count: 1 }, { type: 'shuffle', side: 1, count: 2 }, { type: 'coin', side: 0, kind: 'zeny', n: 1 }, { type: 'weaponbreak', side: 0 }, { type: 'predict', side: 0, n: 2 }, { type: 'memory', side: 0, delta: 1, value: 1 });
+      if (m) g.events.push({ type: 'pop', uid: m.uid }, { type: 'freeze', ref: { kind: 'minion', uid: m.uid, side: m.side } }, { type: 'silence', ref: { kind: 'minion', uid: m.uid, side: m.side } });
+      while (P.hand.length < 10) P.hand.push({ uid: 70000 + P.hand.length, id: 'sw_peco' });
+      E.draw(g, 0); E.draw(g, 1); T.afterAction(); });
+    await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 15000 }).catch(() => fail(vp, 'fx', 'shuffle / burn / shield-break chain never finished'));
+    await page.evaluate(() => { const T = window.__T, P = T.g.players[0]; P.hand.length = Math.min(P.hand.length, 6); T.render(); });
+    if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} fx: shuffle, burn, enemy draw, shield break, freeze, silence, coin, weapon break, predict, memory ran cleanly`);
+  }
   // ⚙ top-right, no Combat Log button on the board, the text log lives in the ⚙ menu
   { const g = await boxOf(page, '#hudMenuBtn'); if (!g || g.x < vp.width / 2 || g.y > 60) fail(vp, 'match', '⚙ menu button is not top-right');
     if (await page.evaluate(() => { const b = document.getElementById('logToggle'); return !!b && b.getBoundingClientRect().width > 0; })) fail(vp, 'match', 'Combat Log button is still shown on the board'); }
@@ -381,6 +400,25 @@ if (process.env.QA_DESKTOP !== '0') {
   if (d.low > vp.height + 1) fail(vp, 'match', 'desktop hand runs off the bottom of the screen');
   if (!d.manaVis || d.gems !== 10 || d.hex !== 'none') fail(vp, 'match', `desktop mana bar changed (${d.gems} crystals, hex ${d.hex})`);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_match.png` });
+  // card draw on #drawLayer: a face-up card big enough to read, inside the screen; then shuffle / burn / fatigue / shield break / freeze / coin / weapon break run cleanly
+  if (await page.evaluate(() => !!(window.__T && window.__T.afterAction))) {
+    await page.evaluate(() => { const T = window.__T; if (T.g.over) return; T.g.events.length = 0; T.E.draw(T.g, 0); T.afterAction(); });
+    let best = null;
+    for (let i = 0; i < 30; i++) { await page.waitForTimeout(60); const r = await page.evaluate(() => { const c = document.querySelector('#drawLayer .dl-card .dl-front .card'); if (!c) return null; const q = c.getBoundingClientRect(); return { x: q.left, y: q.top, r: q.right, b: q.bottom, h: q.height }; }); if (r && (!best || r.h > best.h)) best = r; if (best && best.h > 100 && i > 12) break; }
+    if (!best) fail(vp, 'draw', 'no drawn card shown on #drawLayer');
+    else { const min = vp.height <= 520 ? vp.height * 0.45 : 200; if (best.h < min || best.x < 0 || best.y < 0 || best.r > vp.width || best.b > vp.height) fail(vp, 'draw', `drawn card ${Math.round(best.h)}px tall at ${Math.round(best.x)},${Math.round(best.y)} (want >= ${Math.round(min)}px, inside the screen)`); else console.log(`  ${vp.width}x${vp.height} draw: card shown ${Math.round(best.h)}px tall, inside the screen`); }
+    await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 10000 }).catch(() => fail(vp, 'draw', 'draw animation never finished'));
+    const errBefore = failures.length;
+    await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E, P = g.players[0]; if (g.over) return;
+      const m = g.players[1].board[0] || P.board[0];
+      g.events.push({ type: 'shuffle', side: 0, id: 'rz_tok_insignia', count: 1 }, { type: 'shuffle', side: 1, count: 2 }, { type: 'coin', side: 0, kind: 'zeny', n: 1 }, { type: 'weaponbreak', side: 0 }, { type: 'predict', side: 0, n: 2 }, { type: 'memory', side: 0, delta: 1, value: 1 });
+      if (m) g.events.push({ type: 'pop', uid: m.uid }, { type: 'freeze', ref: { kind: 'minion', uid: m.uid, side: m.side } }, { type: 'silence', ref: { kind: 'minion', uid: m.uid, side: m.side } });
+      while (P.hand.length < 10) P.hand.push({ uid: 70000 + P.hand.length, id: 'sw_peco' });
+      E.draw(g, 0); E.draw(g, 1); T.afterAction(); });
+    await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 15000 }).catch(() => fail(vp, 'fx', 'shuffle / burn / shield-break chain never finished'));
+    await page.evaluate(() => { const T = window.__T, P = T.g.players[0]; P.hand.length = Math.min(P.hand.length, 6); T.render(); });
+    if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} fx: shuffle, burn, enemy draw, shield break, freeze, silence, coin, weapon break, predict, memory ran cleanly`);
+  }
   // hover a hand card: its notes sit beside the lifted card, never over your minion lane
   if (await page.evaluate(() => !!window.__T)) {
     await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E, P = g.players[0]; P.mana = 10; P.maxMana = 10;

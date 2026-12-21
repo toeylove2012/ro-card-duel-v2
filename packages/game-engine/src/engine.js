@@ -111,14 +111,21 @@ const liveMinions = (g, side) => g.players[side].board.filter((m) => !m.isLocati
 const spellBonus = (g, side) => g.players[side].board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
 const enemyCands = (g, side) => [...liveMinions(g, foe(side)).map(MR), R(foe(side))];
 
+// ---------- status helpers that also tell the UI (freeze / Zeny / coins) ----------
+const refOf = (ent) => (!g0isPlayer(ent) ? { kind: 'minion', uid: ent.uid, side: ent.side } : { kind: 'hero', side: ent.side });
+function g0isPlayer(ent) { return ent.heroId !== undefined; }
+function setFrozen(g, ent) { if (!ent) return; const was = ent.frozen; ent.frozen = true; if (!was) emit(g, 'freeze', { ref: refOf(ent) }); }
+function gainZeny(g, p, n) { const b = p.zeny; p.zeny = Math.min(20, p.zeny + n); if (p.zeny > b) emit(g, 'coin', { side: p.side, kind: 'zeny', n: p.zeny - b }); }
+function gainCoins(g, p, n) { const b = p.coins; p.coins = Math.min(10, p.coins + n); if (p.coins > b) emit(g, 'coin', { side: p.side, kind: 'coins', n: p.coins - b }); }
+
 // ---------- draw / turns ----------
 export function draw(g, side, silent) {
   const p = g.players[side];
-  if (!p.deck.length) { p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${p.fatigue} damage.`); dealDamage(g, R(side), p.fatigue, null, {}); return null; }
+  if (!p.deck.length) { p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${p.fatigue} damage.`); emit(g, 'fatigue', { side, dmg: p.fatigue }); dealDamage(g, R(side), p.fatigue, null, {}); return null; }
   const card = p.deck.pop();
-  if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); return null; }
+  if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); emit(g, 'burn', { side, id: card.id }); return null; } // burned cards are shown to both players
   p.hand.push(card);
-  if (!silent) emit(g, 'draw', { side });
+  if (!silent) emit(g, 'draw', side === 0 ? { side, id: card.id, uid: card.uid } : { side }); // the enemy's card stays hidden
   return card;
 }
 
@@ -169,8 +176,8 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     targetSide = f.side; const m = f.m;
     if (m.shield) { m.shield = false; emit(g, 'pop', { uid: m.uid }); return 0; }
     m.hp -= amt;
-    if (opts.poison && m.hp > 0) m.hp = 0;
-    if (opts.freeze && m.hp > 0) m.frozen = true;
+    if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
+    if (opts.freeze && m.hp > 0) setFrozen(g, m);
     dealt = amt; emit(g, 'dmg', { ref, amt, weak });
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
@@ -189,6 +196,7 @@ export function heal(g, ref, amt, srcSide = null) {
 export function silenceMinion(g, ref) {
   const f = findMinion(g, ref.uid); if (!f) return;
   const m = f.m, d = g.cards[m.id];
+  emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
   Object.assign(m, { taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
@@ -247,8 +255,8 @@ function finishJobChange(g, side, q, branch) {
 // ---------- effects ----------
 function addMods(g, e, side, p) {
   if (e.armor) p.armor += e.armor;
-  if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny);
-  if (e.coins) p.coins = Math.min(10, p.coins + e.coins);
+  if (e.zeny) gainZeny(g, p, e.zeny);
+  if (e.coins) gainCoins(g, p, e.coins);
   if (e.healSelf) heal(g, R(side), e.healSelf, side);
   if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
   if (e.addRandomSpell && p.hand.length < MAX_HAND && g.otherSpells.length) p.hand.push(mk(g, pick(g, g.otherSpells)));
@@ -302,7 +310,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       if (!target) break;
       const holding = p.hand.some((c) => tribeOf(g.cards[c.id]) === e.tribe);
       if (holding) hit(target, e.amount, { freeze: !!e.freeze, elem: 'water' });
-      else { const f = target.kind === 'minion' ? findMinion(g, target.uid) : null; if (f) f.m.frozen = true; }
+      else { const f = target.kind === 'minion' ? findMinion(g, target.uid) : null; if (f) setFrozen(g, f.m); }
       break;
     }
     case 'discover': {
@@ -330,8 +338,8 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
         if (!had && e.silenceFallback && t.kind === 'minion') silenceMinion(g, t);
       }
       if (e.draw) draw(g, side);
-      if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny);
-      if (e.coins) p.coins = Math.min(10, p.coins + e.coins);
+      if (e.zeny) gainZeny(g, p, e.zeny);
+      if (e.coins) gainCoins(g, p, e.coins);
       break;
     }
     case 'asuraStrike': {
@@ -353,7 +361,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       if (target.kind === 'minion') { const f = findMinion(g, target.uid); if (f) bonus = Math.min(5, Math.floor((f.m.maxHp || f.m.hp) / 2)); }
       else bonus = Math.min(5, Math.floor(((g.players[target.side].armor || 0) + 4) / 2));
       hit(target, (e.base || 3) + bonus + sd, { elem: 'shadow' });
-      if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny);
+      if (e.zeny) gainZeny(g, p, e.zeny);
       break;
     }
     case 'shatterArmor': { // no target: strip the enemy Hero's Armor, then hit the enemy Hero
@@ -362,7 +370,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'quagmire': {
-      enemyMin().forEach((m) => { m.frozen = true; m.atk = Math.max(1, m.atk - (e.atkDebuff || 1)); });
+      enemyMin().forEach((m) => { setFrozen(g, m); m.atk = Math.max(1, m.atk - (e.atkDebuff || 1)); });
       if (e.draw) draw(g, side);
       break;
     }
@@ -419,7 +427,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'randomMulti': {
       const hits = e.hits + (sd > 0 && e.hits > 0 ? sd : 0);
       for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount); }
-      if (e.coins) p.coins = Math.min(10, p.coins + e.coins);
+      if (e.coins) gainCoins(g, p, e.coins);
       break;
     }
     case 'heal': {
@@ -474,7 +482,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) { m.windfury = true; m.attacks = Math.max(m.attacks, 2); }
       if (e.armor) p.armor += e.armor;
       if (e.buffWeapon && p.weapon) { p.weapon.atk += e.buffWeapon; p.weapon.durability += e.buffWeapon; p.weapon.maxDurability = (p.weapon.maxDurability || p.weapon.durability) + e.buffWeapon; }
-      if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny); if (e.coins) p.coins = Math.min(10, p.coins + e.coins);
+      if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
       if (f.side === side) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
       if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
       break;
@@ -507,7 +515,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       tg.forEach((m) => hit(MR(m), amt));
       if (e.healHero) heal(g, R(side), e.healHero, side);
       if (e.armor) p.armor += e.armor;
-      if (e.zeny) p.zeny = Math.min(20, p.zeny + e.zeny); if (e.coins) p.coins = Math.min(10, p.coins + e.coins);
+      if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
       if (e.summonToken && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, e.summonToken, side));
       if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
       if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
@@ -517,8 +525,8 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'randomEnemyDamage': { const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount); break; }
     case 'freezeAttackerAndArmor': {
       p.armor += e.armor || 3;
-      if (target && target.kind === 'minion') { const f = findMinion(g, target.uid); if (f && f.m.hp > 0) f.m.frozen = true; }
-      else if (target && target.kind === 'hero') { const h = g.players[target.side]; if (h.hp > 0) h.frozen = true; }
+      if (target && target.kind === 'minion') { const f = findMinion(g, target.uid); if (f && f.m.hp > 0) setFrozen(g, f.m); }
+      else if (target && target.kind === 'hero') { const h = g.players[target.side]; if (h.hp > 0) setFrozen(g, h); }
       break;
     }
     case 'resurrect': {
@@ -537,11 +545,11 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'freezeEnemy': {
-      if (e.all) { enemyMin().forEach((m) => { if (e.amount) hit(MR(m), e.amount + sd, { freeze: true, elem: 'water' }); m.frozen = true; }); break; }
-      const t = pick(g, enemyMin().filter((m) => !m.frozen)); if (t) t.frozen = true; break;
+      if (e.all) { enemyMin().forEach((m) => { if (e.amount) hit(MR(m), e.amount + sd, { freeze: true, elem: 'water' }); setFrozen(g, m); }); break; }
+      const t = pick(g, enemyMin().filter((m) => !m.frozen)); if (t) setFrozen(g, t); break;
     }
-    case 'gainZeny': { p.zeny = Math.min(20, p.zeny + e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
-    case 'gainManaAndZeny': { p.mana = Math.min(10, p.mana + e.n); p.zeny = Math.min(20, p.zeny + (e.zeny || 0)); break; }
+    case 'gainZeny': { gainZeny(g, p, e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
+    case 'gainManaAndZeny': { p.mana = Math.min(10, p.mana + e.n); gainZeny(g, p, (e.zeny || 0)); break; }
     case 'spendZenyDmg': { if (!target) return; const sp = Math.min(p.zeny, e.maxSpend); p.zeny -= sp; hit(target, e.base + sp * e.perZeny + sd); break; }
     case 'spendZenyBuff': {
       if (!target) return; const f = findMinion(g, target.uid); if (!f) return;
@@ -551,7 +559,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'spendZenyAoE': { let amt = e.base; if (p.zeny >= e.costZeny) { p.zeny -= e.costZeny; amt += e.bonus; } enemyMin().forEach((m) => hit(MR(m), amt)); break; }
-    case 'gainCoins': { p.coins = Math.min(10, p.coins + e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
+    case 'gainCoins': { gainCoins(g, p, e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
     case 'spendCoinsMulti': {
       const sp = p.coins; p.coins = 0; const hits = e.minHits + sp * (e.perCoin || 1);
       for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.dmg); }
@@ -571,7 +579,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'locJuperos': {
-      p.zeny = Math.min(20, p.zeny + 2); p.coins = Math.min(10, p.coins + 2);
+      gainZeny(g, p, 2); gainCoins(g, p, 2);
       const t = pick(g, enemyCands(g, side)); if (t) hit(t, 2, { elem: 'fire' });
       break;
     }
@@ -625,13 +633,13 @@ function checkBossPhase2(g) {
   note(g, `⚠ ${h.p2Name || 'PHASE 2'} — ${h.name} POWER UP! ${h.p2Desc || ''}`);
   emit(g, 'phase2', {});
   const fx = h.p2Effect || {};
-  if (fx.stripWeapon && e.weapon) { e.weapon = null; e.heroAttacks = 0; }
+  if (fx.stripWeapon && e.weapon) { e.weapon = null; e.heroAttacks = 0; emit(g, 'weaponbreak', { side: e.side }); }
   if (fx.destroyLocations) e.board = e.board.filter((m) => !m.isLocation);
   if (fx.heal) heal(g, R(1), fx.heal, 1);
   if (fx.armor) p.armor += fx.armor;
   if (fx.buffAllies) { const [a, b] = fx.buffAllies; p.board.filter((m) => m.hp > 0 && !m.isLocation).forEach((m) => { m.atk += a; m.hp += b; m.maxHp += b; }); }
   if (fx.silenceEnemies) liveMinions(g, 0).forEach((m) => silenceMinion(g, MR(m)));
-  if (fx.freezeEnemies) liveMinions(g, 0).forEach((m) => { m.frozen = true; m.atk = Math.max(1, m.atk - 1); });
+  if (fx.freezeEnemies) liveMinions(g, 0).forEach((m) => { setFrozen(g, m); m.atk = Math.max(1, m.atk - 1); });
   if (fx.aoe) liveMinions(g, 0).forEach((m) => dealDamage(g, MR(m), fx.aoe, 1, { elem: fx.elem || 'shadow' }));
   if (fx.heroDmg) dealDamage(g, R(0), fx.heroDmg, 1, { elem: fx.elem || 'shadow' });
   if (fx.summonToken && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, fx.summonToken, 1));
@@ -853,7 +861,7 @@ function heroAttack(g, side, target) {
     if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
   }
   w.durability--;
-  if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; }
+  if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; emit(g, 'weaponbreak', { side }); }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -997,7 +1005,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
     case 'appa': predict(g, side, 2, { kind: 'appa' }); break;
     case 'felt': { // Last Breath: a Stolen Insignia into the top 3 cards of the deck
       const n = p.deck.length, at = n - Math.floor(g.rng() * Math.min(3, n + 1)); // top = end of the array
-      p.deck.splice(Math.max(0, at), 0, mk(g, 'rz_tok_insignia')); break;
+      p.deck.splice(Math.max(0, at), 0, mk(g, 'rz_tok_insignia')); emit(g, 'shuffle', { side, id: 'rz_tok_insignia', count: 1 }); break;
     }
     case 'witch_scent': if (tm) { buff(tm.m, 1, 1); tm.m.taunt = true; } if (up) draw(g, side); break;
     case 'otto': predict(g, side, 2, { kind: 'otto' }); break;
@@ -1025,13 +1033,13 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
     } break;
     case 'wilhelm': if (up && self) { if (!self.m.windfury) self.m.tempWindfury = true; self.m.windfury = true; self.m.attacks = Math.max(self.m.attacks, 2); } break;
     case 'garfiel': if (up && self) { buff(self.m, 2, 2); heal(g, R(side), 4, side); } break;
-    case 'el_minya': { const tg = enemyMin(); const amt = (up ? 5 : 3) + sd; tg.forEach((m) => hit(MR(m), amt)); if (up) tg.forEach((m) => { if (m.hp > 0) m.frozen = true; }); break; }
+    case 'el_minya': { const tg = enemyMin(); const amt = (up ? 5 : 3) + sd; tg.forEach((m) => hit(MR(m), amt)); if (up) tg.forEach((m) => { if (m.hp > 0) setFrozen(g, m); }); break; }
     // C. information, draw & contracts
     case 'gospel': predict(g, side, 3, { kind: 'gospel' }); break;
     case 'roswaal': draw(g, foe(side)); draw(g, side); draw(g, side); gainMemory(g, side, 1); break;
     case 'puck': {
-      if (tm) tm.m.frozen = true;
-      if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) p.hand.push(p.deck.splice(i, 1)[0]); }
+      if (tm) setFrozen(g, tm.m);
+      if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) (() => { const c = p.deck.splice(i, 1)[0]; p.hand.push(c); emit(g, 'draw', side === 0 ? { side, id: c.id, uid: c.uid } : { side }); })(); }
       break;
     }
     case 'cor_leonis': heal(g, R(side), 5, side); if (up && tm && tm.side === side) { buff(tm.m, 2, 2); tm.m.lifesteal = true; } break;
@@ -1060,7 +1068,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
       break;
     }
     case 'emilia': {
-      enemyMin().forEach((m) => { m.frozen = true; });
+      enemyMin().forEach((m) => { setFrozen(g, m); });
       if (up) { [...enemyMin().filter((m) => m.frozen).map(MR), R(foe(side))].forEach((r) => hit(r, 4)); }
       break;
     }
@@ -1068,7 +1076,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
     case 'satella': {
       for (const P of g.players) for (const m of P.board) {
         if (m.isLocation || m.hp <= 0 || (self && m.uid === self.m.uid)) continue;
-        m.atk = 1; m.hp = 1; m.maxHp = 1; m.atkDebuff = 0; m.atkDebuffUntil = null; m.frozen = true;
+        m.atk = 1; m.hp = 1; m.maxHp = 1; m.atkDebuff = 0; m.atkDebuffUntil = null; setFrozen(g, m);
       }
       if (up && p.hand.length < MAX_HAND) p.hand.push(mk(g, 'rz_tok_rbd'));
       break;
@@ -1477,6 +1485,7 @@ export function mulligan(g, side, handIdxs) {
   for (let i = 0; i < out.length && p.deck.length; i++) fresh.push(p.deck.pop());
   p.hand = [...keep, ...fresh];
   p.deck.push(...out); shuffle(g, p.deck);
+  if (out.length) emit(g, 'shuffle', { side, count: out.length });
   note(g, `${p.name} mulligans ${out.length} card(s).`);
 }
 
