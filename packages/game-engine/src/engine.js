@@ -25,7 +25,7 @@ export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero
   const g = {
     cards: { ...cards, ...buildJobCards(heroes, quests) }, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
     log: [], events: [], pending: null, players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
-    otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_)/.test(id); })
+    otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_)/.test(id); })
   };
   g.players[0] = makePlayer(g, 0, hero0, deck0);
   g.players[1] = makePlayer(g, 1, hero1, deck1);
@@ -80,7 +80,9 @@ function makePlayer(g, side, heroId, customDeck) {
   return {
     side, heroId, baseHeroId: heroId, name: h.name, hp, maxHp: hp, armor: h.bossArmor || 0, frozen: false,
     mana: 0, maxMana: 0, deck, hand: [], board: [], graveyard: [], secrets: [], weapon: null, quest: null,
-    powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false
+    powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false,
+    // Returner (Re:Zero) state — kept for every player so effects never read undefined; only a Returner hero gains Memory from deaths
+    memory: 0, memoryGainedThisTurn: false, minionDiedSinceLastTurn: false, totalMemorySpent: 0, healthAtStartOfLastTurn: hp, deadFriendlyHistory: []
   };
 }
 
@@ -127,6 +129,7 @@ export function startTurn(g, side) {
   p.maxMana = Math.min(10, p.maxMana + 1); p.mana = p.maxMana; p.powerUsed = false; p.played = 0; p.spellDiscount = 0; p.heroAttacked = false; p.riskyRefines = 0;
   p.heroAttacks = p.weapon && !p.frozen ? 1 : 0;
   if (p.frozen) { p.frozen = false; }
+  returnerTurnStart(g, side);
   p.board.forEach((m) => {
     if (m.isLocation) { if (m.cooldown > 0) m.cooldown--; return; }
     m.sick = false;
@@ -140,6 +143,7 @@ export function startTurn(g, side) {
 export function endTurn(g) {
   if (g.over || g.pending) return;
   g.players[g.active].spellDiscount = 0;
+  if (isReturner(g, g.active)) g.players[g.active].minionDiedSinceLastTurn = false; // window: opponent's turn + this turn
   startTurn(g, foe(g.active));
 }
 
@@ -185,6 +189,7 @@ export function heal(g, ref, amt, srcSide = null) {
 export function silenceMinion(g, ref) {
   const f = findMinion(g, ref.uid); if (!f) return;
   const m = f.m, d = g.cards[m.id];
+  m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
   Object.assign(m, { taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
 }
@@ -570,6 +575,8 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       const t = pick(g, enemyCands(g, side)); if (t) hit(t, 2, { elem: 'fire' });
       break;
     }
+    case 'rz': runReturner(g, e, side, target, source, isSpell, elem, sd); break;
+    case 'rzRemember': { const P = g.players[side]; predict(g, side, 2, { kind: 'remember', drawInstead: !!P.minionDiedSinceLastTurn }); break; }
     default: UNSUPPORTED.add(e.kind); note(g, `(effect "${e.kind}" not ported)`);
   }
 }
@@ -588,7 +595,7 @@ export function resolveDeaths(g) {
       for (const m of [...p.board]) {
         if (m.hp > 0) continue;
         p.board = p.board.filter((x) => x !== m); again = true;
-        if (!m.isLocation) p.graveyard.push(m.id);
+        if (!m.isLocation) { p.graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
         emit(g, 'die', { uid: m.uid, side: s });
         if (m.dr && !m.isLocation) {
           const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
@@ -634,10 +641,15 @@ function checkBossPhase2(g) {
 // ---------- queries ----------
 export function effectiveCost(g, side, card) {
   const c = g.cards[card.id]; const p = g.players[side];
-  return Math.max(0, c.cost - (c.type === 'spell' ? p.spellDiscount : 0));
+  const mod = (card.costMod || 0) + (card.tmpCostMod && card.tmpCostTurn === g.turn ? card.tmpCostMod : 0);
+  return Math.max(0, c.cost - (c.type === 'spell' ? p.spellDiscount : 0) + mod);
 }
 const tauntOf = (g, side) => g.players[side].board.filter((m) => !m.isLocation && m.hp > 0 && m.taunt && !m.stealth);
-export function targetSpec(c) { return c.type === 'spell' ? c.target || null : (c.battlecry && c.battlecry.target) || null; }
+export function targetSpec(c, g, side) {
+  // Memory (X) cards may change (or drop) their target once the upgrade is active: `memTarget` (null = no target)
+  if (g && side != null && 'memTarget' in c && memoryActive(g, side, c)) return c.memTarget || null;
+  return c.type === 'spell' ? c.target || null : (c.battlecry && c.battlecry.target) || null;
+}
 export function validTargets(g, side, spec) {
   const o = foe(side), res = [];
   const live = (s, hideStealth) => liveMinions(g, s).filter((m) => !(hideStealth && m.stealth)).map(MR);
@@ -645,6 +657,7 @@ export function validTargets(g, side, spec) {
     case 'any': res.push(...live(side), ...live(o, true), R(side), R(o)); break;
     case 'friendlyMinion': res.push(...live(side)); break;
     case 'enemyMinion': res.push(...live(o, true)); break;
+    case 'damagedEnemyMinion': res.push(...liveMinions(g, o).filter((m) => !m.stealth && m.hp < m.maxHp).map(MR)); break;
     case 'enemy': res.push(...live(o, true), R(o)); break;
     case 'friendly': res.push(...live(side), R(side)); break;
     case 'minion': res.push(...live(side), ...live(o, true)); break;
@@ -666,12 +679,12 @@ export function canPlay(g, side, idx) {
   if (c.type === 'quest' && (p.quest || g.heroes[p.heroId].faction !== 'ro')) return false;
   if ((c.type === 'minion' || c.type === 'location') && p.board.length >= MAX_BOARD) return false;
   if (c.isSecret && (p.secrets.length >= 5 || p.secrets.some((s) => s.id === inst.id))) return false;
-  const spec = targetSpec(c);
-  if (spec && c.type === 'spell' && !validTargets(g, side, spec).length) return false;
+  const spec = targetSpec(c, g, side);
+  if (spec && c.type === 'spell' && !c.targetOptional && !validTargets(g, side, spec).length) return false;
   return true;
 }
 export function needsTarget(g, side, idx) {
-  const c = g.cards[g.players[side].hand[idx].id]; const spec = targetSpec(c);
+  const c = g.cards[g.players[side].hand[idx].id]; const spec = targetSpec(c, g, side);
   return spec && validTargets(g, side, spec).length ? spec : null;
 }
 
@@ -702,12 +715,18 @@ export function playCard(g, side, idx, target, pos) {
 function playCardInner(g, side, idx, target, pos) {
   if (!canPlay(g, side, idx)) return false;
   const p = g.players[side], inst = p.hand[idx], c = g.cards[inst.id];
-  const spec = targetSpec(c); let useTarget = null;
+  const spec = targetSpec(c, g, side); let useTarget = null;
   if (spec) { const vt = validTargets(g, side, spec); if (vt.length) { if (!target || !vt.some((r) => sameRef(r, target))) return false; useTarget = target; } }
   const combo = p.played > 0;
+  const memUp = memoryActive(g, side, c); // decided before paying, so the badge in hand always matches what happens
   p.mana -= effectiveCost(g, side, inst); p.hand.splice(idx, 1); p.played++;
   note(g, c.isSecret && side === 1 ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
   emit(g, 'play', { side, id: inst.id });
+  if (memUp) spendMemory(g, side, c.memory);
+  const prevUp = g.rzUp; g.rzUp = memUp;
+  try { return playResolve(g, side, p, inst, c, useTarget, combo, pos); } finally { g.rzUp = prevUp; }
+}
+function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   if (c.type === 'quest') { p.quest = { id: c.questId, progress: 0 }; return true; }
   if (c.type === 'hero') {
     const j = inst.job || {}, q = (j.q && g.quests[j.q]) || Object.values(g.quests).find((x) => x.evolveTo === c.heroKey || (x.branches || []).some((b) => b.evolveTo === c.heroKey));
@@ -722,7 +741,7 @@ function playCardInner(g, side, idx, target, pos) {
   if (c.type === 'weapon') {
     const lv = inst.refine || 0;
     const atk = c.atk + (combo && c.comboAtk ? c.comboAtk : 0) + (inst.bonusAtk || 0), dur = (c.durability || 2) + (inst.bonusDur || 0);
-    p.weapon = { id: inst.id, name: (lv > 0 ? `+${lv} ` : '') + c.name, atk, durability: dur, maxDurability: dur, refine: lv, elem: c.elem || null, lifesteal: !!c.lifesteal };
+    p.weapon = { id: inst.id, name: (lv > 0 ? `+${lv} ` : '') + c.name, atk, durability: dur, maxDurability: dur, refine: lv, elem: c.elem || null, lifesteal: !!c.lifesteal, immuneAttack: !!c.immuneAttack };
     p.heroAttacks = p.heroAttacked || p.frozen ? 0 : 1;
     if (c.onEquip) runEffect(g, c.onEquip, side, null, null, combo, false);
   } else if (c.type === 'location') {
@@ -831,7 +850,7 @@ function heroAttack(g, side, target) {
   if (target.kind === 'hero') dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
-    if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); }
+    if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
   }
   w.durability--;
   if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; }
@@ -855,7 +874,11 @@ export const locationTargetSpec = (g, m) => g.cards[m.id].locTarget || null;
 export function resolvePending(g, choice) {
   const pd = g.pending; if (!pd) return false;
   const p = g.players[pd.side];
-  if (pd.type === 'discover') { if (p.hand.length < MAX_HAND && g.cards[choice]) p.hand.push(mk(g, choice)); g.pending = null; }
+  if (pd.type === 'discover') {
+    if (p.hand.length < MAX_HAND && g.cards[choice]) { const inst = mk(g, choice); if (pd.discount) { inst.tmpCostMod = -pd.discount; inst.tmpCostTurn = g.turn; } p.hand.push(inst); }
+    g.pending = null;
+  }
+  else if (pd.type === 'predict') { const i = typeof choice === 'number' && choice >= 0 && choice < pd.uids.length ? choice : Math.max(0, pd.uids.indexOf(choice)); g.pending = null; applyPredict(g, pd.side, pd.uids, i, pd.hook); }
   else if (pd.type === 'branch') { const bi = pd.choices[choice] ? choice : 0; g.pending = null; giveJobCard(g, pd.side, pd.q, bi); }
   resolveDeaths(g); resolveQuests(g);
   return true;
@@ -865,13 +888,218 @@ function refName(g, r) {
   const f = findMinion(g, r.uid); return f ? f.m.name : 'a minion';
 }
 
+// ---------- Returner (RE:ZERO class, Balanced Draft 2.1) ----------
+// Memory: a Returner hero gains 1 the first time a friendly minion dies on its own turn and 1 the first time
+// on the opponent's turn (memoryGainedThisTurn resets at the start of EVERY turn); hard cap MEMORY_MAX.
+// Memory (X) cards spend X automatically when played with at least X Memory and run their upgraded effect.
+export const MEMORY_MAX = GAME_RULES.RETURNER_MEMORY_MAX;
+export const isReturner = (g, side) => !!(g.heroes[g.players[side].heroId] || {}).returner;
+export function memoryActive(g, side, c) { return !!(c && c.memory > 0 && g.players[side].memory >= c.memory); }
+// UI helper: is this hand card's upgrade live right now? (Memory (X) cards, and Reinhard's "spent at least N" check)
+export function memoryUpgradeActive(g, side, inst) {
+  const c = g.cards[inst.id]; if (!c) return false;
+  if (c.rzSpentReq) return g.players[side].totalMemorySpent >= c.rzSpentReq;
+  return memoryActive(g, side, c);
+}
+export function gainMemory(g, side, n) {
+  const p = g.players[side], before = p.memory;
+  p.memory = Math.min(MEMORY_MAX, p.memory + n);
+  if (p.memory !== before) { note(g, `${p.name} gains ${p.memory - before} Memory (${p.memory}/${MEMORY_MAX}).`); emit(g, 'memory', { side, delta: p.memory - before, value: p.memory }); }
+  return p.memory - before;
+}
+export function spendMemory(g, side, x) {
+  const p = g.players[side];
+  if (!(x > 0) || p.memory < x) return false;
+  p.memory -= x; p.totalMemorySpent += x;
+  note(g, `${p.name} spends ${x} Memory (${p.memory}/${MEMORY_MAX}).`);
+  emit(g, 'memory', { side, delta: -x, value: p.memory });
+  // Beatrice: the first time you spend Memory each turn -> restore 3 Health to your hero and gain +1/+1 (each Beatrice once per turn)
+  for (const m of p.board) {
+    if (m.hp <= 0 || m.silenced || !(g.cards[m.id] || {}).rzBeatrice || m.beaTurn === g.turn) continue;
+    m.beaTurn = g.turn; heal(g, R(side), 3, side); m.atk += 1; m.hp += 1; m.maxHp += 1;
+  }
+  return true;
+}
+function returnerTurnStart(g, side) {
+  for (const P of g.players) P.memoryGainedThisTurn = false;           // both players, every turn
+  const p = g.players[side];
+  if (isReturner(g, side)) p.healthAtStartOfLastTurn = p.hp;            // for Return by Death
+  for (const P of g.players) for (const m of P.board) {
+    if (m.atkDebuff && m.atkDebuffUntil === side) { m.atk += m.atkDebuff; m.atkDebuff = 0; m.atkDebuffUntil = null; } // Shamac wears off
+  }
+  for (const m of p.board) if (m.tempWindfury) { m.tempWindfury = false; m.windfury = !!(g.cards[m.id] || {}).windfury; } // Wilhelm: "this turn"
+}
+function recordFriendlyDeath(g, side, m) {
+  const p = g.players[side];
+  p.minionDiedSinceLastTurn = true;
+  const h = p.deadFriendlyHistory, i = h.indexOf(m.id);
+  if (i >= 0) h.splice(i, 1); h.push(m.id); if (h.length > 20) h.shift(); // distinct ids, most recent last
+  if (isReturner(g, side) && !p.memoryGainedThisTurn) { p.memoryGainedThisTurn = true; gainMemory(g, side, 1); }
+}
+
+// Predict (N): look at the top N cards; one goes on top, the rest to the bottom. The human picks in a modal,
+// AI / auto-play picks immediately. hook: { kind: 'appa'|'julius'|'otto'|'gospel'|'remember', drawInstead? }
+export function predict(g, side, n, hook = {}) {
+  const p = g.players[side];
+  const top = p.deck.slice(-n).reverse();                               // index 0 = current top card
+  note(g, `${p.name} predicts the top ${top.length} card${top.length === 1 ? '' : 's'}.`);
+  if (!top.length) { applyPredict(g, side, [], -1, hook); return; }
+  const uids = top.map((c) => c.uid);
+  if (top.length >= 2 && side === 0 && !g.ai0) { g.pending = { type: 'predict', side, uids, ids: top.map((c) => c.id), n, hook }; return; }
+  applyPredict(g, side, uids, aiPredictPick(g, side, top, hook), hook);
+}
+function aiPredictPick(g, side, top, hook) {
+  const p = g.players[side], next = Math.min(10, p.maxMana + (hook.drawInstead || hook.kind === 'otto' ? 0 : 1));
+  let best = 0, bs = -1e9;
+  top.forEach((c, i) => { const d = g.cards[c.id] || {}; const cost = d.cost || 0; const s = cost <= next ? cost * 2 + (d.type === 'minion' ? 1 : 0) : -cost; if (s > bs) { bs = s; best = i; } });
+  return best;
+}
+export function aiPendingChoice(g) {
+  const pd = g.pending; if (!pd) return 0;
+  if (pd.type === 'discover') return pick(g, pd.choices);
+  if (pd.type === 'predict') { const p = g.players[pd.side]; const top = pd.uids.map((u) => p.deck.find((c) => c.uid === u)).filter(Boolean); return aiPredictPick(g, pd.side, top, pd.hook || {}); }
+  return 0;
+}
+function applyPredict(g, side, uids, chosenIdx, hook = {}) {
+  const p = g.players[side];
+  const shown = uids.map((u) => p.deck.find((c) => c.uid === u)).filter(Boolean);
+  const chosen = chosenIdx >= 0 ? shown[chosenIdx] || shown[0] : null;
+  if (shown.length) {
+    p.deck = p.deck.filter((c) => !shown.includes(c));
+    for (const c of shown) if (c !== chosen) p.deck.unshift(c);         // others -> bottom
+    if (chosen) p.deck.push(chosen);                                     // chosen -> top
+  }
+  emit(g, 'predict', { side, n: shown.length });
+  switch (hook.kind) {
+    case 'gospel': if (chosen) chosen.costMod = (chosen.costMod || 0) - 1; break;
+    case 'otto': if (p.memory >= 2 && p.deck.length) draw(g, side); break;
+    case 'remember':
+      if (hook.drawInstead && chosen) { draw(g, side); note(g, `${p.name} remembers: draws the chosen card and takes 1 damage.`); dealDamage(g, R(side), 1, null, {}); }
+      break;
+    default: break;
+  }
+  if (hook.after) runReturnerAfter(g, side, hook.after);
+  resolveDeaths(g);
+}
+function runReturnerAfter(g, side, after) {
+  if (after === 'julius') summonN(g, side, 'rz_tok_wisp', 2);
+}
+
+function runReturner(g, e, side, target, source, isSpell, elem, sd) {
+  const p = g.players[side], o = g.players[foe(side)], up = !!g.rzUp;
+  const hit = (ref, amt, op = {}) => dealDamage(g, ref, amt, side, { elem, ...op });
+  const enemyMin = () => liveMinions(g, foe(side));
+  const self = source && source.kind === 'minion' ? findMinion(g, source.uid) : null;
+  const tm = target && target.kind === 'minion' ? findMinion(g, target.uid) : null;
+  const buff = (m, a, h) => { m.atk += a; m.hp += h; m.maxHp += h; };
+  switch (e.key) {
+    // A. early loop & memory builders
+    case 'appa': predict(g, side, 2, { kind: 'appa' }); break;
+    case 'felt': { // Last Breath: a Stolen Insignia into the top 3 cards of the deck
+      const n = p.deck.length, at = n - Math.floor(g.rng() * Math.min(3, n + 1)); // top = end of the array
+      p.deck.splice(Math.max(0, at), 0, mk(g, 'rz_tok_insignia')); break;
+    }
+    case 'witch_scent': if (tm) { buff(tm.m, 1, 1); tm.m.taunt = true; } if (up) draw(g, side); break;
+    case 'otto': predict(g, side, 2, { kind: 'otto' }); break;
+    case 'ram': {
+      const pool = o.hand.filter((c) => !c.revealed), shown = [];
+      for (let i = 0; i < 2 && pool.length; i++) { const c = pool.splice(Math.floor(g.rng() * pool.length), 1)[0]; c.revealed = true; shown.push(c); }
+      if (shown.length) { note(g, `${p.name} reveals ${shown.map((c) => g.cards[c.id].name).join(' & ')} in ${o.name}'s hand.`); emit(g, 'reveal', { side, ids: shown.map((c) => c.id) }); }
+      if (up && tm) hit(target, 2);
+      break;
+    }
+    case 'rom': gainMemory(g, side, 1); break;                           // bypasses the once-per-turn gain, still capped
+    case 'failed_loop': if (tm) tm.m.hp = 0; resolveDeaths(g); gainMemory(g, side, 2); draw(g, side); break;
+    case 'patrasche': if (up && self) { buff(self.m, 1, 1); self.m.taunt = true; } break;
+    // B. rewrite fate
+    case 'shamac': if (tm) {
+      if (up) silenceMinion(g, target);
+      const m = tm.m; if (m.atk > 1) { m.atkDebuff = (m.atkDebuff || 0) + (m.atk - 1); m.atk = 1; m.atkDebuffUntil = side; }
+      if (up) hit(target, 2 + sd);
+    } break;
+    case 'rem': if (up) enemyMin().forEach((m) => hit(MR(m), 2)); else if (tm) hit(target, 2); break;
+    case 'invisible_providence': dealDamage(g, R(side), 3, null, {}); if (tm) { tm.m.hp = 0; } break;
+    case 'crusch': if (tm) {
+      const board = g.players[tm.side].board, adj = [board[tm.idx - 1], board[tm.idx + 1]].filter((m) => m && !m.isLocation && m.hp > 0);
+      hit(target, 3); if (up) adj.forEach((m) => hit(MR(m), 2));
+    } break;
+    case 'wilhelm': if (up && self) { if (!self.m.windfury) self.m.tempWindfury = true; self.m.windfury = true; self.m.attacks = Math.max(self.m.attacks, 2); } break;
+    case 'garfiel': if (up && self) { buff(self.m, 2, 2); heal(g, R(side), 4, side); } break;
+    case 'el_minya': { const tg = enemyMin(); const amt = (up ? 5 : 3) + sd; tg.forEach((m) => hit(MR(m), amt)); if (up) tg.forEach((m) => { if (m.hp > 0) m.frozen = true; }); break; }
+    // C. information, draw & contracts
+    case 'gospel': predict(g, side, 3, { kind: 'gospel' }); break;
+    case 'roswaal': draw(g, foe(side)); draw(g, side); draw(g, side); gainMemory(g, side, 1); break;
+    case 'puck': {
+      if (tm) tm.m.frozen = true;
+      if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) p.hand.push(p.deck.splice(i, 1)[0]); }
+      break;
+    }
+    case 'cor_leonis': heal(g, R(side), 5, side); if (up && tm && tm.side === side) { buff(tm.m, 2, 2); tm.m.lifesteal = true; } break;
+    case 'crossroads': {
+      const pool = shuffle(g, Object.keys(g.cards).filter((id) => { const c = g.cards[id]; return c.memory > 0 && !c.token; }));
+      const choices = pool.slice(0, 3); if (!choices.length) break;
+      if (side === 0 && !g.ai0) g.pending = { type: 'discover', side, choices, title: 'Discover', titleTH: 'ค้นพบ', discount: 1 };
+      else if (p.hand.length < MAX_HAND) { const inst = mk(g, pick(g, choices)); inst.tmpCostMod = -1; inst.tmpCostTurn = g.turn; p.hand.push(inst); }
+      break;
+    }
+    case 'echidna': draw(g, side); draw(g, side); dealDamage(g, R(side), 3, null, {}); if (up) draw(g, side); break;
+    case 'julius': predict(g, side, 2, { kind: 'julius', after: up ? 'julius' : null }); break;
+    case 'white_whale_fog': {
+      enemyMin().forEach((m) => silenceMinion(g, MR(m)));
+      if (up) { const t = pick(g, enemyMin()); if (t) { o.board = o.board.filter((x) => x !== t); note(g, `${t.name} is erased from the timeline.`); emit(g, 'exile', { uid: t.uid, side: foe(side) }); } }
+      break;
+    }
+    // D. loop payoffs & finishers
+    case 'checkpoint': {
+      const ids = p.deadFriendlyHistory.slice(-2).reverse();
+      for (const id of ids) {
+        if (p.board.length >= MAX_BOARD || !g.cards[id]) break;
+        const m = makeMinion(g, id, side); m.dr = null; m.drSilenced = true; if (up) m.rush = true;
+        p.board.push(m); emit(g, 'summon', { uid: m.uid });
+      }
+      break;
+    }
+    case 'emilia': {
+      enemyMin().forEach((m) => { m.frozen = true; });
+      if (up) { [...enemyMin().filter((m) => m.frozen).map(MR), R(foe(side))].forEach((r) => hit(r, 4)); }
+      break;
+    }
+    case 'true_plan': draw(g, side); draw(g, side); if (up) p.hand.forEach((c) => { c.tmpCostMod = (c.tmpCostTurn === g.turn ? c.tmpCostMod || 0 : 0) - 2; c.tmpCostTurn = g.turn; }); break;
+    case 'satella': {
+      for (const P of g.players) for (const m of P.board) {
+        if (m.isLocation || m.hp <= 0 || (self && m.uid === self.m.uid)) continue;
+        m.atk = 1; m.hp = 1; m.maxHp = 1; m.atkDebuff = 0; m.atkDebuffUntil = null; m.frozen = true;
+      }
+      if (up && p.hand.length < MAX_HAND) p.hand.push(mk(g, 'rz_tok_rbd'));
+      break;
+    }
+    case 'rbd': { const to = Math.min(p.maxHp, p.healthAtStartOfLastTurn); if (to > p.hp) heal(g, R(side), to - p.hp, side); break; }
+    case 'reinhard': {
+      if (p.totalMemorySpent >= (g.cards.rz_reinhard || {}).rzSpentReq) {
+        const w = g.cards.rz_wpn_reid;
+        p.weapon = { id: 'rz_wpn_reid', name: w.name, atk: w.atk, durability: w.durability, maxDurability: w.durability, refine: 0, elem: null, lifesteal: false, immuneAttack: true };
+        p.heroAttacks = p.heroAttacked || p.frozen ? 0 : 1;
+        note(g, `${p.name} equips ${w.name}!`);
+      }
+      break;
+    }
+    case 'final_loop': {
+      const total = Math.min(GAME_RULES.FINAL_LOOP_CAP, GAME_RULES.FINAL_LOOP_BASE + p.totalMemorySpent); // hard cap 16 (no Spell Damage on top)
+      for (let k = 0; k < total; k++) { if (g.over) break; const t = pick(g, [...enemyMin().map(MR), R(foe(side))]); if (t) hit(t, 1); }
+      if (up && !g.over) hit(R(foe(side)), 4);
+      break;
+    }
+    default: UNSUPPORTED.add('rz:' + e.key);
+  }
+}
+
 // ---------- AI (scoring ported from the classic) ----------
 const AI = {
   value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
 };
 export function autoStep(g, side) {
   if (g.over || g.active !== side) return false;
-  if (g.pending && g.pending.side === side) resolvePending(g, g.pending.type === 'discover' ? pick(g, g.pending.choices) : 0);
+  if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
   const p = g.players[side];
   const ji = p.hand.findIndex((c, i) => g.cards[c.id].type === 'hero' && canPlay(g, side, i));
@@ -894,7 +1122,7 @@ export function autoStep(g, side) {
     const c = g.cards[p.hand[i].id], spec = needsTarget(g, side, i); let tgt = null;
     if (spec) {
       const ts = validTargets(g, side, spec), ef = c.effect || c.battlecry || {};
-      const friendly = ['heal', 'buff', 'spendZenyBuff', 'copyFriendly'].includes(ef.kind);
+      const friendly = ['heal', 'buff', 'spendZenyBuff', 'copyFriendly'].includes(ef.kind) || (ef.kind === 'rz' && ['witch_scent', 'failed_loop', 'cor_leonis'].includes(ef.key));
       const good = ts.filter((t) => (friendly ? t.side === side : t.side !== side));
       if (!good.length && friendly) continue;
       const pool = good.length ? good : ts;
@@ -1004,11 +1232,13 @@ function classicChoose(g, side) {
           if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true); target = t.ref; score += t.bonus; }
           else if (bc.kind === 'buff') { target = buffTarget(); if (target) score += 4; }
         }
-        const spec = targetSpec(d);
+        const spec = targetSpec(d, g, side);
+        if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
         if (target === null && spec && validTargets(g, side, spec).length) return;
         consider(score, A(target));
       } else {
         const e = d.effect; if (!e) return; const k = e.kind;
+        if (k === 'rz') { const a = rzSpellChoice(g, side, d, e, { damageTarget, aoeValue, buffTarget, val }); if (a) consider(a.score, A(a.target)); return; }
         if (k === 'gainZeny' || k === 'gainCoins' || k === 'gainManaAndZeny') consider(18, A(null));
         else if (['damage', 'spendZenyDmg', 'spendCoinsDmg', 'damageAndMulti', 'asuraStrike', 'acidDemo'].includes(k)) {
           const amt = k === 'asuraStrike' ? ((e.base || 4) + Math.min(6, me.mana - effectiveCost(g, side, c))) : k === 'acidDemo' ? 6 : (e.amount || e.base || 2);
@@ -1076,10 +1306,38 @@ function classicChoose(g, side) {
   }
   return null;
 }
+// Classic-AI scoring for Returner spells: returns { score, target } or null (skip)
+function rzSpellChoice(g, side, d, e, h) {
+  const me = g.players[side], en = g.players[foe(side)], up = memoryActive(g, side, d);
+  const spec = targetSpec(d, g, side), vt = spec ? validTargets(g, side, spec) : [];
+  const enemyMins = vt.filter((r) => r.kind === 'minion' && r.side !== side).map((r) => findMinion(g, r.uid).m);
+  const best = (arr, f) => arr.reduce((b, x) => (!b || f(x) > f(b) ? x : b), null);
+  switch (e.key) {
+    case 'witch_scent': { const t = h.buffTarget(); return t ? { score: 10 + (up ? 4 : 0), target: t } : null; }
+    case 'failed_loop': {
+      if (me.memory >= 4) return null;
+      const mine = vt.map((r) => findMinion(g, r.uid).m), t = best(mine, (m) => (m.dr ? 6 : 0) - h.val(m));
+      return t && (t.dr || h.val(t) <= 4) ? { score: 12, target: MR(t) } : null;
+    }
+    case 'shamac': { const t = best(enemyMins, (m) => m.atk + (up ? 2 : 0)); return t && t.atk >= 3 ? { score: 10 + t.atk, target: MR(t) } : null; }
+    case 'invisible_providence': { const t = best(enemyMins, h.val); return t && h.val(t) >= 5 && me.hp > 8 ? { score: 10 + h.val(t), target: MR(t) } : null; }
+    case 'el_minya': { const v = h.aoeValue(up ? 5 : 3); return v >= 4 ? { score: 12 + v * 3, target: null } : null; }
+    case 'white_whale_fog': { const n = en.board.filter((m) => !m.isLocation && m.hp > 0).length; return n >= 2 || (up && n >= 1) ? { score: 12 + n * 3, target: null } : null; }
+    case 'gospel': return { score: 6, target: null };
+    case 'roswaal': return me.hand.length <= 6 ? { score: 10, target: null } : null;
+    case 'cor_leonis': { const miss = me.maxHp - me.hp; if (miss < 4 && !up) return null; return { score: 7 + Math.min(5, miss) + (up ? 4 : 0), target: up ? h.buffTarget() : null }; }
+    case 'crossroads': return me.hand.length <= 8 ? { score: 9, target: null } : null;
+    case 'checkpoint': return me.deadFriendlyHistory.length && me.board.length < MAX_BOARD ? { score: 14 + me.deadFriendlyHistory.length * 4, target: null } : null;
+    case 'true_plan': return me.hand.length <= 6 ? { score: 14, target: null } : null;
+    case 'final_loop': return { score: 30, target: null };
+    case 'rbd': { const gain = Math.min(me.maxHp, me.healthAtStartOfLastTurn) - me.hp; return gain >= 4 ? { score: 10 + gain, target: null } : null; }
+    default: return null;
+  }
+}
 export function aiStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (side === 0) return autoStep(g, side); // player-side auto bot keeps the simple heuristics (as in the classic)
-  if (g.pending && g.pending.side === side) resolvePending(g, g.pending.type === 'discover' ? pick(g, g.pending.choices) : 0);
+  if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;

@@ -25,6 +25,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm sim:verify
+      - run: pnpm test
       - run: pnpm build:client
       - uses: actions/configure-pages@v6
         with:

@@ -27,6 +27,7 @@ Both commands must pass with 0 errors:
 
 ```bash
 pnpm sim:verify     # data integrity + drop-rate audit
+pnpm test           # engine unit tests (packages/game-engine/test)
 pnpm build:client   # production build of apps/web-client
 ```
 

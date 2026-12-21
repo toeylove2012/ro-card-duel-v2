@@ -9,7 +9,11 @@ export const GAME_RULES = {
   TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
   PHASE2_HP_THRESHOLD: 0.5, // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
   JOB_CARD_COST: 2, // Mana to play the job card earned from an RO Job Quest (game-balance value, not RO data)
-  GOLDEN_HERO_WINS: 25 // Hero Mastery: wins with a class to unlock its Golden Hero + Golden Hero Power (the only mastery reward)
+  GOLDEN_HERO_WINS: 25, // Hero Mastery: wins with a class to unlock its Golden Hero + Golden Hero Power (the only mastery reward)
+  // Returner (RE:ZERO, Balanced Draft 2.1)
+  RETURNER_MEMORY_MAX: 5, // Memory hard cap
+  FINAL_LOOP_BASE: 6, // Return by Death - Final Loop: 6 + 1 per Memory spent this game ...
+  FINAL_LOOP_CAP: 16 // ... capped at 16 damage
 };
 
 export const ELEMENT_ADVANTAGE = {

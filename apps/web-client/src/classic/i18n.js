@@ -9,7 +9,11 @@ const LOGR = [
   [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! /, 'กับดักทำงาน! '],
   [/^QUEST COMPLETE! (.+) receives the (.+) Job Card\.$/, 'เควสต์สำเร็จ! $1 ได้รับการ์ดอาชีพ $2'],
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
-  [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!']
+  [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!'],
+  // Returner (RE:ZERO)
+  [/^(.+) gains (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ได้รับความทรงจำ $2 ($3/$4)'], [/^(.+) spends (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ใช้ความทรงจำ $2 ($3/$4)'],
+  [/^(.+) predicts the top (\d+) cards?\.$/, '$1 มองอนาคตการ์ด $2 ใบบนสุด'], [/^(.+) remembers: draws the chosen card and takes 1 damage\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือกและรับดาเมจ 1'],
+  [/^(.+) reveals (.+) in (.+)'s hand\.$/, '$1 เปิดเผย $2 บนมือของ $3'], [/^(.+) is erased from the timeline\.$/, '$1 ถูกลบออกจากเส้นเวลา'], [/^(.+) equips (.+)!$/, '$1 สวม $2!']
 ];
 export function trMsg(txt) {
   if (!txt || !isTH()) return txt;

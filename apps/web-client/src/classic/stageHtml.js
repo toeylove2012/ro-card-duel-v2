@@ -15,6 +15,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <div id="hero-1" class="hero" data-kind="hero" data-owner="1"></div>
     <div id="power-1" class="power" data-kind="power" data-owner="1"></div>
     <div id="mana-1"></div>
+    <div id="mem-1" class="mem-ctr" aria-live="polite"></div>
     <div id="deck-1" class="deck" data-deck="1"></div>
     <button id="grave-1" class="grave-btn" title="View Enemy Graveyard">&#9760; 0</button>
 
@@ -28,6 +29,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <div id="hero-0" class="hero" data-kind="hero" data-owner="0"></div>
     <div id="power-0" class="power" data-kind="power" data-owner="0"></div>
     <div id="mana-0"></div>
+    <div id="mem-0" class="mem-ctr" aria-live="polite"></div>
     <div id="deck-0" class="deck" data-deck="0"></div>
     <button id="grave-0" class="grave-btn" title="View Your Graveyard">&#9760; 0</button>
     <div id="comboBadge">&#10022; COMBO ACTIVE</div>

@@ -141,7 +141,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (P.hp <= 0) cls.push('dead');
     if (P.enraged) cls.push('enraged');
     if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
-    const tierLabel = h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
+    const tierLabel = h.className ? U(h.className, h.classNameTH || h.className) : h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
     setClass(el, cls.join(' '));
     let sec = '';
     if (P.secrets.length) {
@@ -232,9 +232,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
-      const ec = E.effectiveCost(g, 0, c);
+      const ec = E.effectiveCost(g, 0, c), memOn = E.memoryUpgradeActive(g, 0, c);
+      if (memOn) cls.push('mem-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
-      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec }));
+      const memBadge = memOn ? `<i class="mem-badge" title="${U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')}">&#10227; ${d.memory ? U(`Memory ${d.memory}`, `ความทรงจำ ${d.memory}`) : U('Ready', 'พร้อม')}</i>` : '';
+      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec }) + memBadge);
       el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
     }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
@@ -243,11 +245,24 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[1], n = P.hand.length;
     const step = n > 1 ? Math.min(42, (340 - 68) / (n - 1)) : 0, total = 68 + step * Math.max(0, n - 1), sx = 180 - total / 2;
     reconcile($('#enemyHand'), P.hand, (c) => c.uid, () => { const el = document.createElement('div'); el.className = 'back back-face'; return el; }, (el, c, i) => {
+      if (c.revealed && cards[c.id]) { setClass(el, 'back back-face revealed'); setHTML(el, `<img src="${cardArtImg(cards[c.id])}" alt=""><b>${cards[c.id].name}</b>`); el.title = cards[c.id].name; }
       const off = i - (n - 1) / 2; el.style.transform = `translate3d(${sx + i * step}px,${-off * off * 1.3}px,0) rotate(${-off * 3.8}deg)`; el.style.zIndex = String(i + 1);
     }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
     $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
+  const memLast = [null, null];
+  function renderMemory(g, o) {
+    const P = g.players[o], el = $('#mem-' + o); if (!el) return;
+    if (!E.isReturner(g, o)) { el.classList.remove('on'); memLast[o] = null; return; }
+    const max = E.MEMORY_MAX; let pips = '';
+    for (let i = 0; i < max; i++) pips += `<i class="${i < P.memory ? 'full' : ''}"></i>`;
+    setHTML(el, `<span class="mem-ico">&#10227;</span><span class="mem-lbl">${U('Memory', 'ความทรงจำ')}</span><b>${P.memory}/${max}</b><span class="mem-pips">${pips}</span>`);
+    el.classList.add('on'); el.title = U(`Memory ${P.memory}/${max} · spent this game: ${P.totalMemorySpent}`, `ความทรงจำ ${P.memory}/${max} · ใช้ไปแล้วในเกมนี้: ${P.totalMemorySpent}`);
+    if (memLast[o] !== null && memLast[o] !== P.memory) { el.classList.remove('pulse', 'gain', 'spend'); void el.offsetWidth; el.classList.add('pulse', P.memory > memLast[o] ? 'gain' : 'spend'); }
+    memLast[o] = P.memory;
+  }
   function renderMana(g, o) {
+    renderMemory(g, o);
     const P = g.players[o]; let s = '';
     for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
     setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div>`);
@@ -694,7 +709,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const dmg = E.effectDamagePreview(g, o, pw.effect, !!(pw.effect && pw.effect.isSpell));
       const stx = o === 1 ? U('Enemy Hero Power', 'สกิลฮีโร่ของศัตรู') : P.powerUsed ? U('Used this turn', 'ใช้ไปแล้วเทิร์นนี้') : P.mana < pw.cost ? U(`Needs ${pw.cost} Mana`, `ต้องใช้ ${pw.cost} มานา`) : U('Ready to use', 'พร้อมใช้งาน');
       const how = o === 0 ? (pw.target ? U('Hold-drag onto a target, or click then pick a target.', 'กดค้างลากไปที่เป้า หรือคลิกแล้วเลือกเป้า') : U('Click, or drag onto the board.', 'คลิก หรือลากขึ้นไปบนบอร์ด')) : '';
-      const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${thCardText(pw.text)}</div>` +
+      const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${isTH() && pw.textTH ? pw.textTH : thCardText(pw.text)}</div>` +
         (dmg !== null ? `<div>${U('Net damage', 'ดาเมจสุทธิ')}: <b>${dmg}</b>${pw.effect.kind === 'aoe' ? U(' to each enemy minion', ' ใส่มินเนี่ยนศัตรูทุกตัว') : ''}<br><small>${U('+50% (min +1) vs a weaker element · Armor absorbs damage first', '+50% (อย่างน้อย +1) เมื่อชนะทางธาตุ · เกราะรับดาเมจก่อน')}</small></div>` : '') +
         `<div>${stx}${how ? '<br><small>' + how + '</small>' : ''}</div>`;
       return { d: null, main: cardBox(Object.assign({}, pw, { type: 'power' })), tips };

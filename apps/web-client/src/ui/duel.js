@@ -15,6 +15,7 @@ import { heroMastery, PREVIEW } from './mastery.js';
 const HEROES = heroesData.HEROES;
 const CARD_DB = cards;
 const L = (en, th) => (isTH() ? th : en);
+const clsName = (h) => (h && h.className ? L(h.className, h.classNameTH || h.className) : (h && h.name) || ''); // e.g. Returner (hero: Subaru Natsuki)
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
@@ -385,7 +386,7 @@ export function mountHub(root) {
       return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
         <span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
         <span class="cs-medal"><img src="${powerArtOf(id)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${portrait(id)}'"></span>
-        <span class="cs-name">${esc(h.name)}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
+        <span class="cs-name">${esc(clsName(h))}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
     box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
@@ -395,8 +396,8 @@ export function mountHub(root) {
       if (!id) { el.innerHTML = `<div class="cs-hint">${L('Hover or tap a class to see its details. Double-click (or Choose) to start.', 'ชี้หรือแตะคลาสเพื่อดูรายละเอียด ดับเบิลคลิก (หรือกดเลือก) เพื่อเริ่ม')}</div>`; return; }
       const h = HEROES[id], pw = h.power || {}, w = wins[id] || 0, m = masteryOf(w);
       const custom = getActiveDeck(id), golden = goldenCopies(deckIdsFor(id));
-      el.innerHTML = `<h3>${esc(h.name)}</h3>
-        <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${powerArtOf(id)}" alt="" onerror="this.onerror=null;this.src='${portrait(id)}'"><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? thCardText(pw.text || '') : (pw.text || '')}</small></div></div></div>
+      el.innerHTML = `<h3>${esc(h.className ? `${h.name} · ${clsName(h)}` : h.name)}</h3>
+        <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${powerArtOf(id)}" alt="" onerror="this.onerror=null;this.src='${portrait(id)}'"><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? (pw.textTH || thCardText(pw.text || '')) : (pw.text || '')}</small></div></div></div>
         <div class="cs-sec"><b>${L('Job path', 'สายอาชีพ')}</b><div>${esc(h.path || '-')}</div>${(h.tags || []).length ? `<small>${esc(h.tags.join(' · '))}</small>` : ''}</div>
         <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
           <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / GAME_RULES.GOLDEN_HERO_WINS)}%"></i></div>
@@ -475,7 +476,14 @@ export function mountHub(root) {
         return `<div class="panel"><div class="modal-title">${won ? L('🏆 Victory!', '🏆 ชนะ!') : g.winner === -1 ? L('Draw', 'เสมอ') : L('💀 Defeat', '💀 แพ้')}</div><div class="modal-sub">${esc(formatReward(st.reward)).replace(/\n/g, '<br>')}</div>${opts.auto ? `<div class="modal-sub">Auto-Farm: ${won ? L('Won — climbing to the next floor…', 'ชนะ — ขึ้นชั้นถัดไปในอีกครู่…') : L('Climb over', 'จบการไต่')}</div>` : ''}<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button><button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button></div>`;
       }
       const pd = g.pending; if (!pd) return '';
-      if (pd.type === 'discover') return `<div class="panel"><div class="modal-title">${esc(pd.title)}</div><div class="mrow">${pd.choices.map((id) => S.cardEl(id, `data-disc="${id}"`)).join('')}</div></div>`;
+      if (pd.type === 'predict') {
+        const top = pd.uids.map((u) => P0.deck.find((c) => c.uid === u)).filter(Boolean), hk = pd.hook || {};
+        const sub = hk.kind === 'remember' && hk.drawInstead ? L('You draw the chosen card and take 1 damage. The other goes to the bottom of your deck.', 'คุณจั่วใบที่เลือกและรับดาเมจ 1 อีกใบไปไว้ล่างสุดของเด็ค')
+          : hk.kind === 'gospel' ? L('The chosen card goes on top and costs (1) less. The others go to the bottom.', 'ใบที่เลือกไปไว้บนสุดและมีค่ามานาลดลง (1) ใบอื่นไปไว้ล่างสุด')
+          : L('The chosen card goes on top of your deck. The others go to the bottom.', 'ใบที่เลือกไปไว้บนสุดของเด็ค ใบอื่นไปไว้ล่างสุด');
+        return `<div class="panel predict-panel"><div class="modal-title">${L(`Predict ${top.length}`, `มองอนาคต ${top.length}`)}</div><div class="modal-sub">${sub}</div><div class="mrow">${top.map((c, i) => `<div class="pred-slot">${S.cardEl(c.id, `data-pred="${i}"`)}<small>${i === 0 ? L('Top card', 'ใบบนสุด') : L(`Card ${i + 1}`, `ใบที่ ${i + 1}`)}</small></div>`).join('')}</div></div>`;
+      }
+      if (pd.type === 'discover') return `<div class="panel"><div class="modal-title">${esc(L(pd.title, pd.titleTH || pd.title))}</div><div class="mrow">${pd.choices.map((id) => S.cardEl(id, `data-disc="${id}"`)).join('')}</div></div>`;
       if (pd.type === 'branch') return `<div class="panel"><div class="modal-title">${L('QUEST COMPLETE!', 'เควสต์สำเร็จ!')}</div><div class="modal-sub">${L('Choose your job path. Its Job Card goes to your hand; play it to change job.', 'เลือกสายอาชีพ แล้วรับการ์ดอาชีพสายนั้นขึ้นมือ ร่ายการ์ดเพื่อเปลี่ยนอาชีพ')}</div><div class="mrow">${pd.choices.map((b, i) => `<div class="pickb" data-branch="${i}"><img src="${portrait(b.evolveTo)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #d9b46a"><br><b>${esc(HEROES[b.evolveTo].name)}</b><br><small>${esc(b.path)}</small><br><small>${esc(isTH() && b.tagTH ? b.tagTH : b.tag)}</small></div>`).join('')}</div></div>`;
       return '';
     }
@@ -574,6 +582,7 @@ export function mountHub(root) {
       else if (S.handOpen()) S.setHandOpen(false);
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
       if ((el = c('[data-branch]'))) { E.resolvePending(g, +el.dataset.branch); return afterAction(); }
+      if ((el = c('[data-pred]'))) { E.resolvePending(g, +el.dataset.pred); return afterAction(); }
       if ((el = c('[data-mull]'))) { if (el.dataset.mull === '') return; const i = +el.dataset.mull; st.mull.marked.has(i) ? st.mull.marked.delete(i) : st.mull.marked.add(i); return render(); }
       if (c('#rfOreNormal')) { if (st.forge && !st.forge.busy) { st.forge.enriched = false; st.forge.fx = ''; renderForge(); } return; }
       if (c('#rfOreEnriched')) { if (st.forge && !st.forge.busy) { st.forge.enriched = true; st.forge.fx = ''; renderForge(); } return; }

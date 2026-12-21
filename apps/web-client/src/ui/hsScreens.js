@@ -82,7 +82,7 @@ export function mountPlayScreen(box, ctx) {
         <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
         ${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
-          <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
+          <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.className ? `${h.name} · ${L(h.className, h.classNameTH || h.className)}` : h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
         ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}
@@ -120,7 +120,7 @@ export function mountCollectionBook(box, ctx) {
 
   function editing() { return st.editId ? loadDecks().deckList.find((d) => d.id === st.editId) || null : null; }
   function tabs() { const d = editing(); return d ? [d.classId, 'neutral'] : [...CLASSES(), 'neutral']; }
-  const tabName = (k) => (k === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[k].name);
+  const tabName = (k) => (k === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[k].className ? L(HEROES[k].className, HEROES[k].classNameTH || HEROES[k].className) : HEROES[k].name);
   const poolFor = (tab) => Object.keys(cards).filter((id) => { const c = cards[id]; if (!c || c.token || c.type === 'quest' || id.startsWith('tok_') || id.startsWith('sig_')) return false; return (c.cardClass || 'neutral') === tab; })
     .sort((a, b) => cards[a].cost - cards[b].cost || cards[a].name.localeCompare(cards[b].name));
   function filtered(tab) {

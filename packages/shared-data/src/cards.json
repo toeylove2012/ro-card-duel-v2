@@ -5396,5 +5396,780 @@
     },
     "text": "<b>Rush</b>. <b>Lifesteal</b>. <b>Arrival:</b> Deal <b>4 damage</b> to all enemy minions.",
     "textTH": "<b>พุ่งชน</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+  },
+  "rz_appa": {
+    "id": "rz_appa",
+    "name": "Appa Stand Peddler",
+    "type": "minion",
+    "artKey": "art_vending_stall",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> <b>Predict 2</b>.",
+    "textTH": "<b>ลงสนาม:</b> <b>มองอนาคต 2</b>",
+    "art": {
+      "icon": "coin",
+      "c1": "#ffd98a",
+      "c2": "#5a3a10"
+    },
+    "atk": 1,
+    "hp": 2,
+    "tribe": "Demi-Human",
+    "battlecry": {
+      "kind": "rz",
+      "key": "appa"
+    }
+  },
+  "rz_felt": {
+    "id": "rz_felt",
+    "name": "Felt - Alleyway Runner",
+    "type": "minion",
+    "artKey": "art_mug_backslide",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a 1-Mana <b>Stolen Insignia</b> (Draw a card) into the top 3 cards of your deck.",
+    "textTH": "<b>จู่โจมไว</b> <b>สั่งเสีย:</b> สับ <b>Stolen Insignia</b> (1 มานา: จั่วการ์ด 1 ใบ) เข้าไปใน 3 ใบบนสุดของเด็คคุณ",
+    "art": {
+      "icon": "dagger",
+      "c1": "#ffe08a",
+      "c2": "#5a2a08"
+    },
+    "atk": 2,
+    "hp": 1,
+    "rush": true,
+    "tribe": "Demi-Human",
+    "deathrattle": {
+      "kind": "rz",
+      "key": "felt"
+    }
+  },
+  "rz_witch_scent": {
+    "id": "rz_witch_scent",
+    "name": "Witch's Scent",
+    "type": "spell",
+    "artKey": "art_whisper",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Give a friendly minion <b>Taunt</b> and +1/+1. <b>Memory (1)</b>: Draw a card.",
+    "textTH": "มอบ<b>ยั่วยุ</b>และ +1/+1 ให้มินเนี่ยนฝั่งเรา 1 ตัว <b>ความทรงจำ (1)</b>: จั่วการ์ด 1 ใบ",
+    "art": {
+      "icon": "skull",
+      "c1": "#c9a8ff",
+      "c2": "#2a1040"
+    },
+    "target": "friendlyMinion",
+    "memory": 1,
+    "effect": {
+      "kind": "rz",
+      "key": "witch_scent"
+    }
+  },
+  "rz_otto": {
+    "id": "rz_otto",
+    "name": "Otto - Ground Dragon Merchant",
+    "type": "minion",
+    "artKey": "art_cart_homun",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> <b>Predict 2</b>. If you have 2 or more Memory, draw the top card.",
+    "textTH": "<b>ลงสนาม:</b> <b>มองอนาคต 2</b> ถ้าคุณมีความทรงจำตั้งแต่ 2 ขึ้นไป ให้จั่วการ์ดใบบนสุด",
+    "art": {
+      "icon": "coin",
+      "c1": "#ffd98a",
+      "c2": "#4a3010"
+    },
+    "atk": 2,
+    "hp": 3,
+    "tribe": "Demi-Human",
+    "battlecry": {
+      "kind": "rz",
+      "key": "otto"
+    }
+  },
+  "rz_ram": {
+    "id": "rz_ram",
+    "name": "Ram - Wind of Clairvoyance",
+    "type": "minion",
+    "artKey": "art_warm_wind",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> Reveal 2 random cards in your opponent's hand. <b>Memory (1)</b>: Deal 2 damage to an enemy minion.",
+    "textTH": "<b>ลงสนาม:</b> เปิดดูการ์ดสุ่ม 2 ใบบนมือศัตรู <b>ความทรงจำ (1)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนศัตรู 1 ตัว",
+    "art": {
+      "icon": "wind",
+      "c1": "#ffc2e2",
+      "c2": "#5a1030"
+    },
+    "atk": 3,
+    "hp": 2,
+    "tribe": "Demi-Human",
+    "memory": 1,
+    "memTarget": "enemyMinion",
+    "battlecry": {
+      "kind": "rz",
+      "key": "ram"
+    }
+  },
+  "rz_rom": {
+    "id": "rz_rom",
+    "name": "Old Man Rom - Loot House Guard",
+    "type": "minion",
+    "artKey": "art_orc_warrior",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Taunt</b>. <b>Last Breath:</b> Gain 1 Memory (even if you already gained Memory this turn).",
+    "textTH": "<b>ยั่วยุ</b> <b>สั่งเสีย:</b> รับความทรงจำ 1 (แม้เทิร์นนี้จะได้รับความทรงจำไปแล้ว)",
+    "art": {
+      "icon": "shield",
+      "c1": "#d8b080",
+      "c2": "#3a2410"
+    },
+    "atk": 2,
+    "hp": 3,
+    "taunt": true,
+    "tribe": "Demi-Human",
+    "deathrattle": {
+      "kind": "rz",
+      "key": "rom"
+    }
+  },
+  "rz_failed_loop": {
+    "id": "rz_failed_loop",
+    "name": "Failed Loop",
+    "type": "spell",
+    "artKey": "art_clock_mechanical",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Destroy a friendly minion. Gain 2 Memory and draw a card.",
+    "textTH": "ทำลายมินเนี่ยนฝั่งเรา 1 ตัว รับความทรงจำ 2 และจั่วการ์ด 1 ใบ",
+    "art": {
+      "icon": "clock",
+      "c1": "#b8c8ff",
+      "c2": "#141a40"
+    },
+    "target": "friendlyMinion",
+    "effect": {
+      "kind": "rz",
+      "key": "failed_loop"
+    }
+  },
+  "rz_patrasche": {
+    "id": "rz_patrasche",
+    "name": "Patrasche - Loyal Earth Dragon",
+    "type": "minion",
+    "artKey": "art_grand_peco",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Rush</b>. <b>Memory (1)</b>: Gain +1/+1 and <b>Taunt</b>.",
+    "textTH": "<b>จู่โจมไว</b> <b>ความทรงจำ (1)</b>: รับ +1/+1 และ<b>ยั่วยุ</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#c8e0a0",
+      "c2": "#2a3a10"
+    },
+    "atk": 3,
+    "hp": 4,
+    "rush": true,
+    "tribe": "Dragon",
+    "memory": 1,
+    "battlecry": {
+      "kind": "rz",
+      "key": "patrasche"
+    }
+  },
+  "rz_shamac": {
+    "id": "rz_shamac",
+    "name": "Shamac - Black Mist",
+    "type": "spell",
+    "artKey": "art_isis_whisper",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Set an enemy minion's Attack to 1 until your next turn. <b>Memory (1)</b>: <b>Silence</b> it and deal 2 damage to it.",
+    "textTH": "ตั้งพลังโจมตีของมินเนี่ยนศัตรู 1 ตัวเป็น 1 จนถึงเทิร์นถัดไปของคุณ <b>ความทรงจำ (1)</b>: <b>ใบ้</b>และสร้างดาเมจ 2 แก่มันด้วย",
+    "art": {
+      "icon": "skull",
+      "c1": "#b0a0d8",
+      "c2": "#1a1030"
+    },
+    "target": "enemyMinion",
+    "memory": 1,
+    "elem": "shadow",
+    "effect": {
+      "kind": "rz",
+      "key": "shamac"
+    }
+  },
+  "rz_rem": {
+    "id": "rz_rem",
+    "name": "Rem - Morning Star",
+    "type": "minion",
+    "artKey": "art_magnum_break",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> Deal 2 damage to an enemy minion. <b>Memory (2)</b>: Deal 2 damage to ALL enemy minions instead.",
+    "textTH": "<b>ลงสนาม:</b> สร้างดาเมจ 2 แก่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนศัตรูทุกตัวแทน",
+    "art": {
+      "icon": "sword",
+      "c1": "#9fd0ff",
+      "c2": "#10284a"
+    },
+    "atk": 2,
+    "hp": 3,
+    "tribe": "Demi-Human",
+    "memory": 2,
+    "memTarget": null,
+    "battlecry": {
+      "kind": "rz",
+      "key": "rem",
+      "target": "enemyMinion"
+    }
+  },
+  "rz_beatrice": {
+    "id": "rz_beatrice",
+    "name": "Beatrice - Forbidden Library",
+    "type": "minion",
+    "artKey": "art_scroll_book",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "The first time you spend Memory each turn, restore 3 Health to your hero and gain +1/+1.",
+    "textTH": "ครั้งแรกที่คุณใช้ความทรงจำในแต่ละเทิร์น ฟื้นฟูเลือดฮีโร่คุณ 3 และรับ +1/+1",
+    "art": {
+      "icon": "book",
+      "c1": "#ffe0f0",
+      "c2": "#4a1838"
+    },
+    "atk": 2,
+    "hp": 4,
+    "tribe": "Formless",
+    "rzBeatrice": true
+  },
+  "rz_invisible_providence": {
+    "id": "rz_invisible_providence",
+    "name": "Invisible Providence",
+    "type": "spell",
+    "artKey": "sig_shadow_clone",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Contract:</b> Deal 3 damage to your hero. Destroy a damaged enemy minion. <b>Memory (2)</b>: Destroy ANY enemy minion instead.",
+    "textTH": "<b>สัญญา:</b> สร้างดาเมจ 3 แก่ฮีโร่ของคุณ ทำลายมินเนี่ยนศัตรูที่บาดเจ็บ 1 ตัว <b>ความทรงจำ (2)</b>: ทำลายมินเนี่ยนศัตรูตัวใดก็ได้แทน",
+    "art": {
+      "icon": "skull",
+      "c1": "#a088c8",
+      "c2": "#14081e"
+    },
+    "target": "damagedEnemyMinion",
+    "memory": 2,
+    "memTarget": "enemyMinion",
+    "effect": {
+      "kind": "rz",
+      "key": "invisible_providence"
+    }
+  },
+  "rz_crusch": {
+    "id": "rz_crusch",
+    "name": "Crusch - Wind of Karsten",
+    "type": "minion",
+    "artKey": "art_tornado_stance",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> Deal 3 damage to an enemy minion. <b>Memory (2)</b>: Also deal 2 damage to adjacent minions.",
+    "textTH": "<b>ลงสนาม:</b> สร้างดาเมจ 3 แก่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนที่อยู่ติดกันด้วย",
+    "art": {
+      "icon": "wind",
+      "c1": "#c0ffd8",
+      "c2": "#0e3a24"
+    },
+    "atk": 4,
+    "hp": 3,
+    "tribe": "Demi-Human",
+    "memory": 2,
+    "battlecry": {
+      "kind": "rz",
+      "key": "crusch",
+      "target": "enemyMinion"
+    }
+  },
+  "rz_wilhelm": {
+    "id": "rz_wilhelm",
+    "name": "Wilhelm - Sword Demon's Vow",
+    "type": "minion",
+    "artKey": "art_sword_mastery",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "<b>Rush</b>. <b>Memory (2)</b>: Gain <b>Windfury</b> this turn.",
+    "textTH": "<b>จู่โจมไว</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
+    "art": {
+      "icon": "sword",
+      "c1": "#e0e8ff",
+      "c2": "#1a2440"
+    },
+    "atk": 5,
+    "hp": 4,
+    "rush": true,
+    "tribe": "Demi-Human",
+    "memory": 2,
+    "battlecry": {
+      "kind": "rz",
+      "key": "wilhelm"
+    }
+  },
+  "rz_garfiel": {
+    "id": "rz_garfiel",
+    "name": "Garfiel - Sanctuary's Shield",
+    "type": "minion",
+    "artKey": "art_shield_wall",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "<b>Taunt</b>. <b>Memory (2)</b>: Gain +2/+2 and restore 4 Health to your hero.",
+    "textTH": "<b>ยั่วยุ</b> <b>ความทรงจำ (2)</b>: รับ +2/+2 และฟื้นฟูเลือดฮีโร่คุณ 4",
+    "art": {
+      "icon": "shield",
+      "c1": "#ffe08a",
+      "c2": "#4a3008"
+    },
+    "atk": 4,
+    "hp": 6,
+    "taunt": true,
+    "tribe": "Demi-Human",
+    "memory": 2,
+    "battlecry": {
+      "kind": "rz",
+      "key": "garfiel"
+    }
+  },
+  "rz_el_minya": {
+    "id": "rz_el_minya",
+    "name": "El Minya - Crystal Shatter",
+    "type": "spell",
+    "artKey": "art_ice_wall",
+    "cost": 5,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "Deal 3 damage to all enemy minions. <b>Memory (3)</b>: Deal 5 damage instead and <b>Freeze</b> any survivors.",
+    "textTH": "สร้างดาเมจ 3 แก่มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (3)</b>: สร้างดาเมจ 5 แทน และ<b>แช่แข็ง</b>ตัวที่รอด",
+    "art": {
+      "icon": "ice",
+      "c1": "#d0f4ff",
+      "c2": "#0a3050"
+    },
+    "memory": 3,
+    "elem": "water",
+    "effect": {
+      "kind": "rz",
+      "key": "el_minya"
+    }
+  },
+  "rz_gospel": {
+    "id": "rz_gospel",
+    "name": "Gospel of the Future",
+    "type": "spell",
+    "artKey": "art_old_card_album",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Predict 3</b>. Reduce the Cost of the card you put on top by (1).",
+    "textTH": "<b>มองอนาคต 3</b> ลดค่ามานาของการ์ดที่คุณวางไว้บนสุดลง (1)",
+    "art": {
+      "icon": "book",
+      "c1": "#fff0c0",
+      "c2": "#3a2a08"
+    },
+    "effect": {
+      "kind": "rz",
+      "key": "gospel"
+    }
+  },
+  "rz_roswaal": {
+    "id": "rz_roswaal",
+    "name": "Roswaal's Scheme",
+    "type": "spell",
+    "artKey": "minion_mage",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Contract:</b> Your opponent draws 1 card. You draw 2 cards and gain 1 Memory.",
+    "textTH": "<b>สัญญา:</b> ศัตรูจั่วการ์ด 1 ใบ คุณจั่วการ์ด 2 ใบและรับความทรงจำ 1",
+    "art": {
+      "icon": "star",
+      "c1": "#ffb0d0",
+      "c2": "#3a0a24"
+    },
+    "effect": {
+      "kind": "rz",
+      "key": "roswaal"
+    }
+  },
+  "rz_puck": {
+    "id": "rz_puck",
+    "name": "Puck - Great Spirit of Fire",
+    "type": "minion",
+    "artKey": "fire",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> <b>Freeze</b> an enemy minion. <b>Memory (1)</b>: Draw a spell from your deck.",
+    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (1)</b>: จั่วเวท 1 ใบจากเด็คของคุณ",
+    "art": {
+      "icon": "fire",
+      "c1": "#ffd0a0",
+      "c2": "#5a1a08"
+    },
+    "atk": 3,
+    "hp": 3,
+    "tribe": "Formless",
+    "elem": "fire",
+    "memory": 1,
+    "battlecry": {
+      "kind": "rz",
+      "key": "puck",
+      "target": "enemyMinion"
+    }
+  },
+  "rz_cor_leonis": {
+    "id": "rz_cor_leonis",
+    "name": "Cor Leonis - Lion's Heart",
+    "type": "spell",
+    "artKey": "art_blessing",
+    "cost": 3,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Restore 5 Health to your hero. <b>Memory (1)</b>: Also give a friendly minion +2/+2 and <b>Lifesteal</b>.",
+    "textTH": "ฟื้นฟูเลือดฮีโร่คุณ 5 <b>ความทรงจำ (1)</b>: มอบ +2/+2 และ<b>ดูดเลือด</b>ให้มินเนี่ยนฝั่งเรา 1 ตัวด้วย",
+    "art": {
+      "icon": "heal",
+      "c1": "#fff6c0",
+      "c2": "#4a3a08"
+    },
+    "memory": 1,
+    "memTarget": "friendlyMinion",
+    "targetOptional": true,
+    "effect": {
+      "kind": "rz",
+      "key": "cor_leonis"
+    }
+  },
+  "rz_crossroads": {
+    "id": "rz_crossroads",
+    "name": "Crossroads of Fate",
+    "type": "spell",
+    "artKey": "art_copycat_scroll",
+    "cost": 3,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Discover</b> a card with a Memory effect. It costs (1) less this turn.",
+    "textTH": "<b>ค้นพบ</b>การ์ดที่มีเอฟเฟกต์ความทรงจำ 1 ใบ ใบนั้นมีค่ามานาลดลง (1) ในเทิร์นนี้",
+    "art": {
+      "icon": "book",
+      "c1": "#e0d0ff",
+      "c2": "#24104a"
+    },
+    "effect": {
+      "kind": "rz",
+      "key": "crossroads"
+    }
+  },
+  "rz_echidna": {
+    "id": "rz_echidna",
+    "name": "Echidna - Witch of Greed",
+    "type": "minion",
+    "artKey": "art_isis_whisper",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> Draw 2 cards. <b>Contract:</b> Take 3 damage. <b>Memory (2)</b>: Draw 1 additional card.",
+    "textTH": "<b>ลงสนาม:</b> จั่วการ์ด 2 ใบ <b>สัญญา:</b> รับดาเมจ 3 <b>ความทรงจำ (2)</b>: จั่วการ์ดเพิ่มอีก 1 ใบ",
+    "art": {
+      "icon": "skull",
+      "c1": "#f0f0f0",
+      "c2": "#202020"
+    },
+    "atk": 3,
+    "hp": 3,
+    "tribe": "Demi-Human",
+    "memory": 2,
+    "battlecry": {
+      "kind": "rz",
+      "key": "echidna"
+    }
+  },
+  "rz_julius": {
+    "id": "rz_julius",
+    "name": "Julius - Finest Knight",
+    "type": "minion",
+    "artKey": "knight",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> <b>Predict 2</b>. <b>Memory (1)</b>: Summon two 1/1 Spirit Wisps with <b>Taunt</b>.",
+    "textTH": "<b>ลงสนาม:</b> <b>มองอนาคต 2</b> <b>ความทรงจำ (1)</b>: อัญเชิญ Spirit Wisp 1/1 ที่มี<b>ยั่วยุ</b> 2 ตัว",
+    "art": {
+      "icon": "sword",
+      "c1": "#e8d0ff",
+      "c2": "#2a1448"
+    },
+    "atk": 3,
+    "hp": 5,
+    "tribe": "Demi-Human",
+    "memory": 1,
+    "battlecry": {
+      "kind": "rz",
+      "key": "julius"
+    }
+  },
+  "rz_white_whale_fog": {
+    "id": "rz_white_whale_fog",
+    "name": "White Whale's Fog",
+    "type": "spell",
+    "artKey": "art_wind_ghost",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "<b>Silence</b> all enemy minions. <b>Memory (2)</b>: Also remove a random enemy minion from the game (does not trigger <b>Last Breath</b>).",
+    "textTH": "<b>ใบ้</b>มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (2)</b>: ลบมินเนี่ยนศัตรูแบบสุ่ม 1 ตัวออกจากเกมด้วย (ไม่ทำงาน<b>สั่งเสีย</b>)",
+    "art": {
+      "icon": "wind",
+      "c1": "#e0e8f0",
+      "c2": "#20283a"
+    },
+    "memory": 2,
+    "effect": {
+      "kind": "rz",
+      "key": "white_whale_fog"
+    }
+  },
+  "rz_checkpoint": {
+    "id": "rz_checkpoint",
+    "name": "Checkpointed Timeline",
+    "type": "spell",
+    "artKey": "sig_resurrect",
+    "cost": 6,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "Summon copies of the last 2 different friendly minions that died (their <b>Last Breath</b> is Silenced). <b>Memory (2)</b>: Give them <b>Rush</b>.",
+    "textTH": "อัญเชิญร่างจำลองของมินเนี่ยนฝั่งเรา 2 ชนิดล่าสุดที่ตาย (<b>สั่งเสีย</b>ถูกใบ้) <b>ความทรงจำ (2)</b>: มอบ<b>จู่โจมไว</b>ให้พวกมัน",
+    "art": {
+      "icon": "clock",
+      "c1": "#c0d0ff",
+      "c2": "#101a40"
+    },
+    "memory": 2,
+    "effect": {
+      "kind": "rz",
+      "key": "checkpoint"
+    }
+  },
+  "rz_emilia": {
+    "id": "rz_emilia",
+    "name": "Emilia - Frozen Bond",
+    "type": "minion",
+    "artKey": "art_storm_gust",
+    "cost": 6,
+    "rarity": "legend",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> <b>Freeze</b> all enemy minions. <b>Memory (3)</b>: Deal 4 damage to all Frozen enemies (including the enemy hero).",
+    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (3)</b>: สร้างดาเมจ 4 แก่ศัตรูที่ถูกแช่แข็งทั้งหมด (รวมฮีโร่ศัตรู)",
+    "art": {
+      "icon": "ice",
+      "c1": "#d8f0ff",
+      "c2": "#183a5a"
+    },
+    "atk": 5,
+    "hp": 6,
+    "tribe": "Demi-Human",
+    "elem": "water",
+    "memory": 3,
+    "battlecry": {
+      "kind": "rz",
+      "key": "emilia"
+    }
+  },
+  "rz_true_plan": {
+    "id": "rz_true_plan",
+    "name": "Subaru's True Plan",
+    "type": "spell",
+    "artKey": "art_jack_of_all_trades",
+    "cost": 7,
+    "rarity": "epic",
+    "cardClass": "returner",
+    "text": "Draw 2 cards. <b>Memory (3)</b>: Reduce the Cost of all cards in your hand by (2) this turn.",
+    "textTH": "จั่วการ์ด 2 ใบ <b>ความทรงจำ (3)</b>: ลดค่ามานาของการ์ดทุกใบบนมือลง (2) ในเทิร์นนี้",
+    "art": {
+      "icon": "star",
+      "c1": "#ffe8a0",
+      "c2": "#3a2408"
+    },
+    "memory": 3,
+    "effect": {
+      "kind": "rz",
+      "key": "true_plan"
+    }
+  },
+  "rz_satella": {
+    "id": "rz_satella",
+    "name": "Satella - Witch of Envy",
+    "type": "minion",
+    "artKey": "art_bathory",
+    "cost": 8,
+    "rarity": "legend",
+    "cardClass": "returner",
+    "text": "<b>Arrival:</b> Set all other minions' stats to 1/1 and <b>Freeze</b> them. <b>Memory (3)</b>: Add a 2-Mana <b>Return by Death</b> (\"Restore your hero to the Health you had at the start of your last turn\") to your hand.",
+    "textTH": "<b>ลงสนาม:</b> ตั้งค่าพลังของมินเนี่ยนอื่นทุกตัวเป็น 1/1 และ<b>แช่แข็ง</b> <b>ความทรงจำ (3)</b>: รับ <b>Return by Death</b> (2 มานา: \"ฟื้นเลือดฮีโร่คุณกลับไปเท่ากับตอนเริ่มเทิร์นล่าสุดของคุณ\") ขึ้นมือ",
+    "art": {
+      "icon": "skull",
+      "c1": "#c8b0ff",
+      "c2": "#14082a"
+    },
+    "atk": 6,
+    "hp": 7,
+    "tribe": "Demon",
+    "memory": 3,
+    "battlecry": {
+      "kind": "rz",
+      "key": "satella"
+    }
+  },
+  "rz_reinhard": {
+    "id": "rz_reinhard",
+    "name": "Reinhard - Sword Saint",
+    "type": "minion",
+    "artKey": "art_twohand_quicken",
+    "cost": 8,
+    "rarity": "legend",
+    "cardClass": "returner",
+    "text": "<b>Divine Shield</b>, <b>Rush</b>. <b>Arrival:</b> If you have spent at least 4 Memory this game, equip <b>Dragon Sword Reid</b> (5/2 Weapon: Your hero is Immune while attacking).",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจมไว</b> <b>ลงสนาม:</b> ถ้าเกมนี้คุณใช้ความทรงจำไปแล้วอย่างน้อย 4 ให้สวม <b>Dragon Sword Reid</b> (อาวุธ 5/2: ฮีโร่ของคุณไม่รับดาเมจขณะโจมตี)",
+    "art": {
+      "icon": "sword",
+      "c1": "#fff0c0",
+      "c2": "#5a1010"
+    },
+    "atk": 7,
+    "hp": 7,
+    "shield": true,
+    "rush": true,
+    "tribe": "Demi-Human",
+    "rzSpentReq": 4,
+    "battlecry": {
+      "kind": "rz",
+      "key": "reinhard"
+    }
+  },
+  "rz_final_loop": {
+    "id": "rz_final_loop",
+    "name": "Return by Death - Final Loop",
+    "type": "spell",
+    "artKey": "art_apocalypse",
+    "cost": 9,
+    "rarity": "legend",
+    "cardClass": "returner",
+    "text": "Deal 6 damage plus 1 for each Memory you spent this game (up to 16), split randomly among all enemies. <b>Memory (5)</b>: Also deal 4 damage to the enemy hero.",
+    "textTH": "สร้างดาเมจ 6 บวก 1 ต่อความทรงจำที่คุณใช้ไปในเกมนี้ (สูงสุด 16) กระจายแบบสุ่มใส่ศัตรูทั้งหมด <b>ความทรงจำ (5)</b>: สร้างดาเมจ 4 แก่ฮีโร่ศัตรูด้วย",
+    "art": {
+      "icon": "clock",
+      "c1": "#ffb0b0",
+      "c2": "#3a0808"
+    },
+    "memory": 5,
+    "effect": {
+      "kind": "rz",
+      "key": "final_loop"
+    }
+  },
+  "rz_tok_insignia": {
+    "id": "rz_tok_insignia",
+    "name": "Stolen Insignia",
+    "type": "spell",
+    "artKey": "art_flip_coin",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Draw a card.",
+    "textTH": "จั่วการ์ด 1 ใบ",
+    "art": {
+      "icon": "coin",
+      "c1": "#ffe08a",
+      "c2": "#4a3008"
+    },
+    "token": true,
+    "effect": {
+      "kind": "draw",
+      "n": 1
+    }
+  },
+  "rz_tok_wisp": {
+    "id": "rz_tok_wisp",
+    "name": "Spirit Wisp",
+    "type": "minion",
+    "artKey": "art_ghostring",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "<b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b>",
+    "art": {
+      "icon": "sprite",
+      "c1": "#e0f8ff",
+      "c2": "#1a3a4a"
+    },
+    "token": true,
+    "atk": 1,
+    "hp": 1,
+    "taunt": true,
+    "tribe": "Formless"
+  },
+  "rz_tok_rbd": {
+    "id": "rz_tok_rbd",
+    "name": "Return by Death",
+    "type": "spell",
+    "artKey": "sig_resurrect",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "returner",
+    "text": "Restore your hero to the Health you had at the start of your last turn.",
+    "textTH": "ฟื้นเลือดฮีโร่คุณกลับไปเท่ากับตอนเริ่มเทิร์นล่าสุดของคุณ",
+    "art": {
+      "icon": "clock",
+      "c1": "#ffd0d0",
+      "c2": "#3a0a14"
+    },
+    "token": true,
+    "effect": {
+      "kind": "rz",
+      "key": "rbd"
+    }
+  },
+  "rz_wpn_reid": {
+    "id": "rz_wpn_reid",
+    "name": "Dragon Sword Reid",
+    "type": "weapon",
+    "artKey": "art_wpn_claymore",
+    "cost": 5,
+    "rarity": "legend",
+    "cardClass": "returner",
+    "text": "Your hero is <b>Immune</b> while attacking.",
+    "textTH": "ฮีโร่ของคุณ<b>ไม่รับดาเมจ</b>ขณะโจมตี",
+    "art": {
+      "icon": "sword",
+      "c1": "#fff0c0",
+      "c2": "#5a1010"
+    },
+    "token": true,
+    "atk": 5,
+    "durability": 2,
+    "immuneAttack": true
   }
 }

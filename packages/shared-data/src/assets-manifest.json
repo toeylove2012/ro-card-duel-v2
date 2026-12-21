@@ -205,7 +205,8 @@
     "art_boss_beelzebub": "/assets/card_art_deviruchi.webp",
     "art_boss_entweihen": "/assets/card_art_entweihen.webp",
     "art_boss_naght": "/assets/card_art_naght_sieger.webp",
-    "ro_booster_pack_cut": "/assets/ro_booster_pack_cut.webp"
+    "ro_booster_pack_cut": "/assets/ro_booster_pack_cut.webp",
+    "art_rz_remember": "/assets/rz_remember.webp"
   },
   "PORTRAITS": {
     "swordsman": "/assets/swordsman.webp",
@@ -271,6 +272,7 @@
     "boss_valkyrie": "/assets/card_sig_valkyrie.webp",
     "boss_beelzebub": "/assets/card_art_deviruchi.webp",
     "boss_entweihen": "/assets/card_art_entweihen.webp",
-    "boss_naght": "/assets/card_art_naght_sieger.webp"
+    "boss_naght": "/assets/card_art_naght_sieger.webp",
+    "returner": "/assets/returner.webp"
   }
 }

@@ -3102,6 +3102,69 @@
           "c2": "#280008"
         }
       }
+    },
+    "returner": {
+      "faction": "rezero",
+      "selectable": true,
+      "tier": 1,
+      "name": "Subaru Natsuki",
+      "className": "Returner",
+      "classNameTH": "ผู้ย้อนกลับ",
+      "path": "Returner · Re:Zero",
+      "tags": [
+        "Memory",
+        "Predict",
+        "Contract"
+      ],
+      "deck": {
+        "rz_appa": 1,
+        "rz_felt": 1,
+        "rz_witch_scent": 1,
+        "rz_otto": 1,
+        "rz_ram": 1,
+        "rz_rom": 1,
+        "rz_failed_loop": 1,
+        "rz_patrasche": 1,
+        "rz_shamac": 1,
+        "rz_rem": 1,
+        "rz_beatrice": 1,
+        "rz_invisible_providence": 1,
+        "rz_crusch": 1,
+        "rz_wilhelm": 1,
+        "rz_garfiel": 1,
+        "rz_el_minya": 1,
+        "rz_gospel": 1,
+        "rz_roswaal": 1,
+        "rz_puck": 1,
+        "rz_cor_leonis": 1,
+        "rz_crossroads": 1,
+        "rz_echidna": 1,
+        "rz_julius": 1,
+        "rz_white_whale_fog": 1,
+        "rz_checkpoint": 1,
+        "rz_emilia": 1,
+        "rz_true_plan": 1,
+        "rz_satella": 1,
+        "rz_reinhard": 1,
+        "rz_final_loop": 1
+      },
+      "power": {
+        "name": "Remember",
+        "cost": 2,
+        "text": "Look at the top 2 cards of your deck. Put one on top and the other on the bottom. If a friendly minion died since your last turn, draw the chosen card instead and take 1 damage.",
+        "textTH": "ดูการ์ด 2 ใบบนสุดของเด็ค วางใบหนึ่งไว้บนสุดและอีกใบไว้ล่างสุด ถ้ามีมินเนี่ยนฝั่งเราตายตั้งแต่เทิร์นที่แล้วของคุณ ให้จั่วใบที่เลือกแทนและรับดาเมจ 1",
+        "target": null,
+        "artKey": "art_rz_remember",
+        "effect": {
+          "kind": "rzRemember"
+        },
+        "art": {
+          "icon": "clock",
+          "c1": "#c0d0ff",
+          "c2": "#101a40"
+        }
+      },
+      "returner": true
     }
   },
   "MVP_BOSSES": [
