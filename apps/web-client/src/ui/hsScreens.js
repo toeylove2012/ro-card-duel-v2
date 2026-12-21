@@ -8,6 +8,7 @@ import { isTH, thCardText, toggleLang } from '../classic/i18n.js';
 import { elementOf } from '@engine/index.js';
 import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup.js';
 import { openInspect } from './inspect.js';
+import { heroMastery } from './mastery.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount, deckIds,
   cardAllowedIn, markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE
@@ -24,7 +25,7 @@ const L = (en, th) => (isTH() ? th : en);
 const CLASSES = () => Object.keys(HEROES).filter((k) => HEROES[k].selectable);
 const CLASS_COLOR = { swordsman: '#a3312c', magician: '#3e46b8', thief: '#4f6b2a', archer: '#2f8045', acolyte: '#b89a3e', merchant: '#a8682a', novice: '#a2588a', taekwon: '#c25220', ninja: '#30365e', gunslinger: '#6e4222' };
 const classColor = (k) => CLASS_COLOR[k] || `hsl(${[...k].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 38%)`;
-const mastery = (w) => ({ golden: w >= GAME_RULES.GOLDEN_HERO_WINS, aura: w >= GAME_RULES.AURA99_HERO_WINS });
+const mastery = (w) => heroMastery(w); // shared with duel.js (and the ?preview= owner preview)
 const CM = makeCardMarkup({ elementOf, manifest, asset });
 // scale every shared-frame card (.rfx) to the width of its slot
 export function fitCards(root) { root.querySelectorAll('.rfx[data-fit]').forEach((el) => { const w = el.parentElement.clientWidth; if (w) el.style.setProperty('--z', (w / CARD_W).toFixed(4)); }); }

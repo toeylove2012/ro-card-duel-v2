@@ -81,6 +81,9 @@ const PACK_FULLBLEED = `
 @keyframes pkCrack{to{stroke-dashoffset:0}}
 @keyframes pkSpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 @media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
+#packModal.pk-full .pk-stage.row5 .pk-slot.dealt{top:46%!important}
+#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="0"]{left:10%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="1"]{left:30%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="2"]{left:50%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="3"]{left:70%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="4"]{left:90%!important}
+@media (max-width:1000px),(max-height:560px){#packModal.pk-full.revealing .pk-side{display:none}#packModal.pk-full.revealing .pk-shell{grid-template-columns:1fr;grid-template-rows:1fr 40px}#packModal.pk-full.revealing .pk-stage{height:calc(100vh - 110px)}#packModal.pk-full.revealing .pk-plaque{display:none}#packModal.pk-full.revealing .pk-top-bar{top:4px!important}}
 `;
 function ensurePackCss() { if (document.getElementById('pack-css')) return; const st = document.createElement('style'); st.id = 'pack-css'; st.textContent = packCss + PACK_FULLBLEED; document.head.appendChild(st); }
 
@@ -124,11 +127,22 @@ export function pruneRemovedCards(s) {
   if (Array.isArray(s.deckList)) s.deckList.forEach(clean);
   for (const d of Object.values(s.decks || {})) clean(d);
 }
+// one free golden Starter card (Peco Peco) for every save, new or old — once (flag starterGoldenClaimed)
+export const GOLDEN_STARTER_ID = 'sw_peco';
+function grantGoldenStarter(s) {
+  if (s.starterGoldenClaimed || !cards[GOLDEN_STARTER_ID]) return;
+  const e = s.collection[GOLDEN_STARTER_ID] = s.collection[GOLDEN_STARTER_ID] || { normal: 0, golden: 0 };
+  if (e.golden < 1) { if (e.normal + e.golden >= copyCap(GOLDEN_STARTER_ID) && e.normal > 0) e.normal--; e.golden = 1; } // at the copy cap a normal copy is upgraded
+  s.newCards = s.newCards || {}; s.newCards[GOLDEN_STARTER_ID] = 1;
+  s.starterGoldenClaimed = true;
+  saveUnifiedStore(s);
+}
 export function loadEcon() {
   const s = loadUnifiedStore();
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
   pruneRemovedCards(s);
+  grantGoldenStarter(s);
   const td = todayISO();
   if (s.lastDay !== td || !Array.isArray(s.quests) || !s.quests.length) { s.lastDay = td; s.dailyWinGold = 0; s.quests = defaultDailyQuests(); }
   return s;
@@ -350,7 +364,7 @@ export function mountMeta(box, screen, back) {
       else tone(golden ? 587.33 : 420, 0.18, 'sine', 0.09);
     };
     function reset() {
-      pk.opening = false; pk.cards = [];
+      pk.opening = false; pk.cards = []; wrap.classList.remove('revealing');
       const st = $('#pkStage'); st.classList.remove('active'); st.innerHTML = '';
       $('#pkArena').classList.remove('is-revealed'); $('#pkAltar').classList.remove('hidden', 'charging', 'drag-over', 'placed', 'surge');
       $('#pkBanner').className = 'pk-banner'; $('#pkBanner').textContent = '';
@@ -394,10 +408,12 @@ export function mountMeta(box, screen, back) {
     // the 5 revealed cards scale to the space they have (3 on top, 2 below; never overlapping)
     function fitStage() {
       const st = $('#pkStage'); if (!st) return; const r = st.getBoundingClientRect(); if (!r.width) return;
-      const sc = Math.max(0.42, Math.min(1.12, (r.width * 0.26) / 188, (r.height * 0.44) / 262));
+      const row = r.width / r.height > 2.1; st.classList.toggle('row5', row); // short landscape screens: one row of 5, bigger cards
+      const sc = row ? Math.max(0.4, Math.min(1.12, (r.width * 0.18) / 188, (r.height * 0.7) / 262)) : Math.max(0.42, Math.min(1.12, (r.width * 0.26) / 188, (r.height * 0.44) / 262));
       st.style.setProperty('--s', sc.toFixed(3));
     }
     function deal() {
+      wrap.classList.add('revealing'); // small screens hide the pack column so the 5 cards get the whole width
       const stage = $('#pkStage'); stage.innerHTML = ''; stage.classList.add('active'); $('#pkArena').classList.add('is-revealed'); fitStage();
       pk.cards.forEach((item, idx) => {
         const c = cards[item.id] || {};

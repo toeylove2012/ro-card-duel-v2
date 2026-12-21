@@ -10,6 +10,7 @@ import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../class
 import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
+import { heroMastery, PREVIEW } from './mastery.js';
 
 const HEROES = heroesData.HEROES;
 const CARD_DB = cards;
@@ -302,7 +303,7 @@ function goLandscape() {
   } catch {}
 }
 // Hero Mastery (thresholds live in GAME_RULES)
-const masteryOf = (w) => ({ golden: w >= GAME_RULES.GOLDEN_HERO_WINS, aura: w >= GAME_RULES.AURA99_HERO_WINS });
+const masteryOf = (w) => heroMastery(w); // includes the ?preview=golden / ?preview=aura99 owner preview
 const masteryLabel = (w) => { const m = masteryOf(w);
   if (m.aura) return L(`★ Lv.99 Aura · ${w} wins`, `★ ออร่า Lv.99 · ชนะ ${w}`);
   if (m.golden) return L(`Wins: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · Lv.99 Aura`, `ชนะ: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · ออร่า Lv.99`);
@@ -323,6 +324,7 @@ export function mountHub(root) {
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
   if (!document.getElementById('roPillars')) { const pl = document.createElement('div'); pl.id = 'roPillars'; pl.setAttribute('aria-hidden', 'true'); pl.innerHTML = '<i class="l"></i><i class="r"></i>'; document.body.appendChild(pl); } // carved tavern pillars beside the menus on wide screens
   watchLang(document.body);
+  if (PREVIEW && !document.getElementById('roPreview')) { const pb = document.createElement('div'); pb.id = 'roPreview'; pb.textContent = PREVIEW === 'aura99' ? 'PREVIEW · Golden Hero + Lv.99 Aura (not saved)' : 'PREVIEW · Golden Hero (not saved)'; pb.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:3000;padding:4px 10px;border-radius:8px;background:rgba(120,80,0,.85);border:1px solid #ffd76a;color:#fff3c8;font:700 12px system-ui,sans-serif;pointer-events:none'; document.body.appendChild(pb); }
   hub();
 
   // Thai glyphs come from a web font: once it has loaded, redraw the Hub so its buttons never keep fallback-blank text
@@ -458,6 +460,7 @@ export function mountHub(root) {
     const isBoss = !!HEROES[opp].boss;
     box.style.display = 'none';
     const MAST = masteryOf((store().classWins || {})[mine] || 0);
+    g.players[0].goldenHero = !!MAST.golden; // cosmetic: golden Hero Power tokens + golden Job (hero) cards
     const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
     S.setMastery(MAST);
     S.setMute(MUTED);

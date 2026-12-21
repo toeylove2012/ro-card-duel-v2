@@ -219,7 +219,7 @@ function giveJobCard(g, side, q, branchIdx) {
   const to = branch ? branch.evolveTo : q.evolveTo, id = jobCardId(to);
   const qid = Object.keys(g.quests).find((k) => g.quests[k] === q) || null;
   if (!g.cards[id] || p.hand.length >= MAX_HAND) { finishJobChange(g, side, q, branch); return; } // full hand: change job right away so it is never lost
-  p.hand.push({ uid: g.uid++, id, job: { q: qid, branch: branchIdx } });
+  p.hand.push({ uid: g.uid++, id, job: { q: qid, branch: branchIdx }, ...(p.goldenHero ? { golden: true } : {}) }); // Golden Hero -> golden Hero (job) card
   note(g, `QUEST COMPLETE! ${p.name} receives the ${g.heroes[to].name} Job Card.`);
   emit(g, 'questdone', { side, id });
 }
@@ -763,7 +763,9 @@ export function usePower(g, side, target) {
   p.mana -= pw.cost; p.powerUsed = true;
   note(g, `${p.name} uses ${pw.name}.`);
   emit(g, 'power', { side, target: pw.target ? target : null });
-  runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell);
+  // cosmetic: a Golden Hero's Hero Power summons golden tokens (makeMinion reads g.goldCtx)
+  const prevGold = g.goldCtx; g.goldCtx = !!p.goldenHero;
+  try { runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell); } finally { g.goldCtx = prevGold; }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
