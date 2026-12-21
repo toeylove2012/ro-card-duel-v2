@@ -616,7 +616,16 @@ const VFX = (() => {
     addRune(pt.x, pt.y, 62, pal, {life:0.5, ry:0.55, sides:6, vrot:-3.4});
     addFlash(pal.glow, 0.16);
   }
-  return { castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  // Legendary entrance: double golden shock ring + flash + micro-shake
+  function legendSlam(pt){
+    if (!pt || !Number.isFinite(pt.x)) return;
+    addRing(pt.x, pt.y + 30, 230, '#ffd34d', {lw:9, life:0.55, rx:1.0, ry:0.42});
+    addRing(pt.x, pt.y + 30, 150, '#fff3c0', {lw:4, life:0.4, rx:1.0, ry:0.42});
+    addRune(pt.x, pt.y + 30, 120, PAL.holy, {life:0.6, ry:0.42, sides:8, vrot:2});
+    addFlash('rgba(255,215,90,.26)', 0.2);
+    triggerShake(6);
+  }
+  return { legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
 return VFX;
 }

@@ -131,6 +131,27 @@ async function uxChecks(page, vp) {
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => fail(vp, 'spell', 'spell play never finished'));
   const ms = Date.now() - t0, spd = await page.evaluate(() => localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1);
   if (ms * spd < 700) fail(vp, 'spell', `spell resolved in ${ms}ms (no wind-up beat)`);
+  // ---- game feel: AoE sweep, barrage cadence, stacked float text, stat bump, trap reveal class ----
+  const e1 = await page.evaluate(mk(1, 'rz_tok_wisp')), e2 = await page.evaluate(mk(1, 'rz_tok_wisp')), e3 = await page.evaluate(mk(1, 'rz_tok_wisp'));
+  await page.evaluate(() => window.__T.render()); await page.waitForTimeout(500);
+  const spdF = await page.evaluate(() => (localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1));
+  const timed = async (fn, arg) => { const t0 = Date.now(); await page.evaluate(fn, arg); await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 12000 }).catch(() => fail(vp, 'feel', 'chain never finished')); return (Date.now() - t0) * spdF; };
+  const aoe = await timed((u) => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_el_minya', target: null }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
+  if (aoe > 2100) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
+  const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
+  if (bar > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile)`);
+  const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 4, weak: true }); T.afterAction();
+    return new Promise((res) => setTimeout(() => { const f = [...document.querySelectorAll('#fx .float')].map((x) => parseFloat(x.style.top)); res(f); }, 120)); }, e1);
+  if (fl.length < 2 || new Set(fl).size < 2) fail(vp, 'feel', `stacked float texts share one height: ${JSON.stringify(fl)}`);
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
+  const bump = await page.evaluate((u) => { const T = window.__T, f = T.E.findMinion(T.g, u); f.m.atk += 2; T.render(); const b = document.querySelector(`.minion[data-uid="${u}"] .badge.atk`); return !!(b && b.getAnimations().length); }, e2);
+  if (!bump) fail(vp, 'feel', 'Attack badge did not pop after a buff');
+  const trap = await timed(() => { const T = window.__T; T.g.events.push({ type: 'secret', side: 0, id: 'ar_landmine' }); T.afterAction();
+    window.__trapCls = null; const iv = setInterval(() => { const c = document.querySelector('#trCardWrap .card'); if (c) { window.__trapCls = c.className; clearInterval(iv); } }, 30); });
+  const trapCls = await page.evaluate(() => window.__trapCls);
+  if (!/cls-/.test(trapCls || '')) fail(vp, 'feel', `trap reveal card has no class colour (${trapCls})`);
+  await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
+  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, float stack ${fl.length}, stat bump, trap class ${String(trapCls).match(/cls-\S+/)}`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
   if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} ux: corpse in place (${samples.length} frames), History pair -3 + X (${pair && Math.round(pair.w)}px), hidden Secret '(?)', spell wind-up ${ms}ms`);
 }
