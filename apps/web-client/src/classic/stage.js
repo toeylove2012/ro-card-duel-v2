@@ -44,17 +44,26 @@ const EXTRA_CSS = `
 export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, sfx, onTopbar }) {
   const styleEl = document.createElement('style'); styleEl.id = 'cls-css'; styleEl.textContent = cssText + EXTRA_CSS + frameCss; document.head.appendChild(styleEl);
   const rootEl = document.createElement('div'); rootEl.id = 'clsRoot';
-  rootEl.innerHTML = `<div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
+  rootEl.innerHTML = `<div id="stageBackdrop" aria-hidden="true"><div class="bd-bg"></div><div class="bd-env"></div></div><div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
   const $ = (s) => rootEl.querySelector(s);
   const stage = $('#stage');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let SCALE = 1, LEFT = 0, TOP = 0;
+  let COMPACT_ON = false, HSPAN = 0; // compact (phone) mode + the hand fan width in card units (0 = default 800)
+  const HAND_DOCK_W = 96, HAND_OPEN_W = 142, CARD_W = 138, CARD_H = 194; // phone hand: on-screen card widths
   function fit() {
     const W = window.innerWidth, Hh = window.innerHeight;
     SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
     stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
+    // phones wider than 16:9 (19.5:9, 20:9 ...): no black bars — the backdrop sits exactly under the stage and
+    // mirrors the arena art (and the active location art) out to the screen edges; the board itself is untouched
+    const bd = rootEl.querySelector('#stageBackdrop');
+    if (bd) { bd.style.transform = `scale(${SCALE})`; bd.style.left = LEFT + 'px'; bd.style.top = TOP + 'px'; bd.style.setProperty('--ext', Math.ceil(LEFT / SCALE + 4) + 'px'); rootEl.classList.toggle('wide', LEFT > 1); }
   }
   fit(); window.addEventListener('resize', fit);
+  const bdEnv = rootEl.querySelector('#stageBackdrop .bd-env'), envSrc = $('#envLayer');
+  const syncBackdrop = () => { bdEnv.className = 'bd-env ' + envSrc.className; bdEnv.innerHTML = envSrc.innerHTML.replace(/\sid="[^"]*"/g, ''); };
+  const bdObs = new MutationObserver(syncBackdrop); bdObs.observe(envSrc, { attributes: true, subtree: true, childList: true, attributeFilter: ['class', 'style'] }); syncBackdrop();
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
   const stagePt = (cx, cy) => ({ x: (cx - LEFT) / SCALE, y: (cy - TOP) / SCALE });
@@ -212,7 +221,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
   const DESK = { scale: 0.55, lift: 30, hover: 2.05 }; // keep in sync with #hand.desk in classic.css
   function handLayout(n) {
-    const desk = deskMode(), W = 138, span = 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
+    const desk = deskMode(), W = 138, span = HSPAN || 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
     return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.25 : n > 6 ? 0.45 : 0.8), r: off * (n > 6 ? 1.6 : 2.4) }; };
   }
   let handOpen = false;
@@ -223,6 +232,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     v = !!v && !!lastG && lastG.players[0].hand.length > 0;
     handOpen = v; h.classList.toggle('expanded', v); h.classList.toggle('docked', !v);
     if (!v && pvEl && pvEl.closest('#hand')) hidePreview();
+    if (COMPACT_ON) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); }
   }
   function renderHand(g, st, active) {
     const P = g.players[0], L = handLayout(P.hand.length);
@@ -836,22 +846,42 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const want = window.innerHeight <= 500 || (coarse && SCALE < 0.75);
     // counter-scale factors (used by CSS): Hero Power >= 54px visually, graveyard/HUD sizes are in real px
     stage.style.setProperty('--pw-k', String(Math.max(1, 56 / (86 * SCALE))));
-    if (want === COMPACT) return;
-    COMPACT = want; rootEl.classList.toggle('compact', want); setMenu(false);
+    if (want === COMPACT) { if (COMPACT) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); } return; }
+    COMPACT = want; COMPACT_ON = want; rootEl.classList.toggle('compact', want); setMenu(false);
     if (want) {
       for (const [id] of MENU_ITEMS) park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
       park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudTR')); park($('#autoBtn'), H$('#hudTR'));
       park($('#logPanel'), H$('#hudLog')); park($('#grave-1'), H$('#hudGrave1')); park($('#endTurn'), H$('#hudEnd')); park($('#grave-0'), H$('#hudGrave0'));
       if (!$('#logPanel').classList.contains('collapsed')) { $('#logPanel').classList.add('collapsed'); setLogToggleLabel(); syncLogState(); } // never covers the board on a phone
     } else unpark();
+    layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive);
   }
   applyCompact(); window.addEventListener('resize', applyCompact);
   // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, MVP drop) covers the board
   const syncModalOpen = () => rootEl.classList.toggle('modal-open', !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')));
   const modalObs = new MutationObserver(syncModalOpen);
   modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });
+  // Phone hand: the stage is scaled to ~0.45, so the hand is sized in real screen px instead.
+  // Docked: ~96px-wide cards fanned bottom-right between the Hero Power and the graveyard button.
+  // Open: ~142px-wide cards across the bottom centre. Card positions come from handLayout() with HSPAN.
+  function layoutCompactHand() {
+    const h = $('#hand'); if (!h) return;
+    if (!COMPACT_ON) { h.style.transform = ''; HSPAN = 0; return; }
+    const vw = window.innerWidth, vh = window.innerHeight, rx = (el) => (el && el.offsetParent !== null ? el.getBoundingClientRect() : null);
+    const pw = rx($('#power-0')), gv = rx($('#grave-0')), info = rx($('#turnInfo')), mana = rx($('#mana-0'));
+    const open = h.classList.contains('expanded'), dk = rx($('#deck-0'));
+    // the hand lives inside #stage (overflow clipped at the art edge); docked it also leaves the deck pile visible
+    const right = Math.min(gv ? gv.left : vw, LEFT + 1600 * SCALE, !open && dk ? dk.left : vw) - 6;
+    const cw = open ? HAND_OPEN_W : HAND_DOCK_W, left = open ? Math.max(info ? info.right : 0, mana ? mana.right : 0) + 10 : (pw ? pw.right + 14 : vw * 0.6); // +margin for the fan tilt
+    const unit = cw / CARD_W, k = unit / SCALE;                       // container px -> screen px = unit
+    HSPAN = Math.max(CARD_W, (right - left) / unit - 16);  // tilted corners stick out ~8 units each side
+    const padL = 8 * unit;
+    const bottom = vh - 4, topV = bottom - (CARD_H + 12) * unit;      // 12 units of fan curve
+    const tx = (left + padL - LEFT) / SCALE - 400, ty = (topV - TOP) / SCALE - 680; // #hand sits at stage (400, 680)
+    h.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+  }
   const onHandMode = () => { const was = handOpen; setHandOpen(was); if (lastG) renderHand(lastG, lastSt || {}, lastActive); };
   window.addEventListener('resize', onHandMode);
-  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); rootEl.remove(); styleEl.remove(); }
+  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); bdObs.disconnect(); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

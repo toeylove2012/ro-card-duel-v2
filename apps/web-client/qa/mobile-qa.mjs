@@ -2,7 +2,7 @@
 // Usage: serve a build (vite preview / any static server) and run
 //   QA_URL=http://localhost:4173/ node apps/web-client/qa/mobile-qa.mjs
 // PLAYWRIGHT=/path/to/playwright/index.mjs overrides where Playwright is loaded from.
-// Checks at 844x390 and 667x375 (phone landscape) on Hub, Choose Your Deck, Endless Tower, My Collection
+// Checks at 915x412 (20:9), 844x390 (19.5:9) and 667x375 (phone landscape) on Hub, Choose Your Deck, Endless Tower, My Collection
 // (+ deck edit) and an active match (+ the ☰ drawer):
 //   1. no overlapping interactive controls (and the named hot spots: toolbar vs enemy hand,
 //      deck-count badge vs NEW!/element icon, the Tower Go label inside its circle)
@@ -11,7 +11,7 @@
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
 const URL = process.env.QA_URL || 'http://localhost:8811/index.html';
-const VIEWPORTS = (process.env.QA_VIEWPORTS || '844x390,667x375').split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { width: w, height: h }; });
+const VIEWPORTS = (process.env.QA_VIEWPORTS || '915x412,844x390,667x375').split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { width: w, height: h }; });
 const failures = [];
 const fail = (vp, screen, msg) => failures.push(`[${vp.width}x${vp.height}] ${screen}: ${msg}`);
 
@@ -111,6 +111,33 @@ for (const vp of VIEWPORTS) {
   { const eh = await boxOf(page, '#enemyHand'); for (const id of ['#hudTL', '#hudTR', '#hudMenuBtn', '#hudLog']) if (intersects(eh, await boxOf(page, id))) fail(vp, 'match', `${id} overlaps the enemy hand`); }
   { const open = await page.evaluate(() => { const l = document.getElementById('logPanel'); return !l || !l.classList.contains('collapsed'); }); if (open) fail(vp, 'match', 'Combat Log is open by default'); }
   { const m1 = await boxOf(page, '#mana-1'), mem = await boxOf(page, '#mem-1'); if (mem && mem.w && intersects(m1, { ...mem, y: mem.y - 4, h: mem.h + 8 })) fail(vp, 'match', 'Memory badge touches the enemy mana bar'); }
+  // full-bleed: no black pillarbox bars at the left / right screen edges
+  { const shot = await page.screenshot({ type: 'png' });
+    const probe = await b.newPage();
+    const dark = await probe.evaluate(async (src) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const col = (cx) => { const d = x.getImageData(cx, 0, 1, im.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
+      return { left: col(2), right: col(im.width - 3) }; }, 'data:image/png;base64,' + shot.toString('base64'));
+    await probe.close();
+    if (dark.left < 14 || dark.right < 14) fail(vp, 'match', `black side bar (edge brightness L ${dark.left.toFixed(1)} / R ${dark.right.toFixed(1)})`); }
+  // hand: real on-screen card sizes (no double scaling) and no collision with Hero / Hero Power / Mana / Memory
+  const handCheck = async (state, minW) => {
+    const r = await page.evaluate(() => { const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+      const cards = [...document.querySelectorAll('#hand .card')].map((c) => { const inner = c.getBoundingClientRect(); return { w: c.offsetWidth * (inner.width / Math.max(1, c.getBoundingClientRect().width)) , b: box(c) }; });
+      const scaleOf = (e) => { let k = 1; for (let p = e; p; p = p.parentElement) { const t = getComputedStyle(p).transform; if (t && t !== 'none') { const m = new DOMMatrix(t); k *= Math.hypot(m.a, m.b); } const sc = getComputedStyle(p).scale; if (sc && sc !== 'none') k *= parseFloat(sc); } return k; };
+      const c0 = document.querySelector('#hand .card');
+      const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#mana-0', '#mem-0.on'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width).map(([s, e]) => [s, box(e)]);
+      return { n: cards.length, cardW: c0 ? c0.offsetWidth * scaleOf(c0.parentElement) : 0, cards: cards.map((c) => c.b), others }; });
+    if (!r.n) { fail(vp, 'match', `${state} hand is empty`); return; }
+    if (r.cardW < minW) fail(vp, 'match', `${state} hand cards are ${r.cardW.toFixed(0)}px wide on screen (< ${minW})`);
+    const hit = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
+    for (const [s, o] of r.others) { if (state === 'open' && /hero|power/.test(s)) continue; if (r.cards.some((c) => hit(c, o))) fail(vp, 'match', `${state} hand overlaps ${s}`); }
+    console.log(`  ${vp.width}x${vp.height} ${state} hand: ${r.n} cards, ${r.cardW.toFixed(0)}px wide on screen`);
+  };
+  await handCheck('docked', 85);
+  await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
+  if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });
+  await handCheck('open', 130);
+  await page.mouse.click(Math.round(vp.width / 2), 60); await page.waitForTimeout(600);
   await page.click('#hudMenuBtn'); await check('match-menu', { skipIn: ['#stage'] });
   await ctx.close();
 }

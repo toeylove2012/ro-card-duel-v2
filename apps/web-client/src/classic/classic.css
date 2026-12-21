@@ -1560,8 +1560,31 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .power{scale:var(--pw-k,1)}
 #clsRoot.compact #mana-1{left:1022px}
 #clsRoot.compact #mem-1{left:1022px;top:132px;transform:none;scale:1.5;transform-origin:left top}
-#clsRoot.compact #mem-0{scale:1.5;transform-origin:right top}
+/* phones: mana + Memory tucked bottom-left of the Hero so the bottom-right belongs to the hand */
+#clsRoot.compact #mana-0{left:250px;top:846px}
+#clsRoot.compact #mem-0{right:auto;left:250px;top:798px;scale:1.3;transform-origin:left top}
+#clsRoot.compact #comboBadge{left:540px;top:806px}
 #clsRoot.compact .deck{scale:.86}
 /* compact: the opened hand zooms up so card text is readable on a phone (tap outside folds it back) */
-#clsRoot.compact #hand.expanded{transform:translate(-340px,-150px) scale(1.65);z-index:70}
+#clsRoot.compact #hand.expanded{z-index:70} /* size + position are set in real px by layoutCompactHand() */
 #clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg)!important}
+/* === wide phones: mirrored arena art instead of black side bars (see fit() in stage.js) === */
+#stageBackdrop{position:fixed;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none;display:none}
+#clsRoot.wide #stageBackdrop{display:block}
+#clsRoot.wide #stage{box-shadow:none}
+#stageBackdrop .bd-bg{position:absolute;inset:0;background:url("./cls/img1.webp") 0 0/1600px 900px no-repeat}
+#stageBackdrop .bd-env{position:absolute;inset:0;pointer-events:none;opacity:0}
+#stageBackdrop .bd-env.on{opacity:1}
+#stageBackdrop .bd-env .env-half{position:absolute;inset:0;overflow:visible;opacity:0}
+#stageBackdrop .bd-env .env-half.on{opacity:1}
+#stageBackdrop .bd-env.split .env-half.top{clip-path:inset(0 -4000px 50% -4000px);-webkit-clip-path:inset(0 -4000px 50% -4000px)}
+#stageBackdrop .bd-env.split .env-half.bot{clip-path:inset(50% -4000px 0 -4000px);-webkit-clip-path:inset(50% -4000px 0 -4000px)}
+#stageBackdrop .bd-env.full .env-half.top{display:none}
+#stageBackdrop .bd-env .env-art{position:absolute;inset:0;background-size:1600px 900px!important;background-position:0 0!important;animation:none!important}
+#stageBackdrop .bd-env .env-tint,#stageBackdrop .bd-env .env-badge,#stageBackdrop .bd-env #envSeam,#stageBackdrop .bd-env [class*="seam"]{display:none}
+#stageBackdrop .bd-bg::before,#stageBackdrop .bd-bg::after,#stageBackdrop .bd-env .env-art::before,#stageBackdrop .bd-env .env-art::after{content:'';position:absolute;top:0;bottom:0;width:var(--ext,0);background-image:inherit;background-size:1600px 900px;background-repeat:no-repeat;transform:scaleX(-1)}
+#stageBackdrop .bd-bg::before,#stageBackdrop .bd-env .env-art::before{right:100%;background-position:0 0}
+#stageBackdrop .bd-bg::after,#stageBackdrop .bd-env .env-art::after{left:100%;background-position:calc(var(--ext,0px) - 1600px) 0}
+/* soft vignette so the mirrored strips read as scenery, not as part of the board */
+#clsRoot.wide #stageBackdrop::after{content:'';position:absolute;top:0;bottom:0;left:calc(-1 * var(--ext,0px));right:calc(-1 * var(--ext,0px));pointer-events:none;
+  background:linear-gradient(90deg,#0a0e16cc 0,#0a0e1600 calc(var(--ext,0px) * .9),#0a0e1600 calc(100% - var(--ext,0px) * .9),#0a0e16cc 100%)}

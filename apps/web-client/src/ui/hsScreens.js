@@ -417,7 +417,7 @@ const CSS = `
 .hs-wood .hp-deck .hp-warn{top:4px;left:4px;width:22px;height:22px;box-shadow:0 1px 4px #000a}
 .hs-wood .hs-btn.sm,#hpLang{min-height:44px;padding:0 14px}
 .hs-wood .hp-pw{right:2px!important}
-@media (pointer:coarse){.hs-wood .hs-btn{min-height:44px}.hs-wood .hb-li{min-height:44px}.hs-wood .hb-nameinput{min-height:44px;box-sizing:border-box}.hs-wood .hb-edithead{height:auto;min-height:64px}}
+@media (pointer:coarse){.hs-wood .hs-btn{min-height:44px}.hs-wood .hb-li{min-height:44px}.hs-wood .hb-nameinput{min-height:44px;box-sizing:border-box}.hs-wood .hb-edithead{height:auto;min-height:64px}.hs-wood .hp-mode,.hs-wood .hp-diff{min-height:44px}}
 .hs-wood .hb-tabs{min-width:0;max-width:100%}
 /* phones in landscape: Choose Your Deck keeps the hero + Play beside the deck grid (no scrolling to find Play) */
 @media (max-width:900px) and (min-width:600px){
@@ -457,7 +457,7 @@ const CSS = `
 .hs-wood #hbCraft{min-height:44px}
 .hs-wood .hb-dust{margin-left:0;white-space:nowrap}
 /* deck-edit count badge: top-left under the mana gem, never on NEW! / the element icon at the top-right */
-.hs-wood .hb-card .hb-in{top:24px;right:auto;left:-9px;width:auto;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;font:900 12px/20px system-ui;box-shadow:0 2px 6px #0009}
+.hs-wood .hb-card .hb-in{top:32px;right:auto;left:-9px;width:auto;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;font:900 12px/20px system-ui;box-shadow:0 2px 6px #0009}
 @media (max-width:900px){.hs-wood .hb-filters{grid-template-columns:minmax(0,1fr) auto}.hs-wood .hb-dust{grid-column:1/-1;justify-self:end;font-size:13px}}
 
 `;
