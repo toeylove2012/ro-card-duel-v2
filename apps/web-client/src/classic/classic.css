@@ -1586,7 +1586,6 @@ button{font-family:inherit;cursor:pointer}
 #endTurn{left:1305px;top:425px;width:140px;height:60px;border-radius:30px;font-size:16px;letter-spacing:.5px;padding:0 6px;line-height:1.05}
 #endTurn.nomoves::after{border-radius:34px}
 #turnTimerPill{left:1336px;top:382px}
-#hand.desk{top:820px}
 /* phones: END TURN stays on the oval, counter-scaled to a >= 46px tap target */
 #clsRoot.compact #endTurn{scale:var(--et-k,1);z-index:30}
 #clsRoot.compact.hand-open #endTurn{visibility:hidden}
@@ -1738,3 +1737,15 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .minion .badge{scale:max(1,calc(var(--bk,1) / 1.25))}
 #clsRoot.compact #corpseLayer .minion{margin:0}
 #hudRail .h-pop.has-card{padding:10px 16px 8px} /* room for gems / element pips that stick out of the card frame */
+
+/* === DESKTOP layout (mouse, >= 1000x560 — everything here is outside #clsRoot.compact) ===================
+   The 21:9 board puts your Hero's alcove near the bottom edge, so a centred hand would cover the Hero.
+   Desktop hand: always open, ~120px cards fanned right of the Hero Power (hover = lift + enlarge);
+   mana + Memory + Combo move to the bottom-left, clear of the hand. */
+#hand.desk{left:990px;top:714px;width:511px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
+#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 30px),0) scale(1.9) rotate(0deg)!important;z-index:100!important}
+#clsRoot:not(.compact) #mana-0{left:250px;top:834px}
+#clsRoot:not(.compact) #mem-0{right:auto;left:250px;top:788px}
+#clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
+#clsRoot:not(.compact) #quest-1{top:66px}
+#clsRoot:not(.compact) #res-1{left:520px;top:128px}

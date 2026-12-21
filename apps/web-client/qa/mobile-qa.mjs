@@ -13,7 +13,7 @@
 //      enemy plays revealed big on the left; History tiles open the full card
 //   6. 21:9 boards (all 3, QA hook localStorage ro_qa_board): edge to edge, no vertical crop on >= 16:9, Heroes in their
 //      alcoves, END TURN on the oval (QA_BOARDS=0 skips)
-//   5. desktop: centred hand + horizontal 10-crystal mana bar untouched; Choose Your Deck = 3x3 horizontal banner book
+//   5. desktop: hand right of the Hero Power (>= 100px cards, covers nothing) + horizontal 10-crystal mana bar; Choose Your Deck = 3x3 horizontal banner book
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
 const URL = process.env.QA_URL || 'http://localhost:8811/index.html';
@@ -347,13 +347,19 @@ if (process.env.QA_DESKTOP !== '0') {
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
   const d = await page.evaluate(() => { const h = document.getElementById('hand'), m = document.getElementById('mana-0'), hl = document.getElementById('hudLayer');
     const cs = [...h.querySelectorAll('.card')].map((c) => c.getBoundingClientRect()); const cx = cs.length ? (Math.min(...cs.map((r) => r.left)) + Math.max(...cs.map((r) => r.right))) / 2 : 0;
-    return { compact: document.getElementById('clsRoot').classList.contains('compact'), hud: getComputedStyle(hl).display, inline: h.style.transform, desk: h.classList.contains('desk'), cx, gems: m.querySelectorAll('.gem').length, manaVis: m.getBoundingClientRect().width > 0 && getComputedStyle(m).display !== 'none', hex: getComputedStyle(m.querySelector('.mana-hex')).display }; });
+    const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const over = ['#hero-0', '#power-0', '#mana-0', '#mem-0.on', '#endTurn', '#deck-0', '#grave-0'].filter((s) => { const e = document.querySelector(s); return e && e.getBoundingClientRect().width && cs.some((r) => hit(r, e.getBoundingClientRect())); });
+    const minW = cs.length ? Math.min(...cs.map((r) => r.width)) : 0, low = cs.length ? Math.max(...cs.map((r) => r.bottom)) : 0;
+    return { compact: document.getElementById('clsRoot').classList.contains('compact'), hud: getComputedStyle(hl).display, inline: h.style.transform, desk: h.classList.contains('desk'), cx, over, minW, low, gems: m.querySelectorAll('.gem').length, manaVis: m.getBoundingClientRect().width > 0 && getComputedStyle(m).display !== 'none', hex: getComputedStyle(m.querySelector('.mana-hex')).display }; });
   if (d.compact || d.hud !== 'none') fail(vp, 'match', 'desktop switched to the phone HUD');
   if (d.inline) fail(vp, 'match', `desktop hand has a phone transform (${d.inline})`);
-  if (Math.abs(d.cx - vp.width / 2) > vp.width * 0.12) fail(vp, 'match', `desktop hand is not centred (centre x ${Math.round(d.cx)})`);
+  // desktop hand sits right of the Hero Power (the 21:9 board puts your Hero's alcove at the bottom centre)
+  if (d.over.length) fail(vp, 'match', `desktop hand covers ${d.over.join(', ')}`);
+  if (d.minW < 100) fail(vp, 'match', `desktop hand cards are ${Math.round(d.minW)}px wide (< 100)`);
+  if (d.low > vp.height + 1) fail(vp, 'match', 'desktop hand runs off the bottom of the screen');
   if (!d.manaVis || d.gems !== 10 || d.hex !== 'none') fail(vp, 'match', `desktop mana bar changed (${d.gems} crystals, hex ${d.hex})`);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_match.png` });
-  console.log(`  1280x720 desktop: deck book ${book.cols}x${book.rows}, hand centre ${Math.round(d.cx)}, mana crystals ${d.gems}`);
+  console.log(`  1280x720 desktop: deck book ${book.cols}x${book.rows}, hand cards ${Math.round(d.minW)}px clear of the Hero / mana / END TURN, mana crystals ${d.gems}`);
   await ctx.close();
 }
 // ---- 21:9 boards: full-bleed (no side bars, no vertical crop on 20:9/21:9) + Hero alcoves / END TURN oval alignment ----
