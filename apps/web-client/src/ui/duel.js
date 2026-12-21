@@ -11,7 +11,8 @@ import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../class
 import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, towerRunWon, endTowerRun, recoverTowerRun, formatCountdown, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
-import { canInstall, promptInstall, onInstallChange } from '../pwa.js';
+import { canInstall, promptInstall, onInstallChange, checkForUpdate } from '../pwa.js';
+import { versionLabel } from '../version.js';
 import { heroMastery, PREVIEW } from './mastery.js';
 
 const HEROES = heroesData.HEROES;
@@ -98,6 +99,8 @@ button,input,textarea,select{font-family:inherit}
 .hwb{position:fixed;inset:0;z-index:0;overflow-y:auto;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px);padding:clamp(54px,8vh,80px) 12px clamp(14px,3vh,30px);box-sizing:border-box;
   background:radial-gradient(ellipse at 50% 40%,#3a2a18 0,#1c120a 55%,#0b0704 100%);font-family:Georgia,'Noto Sans Thai',serif}
 .hwb-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:clamp(10px,6vw,120px);display:flex;align-items:center;gap:8px;z-index:3}
+.dz .hwb-ver{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:3;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#e9d7b0;font:700 12px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;opacity:.9}
+.dz .hwb-ver:hover{opacity:1;border-color:#d6a33c}
 .hwb-res{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#fde68a;font:700 13px system-ui,'Noto Sans Thai',sans-serif}
 .dz .hwb-pill.install{background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;border-color:#fff0b0;box-shadow:0 0 12px #ffcf5a88}
 .dz .hwb-pill{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#f3e3c0;font:700 13px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;min-width:0}
@@ -352,6 +355,7 @@ export function mountHub(root) {
     box.innerHTML = `<div class="hwb">
       <div class="hwb-corner"><span class="hwb-res" title="Gold">💰 <b>${s.gold}</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
         <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${MUTED ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${MUTED ? '🔇' : '🔊'}</button>${canInstall() ? `<button id="bInstall" class="hwb-pill install" type="button">📲 ${L('Install', 'ติดตั้งแอป')}</button>` : ''}</div>
+      <button id="bVer" class="hwb-ver" type="button" title="${L('Check for updates', 'ตรวจหาอัปเดต')}">${versionLabel()} <span aria-hidden="true">⟳</span></button>
       <div class="hwb-box">
         <div class="hwb-title">RO CARD DUEL</div>
         <button class="hwb-main" id="bDuel" type="button"><span class="hwb-ic">⚔️</span><span class="hwb-tx"><b>${L('RO Duel', 'ดวลการ์ด RO')}</b><small>${L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI')}</small></span></button>
@@ -372,6 +376,7 @@ export function mountHub(root) {
     box.querySelector('#bPvp').onclick = () => { const t = box.querySelector('#hubToast'); t.textContent = L('⚔ PvP Arena is coming in a future update — stay tuned!', '⚔ สนาม PvP กำลังมาในอัปเดตถัดไป รอติดตามนะ!'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); };
     box.querySelector('#bLang').onclick = () => toggleLang();
     if (box.querySelector('#bInstall')) box.querySelector('#bInstall').onclick = () => promptInstall();
+    box.querySelector('#bVer').onclick = () => checkForUpdate();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);

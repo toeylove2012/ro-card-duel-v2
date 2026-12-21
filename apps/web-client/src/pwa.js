@@ -1,9 +1,11 @@
 // PWA glue: service worker registration, background art download for offline play,
 // "Install app" (Android/desktop prompt, iOS Add-to-Home-Screen help) and the "new version" toast.
 import { isTH, onLang } from './classic/i18n.js';
+import { versionLabel, APP_BUILT } from './version.js';
 
 const L = (en, th) => (isTH() ? th : en);
-let deferred = null;                 // beforeinstallprompt event (Chrome / Edge / Android)
+let deferred = null;
+let REG = null;                      // service worker registration (null in dev / unsupported)                 // beforeinstallprompt event (Chrome / Edge / Android)
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => { try { f(); } catch { /* ignore */ } });
 export const onInstallChange = (f) => { listeners.add(f); return () => listeners.delete(f); };
@@ -11,6 +13,17 @@ export const onInstallChange = (f) => { listeners.add(f); return () => listeners
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
+
+// "Check for updates" (Hub version pill, ⚙ menu): a found update installs and reloads by itself (after the match in a duel)
+export async function checkForUpdate() {
+  const ver = versionLabel(true);
+  if (!REG) { toast(L(`Version ${ver}. Updates are checked in the online / installed app.`, `เวอร์ชัน ${ver} — ตรวจหาอัปเดตได้เมื่อเปิดผ่านเว็บ/แอปที่ติดตั้ง`), [{ label: L('OK', 'ตกลง') }]); return 'na'; }
+  toast(L('Checking for updates…', 'กำลังตรวจหาอัปเดต…'));
+  try { await REG.update(); } catch { toast(L(`Offline — couldn't check. You have ${ver}.`, `ออฟไลน์ — ตรวจไม่ได้ ตอนนี้ใช้ ${ver}`), [{ label: L('OK', 'ตกลง') }]); return 'offline'; }
+  if (REG.installing || REG.waiting) { toast(L('New version found — updating…', 'พบเวอร์ชันใหม่ — กำลังอัปเดต…')); return 'found'; }
+  toast(L(`You have the latest version: ${ver}${APP_BUILT ? ` (${APP_BUILT})` : ''}`, `เป็นเวอร์ชันล่าสุดแล้ว: ${ver}${APP_BUILT ? ` (${APP_BUILT})` : ''}`), [{ label: L('OK', 'ตกลง') }]);
+  return 'latest';
+}
 
 export async function promptInstall() {
   if (deferred) {
@@ -57,6 +70,7 @@ export function initPwa() {
   window.addEventListener('load', async () => {
     let reg;
     try { reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }); } catch { return; }
+    REG = reg;
     let controlled = !!navigator.serviceWorker.controller; // the very first install takes control without a reload
     // A new deploy activates by itself (sw.js skipWaiting + clients.claim); the page then reloads onto it
     // automatically — right away on the menus, or as soon as the current match is over (never mid-duel).

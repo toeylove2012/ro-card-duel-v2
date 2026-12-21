@@ -1726,3 +1726,8 @@ button{font-family:inherit;cursor:pointer}
 .h-tile .h-ico{background:#0d1422;border:2px solid #ffd97a;color:#ffe08a;text-shadow:0 0 2px #000,0 1px 1px #000;font-size:11px;line-height:16px}
 .h-tile.foe .h-ico{border-color:#ff8a7a}
 #hudRail .h-tile .h-ico{width:19px;height:19px;font-size:11px;line-height:15px}
+
+/* ⚙ menu: version + Check for updates */
+.hud-row[data-for="__update"]{flex-wrap:wrap;row-gap:0}
+.hud-row .hud-ver{margin-left:auto;padding-left:8px;font:700 11px system-ui,'Noto Sans Thai',sans-serif;color:#cdb98e;opacity:.9;white-space:nowrap}
+#hudMenu #hudUpdBtn{width:42px;height:42px;font-size:22px;display:grid;place-items:center}

@@ -6,6 +6,8 @@ import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { RO_LOCATION_LORE } from './lore.js';
+import { versionLabel } from '../version.js';
+import { checkForUpdate } from '../pwa.js';
 import { isTH, thCardText, trMsg, TRIBE_TH, ELEM_LABEL_TH, onLang, toggleLang, LANG } from './i18n.js';
 import { TH_KEYWORDS } from './i18n_data.js';
 const U = (e, t) => (isTH() ? t : e);
@@ -872,12 +874,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   rootEl.addEventListener('pointerdown', (e) => { if (pvBig.classList.contains('on') && !e.target.closest('#stage')) hidePreview(); }, true);
   const peekEl = document.createElement('div'); peekEl.id = 'handPeek'; peekEl.setAttribute('aria-hidden', 'true'); rootEl.appendChild(peekEl);
   const H$ = (sel) => hudLayer.querySelector(sel);
-  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
+  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['__update', 'Check for updates', 'ตรวจหาอัปเดต'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
   for (const [id, en, th] of MENU_ITEMS) {
     const row = document.createElement('div'); row.className = 'hud-row'; row.dataset.for = id;
-    row.innerHTML = `<span class="hud-slot">${id === '__log' ? '<button id="hudLogBtn" class="icon-btn" type="button" aria-label="Combat log">&#128220;</button>' : ''}</span><span class="hud-lbl" data-en="${en}" data-th="${th}"></span>`;
+    const slot = id === '__log' ? '<button id="hudLogBtn" class="icon-btn" type="button" aria-label="Combat log">&#128220;</button>' : id === '__update' ? '<button id="hudUpdBtn" class="icon-btn" type="button" aria-label="Check for updates">&#10227;</button>' : '';
+    row.innerHTML = `<span class="hud-slot">${slot}</span><span class="hud-lbl" data-en="${en}" data-th="${th}"></span>${id === '__update' ? `<small class="hud-ver">${versionLabel(true)}</small>` : ''}`;
     row.addEventListener('click', (e) => {
       if (id === '__log') { setMenu(false); setLogSheet(true); return; }
+      if (id === '__update') { setMenu(false); checkForUpdate(); return; }
       if (!e.target.closest('button')) { const b = $('#' + id); const btn = b && (b.matches('button') ? b : b.querySelector('button')); if (btn) btn.click(); }
     });
     H$('#hudMenu').appendChild(row);
