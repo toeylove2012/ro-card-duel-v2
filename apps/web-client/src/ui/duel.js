@@ -723,6 +723,7 @@ export function mountHub(root) {
         return;
       }
       const peekMode = touchUI, PICKUP = 48;
+      const handTop = peekMode ? Math.min(...[...S.$('#hand').querySelectorAll('.card[data-hand]')].map((c) => c.getBoundingClientRect().top)) : 0;
       if (!canAct && !peekMode) return;
       let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
       // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
@@ -734,7 +735,8 @@ export function mountHub(root) {
       const move = (e) => {
         if (peekMode && !moved) {
           const dx = e.clientX - x0, dy = e.clientY - y0;
-          if (!(canAct && dy <= -PICKUP && -dy > Math.abs(dx) * 0.5)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, Math.max(e.clientY, y0)) || peeking; } return; }
+          // picked up once the finger has gone 48px up (any direction towards the board) or left the hand upwards
+          if (!(canAct && (dy <= -PICKUP || e.clientY < handTop - 12))) { /* sideways (dy above -48) stays a Peek slide */ if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, Math.max(e.clientY, y0)) || peeking; } return; }
           clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
         }
         if (!canAct) return;

@@ -220,6 +220,25 @@ for (const vp of VIEWPORTS) {
       if (r !== 'skip') { if (r.n < 3 || r.bad.length) fail(vp, 'hp', `Health numbers after damage: ${JSON.stringify(r)}`); else console.log(`  ${vp.width}x${vp.height} hp: ${r.n} Health badges (${r.damaged} damaged) all show a white number`); }
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_damaged.png` }); }
     { const both = await page.evaluate(() => document.querySelectorAll('#hand .mem-badge').length); if (both) fail(vp, 'hand', 'Memory pill still floats over hand cards'); }
+    // Rush by touch: a diagonal drag from the hand to the board plays it; once its animation is over it can hit a minion
+    if (await page.evaluate(() => !!window.__T)) {
+      await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E; if (T.st.mull) return; const en = g.players[1], P = g.players[0]; const was = g.active; g.active = 1; en.mana = 10; en.hand.unshift({ uid: 99902, id: 'sw_peco' }); E.playCard(g, 1, 0, null); g.events.length = 0; g.active = was; P.hand.unshift({ uid: 99901, id: 'rz_felt' }); P.mana = Math.max(P.mana, 2); P.maxMana = Math.max(P.maxMana, 2); T.render(); });
+      await page.waitForTimeout(400);
+      if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
+      const felt = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.55]; });
+      const bd = await boxOf(page, '#board-0');
+      const dragTo = async (a, b) => { await touch('touchStart', [a]); for (let i = 1; i <= 14; i++) { await touch('touchMove', [[a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
+      if (felt) await dragTo(felt, [bd.x + bd.w * 0.6, bd.y + bd.h / 2]);
+      await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
+      const rush = await page.evaluate(() => { const e = document.querySelector('#board-0 .minion.rush-ready'); if (!e) return null; const r = e.getBoundingClientRect(), t = document.querySelector('#board-1 .minion').getBoundingClientRect(); return { a: [r.left + r.width / 2, r.top + r.height / 2], t: [t.left + t.width / 2, t.top + t.height / 2], n: document.querySelectorAll('#board-1 .minion').length }; });
+      if (!rush) fail(vp, 'rush', 'Felt (Rush) dragged diagonally to the board was not played / not ready to attack: ' + JSON.stringify({ felt, st: await page.evaluate(() => ({ act: window.__T.g.active, fx: window.__T.st.pendingFx, busy: window.__T.st.busy, mana: window.__T.g.players[0].mana, hand: window.__T.g.players[0].hand.map((c) => c.id), b0: window.__T.g.players[0].board.map((m) => m.id + (m.sick ? 's' : '')), b1: window.__T.g.players[1].board.length, cls: [...document.querySelectorAll('#board-0 .minion')].map((e) => e.className) })) }));
+      else {
+        await dragTo(rush.a, rush.t); await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
+        const n = await page.evaluate(() => document.querySelectorAll('#board-1 .minion').length);
+        if (n >= rush.n) fail(vp, 'rush', `Rush attack by touch did not kill the 2/1 minion (${rush.n} -> ${n})`);
+        else console.log(`  ${vp.width}x${vp.height} rush: diagonal drag plays Felt, Rush attack by touch works`);
+      }
+    }
   }
   await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });
@@ -248,7 +267,7 @@ for (const vp of VIEWPORTS) {
       const brd = await boxOf(page, '#board-0');
       await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 70, { steps: 6 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
       const n = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
-      if (n !== before - 1) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards)`);
+      if (n !== before - 1) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards) ` + JSON.stringify(await page.evaluate(() => window.__T && { fx: window.__T.st.pendingFx, act: window.__T.g.active, busy: window.__T.st.busy, mode: window.__T.st.mode && window.__T.st.mode.type })));
       await page.evaluate(() => { const b = document.querySelector('#clsModal button, #clsModal [data-disc]'); if (b) b.click(); }); await page.waitForTimeout(400);
     } }
   await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(500);

@@ -381,7 +381,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!modeInit) { modeInit = true; setHandOpen(false); }
     if (g.active !== 0 || g.over) fuse(null);
     if (S.animating) ghostDeparted(g);
-    const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull;
+    // 'active' = your input is accepted right now: no glow (playable / ready / Rush) while the last action still animates
+    const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull && !st.pendingFx;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
     lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
@@ -434,7 +435,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const alive = new Set(); for (const o of [0, 1]) for (const m of g.players[o].board) if (m.hp > 0) alive.add(m.uid);
     for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
       const uid = +el.dataset.uid; if (alive.has(uid) || corpses.has(uid)) continue;
-      const r = el.getBoundingClientRect(), tl = stagePt(r.left, r.top);
+      const r = el.getBoundingClientRect(), mid = stagePt((r.left + r.right) / 2, (r.top + r.bottom) / 2), tl = { x: mid.x - el.offsetWidth / 2, y: mid.y - el.offsetHeight / 2 }; // centred: phones scale minions up
       const c = el.cloneNode(true); c.classList.add('corpse'); c.classList.remove('targetable', 'can-attack');
       c.style.cssText = `position:absolute;left:${tl.x}px;top:${tl.y}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px;margin:0;flex:none;transform:none;transition:none`;
       $('#corpseLayer').appendChild(c); corpses.set(uid, c);

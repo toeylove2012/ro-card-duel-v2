@@ -1731,3 +1731,10 @@ button{font-family:inherit;cursor:pointer}
 .hud-row[data-for="__update"]{flex-wrap:wrap;row-gap:0}
 .hud-row .hud-ver{margin-left:auto;padding-left:8px;font:700 11px system-ui,'Noto Sans Thai',sans-serif;color:#cdb98e;opacity:.9;white-space:nowrap}
 #hudMenu #hudUpdBtn{width:42px;height:42px;font-size:22px;display:grid;place-items:center}
+
+/* phones: Hearthstone-mobile proportions — minions ~25% bigger (their badges are counter-scaled already) */
+#clsRoot.compact .board{gap:8px}
+#clsRoot.compact .minion{scale:1.25;margin:0 14.5px}
+#clsRoot.compact .minion .badge{scale:max(1,calc(var(--bk,1) / 1.25))}
+#clsRoot.compact #corpseLayer .minion{margin:0}
+#hudRail .h-pop.has-card{padding:10px 16px 8px} /* room for gems / element pips that stick out of the card frame */
