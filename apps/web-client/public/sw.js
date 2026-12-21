@@ -32,7 +32,7 @@ async function staleWhileRevalidate(req, name) {
 }
 async function navigate(req) {
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: 'no-cache' }); // revalidate: the HTTP cache must not serve an old index.html (old JS)
     if (res.ok) (await caches.open(SHELL_CACHE)).put('./', res.clone());
     return res;
   } catch {

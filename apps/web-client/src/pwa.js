@@ -56,16 +56,27 @@ export function initPwa() {
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http') || location.hostname === 'localhost') return;
   window.addEventListener('load', async () => {
     let reg;
-    try { reg = await navigator.serviceWorker.register('./sw.js'); } catch { return; }
-    const hadController = !!navigator.serviceWorker.controller;
+    try { reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }); } catch { return; }
+    let controlled = !!navigator.serviceWorker.controller; // the very first install takes control without a reload
+    // A new deploy activates by itself (sw.js skipWaiting + clients.claim); the page then reloads onto it
+    // automatically — right away on the menus, or as soon as the current match is over (never mid-duel).
+    let pending = false;
+    const inDuel = () => document.body.classList.contains('in-duel');
+    const reloadNow = () => { toast(L('Updating RO Card Duel…', 'กำลังอัปเดต RO Card Duel…')); setTimeout(() => location.reload(), 700); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) return; // first install: nothing to reload
-      const inDuel = document.body.classList.contains('in-duel');
-      toast(L('A new version of RO Card Duel is ready.', 'RO Card Duel มีเวอร์ชันใหม่แล้ว'), inDuel ? [{ label: L('Later', 'ไว้ทีหลัง') }] : [{ label: L('Reload', 'โหลดใหม่'), run: () => location.reload() }, { label: L('Later', 'ไว้ทีหลัง') }]);
+      if (!controlled) { controlled = true; return; }
+      if (pending) return;
+      pending = true;
+      if (!inDuel()) return reloadNow();
+      toast(L('A new version is ready — it loads after this match.', 'มีเวอร์ชันใหม่แล้ว — จะอัปเดตให้เองหลังจบแมตช์นี้'), [{ label: L('OK', 'ตกลง') }]);
+      new MutationObserver((_, obs) => { if (!inDuel()) { obs.disconnect(); reloadNow(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     });
+    // an installed app is usually resumed, not reopened, so look for a new version whenever it comes back
+    const check = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false) reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', check); window.addEventListener('focus', check); window.addEventListener('online', check);
     // download the whole art set in the background once the page is idle (skipped on Save-Data connections)
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
     navigator.serviceWorker.ready.then((r) => idle(() => { if (r.active && !(navigator.connection && navigator.connection.saveData)) r.active.postMessage({ type: 'warm-media' }); }, { timeout: 8000 }));
-    setInterval(() => { try { reg.update(); } catch { /* offline */ } }, 30 * 60 * 1000);
+    setInterval(check, 10 * 60 * 1000);
   });
 }
