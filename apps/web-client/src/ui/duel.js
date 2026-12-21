@@ -616,12 +616,13 @@ export function mountHub(root) {
       if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
       E.usePower(g, 0, null); afterAction();
     }
+    let lastPtr = 'mouse'; S.root.addEventListener('pointerdown', (ev) => { lastPtr = ev.pointerType || 'mouse'; }, true);
     S.root.addEventListener('click', (ev) => {
       if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
       const t = ev.target, c = (s) => t.closest(s);
       let el;
       // Hearthstone hand: a click on the docked hand opens it; any click outside the open hand folds it back
-      if (c('#hand')) { if (!S.handOpen()) { S.setHandOpen(true); return; } }
+      if (c('#hand')) { if (!S.handOpen()) { S.setHandOpen(true); return; } if (lastPtr !== 'mouse' || (S.isCompact && S.isCompact())) return; } // touch: taps never play (see the hand state machine)
       else if (S.handOpen()) S.setHandOpen(false);
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
       if ((el = c('[data-branch]'))) { E.resolvePending(g, +el.dataset.branch); return afterAction(); }
@@ -704,12 +705,21 @@ export function mountHub(root) {
     // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
     S.root.addEventListener('pointerdown', (ev) => {
       const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
-      // phones, expanded hand: hold / slide sideways = giant peek of the card under the finger; drag UP = play it
-      const peekMode = !!(S.isCompact && S.isCompact() && S.handOpen());
+      // Touch (or the phone layout) is a strict Hearthstone-mobile state machine — taps never play a card:
+      //  docked hand: a tap only opens it · expanded hand: tap / double tap / hold / slide = Peek only ·
+      //  a card is picked up only by a clear upward drag (PICKUP px); released back near the hand = cancelled.
+      // Mouse on a desktop layout keeps click-to-select and drag-to-play.
+      const touchUI = ev.pointerType !== 'mouse' || !!(S.isCompact && S.isCompact());
       const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
-      if (!canAct && !peekMode) return;
       const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
-      let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0); }, 200) : 0;
+      if (touchUI && !S.handOpen()) {
+        const upD = (e) => { window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
+        window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
+        return;
+      }
+      const peekMode = touchUI, PICKUP = 48;
+      if (!canAct && !peekMode) return;
+      let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
       // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
       const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
       const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec) : [];
@@ -719,7 +729,7 @@ export function mountHub(root) {
       const move = (e) => {
         if (peekMode && !moved) {
           const dx = e.clientX - x0, dy = e.clientY - y0;
-          if (!(canAct && dy < -16 && -dy > Math.abs(dx) * 0.8)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, e.clientY) || peeking; } return; }
+          if (!(canAct && dy <= -PICKUP && -dy > Math.abs(dx) * 0.5)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, Math.max(e.clientY, y0)) || peeking; } return; }
           clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
         }
         if (!canAct) return;
@@ -742,12 +752,16 @@ export function mountHub(root) {
       const up = (e) => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         st.cancelledAim = false; clearTimeout(holdT);
-        if (peeking) { S.peekOff(); S.noClickUntil = Date.now() + 350; }
+        if (peekMode) {
+          S.noClickUntil = Date.now() + 450; // no ghost click after a touch on the hand
+          if (!moved) { if (e.type === 'pointerup') S.peekAt(x0, y0); return; } // a tap only peeks (the peek stays until you tap elsewhere)
+        } else if (peeking) S.peekOff();
         if (!moved) return;
         ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
         st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
         if (aiming) { st.aimHold = false; const ref = refUnder(e.clientX, e.clientY); if (e.type !== 'pointercancel' && st.mode && ref && isT(ref)) return onBoard(ref); cancel(); return render(); }
         if (e.type === 'pointercancel') return render();
+        if (peekMode && e.clientY - y0 > -PICKUP) return render(); // let go back down by the hand: cancelled
         const p = stageXY(e.clientX, e.clientY);
         if (canForge && inForge(p)) { cancel(); openForge(inst); return; } // open the RO Forge window
         if (p.y > 640) return render();

@@ -1688,3 +1688,28 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .mull-panel .mrow:has(> :nth-child(5)) .card.mc{zoom:calc(var(--mk,1) * .8)}
 #clsRoot.compact .predict-panel .pred-slot small{font-size:calc(11px * var(--inv,2))}
 #clsRoot.compact #mullOk{min-height:calc(46px * var(--inv,2));padding:0 calc(22px * var(--inv,2));font-size:calc(15px * var(--inv,2));border-radius:calc(23px * var(--inv,2))}
+
+/* phones: big inspect preview for minions / Hero Powers / quests (real px, see showBigPreview) */
+#pvBig{position:fixed;z-index:7;pointer-events:none;display:none;gap:10px;align-items:flex-start;max-width:calc(100vw - 16px)}
+#pvBig.on{display:flex;animation:peekIn .14s ease-out}
+#pvBig .pb-card{position:relative;flex:none}
+#pvBig .pb-card .card{position:absolute;left:0;top:0;transform:scale(var(--pk,2));transform-origin:0 0;transition:none;cursor:default;filter:drop-shadow(0 12px 22px #000d)}
+#pvBig .pb-side{margin-top:22px}
+#pvBig .pb-side .card{border-style:dashed;border-color:#7fe9ff}
+#pvBig .pv-ghost-tag{position:absolute;left:0;top:-20px;z-index:2;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
+#pvBig .pb-tips{width:min(230px,30vw);display:flex;flex-direction:column;gap:5px;flex:none}
+#pvBig .pb-tips>div{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:9px;padding:6px 9px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#f4ebd4;box-shadow:0 6px 16px #000c;overflow-wrap:anywhere}
+#pvBig .pb-tips b{color:#ffe48f}
+#clsRoot.modal-open #pvBig{display:none}
+
+/* phones: readable numbers — counter-scaled stat badges (factors from fit() in stage.js) */
+#clsRoot.compact .minion .badge{scale:var(--bk,1)}
+#clsRoot.compact .minion .badge.atk{transform-origin:0 100%}
+#clsRoot.compact .minion .badge.hp,#clsRoot.compact .minion .badge.dur{transform-origin:100% 100%}
+#clsRoot.compact .hero .badge.hp{scale:var(--hbk,1);transform-origin:100% 100%}
+#clsRoot.compact .hero .badge.armor{scale:var(--hbk,1);transform-origin:100% 50%}
+#clsRoot.compact .wpn-atk,#clsRoot.compact .wpn-dur{scale:var(--bk,1)}
+#clsRoot.compact .wpn-atk{transform-origin:0 100%}#clsRoot.compact .wpn-dur{transform-origin:100% 100%}
+#clsRoot.compact .deck .count{scale:var(--bk,1);transform-origin:0 100%}
+#clsRoot.compact #enemyHandCount{scale:var(--bk,1);transform-origin:50% 0}
+#clsRoot.compact .hero-name{font-size:15px}

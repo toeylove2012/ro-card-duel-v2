@@ -157,6 +157,56 @@ for (const vp of VIEWPORTS) {
     console.log(`  ${vp.width}x${vp.height} ${state} hand: ${r.n} cards, ${r.cardW.toFixed(0)}px wide on screen`);
   };
   await handCheck('docked', 85);
+  // real touch (CDP touch events => pointerType 'touch' + synthetic clicks): taps never play a card
+  if (vp.width === 915) {
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x: Math.round(x), y: Math.round(y) })) });
+    const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await page.waitForTimeout(50); await touch('touchEnd', []); };
+    const drag = async (x, y, dy, steps = 10) => { await touch('touchStart', [[x, y]]); for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x, y + (dy * i) / steps]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
+    const state = () => page.evaluate(() => ({ hand: document.querySelectorAll('#hand .card[data-hand]').length, mana: (document.querySelector('#hudMana .hm-hex b') || {}).textContent, board: document.querySelectorAll('#board-0 .minion').length, open: document.getElementById('hand').classList.contains('expanded'), peek: document.getElementById('handPeek').classList.contains('on'), sel: !!document.querySelector('#hand .card.selected') }));
+    const pickCard = () => page.evaluate(() => { const cs = [...document.querySelectorAll('#hand .card.playable')]; const e = cs.find((c) => /is-minion/.test(c.className)) || cs.find((c) => !/is-spell/.test(c.className)) || cs[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { i: e.dataset.hand, x: r.left + r.width / 2, y: r.top + r.height * 0.55, minion: /is-minion/.test(e.className) }; });
+    const s0 = await state();
+    const d = await boxOf(page, '#hand .card[data-hand]');
+    await tap(d.x + d.w / 2, d.y + d.h / 2); await page.waitForTimeout(450);
+    let s1 = await state();
+    if (!s1.open || s1.hand !== s0.hand || s1.mana !== s0.mana || s1.board !== s0.board) fail(vp, 'touch', `tapping the docked hand: ${JSON.stringify({ s0, s1 })}`);
+    let c = await pickCard();
+    for (let t = 0; t < 4 && !(c && c.minion); t++) { // need a playable minion for the drag test: pass turns until one shows up
+      await page.evaluate(() => document.getElementById('endTurn').click());
+      for (let i = 0; i < 120; i++) { await page.waitForTimeout(200); if (await page.evaluate(() => !document.getElementById('endTurn').disabled)) break; }
+      await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); });
+      await page.waitForTimeout(500); if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
+      c = await pickCard();
+    }
+    if (!c) fail(vp, 'touch', 'no playable card to test with');
+    else {
+      const base = await state();
+      for (const n of [2, 3]) {
+        for (let k = 0; k < n; k++) { await tap(c.x, c.y); await page.waitForTimeout(110); }
+        await page.waitForTimeout(500);
+        const s = await state();
+        if (s.hand !== base.hand || s.mana !== base.mana || s.board !== base.board || s.sel) fail(vp, 'touch', `${n} taps on a playable card changed the game: ${JSON.stringify({ base, s })}`);
+        if (!s.peek || !s.open) fail(vp, 'touch', `${n} taps: peek ${s.peek ? 'on' : 'off'}, hand ${s.open ? 'open' : 'folded'} (want Peek only)`);
+      }
+      await drag(c.x, c.y, -20); await page.waitForTimeout(600);
+      { const s = await state(); if (s.hand !== base.hand || s.mana !== base.mana || s.board !== base.board) fail(vp, 'touch', `a short drag (dy -20) played the card: ${JSON.stringify({ base, s })}`); }
+      if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
+      c = await pickCard();
+      await drag(c.x, c.y, -140, 14); await page.waitForTimeout(1600);
+      { const s = await state(); if (s.mana === base.mana || (c.minion && s.board !== base.board + 1)) fail(vp, 'touch', `drag up (dy -140) did not play the card on the first try: ${JSON.stringify({ base, s })}`); }
+      console.log(`  ${vp.width}x${vp.height} touch: docked tap opens, 2x/3x taps peek only, dy -20 cancels, dy -140 plays`);
+    }
+    await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); }); await page.waitForTimeout(900); // let a drawn card finish flying in
+    if (await page.evaluate(() => document.getElementById('hand').classList.contains('expanded'))) { await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(400); }
+    await handCheck('docked', 85);
+    // long-press a minion on the board: the inspect card is big (>= 55% of the screen) and fully on screen
+    { const m = await boxOf(page, '#board-0 .minion, #board-1 .minion');
+      if (m) { await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);
+        const pb = await page.evaluate(() => { const b = document.getElementById('pvBig'), c = b && b.querySelector('.card'); if (!c || !b.classList.contains('on')) return null; const r = c.getBoundingClientRect(), q = b.getBoundingClientRect(); return { h: r.height, in: q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight }; });
+        if (!pb || pb.h < vp.height * 0.55 || !pb.in) fail(vp, 'touch', `long-press inspect of a minion: ${JSON.stringify(pb)}`);
+        if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_inspect.png` });
+        await page.touchscreen.tap(Math.round(vp.width / 2), 8); await page.waitForTimeout(300); } }
+  }
   await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });
   await handCheck('open', 130);
@@ -176,13 +226,13 @@ for (const vp of VIEWPORTS) {
     if (other) { await page.mouse.move(other.x, pick.y, { steps: 6 }); await page.waitForTimeout(150); const n2 = await page.evaluate(() => (document.querySelector('#handPeek .c-name-txt, #handPeek .c-name') || {}).textContent); if (n2 === pk.name) fail(vp, 'match', 'sliding to another card keeps the same peek'); }
     await page.mouse.up(); await page.waitForTimeout(250);
     const after = await page.evaluate(() => ({ on: document.getElementById('handPeek').classList.contains('on'), open: document.getElementById('hand').classList.contains('expanded') }));
-    if (after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'still shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'}`); }
+    if (!after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'} (want: peek stays, hand open)`); }
   // drag UP from the expanded hand = play the card onto the board
   { const before = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
     const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; });
     if (c) {
       const brd = await boxOf(page, '#board-0');
-      await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 40, { steps: 4 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
+      await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 70, { steps: 6 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
       const n = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
       if (n !== before - 1) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards)`);
       await page.evaluate(() => { const b = document.querySelector('#clsModal button, #clsModal [data-disc]'); if (b) b.click(); }); await page.waitForTimeout(400);
@@ -203,7 +253,7 @@ for (const vp of VIEWPORTS) {
     if (!rv) fail(vp, 'match', 'no enemy card reveal seen in 3 enemy turns');
     else { if (rv.h < vp.height * 0.58) fail(vp, 'match', `enemy reveal is ${Math.round(rv.h)}px tall (< 58% of the screen)`); if (rv.x + rv.w / 2 > vp.width / 2) fail(vp, 'match', 'enemy reveal is not on the left'); } }
   // History tiles on the left rail: tap opens the full card, tapping elsewhere closes it
-  { const t = await boxOf(page, '#hudRail .h-tile');
+  { const t = await boxOf(page, '#hudRail .h-tile:has(.h-card)'); // tiles of hero attacks have no card to show
     if (!t) fail(vp, 'match', 'no History tiles on the left rail');
     else {
       if (t.x > 60) fail(vp, 'match', 'History rail is not on the left edge');

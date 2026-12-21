@@ -58,6 +58,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
     stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
     stage.style.setProperty('--inv', String(1 / SCALE)); // stage units per screen px (phone badges are designed in screen px)
+    // phones: stats stay readable — minion / weapon badges >= 30px, hero Health >= 36px on screen (used by compact CSS)
+    stage.style.setProperty('--bk', String(Math.max(1, 30 / (38 * SCALE)))); stage.style.setProperty('--hbk', String(Math.max(1, 36 / (56 * SCALE))));
     stage.style.setProperty('--et-k', String(Math.max(1, 46 / (60 * SCALE)))); // END TURN stays >= 46px tall on phones
   }
   fit(); window.addEventListener('resize', fit);
@@ -764,11 +766,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const c = previewContent(g, el); if (!c) return hidePreview();
     const isHand = !!el.closest('#hand');
     if (isHand && !handOpen) return hidePreview(); // docked hand: tap/click opens the hand first
-    if (isHand && COMPACT_ON) return hidePreview(); // phones: the giant touch-hold peek (peekAt) shows hand cards
+    if (isHand && (COMPACT_ON || !deskMode())) return hidePreview(); // touch layouts: the giant Peek (peekAt) shows hand cards
     const side = c.d ? sideCards(c.d) : [];
     // a hovered hand card is already enlarged in place: never draw it twice
     if (isHand && !side.length && !c.tips) return hidePreview();
     pvEl = el;
+    if (COMPACT_ON) return showBigPreview(el, c, side);
     const pv = $('#preview');
     pv.className = 'pv2' + (isHand ? ' pv-hand' : '');
     pv.innerHTML = (isHand ? '' : `<div class="pv-main">${c.main}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
@@ -791,7 +794,19 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     pv.style.left = Math.max(12, Math.min(1588 - W, x)) + 'px';
     pv.style.top = Math.max(12, Math.min(888 - Hh, y)) + 'px';
   }
-  function hidePreview() { pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); }
+  function hidePreview() { pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); const b = $('#pvBig'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }
+  // phones: the stage is scaled to ~0.45, so an inspected minion / Hero Power / quest is drawn in real screen px —
+  // the card at ~60% of the screen height, its reward/token cards smaller beside it, readable keyword notes
+  function showBigPreview(el, c, side) {
+    const b = $('#pvBig'), vw = window.innerWidth, vh = window.innerHeight, k = (0.6 * vh) / CARD_H, ks = k * 0.62;
+    b.innerHTML = `<div class="pb-card" style="--pk:${k.toFixed(3)};width:${(CARD_W * k).toFixed(0)}px;height:${(CARD_H * k).toFixed(0)}px">${c.main}</div>` +
+      side.map((x) => `<div class="pb-card pb-side" style="--pk:${ks.toFixed(3)};width:${(CARD_W * ks).toFixed(0)}px;height:${(CARD_H * ks).toFixed(0)}px"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') +
+      (c.tips ? `<div class="pb-tips">${c.tips}</div>` : '');
+    b.classList.add('on');
+    const W = b.offsetWidth, Hh = b.offsetHeight, r = el.getBoundingClientRect(), GAP = 12;
+    let x = r.right + GAP; if (x + W > vw - 8) x = r.left - GAP - W; if (x < 8) x = Math.max(8, Math.min(vw - W - 8, r.left + r.width / 2 - W / 2));
+    b.style.left = x + 'px'; b.style.top = Math.max(8, Math.min(vh - Hh - 8, r.top + r.height / 2 - Hh / 2)) + 'px';
+  }
   const PV_SEL = '#hand .card[data-hand], .minion, .power, .quest-badge.on';
   let pvTouchT = 0;
   stage.addEventListener('pointerover', (e) => {
@@ -801,7 +816,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     // a hovered hand card lifts out from under the pointer: keep its preview while still inside the hand area
     if (!el && pvEl && !(pvEl.closest('#hand') && e.target.closest('#hand'))) hidePreview();
   });
-  stage.addEventListener('pointerleave', hidePreview);
+  stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hidePreview(); }); // a lifted finger also 'leaves'
   stage.addEventListener('pointerdown', (e) => {
     hidePreview(); clearTimeout(pvTouchT);
     if (e.pointerType === 'mouse') return;
@@ -811,7 +826,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const stop = () => { clearTimeout(pvTouchT); window.removeEventListener('pointermove', mv); };
     const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) stop(); };
     window.addEventListener('pointermove', mv);
-    window.addEventListener('pointerup', () => { stop(); if (shown) { S.noClickUntil = Date.now() + 350; setTimeout(hidePreview, 1400); } }, { once: true });
+    window.addEventListener('pointerup', () => { stop(); if (shown) { S.noClickUntil = Date.now() + 350; if (!COMPACT_ON) setTimeout(hidePreview, 1400); } }, { once: true }); // phones: stays until the next tap
     pvTouchT = setTimeout(() => { shown = true; showPreview(el); }, 450); // long-press on touch = inspect, not play
   });
 
@@ -852,6 +867,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     <div id="hudMenu" role="menu"></div><div id="hudLog"></div><div id="hudGrave1" class="hud-grave"></div><div id="hudEnd"></div>
     <div id="hudGrave0" class="hud-grave"></div><div id="hudMem"></div><div id="hudMana" role="img"></div>`;
   rootEl.appendChild(hudLayer);
+  const pvBig = document.createElement('div'); pvBig.id = 'pvBig'; pvBig.setAttribute('aria-hidden', 'true'); rootEl.appendChild(pvBig);
+  rootEl.addEventListener('pointerdown', (e) => { if (pvBig.classList.contains('on') && !e.target.closest('#stage')) hidePreview(); }, true);
   const peekEl = document.createElement('div'); peekEl.id = 'handPeek'; peekEl.setAttribute('aria-hidden', 'true'); rootEl.appendChild(peekEl);
   const H$ = (sel) => hudLayer.querySelector(sel);
   const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
@@ -954,7 +971,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // C: giant peek of the hand card under the finger (pointer-events: none, so the drag underneath keeps working)
   let peekIdx = -1;
   function peekAt(cx, cy) {
-    if (!COMPACT_ON || !handOpen || !lastG) return false;
+    if (!handOpen || !lastG || deskMode()) return false;
     const u = document.elementFromPoint(cx, cy), el = u && u.closest('#hand .card[data-hand]');
     if (!el) return peekIdx >= 0;
     const i = +el.dataset.hand; if (i === peekIdx && peekEl.classList.contains('on')) return true;
