@@ -692,8 +692,12 @@ export function mountHub(root) {
     // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
     S.root.addEventListener('pointerdown', (ev) => {
       const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
-      if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull) return;
+      // phones, expanded hand: hold / slide sideways = giant peek of the card under the finger; drag UP = play it
+      const peekMode = !!(S.isCompact && S.isCompact() && S.handOpen());
+      const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
+      if (!canAct && !peekMode) return;
       const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
+      let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0); }, 200) : 0;
       // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
       const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
       const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec) : [];
@@ -701,6 +705,12 @@ export function mountHub(root) {
       const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
       const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
       const move = (e) => {
+        if (peekMode && !moved) {
+          const dx = e.clientX - x0, dy = e.clientY - y0;
+          if (!(canAct && dy < -28 && -dy > Math.abs(dx) * 1.1)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, e.clientY) || peeking; } return; }
+          clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
+        }
+        if (!canAct) return;
         if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
         if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
         if (!moved) { moved = true; cancel(); S.setHandOpen(false); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
@@ -719,7 +729,8 @@ export function mountHub(root) {
       };
       const up = (e) => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        st.cancelledAim = false;
+        st.cancelledAim = false; clearTimeout(holdT);
+        if (peeking) { S.peekOff(); S.noClickUntil = Date.now() + 350; }
         if (!moved) return;
         ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
         st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);

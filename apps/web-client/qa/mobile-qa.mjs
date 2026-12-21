@@ -3,11 +3,15 @@
 //   QA_URL=http://localhost:4173/ node apps/web-client/qa/mobile-qa.mjs
 // PLAYWRIGHT=/path/to/playwright/index.mjs overrides where Playwright is loaded from.
 // Checks at 915x412 (20:9), 844x390 (19.5:9) and 667x375 (phone landscape) on Hub, Choose Your Deck, Endless Tower, My Collection
-// (+ deck edit) and an active match (+ the ☰ drawer):
+// (+ deck edit) and an active match (+ the ⚙ drawer), plus a 1280x720 desktop pass (QA_DESKTOP=0 skips it):
 //   1. no overlapping interactive controls (and the named hot spots: toolbar vs enemy hand,
 //      deck-count badge vs NEW!/element icon, the Tower Go label inside its circle)
 //   2. interactive controls >= 40px (END TURN / ☰ / quick toggles >= 44px, Hero Power >= 52px)
 //   3. no horizontal overflow, no console errors, no HTTP errors
+//   4. phone battlefield: no black side bars; docked hand (>= 85px cards) + X/Y crystal; expanded hand (>= 130px) + vertical
+//      mana tray; touch-hold peek (~74% of the screen) lighting the crystals it costs; slide = other card; drag up = play;
+//      enemy plays revealed big on the left; History tiles open the full card
+//   5. desktop: centred hand + horizontal 10-crystal mana bar untouched; Choose Your Deck = 3x3 horizontal banner book
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
 const URL = process.env.QA_URL || 'http://localhost:8811/index.html';
@@ -87,7 +91,8 @@ for (const vp of VIEWPORTS) {
   { const s = await boxOf(page, '#bPacks'), c = await boxOf(page, '#bPacks .hwb-count'); if (s && c && (c.y + c.h > s.y + s.h + 1)) fail(vp, 'hub', 'Open Packs badge hangs below the sign'); }
   await page.click('#bDuel'); await check('choose-deck', { overlapOk: ['.hp-grid'] });
   { const txt = await page.evaluate(() => document.querySelector('.hp-deck.sel .hp-count, .hp-deck .hp-count')?.textContent); if (txt && txt !== '30/30') fail(vp, 'choose-deck', `starter deck is ${txt}`); }
-  for (const sel of ['.hp-deck .hp-medal', '.hp-deck .hp-warn']) { const inside = await page.evaluate((sel) => [...document.querySelectorAll(sel)].every((e) => { const d = e.closest('.hp-deck').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left >= d.left - 1 && r.right <= d.right + 1 && r.top >= d.top - 1 && r.bottom <= d.bottom + 1; }), sel); if (!inside) fail(vp, 'choose-deck', `${sel} juts outside its deck card`); }
+  { const bad = await page.evaluate(() => { const ds = [...document.querySelectorAll('.hp-grid > .hp-deck')]; return [...document.querySelectorAll('.hp-deck .hp-medal')].some((m) => { const r = m.getBoundingClientRect(), own = m.closest('.hp-deck'); return ds.some((d) => { if (d === own) return false; const q = d.getBoundingClientRect(); return Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1; }); }); }); if (bad) fail(vp, 'choose-deck', 'a class emblem tab runs into the next deck banner'); }
+  for (const sel of ['.hp-deck .hp-warn']) { const inside = await page.evaluate((sel) => [...document.querySelectorAll(sel)].every((e) => { const d = e.closest('.hp-deck').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left >= d.left - 1 && r.right <= d.right + 1 && r.top >= d.top - 1 && r.bottom <= d.bottom + 1; }), sel); if (!inside) fail(vp, 'choose-deck', `${sel} juts outside its deck card`); }
   await page.goto(URL); await page.waitForTimeout(700); await page.click('#bTower');
   await check('tower', { overlapOk: ['.et-wings'] });
   { const go = await page.evaluate(() => { const b = document.querySelector('#etGo'); if (!b) return null; const r = b.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(b); const t = rg.getBoundingClientRect(); return { ok: t.left >= r.left - 1 && t.right <= r.right + 1 && t.top >= r.top - 1 && t.bottom <= r.bottom + 1, cx: Math.abs((t.left + t.right) / 2 - (r.left + r.right) / 2) }; }); if (go && (!go.ok || go.cx > 3)) fail(vp, 'tower', `Go button label is not centred inside its circle (${JSON.stringify(go)})`); }
@@ -108,7 +113,7 @@ for (const vp of VIEWPORTS) {
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
   await check('match', { skipIn: ['#stage'], min: { endTurn: 44, hudMenuBtn: 44, autoBtn: 44, speedBtn: 44 } });
   { const pw0 = await boxOf(page, '#power-0'); if (!pw0 || pw0.w < 52 || pw0.h < 52) fail(vp, 'match', `Hero Power is ${pw0 && Math.round(pw0.w)}x${pw0 && Math.round(pw0.h)} (< 52)`); }
-  { const eh = await boxOf(page, '#enemyHand'); for (const id of ['#hudTL', '#hudTR', '#hudMenuBtn', '#hudLog']) if (intersects(eh, await boxOf(page, id))) fail(vp, 'match', `${id} overlaps the enemy hand`); }
+  { const eh = await boxOf(page, '#enemyHand'); for (const id of ['#hudTR', '#hudMenuBtn', '#hudRail', '#mana-1']) if (intersects(eh, await boxOf(page, id))) fail(vp, 'match', `${id} overlaps the enemy hand`); }
   { const open = await page.evaluate(() => { const l = document.getElementById('logPanel'); return !l || !l.classList.contains('collapsed'); }); if (open) fail(vp, 'match', 'Combat Log is open by default'); }
   { const m1 = await boxOf(page, '#mana-1'), mem = await boxOf(page, '#mem-1'); if (mem && mem.w && intersects(m1, { ...mem, y: mem.y - 4, h: mem.h + 8 })) fail(vp, 'match', 'Memory badge touches the enemy mana bar'); }
   // full-bleed: no black pillarbox bars at the left / right screen edges
@@ -125,7 +130,7 @@ for (const vp of VIEWPORTS) {
       const cards = [...document.querySelectorAll('#hand .card')].map((c) => { const inner = c.getBoundingClientRect(); return { w: c.offsetWidth * (inner.width / Math.max(1, c.getBoundingClientRect().width)) , b: box(c) }; });
       const scaleOf = (e) => { let k = 1; for (let p = e; p; p = p.parentElement) { const t = getComputedStyle(p).transform; if (t && t !== 'none') { const m = new DOMMatrix(t); k *= Math.hypot(m.a, m.b); } const sc = getComputedStyle(p).scale; if (sc && sc !== 'none') k *= parseFloat(sc); } return k; };
       const c0 = document.querySelector('#hand .card');
-      const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#mana-0', '#mem-0.on'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width).map(([s, e]) => [s, box(e)]);
+      const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#hudMana', '#mem-0.on', '#endTurn'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width).map(([s, e]) => [s, box(e)]);
       return { n: cards.length, cardW: c0 ? c0.offsetWidth * scaleOf(c0.parentElement) : 0, cards: cards.map((c) => c.b), others }; });
     if (!r.n) { fail(vp, 'match', `${state} hand is empty`); return; }
     if (r.cardW < minW) fail(vp, 'match', `${state} hand cards are ${r.cardW.toFixed(0)}px wide on screen (< ${minW})`);
@@ -137,8 +142,96 @@ for (const vp of VIEWPORTS) {
   await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });
   await handCheck('open', 130);
-  await page.mouse.click(Math.round(vp.width / 2), 60); await page.waitForTimeout(600);
-  await page.click('#hudMenuBtn'); await check('match-menu', { skipIn: ['#stage'] });
+  // mana: one X/Y crystal while docked, the vertical tray while expanded
+  { const st = await page.evaluate(() => { const m = document.getElementById('hudMana'), tr = m && m.querySelector('.hm-tray'); return m && { open: m.classList.contains('open'), trayOp: +getComputedStyle(tr).opacity, gems: m.querySelectorAll('.hm-gem').length, trayH: tr.getBoundingClientRect().height }; });
+    if (!st || !st.open || st.trayOp < 0.9 || st.gems !== 10) fail(vp, 'match', `expanded hand: vertical mana tray not shown (${JSON.stringify(st)})`); }
+  { const ov = await page.evaluate(() => { const a = document.querySelector('#hudMana .hm-tray').getBoundingClientRect(), b = document.getElementById('endTurn').getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }); if (ov) fail(vp, 'match', 'mana tray overlaps END TURN'); }
+  // C: touch-hold peek, slide to another card, release keeps the hand open
+  { const cs = await page.evaluate(() => [...document.querySelectorAll('#hand .card[data-hand]')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.62, p: c.classList.contains('playable') }; }));
+    const pick = cs.find((c) => c.p) || cs[0];
+    await page.mouse.move(pick.x, pick.y); await page.mouse.down(); await page.waitForTimeout(450);
+    const pk = await page.evaluate(() => { const e = document.getElementById('handPeek'), r = e.getBoundingClientRect(); return { on: e.classList.contains('on'), h: r.height, top: r.top, bottom: r.bottom, name: (e.querySelector('.c-name-txt, .c-name') || {}).textContent, cost: +e.dataset.cost, playable: e.dataset.playable === '1', spend: document.querySelectorAll('#hudMana .hm-gem.spend').length }; });
+    if (!pk.on || pk.h < vp.height * 0.7 - 1 || pk.h > vp.height * 0.78 + 1 || pk.top < 0 || pk.bottom > vp.height) fail(vp, 'match', `touch-hold peek ${pk.on ? Math.round(pk.h) + 'px tall' : 'not shown'} (want 70-78% of ${vp.height})`);
+    if (pk.playable && pk.spend !== pk.cost) fail(vp, 'match', `peek of a ${pk.cost}-cost card lights ${pk.spend} crystals`);
+    if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_peek.png` });
+    const other = cs.find((c) => Math.abs(c.x - pick.x) > 40);
+    if (other) { await page.mouse.move(other.x, pick.y, { steps: 6 }); await page.waitForTimeout(150); const n2 = await page.evaluate(() => (document.querySelector('#handPeek .c-name-txt, #handPeek .c-name') || {}).textContent); if (n2 === pk.name) fail(vp, 'match', 'sliding to another card keeps the same peek'); }
+    await page.mouse.up(); await page.waitForTimeout(250);
+    const after = await page.evaluate(() => ({ on: document.getElementById('handPeek').classList.contains('on'), open: document.getElementById('hand').classList.contains('expanded') }));
+    if (after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'still shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'}`); }
+  // drag UP from the expanded hand = play the card onto the board
+  { const before = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
+    const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; });
+    if (c) {
+      const brd = await boxOf(page, '#board-0');
+      await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 40, { steps: 4 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
+      const n = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
+      if (n !== before - 1) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards)`);
+      await page.evaluate(() => { const b = document.querySelector('#clsModal button, #clsModal [data-disc]'); if (b) b.click(); }); await page.waitForTimeout(400);
+    } }
+  await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(500);
+  // enemy turn: every enemy play is revealed big on the LEFT
+  { let rv = null;
+    for (let t = 0; t < 3 && !rv; t++) {
+      await page.evaluate(() => document.getElementById('endTurn').click());
+      for (let i = 0; i < 80 && !rv; i++) { await page.waitForTimeout(120); rv = await page.evaluate(() => { const r = document.querySelector('#reveal.show .card'); if (!r) return null; const b = r.getBoundingClientRect(); return b.height > 20 ? { x: b.left, w: b.width, h: b.height } : null; }); }
+      if (rv) { await page.waitForTimeout(350); const r2 = await page.evaluate(() => { const r = document.querySelector('#reveal.show .card'); if (!r) return null; const b = r.getBoundingClientRect(); return { x: b.left, w: b.width, h: b.height }; }); if (r2 && r2.h > rv.h) rv = r2; }
+      if (rv && process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_reveal.png` });
+      for (let i = 0; i < 100; i++) { await page.waitForTimeout(200); if (await page.evaluate(() => !document.getElementById('endTurn').disabled || document.querySelector('#clsModal .overlay'))) break; }
+      await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); });
+    }
+    await page.waitForTimeout(400);
+    if (!rv) fail(vp, 'match', 'no enemy card reveal seen in 3 enemy turns');
+    else { if (rv.h < vp.height * 0.58) fail(vp, 'match', `enemy reveal is ${Math.round(rv.h)}px tall (< 58% of the screen)`); if (rv.x + rv.w / 2 > vp.width / 2) fail(vp, 'match', 'enemy reveal is not on the left'); } }
+  // History tiles on the left rail: tap opens the full card, tapping elsewhere closes it
+  { const t = await boxOf(page, '#hudRail .h-tile');
+    if (!t) fail(vp, 'match', 'no History tiles on the left rail');
+    else {
+      if (t.x > 60) fail(vp, 'match', 'History rail is not on the left edge');
+      await page.touchscreen.tap(t.x + t.w / 2, t.y + t.h / 2); await page.waitForTimeout(300);
+      const pop = await page.evaluate(() => { const c = document.querySelector('#hudRail .h-tile.open .h-pop .card'); if (!c) return null; const r = c.getBoundingClientRect(), p = c.closest('.h-pop').getBoundingClientRect(); return { op: +getComputedStyle(c.closest('.h-pop')).opacity, h: r.height, in: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight }; });
+      if (!pop || pop.op < 0.9 || pop.h < 150 || !pop.in) fail(vp, 'match', `History tile tap: card preview ${JSON.stringify(pop)}`);
+      if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_history.png` });
+      await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(250);
+      if (await page.evaluate(() => !!document.querySelector('.h-tile.open'))) fail(vp, 'match', 'History card stays open after tapping the board');
+    } }
+  // ⚙ top-right, no Combat Log button on the board, the text log lives in the ⚙ menu
+  { const g = await boxOf(page, '#hudMenuBtn'); if (!g || g.x < vp.width / 2 || g.y > 60) fail(vp, 'match', '⚙ menu button is not top-right');
+    if (await page.evaluate(() => { const b = document.getElementById('logToggle'); return !!b && b.getBoundingClientRect().width > 0; })) fail(vp, 'match', 'Combat Log button is still shown on the board'); }
+  await page.click('#hudMenuBtn'); await check('match-menu', { skipIn: ['#stage'], okCover: ['#hudMenu'] });
+  await page.click('.hud-row[data-for="__log"]'); await page.waitForTimeout(250);
+  if (!(await page.evaluate(() => { const l = document.getElementById('hudLog'); return l && l.getBoundingClientRect().height > 60; }))) fail(vp, 'match', 'combat log sheet does not open from the ⚙ menu');
+  await ctx.close();
+}
+// ---- desktop 1280x720: battlefield layout untouched, Choose Your Deck = 3x3 horizontal banner book ----
+if (process.env.QA_DESKTOP !== '0') {
+  const vp = { width: 1280, height: 720 };
+  const ctx = await b.newContext({ viewport: vp }); const page = await ctx.newPage();
+  page.on('pageerror', (e) => fail(vp, 'page', 'JS error: ' + e.message));
+  await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  await page.goto(URL); await page.waitForTimeout(700); await page.click('#bDuel'); await page.waitForTimeout(600);
+  if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_choose-deck.png` });
+  const book = await page.evaluate(() => {
+    const ds = [...document.querySelectorAll('.hp-grid > .hp-deck')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const vis = (s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+    return { ds, cols: new Set(ds.map((d) => Math.round(d.x))).size, rows: new Set(ds.map((d) => Math.round(d.y))).size, play: vis('#hpPlay'), back: vis('#hpBack'), coll: vis('#hpCollection'), modes: vis('.hp-modes'), hero: vis('.hp-arch') };
+  });
+  if (book.ds.length !== 9 || book.cols !== 3 || book.rows !== 3) fail(vp, 'choose-deck', `deck grid is ${book.ds.length} slots in ${book.cols}x${book.rows}`);
+  if (book.ds.some((d) => d.w / d.h < 1.7)) fail(vp, 'choose-deck', 'deck slots are not horizontal banners');
+  for (let i = 0; i < book.ds.length; i++) for (let j = i + 1; j < book.ds.length; j++) if (intersects(book.ds[i], book.ds[j])) fail(vp, 'choose-deck', `deck slots ${i} and ${j} overlap`);
+  for (const k of ['play', 'back', 'coll', 'modes', 'hero']) if (!book[k]) fail(vp, 'choose-deck', `${k} is not fully on screen`);
+  await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1800);
+  await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
+  const d = await page.evaluate(() => { const h = document.getElementById('hand'), m = document.getElementById('mana-0'), hl = document.getElementById('hudLayer');
+    const cs = [...h.querySelectorAll('.card')].map((c) => c.getBoundingClientRect()); const cx = cs.length ? (Math.min(...cs.map((r) => r.left)) + Math.max(...cs.map((r) => r.right))) / 2 : 0;
+    return { compact: document.getElementById('clsRoot').classList.contains('compact'), hud: getComputedStyle(hl).display, inline: h.style.transform, desk: h.classList.contains('desk'), cx, gems: m.querySelectorAll('.gem').length, manaVis: m.getBoundingClientRect().width > 0 && getComputedStyle(m).display !== 'none', hex: getComputedStyle(m.querySelector('.mana-hex')).display }; });
+  if (d.compact || d.hud !== 'none') fail(vp, 'match', 'desktop switched to the phone HUD');
+  if (d.inline) fail(vp, 'match', `desktop hand has a phone transform (${d.inline})`);
+  if (Math.abs(d.cx - vp.width / 2) > vp.width * 0.12) fail(vp, 'match', `desktop hand is not centred (centre x ${Math.round(d.cx)})`);
+  if (!d.manaVis || d.gems !== 10 || d.hex !== 'none') fail(vp, 'match', `desktop mana bar changed (${d.gems} crystals, hex ${d.hex})`);
+  if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_match.png` });
+  console.log(`  1280x720 desktop: deck book ${book.cols}x${book.rows}, hand centre ${Math.round(d.cx)}, mana crystals ${d.gems}`);
   await ctx.close();
 }
 await b.close();

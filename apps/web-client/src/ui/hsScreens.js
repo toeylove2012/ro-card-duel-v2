@@ -74,7 +74,7 @@ export function mountPlayScreen(box, ctx) {
     const w = sel ? wins[sel.classId] || 0 : 0, m = mastery(w), h = sel && HEROES[sel.classId], ready = sel && deckCount(sel) === DECK_SIZE;
     box.innerHTML = `<div class="hp-screen hs-wood">
       <section class="hp-left"><div class="hs-titlebar"><h2>${L('Choose Your Deck', 'เลือกเด็คของคุณ')}</h2><span><button id="hpLang" class="hs-btn sm">🌐 ${isTH() ? 'ไทย' : 'EN'}</button></span></div>
-        <div class="hp-grid">${shown.map(slot).join('')}${Array.from({ length: empties }, () => '<div class="hp-deck empty"></div>').join('')}</div>
+        <div class="hp-grid">${shown.map(slot).join('')}${Array.from({ length: empties }, () => '<div class="hp-deck empty" aria-hidden="true"><span class="hp-slotin"></span></div>').join('')}</div>
         <div class="hp-pager">${pages > 1 ? `<button id="hpPrev" class="hs-arrow" ${page ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button><span>${L('Page', 'หน้า')} ${page + 1} / ${pages}</span><button id="hpNext" class="hs-arrow" ${page < pages - 1 ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button>` : ''}</div>
         <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">📚 ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">📜${loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
       </section>
@@ -420,7 +420,7 @@ const CSS = `
 @media (pointer:coarse){.hs-wood .hs-btn{min-height:44px}.hs-wood .hb-li{min-height:44px}.hs-wood .hb-nameinput{min-height:44px;box-sizing:border-box}.hs-wood .hb-edithead{height:auto;min-height:64px}.hs-wood .hp-mode,.hs-wood .hp-diff{min-height:44px}}
 .hs-wood .hb-tabs{min-width:0;max-width:100%}
 /* phones in landscape: Choose Your Deck keeps the hero + Play beside the deck grid (no scrolling to find Play) */
-@media (max-width:900px) and (min-width:600px){
+@media (max-width:900px) and (min-width:600px),(max-height:520px) and (min-width:600px){
   .hs-wood.hp-screen{grid-template-columns:minmax(0,1fr) 216px;align-items:start}
   .hs-wood .hp-left{padding:8px;gap:6px}
   .hs-wood .hs-titlebar h2{font-size:20px}
@@ -459,5 +459,37 @@ const CSS = `
 /* deck-edit count badge: top-left under the mana gem, never on NEW! / the element icon at the top-right */
 .hs-wood .hb-card .hb-in{top:32px;right:auto;left:-9px;width:auto;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;font:900 12px/20px system-ui;box-shadow:0 2px 6px #0009}
 @media (max-width:900px){.hs-wood .hb-filters{grid-template-columns:minmax(0,1fr) auto}.hs-wood .hb-dust{grid-column:1/-1;justify-self:end;font-size:13px}}
+
+/* === Choose Your Deck — Hearthstone wooden book: 3x3 horizontal deck banners | hero, Play ================= */
+.hs-wood .hp-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;align-content:start;flex:none;gap:36px 18px;padding:6px 4px 0}
+.hs-wood .hp-deck{display:block;min-height:0;aspect-ratio:1.9/1;border-radius:10px;border:3px solid #d6a33c;background:#2a0a10;box-shadow:0 5px 12px #000b,inset 0 0 0 1px #fff3}
+.hs-wood .hp-deck .hp-banner{position:absolute;left:0;right:0;top:0;bottom:30px;min-height:0;height:auto;border-radius:7px 7px 0 0;clip-path:none}
+.hs-wood .hp-deck .hp-banner img{object-position:center 22%}
+.hs-wood .hp-deck .hp-dname{position:absolute;left:0;right:0;bottom:0;height:30px;margin:0!important;padding:0 10px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#6a1626,#2c0509);border-top:2px solid #d6a33c;border-radius:0 0 7px 7px;font:800 13px/1 Georgia,'Noto Sans Thai',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.hs-wood .hp-deck .hp-medal{bottom:-27px;top:auto;left:50%;transform:translateX(-50%);width:32px;height:32px;border:2.5px solid #e8b94a;z-index:2}
+.hs-wood .hp-deck .hp-count{top:5px;right:6px}
+.hs-wood .hp-deck.sel{border-color:#9fe6ff}
+.hs-wood .hp-deck.empty{cursor:default;border:3px solid #3a2410;background:radial-gradient(ellipse at 50% 40%,#4a0c18,#24040a 70%);box-shadow:inset 0 6px 16px #000d,inset 0 0 0 2px #00000080,0 1px 0 #b8862c55}
+.hs-wood .hp-deck.empty .hp-slotin{position:absolute;inset:8px;border-radius:6px;box-shadow:inset 0 2px 8px #000b;border:1px solid #ffffff10}
+.hs-wood .hp-leftfoot{position:relative;justify-content:center;margin-top:auto}
+.hs-wood .hp-leftfoot #hpQuests{position:absolute;right:0;top:0}
+.hs-wood .hp-right{gap:8px}
+.hs-wood .hp-rightfoot{margin-top:2px}
+.hs-wood .hp-play{margin-top:auto;flex:none}
+@media (min-width:901px) and (min-height:521px){
+  .hs-wood.hp-screen{grid-template-rows:minmax(0,1fr);overflow:hidden}
+  .hs-wood .hp-left,.hs-wood .hp-right{min-height:0;overflow-y:auto;scrollbar-width:none}
+  .hs-wood .hp-arch{height:min(262px,36vh);width:calc(min(262px,36vh) * .8)}
+  .hs-wood .hp-play{width:min(150px,18vh);height:min(150px,18vh);font-size:min(34px,4.2vh)}
+}
+@media (max-width:900px),(max-height:520px){
+  .hs-wood .hp-grid{gap:28px 8px}
+  .hs-wood .hp-deck{aspect-ratio:2.4/1}
+  .hs-wood .hp-deck .hp-banner{bottom:24px}
+  .hs-wood .hp-deck .hp-dname{height:24px;font-size:11px;padding:0 6px 4px}
+  .hs-wood .hp-deck .hp-medal{width:26px;height:26px;bottom:-22px}
+  .hs-wood .hp-deck .hp-count{font-size:9.5px}
+}
 
 `;

@@ -44,7 +44,7 @@ const EXTRA_CSS = `
 export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, sfx, onTopbar }) {
   const styleEl = document.createElement('style'); styleEl.id = 'cls-css'; styleEl.textContent = cssText + EXTRA_CSS + frameCss; document.head.appendChild(styleEl);
   const rootEl = document.createElement('div'); rootEl.id = 'clsRoot';
-  rootEl.innerHTML = `<div id="stageBackdrop" aria-hidden="true"><div class="bd-bg"></div><div class="bd-env"></div></div><div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
+  rootEl.innerHTML = `<div id="stageBackdrop" aria-hidden="true"></div><div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
   const $ = (s) => rootEl.querySelector(s);
   const stage = $('#stage');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,17 +53,16 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const HAND_DOCK_W = 96, HAND_OPEN_W = 142, CARD_W = 138, CARD_H = 194; // phone hand: on-screen card widths
   function fit() {
     const W = window.innerWidth, Hh = window.innerHeight;
-    SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
+    // phones wider than 16:9 (19.5:9, 20:9, 21:9): the whole stage (art + board together, so the painted board
+    // always lines up) scales to the screen WIDTH; only the art's top/bottom edges (<= 100 units) fall off-screen
+    // and the enemy's top row slides down by --crop so nothing playable is cut
+    const wideShort = W / Hh > 16 / 9 + 0.01 && Hh <= 600;
+    SCALE = wideShort ? Math.min(W / 1600, Hh / 700) : Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
     stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
-    // phones wider than 16:9 (19.5:9, 20:9 ...): no black bars — the backdrop sits exactly under the stage and
-    // mirrors the arena art (and the active location art) out to the screen edges; the board itself is untouched
-    const bd = rootEl.querySelector('#stageBackdrop');
-    if (bd) { bd.style.transform = `scale(${SCALE})`; bd.style.left = LEFT + 'px'; bd.style.top = TOP + 'px'; bd.style.setProperty('--ext', Math.ceil(LEFT / SCALE + 4) + 'px'); rootEl.classList.toggle('wide', LEFT > 1); }
+    stage.style.setProperty('--inv', String(1 / SCALE)); // stage units per screen px (phone badges are designed in screen px)
+    stage.style.setProperty('--crop', Math.max(0, -TOP / SCALE).toFixed(1) + 'px');
   }
   fit(); window.addEventListener('resize', fit);
-  const bdEnv = rootEl.querySelector('#stageBackdrop .bd-env'), envSrc = $('#envLayer');
-  const syncBackdrop = () => { bdEnv.className = 'bd-env ' + envSrc.className; bdEnv.innerHTML = envSrc.innerHTML.replace(/\sid="[^"]*"/g, ''); };
-  const bdObs = new MutationObserver(syncBackdrop); bdObs.observe(envSrc, { attributes: true, subtree: true, childList: true, attributeFilter: ['class', 'style'] }); syncBackdrop();
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
   const stagePt = (cx, cy) => ({ x: (cx - LEFT) / SCALE, y: (cy - TOP) / SCALE });
@@ -232,6 +231,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     v = !!v && !!lastG && lastG.players[0].hand.length > 0;
     handOpen = v; h.classList.toggle('expanded', v); h.classList.toggle('docked', !v);
     if (!v && pvEl && pvEl.closest('#hand')) hidePreview();
+    if (!v) peekOff();
     if (COMPACT_ON) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); }
   }
   function renderHand(g, st, active) {
@@ -275,8 +275,20 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     renderMemory(g, o);
     const P = g.players[o]; let s = '';
     for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
-    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div>`);
+    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>`);
+    if (o === 0) renderHudMana(P);
   }
+  // Phone (compact) player mana: one hexagonal X/Y crystal above the docked hand that slides open into a
+  // Hearthstone vertical tray (fraction at the bottom, crystals stacked upward) while the hand is expanded.
+  let trayCost = 0;
+  function renderHudMana(P) {
+    const el = $('#hudMana'); if (!el) return;
+    let gems = '';
+    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; const spend = trayCost > 0 && i < P.mana && i >= P.mana - trayCost; gems += `<i class="hm-gem ${k}${spend ? ' spend' : ''}"></i>`; }
+    setHTML(el, `<div class="hm-hex"><b>${P.mana}/${P.maxMana}</b></div><div class="hm-tray"><div class="hm-gems">${gems}</div><div class="hm-frac">${P.mana}/${P.maxMana}</div></div>`);
+    el.title = U(`Mana ${P.mana}/${P.maxMana}`, `มานา ${P.mana}/${P.maxMana}`);
+  }
+  function setTrayCost(n) { if (trayCost === n) return; trayCost = n; if (lastG) renderHudMana(lastG.players[0]); }
   function renderDeck(g, o) {
     const n = g.players[o].deck.length, thick = n ? Math.max(4, Math.min(16, Math.round(n * 0.55))) : 0, el = $('#deck-' + o);
     el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
@@ -435,8 +447,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     $('#historyBar').innerHTML = HISTORY.map((h) => {
       const rows = [h.detail, h.dmg ? `<span class="h-pop-dmg">${U('Total damage', 'ดาเมจรวม')}: ${h.dmg}</span>` : '', h.heal ? `<span class="h-pop-heal">${U('Healed', 'ฟื้นฟู')}: ${h.heal}</span>` : '',
         h.kills && h.kills.length ? `&#9760; ${U('Destroyed', 'ทำลาย')}: <b>${h.kills.join(', ')}</b>` : ''].filter(Boolean);
+      const card = h.card ? `<div class="h-card">${cardBox(h.card, h.card.type === 'power' ? {} : { cost: h.card.cost })}</div>` : '';
       return `<div class="h-tile ${h.owner === 1 ? 'foe' : ''}${h.kind === 'secret_trigger' ? ' secret-trig' : ''}"><div class="h-img"><img src="${h.img}" alt=""></div><div class="h-ico">${HKIND_ICO[h.kind] || '&#10022;'}</div>` +
-        `<div class="h-pop"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div>`;
+        `<div class="h-pop${card ? ' has-card' : ''}">${card}<div class="h-info"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div></div>`;
     }).join('');
   }
   const refLabel = (g, ref, snap) => {
@@ -447,6 +460,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
   const HIDDEN_SECRET = { name: 'Secret Trap', type: 'spell', isSecret: true, cost: '?', artKey: 'art_trap_bomb', text: 'Hidden enemy trap!', art: { icon: 'seed', c1: '#86ffae', c2: '#0d3a1e' } };
 
+  // Enemy plays: a big readable card on the LEFT side for ~1.4s (size set by --rv-k / --rv-left, see syncReveal)
+  function showReveal(d) {
+    const r = $('#reveal');
+    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}">${cardInner(d, d.type === 'power' ? {} : { cost: d.cost })}</div>`;
+    r.className = ''; void r.offsetWidth; r.className = 'show';
+  }
   // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
   // right moments; minions that died are kept as corpses until their own death animation.
   async function playEvents(g, evs, snap, refresh = () => {}) {
@@ -462,29 +481,27 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (e.type === 'play') {
         const d = cards[e.id]; castSide = e.side; castCard = d; acted = true;
         castStyle = d && d.type === 'spell' && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { // show what the AI just played (never reveal a hidden trap)
-          const r = $('#reveal'), shown = d.isSecret ? HIDDEN_SECRET : d;
-          r.innerHTML = `<div class="card is-${shown.type}${shown.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(shown)}">${cardInner(shown, { cost: shown.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
-          await pace(900);
-        }
+        if (e.side === 1 && d) { showReveal(d.isSecret ? HIDDEN_SECRET : d); await pace(900); } // what the AI just played (never a hidden trap)
         refresh(); sfx.play();
         if (d && d.type === 'location') await playLocationCutscene(e.id);
         const hidden = d && d.isSecret && e.side === 1;
-        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id),
+        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id), card: hidden ? HIDDEN_SECRET : d,
           title: hidden ? U('Set a Secret (?)', 'วางกับดักลับ (?)') : d ? d.name : '?',
           detail: hidden ? U('Set a hidden Secret Trap', 'วางกับดักลับที่ซ่อนอยู่') : d && d.type === 'minion' ? U('Played a minion', 'ลงมินเนี่ยน') : d && d.type === 'weapon' ? U('Equipped a weapon', 'สวมอาวุธ') : d && d.isSecret ? U('Armed a Secret Trap', 'วางกับดักลับ') : U('Cast a spell', 'ร่ายเวท') });
         await pace(d && d.type === 'minion' ? 420 : 300);
       } else if (e.type === 'power') {
-        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; acted = true; sfx.play();
+        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; acted = true;
+        if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
+        sfx.play();
         const pp = centerOf($('#power-' + e.side)); if (pp) VFX.buffAura(pp, false);
-        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(320);
       } else if (e.type === 'attack') {
         acted = true;
         const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
         const tEl = elOfRef(e.to);
         const aName = refLabel(g, e.from, snap), aId = e.from.kind === 'minion' ? ((E.findMinion(g, e.from.uid) || {}).m || {}).id || (snap[e.from.uid] || {}).id : null;
-        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
+        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
         const lg = await lunge(aEl, tEl);
         const tp = tEl ? centerOf(tEl) : null;
         if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
@@ -512,12 +529,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       } else if (e.type === 'secret') {
         acted = true; const d = cards[e.id];
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
-        cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? thCardText(d.text || '').replace(/<[^>]+>/g, '') : '' });
+        cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? thCardText(d.text || '').replace(/<[^>]+>/g, '') : '' });
         await showTrapReveal(e.side, e.id);
         stage.classList.remove('slowmo');
       } else if (e.type === 'questdone') {
         refresh(); sfx.quest && sfx.quest(); const d = cards[e.id];
-        pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
+        pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), card: d || null, title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
         await banner(U('QUEST COMPLETE!', 'เควสต์สำเร็จ!'), 'job');
       } else if (e.type === 'jobchange') {
         refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
@@ -740,6 +757,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const c = previewContent(g, el); if (!c) return hidePreview();
     const isHand = !!el.closest('#hand');
     if (isHand && !handOpen) return hidePreview(); // docked hand: tap/click opens the hand first
+    if (isHand && COMPACT_ON) return hidePreview(); // phones: the giant touch-hold peek (peekAt) shows hand cards
     const side = c.d ? sideCards(c.d) : [];
     // a hovered hand card is already enlarged in place: never draw it twice
     if (isHand && !side.length && !c.tips) return hidePreview();
@@ -808,6 +826,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const syncLogState = () => stage.classList.toggle('log-open', !$('#logPanel').classList.contains('collapsed'));
   setLogToggleLabel(); syncLogState();
   $('#logToggle').onclick = () => {
+    if (COMPACT_ON) { setLogSheet(false); return; }
     const ol = $('#log'), collapsed = $('#logPanel').classList.toggle('collapsed');
     try { localStorage.setItem('ro_duel_log_open_v2', collapsed ? '0' : '1'); } catch {}
     setLogToggleLabel(); syncLogState();
@@ -821,67 +840,134 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // element chart, combat log, home), quick 1x/AUTO toggles top-right, END TURN and the graveyards on the
   // right edge — all >= 44px. Hero Powers are counter-scaled inside the stage to stay >= 52px.
   const hudLayer = document.createElement('div'); hudLayer.id = 'hudLayer';
-  hudLayer.innerHTML = `<div id="hudTL"><button id="hudMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">&#9776;</button><div id="hudInfo"></div></div>
-    <div id="hudMenu" role="menu"></div><div id="hudTR"></div><div id="hudLog"></div><div id="hudGrave1" class="hud-grave"></div><div id="hudEnd"></div><div id="hudGrave0" class="hud-grave"></div>`;
+  hudLayer.innerHTML = `<div id="hudRail"></div><div id="hudInfo"></div>
+    <div id="hudTR"><span id="hudQuick"></span><button id="hudMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">&#9881;</button></div>
+    <div id="hudMenu" role="menu"></div><div id="hudLog"></div><div id="hudGrave1" class="hud-grave"></div><div id="hudEnd"></div>
+    <div id="hudGrave0" class="hud-grave"></div><div id="hudMem"></div><div id="hudMana" role="img"></div>`;
   rootEl.appendChild(hudLayer);
+  const peekEl = document.createElement('div'); peekEl.id = 'handPeek'; peekEl.setAttribute('aria-hidden', 'true'); rootEl.appendChild(peekEl);
   const H$ = (sel) => hudLayer.querySelector(sel);
-  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
+  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
   for (const [id, en, th] of MENU_ITEMS) {
     const row = document.createElement('div'); row.className = 'hud-row'; row.dataset.for = id;
-    row.innerHTML = `<span class="hud-slot"></span><span class="hud-lbl" data-en="${en}" data-th="${th}"></span>`;
-    row.addEventListener('click', (e) => { if (!e.target.closest('button')) { const b = $('#' + id); const btn = b && (b.matches('button') ? b : b.querySelector('button')); if (btn) btn.click(); } });
+    row.innerHTML = `<span class="hud-slot">${id === '__log' ? '<button id="hudLogBtn" class="icon-btn" type="button" aria-label="Combat log">&#128220;</button>' : ''}</span><span class="hud-lbl" data-en="${en}" data-th="${th}"></span>`;
+    row.addEventListener('click', (e) => {
+      if (id === '__log') { setMenu(false); setLogSheet(true); return; }
+      if (!e.target.closest('button')) { const b = $('#' + id); const btn = b && (b.matches('button') ? b : b.querySelector('button')); if (btn) btn.click(); }
+    });
     H$('#hudMenu').appendChild(row);
   }
-  const syncHudLabels = () => { hudLayer.querySelectorAll('.hud-lbl').forEach((l) => { l.textContent = isTH() ? l.dataset.th : l.dataset.en; }); H$('#hudMenuBtn').title = U('Menu', 'เมนู'); };
+  const syncHudLabels = () => { hudLayer.querySelectorAll('.hud-lbl').forEach((l) => { l.textContent = isTH() ? l.dataset.th : l.dataset.en; }); H$('#hudMenuBtn').title = U('Menu', 'เมนู'); H$('#hudMenuBtn').setAttribute('aria-label', U('Menu', 'เมนู')); };
   syncHudLabels(); const offHudLang = onLang(syncHudLabels);
   const marks = new Map();
   const park = (el, to) => { if (!el || marks.has(el)) return; const m = document.createComment('hud:' + el.id); el.parentNode.insertBefore(m, el); marks.set(el, m); to.appendChild(el); };
   const unpark = () => { for (const [el, m] of marks) { if (m.parentNode) m.parentNode.replaceChild(el, m); } marks.clear(); };
   const setMenu = (open) => { hudLayer.classList.toggle('menu-open', open); H$('#hudMenuBtn').setAttribute('aria-expanded', String(open)); };
-  H$('#hudMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); setMenu(!hudLayer.classList.contains('menu-open')); });
-  rootEl.addEventListener('click', (e) => { if (hudLayer.classList.contains('menu-open') && !e.target.closest('#hudMenu,#hudMenuBtn')) setMenu(false); }, true);
+  // the full text log is a sheet opened from the ⚙ menu (the board itself shows the History tiles)
+  function setLogSheet(open) {
+    hudLayer.classList.toggle('log-open', open);
+    const lp = $('#logPanel'); if (!lp) return;
+    lp.classList.toggle('collapsed', !open); setLogToggleLabel(); syncLogState();
+    if (open) { const ol = $('#log'); ol.scrollTop = ol.scrollHeight; }
+  }
+  H$('#hudMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); setLogSheet(false); setMenu(!hudLayer.classList.contains('menu-open')); });
+  rootEl.addEventListener('click', (e) => {
+    if (hudLayer.classList.contains('menu-open') && !e.target.closest('#hudMenu,#hudMenuBtn')) setMenu(false);
+    if (hudLayer.classList.contains('log-open') && !e.target.closest('#hudLog,#hudMenu')) setLogSheet(false);
+  }, true);
+  // History tiles: hover (mouse) or tap / tap-hold (touch) opens the card; tapping anywhere else closes it
+  rootEl.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('.h-tile');
+    for (const o of rootEl.querySelectorAll('.h-tile.open')) if (o !== t) o.classList.remove('open');
+    if (t && e.pointerType !== 'mouse') { t.classList.toggle('open'); S.noClickUntil = Date.now() + 300; }
+  }, true);
   let COMPACT = null;
+  function syncReveal() {
+    // desktop: ~2.1x card beside the History rail; phones: ~62% of the screen height, just right of the rail
+    const k = COMPACT_ON ? (0.62 * window.innerHeight) / (CARD_H * SCALE) : 2.1;
+    const left = COMPACT_ON ? Math.max(6, (58 - LEFT) / SCALE) : 84;
+    stage.style.setProperty('--rv-k', k.toFixed(3)); stage.style.setProperty('--rv-left', left.toFixed(0) + 'px');
+    rootEl.style.setProperty('--hk', (COMPACT_ON ? (0.56 * window.innerHeight) / CARD_H : 1.5).toFixed(3)); // History pop card size
+  }
   function applyCompact() {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const want = window.innerHeight <= 500 || (coarse && SCALE < 0.75);
+    const want = window.innerHeight <= 520 || (coarse && SCALE < 0.75);
     // counter-scale factors (used by CSS): Hero Power >= 54px visually, graveyard/HUD sizes are in real px
     stage.style.setProperty('--pw-k', String(Math.max(1, 56 / (86 * SCALE))));
-    if (want === COMPACT) { if (COMPACT) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); } return; }
-    COMPACT = want; COMPACT_ON = want; rootEl.classList.toggle('compact', want); setMenu(false);
+    if (want === COMPACT) { syncReveal(); if (COMPACT) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); } return; }
+    COMPACT = want; COMPACT_ON = want; rootEl.classList.toggle('compact', want); setMenu(false); setLogSheet(false); peekOff();
     if (want) {
-      for (const [id] of MENU_ITEMS) park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
-      park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudTR')); park($('#autoBtn'), H$('#hudTR'));
-      park($('#logPanel'), H$('#hudLog')); park($('#grave-1'), H$('#hudGrave1')); park($('#endTurn'), H$('#hudEnd')); park($('#grave-0'), H$('#hudGrave0'));
-      if (!$('#logPanel').classList.contains('collapsed')) { $('#logPanel').classList.add('collapsed'); setLogToggleLabel(); syncLogState(); } // never covers the board on a phone
-    } else unpark();
-    layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive);
+      for (const [id] of MENU_ITEMS) if (id !== '__log') park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
+      park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudQuick')); park($('#autoBtn'), H$('#hudQuick'));
+      park($('#logPanel'), H$('#hudLog')); park($('#historyBar'), H$('#hudRail'));
+      park($('#grave-1'), H$('#hudGrave1')); park($('#endTurn'), H$('#hudEnd')); park($('#grave-0'), H$('#hudGrave0')); park($('#mem-0'), H$('#hudMem'));
+    } else {
+      unpark();
+      try { if (localStorage.getItem('ro_duel_log_open_v2') === '1') { $('#logPanel').classList.remove('collapsed'); setLogToggleLabel(); syncLogState(); } } catch {}
+    }
+    syncReveal(); layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive);
   }
-  applyCompact(); window.addEventListener('resize', applyCompact);
   // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, MVP drop) covers the board
   const syncModalOpen = () => rootEl.classList.toggle('modal-open', !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')));
   const modalObs = new MutationObserver(syncModalOpen);
   modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });
-  // Phone hand: the stage is scaled to ~0.45, so the hand is sized in real screen px instead.
-  // Docked: ~96px-wide cards fanned bottom-right between the Hero Power and the graveyard button.
-  // Open: ~142px-wide cards across the bottom centre. Card positions come from handLayout() with HSPAN.
+  // Phone hand, three states (stage.js + duel.js):
+  //  A docked   — ~96px cards fanned bottom-right between the Hero Power and the right HUD column; mana is one X/Y crystal
+  //  B expanded — ~142px cards across the bottom; the crystal slides open into the vertical mana tray on the right edge
+  //  C peek     — touch-hold / slide over a card shows it at ~74% of the screen height and lights the crystals it costs
+  // The stage is scaled to ~0.45 on a phone, so all of this is sized in real screen px.
   function layoutCompactHand() {
     const h = $('#hand'); if (!h) return;
+    const open = h.classList.contains('expanded');
+    rootEl.classList.toggle('hand-open', COMPACT_ON && open);
+    H$('#hudMana').classList.toggle('open', COMPACT_ON && open);
     if (!COMPACT_ON) { h.style.transform = ''; HSPAN = 0; return; }
     const vw = window.innerWidth, vh = window.innerHeight, rx = (el) => (el && el.offsetParent !== null ? el.getBoundingClientRect() : null);
-    const pw = rx($('#power-0')), gv = rx($('#grave-0')), info = rx($('#turnInfo')), mana = rx($('#mana-0'));
-    const open = h.classList.contains('expanded'), dk = rx($('#deck-0'));
-    // the hand lives inside #stage (overflow clipped at the art edge); docked it also leaves the deck pile visible
-    const right = Math.min(gv ? gv.left : vw, LEFT + 1600 * SCALE, !open && dk ? dk.left : vw) - 6;
-    const cw = open ? HAND_OPEN_W : HAND_DOCK_W, left = open ? Math.max(info ? info.right : 0, mana ? mana.right : 0) + 10 : (pw ? pw.right + 14 : vw * 0.6); // +margin for the fan tilt
-    const unit = cw / CARD_W, k = unit / SCALE;                       // container px -> screen px = unit
+    // vertical tray: crystals fill the right column from the bottom up to just under END TURN (moved to the top while open)
+    const gh = Math.max(14, Math.min(24, (vh - 6 - 112 - 40) / 10 - 4));
+    H$('#hudMana').style.setProperty('--gh', gh.toFixed(1) + 'px');
+    const cw = open ? HAND_OPEN_W : HAND_DOCK_W, unit = cw / CARD_W, k = unit / SCALE; // container px -> screen px = unit
+    const bottom = vh - 4, topV = bottom - (CARD_H + 12) * unit;                       // 12 units of fan curve
+    let left, right = LEFT + 1600 * SCALE;                                              // the hand is clipped by #stage
+    if (open) {
+      const tray = rx(H$('#hudMana'));
+      left = Math.max(LEFT + 4, 52); right = Math.min(right, tray ? tray.left : vw);
+    } else {
+      const pw = rx($('#power-0')); left = pw ? pw.right + 14 : vw * 0.6;
+      // anything in the bottom-right that reaches down into the hand's band pushes its right edge in
+      for (const el of [$('#deck-0'), $('#grave-0'), H$('#hudMana'), $('#mem-0.on')]) { const r = rx(el); if (r && r.width && r.bottom > topV && r.left > left) right = Math.min(right, r.left); }
+    }
+    right -= 6;
     HSPAN = Math.max(CARD_W, (right - left) / unit - 16);  // tilted corners stick out ~8 units each side
     const padL = 8 * unit;
-    const bottom = vh - 4, topV = bottom - (CARD_H + 12) * unit;      // 12 units of fan curve
     const tx = (left + padL - LEFT) / SCALE - 400, ty = (topV - TOP) / SCALE - 680; // #hand sits at stage (400, 680)
     h.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
   }
+  // C: giant peek of the hand card under the finger (pointer-events: none, so the drag underneath keeps working)
+  let peekIdx = -1;
+  function peekAt(cx, cy) {
+    if (!COMPACT_ON || !handOpen || !lastG) return false;
+    const u = document.elementFromPoint(cx, cy), el = u && u.closest('#hand .card[data-hand]');
+    if (!el) return peekIdx >= 0;
+    const i = +el.dataset.hand; if (i === peekIdx && peekEl.classList.contains('on')) return true;
+    const c = lastG.players[0].hand[i]; if (!c) return false;
+    peekIdx = i;
+    const vw = window.innerWidth, vh = window.innerHeight, hgt = 0.74 * vh, k = hgt / CARD_H, w = CARD_W * k, r = el.getBoundingClientRect();
+    peekEl.innerHTML = `<div class="${el.className.replace(/\b(selected|dragging)\b/g, '')}">${el.innerHTML}</div>`;
+    peekEl.style.setProperty('--pk', k.toFixed(3));
+    peekEl.style.width = w + 'px'; peekEl.style.height = hgt + 'px';
+    peekEl.style.left = Math.max(6, Math.min(vw - w - 70, r.left + r.width / 2 - w / 2)) + 'px';
+    peekEl.style.top = (vh - hgt - 8) + 'px';
+    peekEl.classList.add('on');
+    const playable = lastActive && !(lastSt && lastSt.mode) && E.canPlay(lastG, 0, i);
+    const cost = Math.max(0, E.effectiveCost(lastG, 0, c)); peekEl.dataset.cost = String(cost); peekEl.dataset.playable = playable ? '1' : '0';
+    setTrayCost(playable ? cost : 0);
+    return true;
+  }
+  function peekOff() { peekIdx = -1; peekEl.classList.remove('on'); peekEl.innerHTML = ''; setTrayCost(0); }
+  applyCompact(); window.addEventListener('resize', applyCompact);
   const onHandMode = () => { const was = handOpen; setHandOpen(was); if (lastG) renderHand(lastG, lastSt || {}, lastActive); };
   window.addEventListener('resize', onHandMode);
-  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); bdObs.disconnect(); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); rootEl.remove(); styleEl.remove(); }
+  return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, peekAt, peekOff, isCompact: () => COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

@@ -1563,28 +1563,90 @@ button{font-family:inherit;cursor:pointer}
 /* phones: mana + Memory tucked bottom-left of the Hero so the bottom-right belongs to the hand */
 #clsRoot.compact #mana-0{left:250px;top:846px}
 #clsRoot.compact #mem-0{right:auto;left:250px;top:798px;scale:1.3;transform-origin:left top}
-#clsRoot.compact #comboBadge{left:540px;top:806px}
+#clsRoot.compact #comboBadge{left:540px}
 #clsRoot.compact .deck{scale:.86}
 /* compact: the opened hand zooms up so card text is readable on a phone (tap outside folds it back) */
 #clsRoot.compact #hand.expanded{z-index:70} /* size + position are set in real px by layoutCompactHand() */
 #clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg)!important}
-/* === wide phones: mirrored arena art instead of black side bars (see fit() in stage.js) === */
-#stageBackdrop{position:fixed;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none;display:none}
-#clsRoot.wide #stageBackdrop{display:block}
-#clsRoot.wide #stage{box-shadow:none}
-#stageBackdrop .bd-bg{position:absolute;inset:0;background:url("./cls/img1.webp") 0 0/1600px 900px no-repeat}
-#stageBackdrop .bd-env{position:absolute;inset:0;pointer-events:none;opacity:0}
-#stageBackdrop .bd-env.on{opacity:1}
-#stageBackdrop .bd-env .env-half{position:absolute;inset:0;overflow:visible;opacity:0}
-#stageBackdrop .bd-env .env-half.on{opacity:1}
-#stageBackdrop .bd-env.split .env-half.top{clip-path:inset(0 -4000px 50% -4000px);-webkit-clip-path:inset(0 -4000px 50% -4000px)}
-#stageBackdrop .bd-env.split .env-half.bot{clip-path:inset(50% -4000px 0 -4000px);-webkit-clip-path:inset(50% -4000px 0 -4000px)}
-#stageBackdrop .bd-env.full .env-half.top{display:none}
-#stageBackdrop .bd-env .env-art{position:absolute;inset:0;background-size:1600px 900px!important;background-position:0 0!important;animation:none!important}
-#stageBackdrop .bd-env .env-tint,#stageBackdrop .bd-env .env-badge,#stageBackdrop .bd-env #envSeam,#stageBackdrop .bd-env [class*="seam"]{display:none}
-#stageBackdrop .bd-bg::before,#stageBackdrop .bd-bg::after,#stageBackdrop .bd-env .env-art::before,#stageBackdrop .bd-env .env-art::after{content:'';position:absolute;top:0;bottom:0;width:var(--ext,0);background-image:inherit;background-size:1600px 900px;background-repeat:no-repeat;transform:scaleX(-1)}
-#stageBackdrop .bd-bg::before,#stageBackdrop .bd-env .env-art::before{right:100%;background-position:0 0}
-#stageBackdrop .bd-bg::after,#stageBackdrop .bd-env .env-art::after{left:100%;background-position:calc(var(--ext,0px) - 1600px) 0}
-/* soft vignette so the mirrored strips read as scenery, not as part of the board */
-#clsRoot.wide #stageBackdrop::after{content:'';position:absolute;top:0;bottom:0;left:calc(-1 * var(--ext,0px));right:calc(-1 * var(--ext,0px));pointer-events:none;
-  background:linear-gradient(90deg,#0a0e16cc 0,#0a0e1600 calc(var(--ext,0px) * .9),#0a0e1600 calc(100% - var(--ext,0px) * .9),#0a0e16cc 100%)}
+/* === wide phones (20:9, 21:9): the stage fills the screen width (see fit()); the enemy's top row slides
+   down by --crop (art units cut off the top) so its hero, hand and badges stay fully on screen === */
+#stageBackdrop{position:fixed;inset:-24px;background:#0a0e16 url("./cls/img1.webp") center/cover no-repeat;filter:blur(16px) brightness(.5);pointer-events:none}
+#hero-1,#power-1{translate:0 calc(var(--crop,0px) * .9)}
+#quest-1,#enemyHandCount{translate:0 calc(var(--crop,0px) * .75)}
+#clsRoot.compact #res-1{left:452px}
+#enemyHand{translate:0 calc(var(--crop,0px) * .6)}
+#weapon-1,#res-1{translate:0 calc(var(--crop,0px) * .5)}
+#clsRoot.compact #mana-1,#clsRoot.compact #mem-1{translate:0 calc(var(--crop,0px) * .75)}
+#clsRoot.compact #comboBadge{top:min(806px,calc(864px - var(--crop,0px)))}
+/* === Mobile Battlefield UX (compact only) + enemy reveal + History card pops ========================= */
+/* enemy plays: big readable card on the LEFT (size/offset from syncReveal() in stage.js) */
+#reveal{left:var(--rv-left,84px);top:calc((900px - 194px * var(--rv-k,2.1)) / 2);width:calc(138px * var(--rv-k,2.1));height:calc(194px * var(--rv-k,2.1))}
+#reveal .card{transform:scale(var(--rv-k,2.1));filter:drop-shadow(0 18px 30px #000d)}
+#reveal.show{animation:revealIn 1.4s ease forwards}
+@keyframes revealIn{0%{opacity:0;transform:translate3d(-70px,0,0) scale(.82)}12%{opacity:1;transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:translate3d(-24px,0,0) scale(.96)}}
+/* History pop: the full card + what it did, beside the rail */
+.h-pop.has-card{display:flex;align-items:center;gap:12px;min-width:0;max-width:none;width:max-content;padding:10px}
+.h-pop .h-card{position:relative;flex:none;width:calc(138px * var(--hk,1.5));height:calc(194px * var(--hk,1.5))}
+.h-pop .h-card .card{transform:scale(var(--hk,1.5));transform-origin:0 0;cursor:default;transition:none}
+.h-pop .h-info{width:180px}
+.mana-hex{display:none}
+/* --- phones --- */
+#hudTR{gap:6px;align-items:flex-start}
+#hudQuick{display:flex;gap:6px}
+#hudMenuBtn{font-size:24px}
+#hudMenu{left:auto;right:max(6px,env(safe-area-inset-right))}
+#hudMenu #elemChart{left:auto;right:calc(100% + 12px)}
+#hudMenu #hudLogBtn{width:42px;height:42px;font-size:20px;display:grid;place-items:center}
+#hudLog{display:none;left:auto;right:max(6px,env(safe-area-inset-right));top:56px;width:min(340px,48vw);z-index:4}
+#hudLayer.log-open #hudLog{display:block;visibility:visible}
+#hudLog #logToggle{min-height:44px;width:100%}
+#hudRail{position:absolute;left:max(6px,env(safe-area-inset-left));top:8px;pointer-events:auto}
+#hudRail #historyBar{position:static;width:auto;gap:6px}
+#hudRail .h-tile{width:40px;height:40px;border-radius:9px;border-width:2px}
+#hudRail .h-tile:nth-child(n+7){display:none}
+#hudRail .h-tile:hover,#hudRail .h-tile.open{transform:none;box-shadow:0 0 0 2px #ffe082,0 4px 12px #000c}
+#hudRail .h-tile .h-ico{width:17px;height:17px;font-size:9px;line-height:14px;right:-5px;bottom:-5px}
+#hudRail .h-pop{position:fixed;left:calc(max(6px,env(safe-area-inset-left)) + 50px);top:50%;transform:translateY(-50%) scale(.96);z-index:6}
+#hudRail .h-tile:hover .h-pop,#hudRail .h-tile.open .h-pop{transform:translateY(-50%) scale(1)}
+#hudRail .h-tile:not(.open):hover .h-pop{opacity:0}
+#hudRail .h-tile.open .h-pop{opacity:1}
+@media (hover:hover) and (pointer:fine){#hudRail .h-tile:not(.open):hover .h-pop{opacity:1}}
+/* mana: one hexagonal X/Y crystal (player: bottom-right HUD column; enemy: top-left under its hand) */
+#clsRoot.compact #mana-0{display:none}
+#clsRoot.compact #mana-1{left:230px;top:104px;padding:0;background:none;border:0;box-shadow:none;scale:var(--inv,2);transform-origin:left top}
+#clsRoot.compact #mana-1 .mana-text,#clsRoot.compact #mana-1 .gems{display:none}
+#clsRoot.compact #mana-1 .mana-hex{display:grid}
+#clsRoot.compact #mem-1{left:calc(230px + 50px * var(--inv,2));top:calc(104px + 9px * var(--inv,2));scale:var(--inv,2)}
+#clsRoot.compact .mem-ctr .mem-lbl,#clsRoot.compact .mem-ctr .mem-pips{display:none}
+#clsRoot.compact .mem-ctr{padding:3px 10px 3px 7px;gap:5px;font-size:14px}
+.mana-hex,.hm-hex{place-items:center;width:44px;height:50px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#fff2c0,#c99d56 45%,#6b4410)}
+.mana-hex b,.hm-hex b{display:grid;place-items:center;width:38px;height:44px;clip-path:inherit;background:radial-gradient(circle at 40% 30%,#bfefff,#2a8ce0 45%,#0b3a78);color:#fff;font:900 14px/1 system-ui,'Noto Sans Thai',sans-serif;text-shadow:0 1px 2px #002}
+#hudMana{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));width:52px;height:56px;pointer-events:none}
+#clsRoot.compact.modal-open #hudMana{display:none}
+.hm-hex{position:absolute;right:4px;bottom:3px;display:grid;transition:opacity .2s,transform .25s;filter:drop-shadow(0 3px 6px #000c)}
+.hm-tray{position:absolute;right:0;bottom:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 6px;border-radius:14px;
+  background:linear-gradient(180deg,#0d1a2ce6,#060c16f2);border:2px solid #c99d56;box-shadow:0 8px 20px #000c;opacity:0;clip-path:inset(calc(100% - 56px) 0 0 0 round 12px);transition:clip-path .3s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.hm-gems{display:flex;flex-direction:column-reverse;gap:4px}
+.hm-gem{display:block;width:calc(var(--gh,20px) * .9);height:var(--gh,20px);clip-path:polygon(50% 0,100% 32%,82% 100%,18% 100%,0 32%);background:#0b1626;box-shadow:inset 0 0 0 2px #2a4a6a}
+.hm-gem.full{background:radial-gradient(circle at 40% 28%,#d8f6ff,#3aa8ff 45%,#0d4a9a);filter:drop-shadow(0 0 5px #4ab8ffcc)}
+.hm-gem.empty{background:linear-gradient(#18324e,#0b1626)}
+.hm-gem.locked{background:#05080d;opacity:.45}
+.hm-gem.spend{background:radial-gradient(circle,#ffffff,#b8fbff 55%,#4ae0ff);animation:hmSpend .8s ease-in-out infinite alternate}
+@keyframes hmSpend{from{filter:drop-shadow(0 0 3px #bff) brightness(1)}to{filter:drop-shadow(0 0 10px #fff) brightness(1.35)}}
+.hm-frac{font:900 15px/1 system-ui,'Noto Sans Thai',sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+#hudMana.open .hm-hex{opacity:0;transform:scale(.55)}
+#hudMana.open .hm-tray{opacity:1;clip-path:inset(0 0 0 0 round 12px)}
+/* right HUD column, docked: END TURN (middle) · Memory · graveyard · mana crystal (bottom) */
+#hudGrave0{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 62px)}
+#hudMem{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 110px);pointer-events:auto}
+#clsRoot.compact #hudMem #mem-0{position:static;left:auto;top:auto;right:auto;scale:none;transform:none}
+/* expanded hand: info + graves + Memory step aside, END TURN moves to the top, the tray takes the column */
+#clsRoot.compact.hand-open #hudInfo,#clsRoot.compact.hand-open #hudGrave0,#clsRoot.compact.hand-open #hudGrave1,#clsRoot.compact.hand-open #hudMem{display:none}
+#clsRoot.compact.hand-open #hudEnd{top:56px;transform:none}
+#hudEnd{transition:top .25s}
+/* C: giant touch-hold peek */
+#handPeek{position:fixed;z-index:6;pointer-events:none;display:none}
+#handPeek.on{display:block;animation:peekIn .14s ease-out}
+#handPeek .card{position:absolute;left:0;top:0;transform:scale(var(--pk,2));transform-origin:0 0;transition:none;cursor:default;filter:drop-shadow(0 14px 26px #000e)}
+#clsRoot.modal-open #handPeek{display:none}
+@keyframes peekIn{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
