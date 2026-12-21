@@ -376,8 +376,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
   let lastG = null, lastSt = null, lastActive = false, modeInit = false;
+  let lastTurnSide = null;
   function render(g, st) {
     lastG = g; lastSt = st;
+    if (lastTurnSide !== null && g.active !== lastTurnSide) { hidePreview(); peekOff(); } // nothing stays stuck across turns
+    lastTurnSide = g.active;
     if (!modeInit) { modeInit = true; setHandOpen(false); }
     if (g.active !== 0 || g.over) fuse(null);
     if (S.animating) ghostDeparted(g);
@@ -655,7 +658,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     location: ['RO Location', 'Activate on your turn for 0 Mana (-1 Durability, 1-turn cooldown). Cannot be attacked.'],
     rush: ['Rush', 'Can attack enemy minions immediately on the turn played (not Heroes).'], lifesteal: ['Lifesteal', 'Damage dealt also restores that much Health to your Hero.'],
     weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
-    forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).']
+    forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).'],
+    memory: ['Memory', 'Returner resource (0–5). Memory (X): if you have at least X Memory when you play the card, its upgraded effect happens and X Memory is spent.'],
+    predict: ['Predict', 'Predict X: look at the top X cards of your deck, put 1 on top and the rest on the bottom.'],
+    contract: ['Contract', 'A price you pay when the card is played (take damage, your opponent draws…) for a stronger effect.']
   };
   Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and keywords from a minion.'], freeze: ['Freeze', 'A Frozen character skips its next attack.'],
     hero: ['Job Card', 'Play it to change job: new hero portrait and Hero Power. Not a spell.'] });
@@ -666,7 +672,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // canonical keyword detection: never from translated text
   const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
     ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
-    ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter']];
+    ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
+    ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
   function effectKws(e, out) {
     if (!e || typeof e !== 'object') return;
     if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');
@@ -676,6 +683,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function cardKeywords(d) {
     const out = new Set(KW_KEYS.filter((k) => d[k]));
     if (d.freezeAttacker) out.add('freeze');
+    if (d.memory || d.rzSpentReq) out.add('memory'); if (d.predict) out.add('predict'); if (d.contract) out.add('contract');
     if (d.isSecret) out.add('secret'); if (d.type === 'quest') out.add('quest'); if (d.type === 'hero') out.add('hero');
     [d.effect, d.battlecry, d.deathrattle, d.onEquip, d.secret && d.secret.effect].forEach((e) => effectKws(e, out));
     const raw = String(d.text || '').replace(/<[^>]+>/g, ' ');
@@ -708,7 +716,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
       const kws = cardKeywords(d); if (d.type === 'weapon') kws.push('weapon', 'forge');
-      return { d, main: cardBox(d, d.type === 'weapon' ? { refine: inst.refine || 0, bonusAtk: inst.bonusAtk || 0, bonusDur: inst.bonusDur || 0 } : {}), tips: elemTip(d) + kws.map(kwTip).join('') };
+      const cost = E.effectiveCost(g, 0, inst);
+      return { d, main: cardBox(d, d.type === 'weapon' ? { cost, refine: inst.refine || 0, bonusAtk: inst.bonusAtk || 0, bonusDur: inst.bonusDur || 0 } : { cost }), tips: elemTip(d) + kws.map((k) => kwTip(k)).join('') };
     }
     if (minEl) {
       const f = E.findMinion(g, +minEl.dataset.uid); if (!f) return null; const m = f.m, d = cards[m.id];
@@ -722,7 +731,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
       if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
       if (m.sick && !m.charge && !m.rush && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
-      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'พุ่งชน: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
+      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'จู่โจมไว: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
       if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
       const tr = H.tribeOf(d);
       const info = `<div><b>${H.rarityLabel(H.rarityOf(d))}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
@@ -782,14 +791,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     pv.classList.add('on');
     const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
     let x, y;
-    if (isHand) { // above the lifted card (it rises 122px and grows 1.36x), centred on it, clear of the Hero Power
-      const hr = rectOf($('#hand')), liftTop = deskMode() ? hr.t + (194 - DESK.lift - 194 * DESK.hover) * DESK.scale : hr.t + 97 - 122 - 132;
-      x = R.cx - W / 2; y = liftTop - Hh - 10;
-      const pw = rectOf($('#power-0'));
-      if (y < 12) { // not enough room above: beside the card, on the side away from the Hero Power
-        y = 12; const half = (R.r - R.l) * 0.68;
-        x = R.cx + half + GAP; if (x + W > Math.min(1588, pw.l - GAP)) { x = R.cx - half - GAP - W; pv.classList.add('flip'); }
-      }
+    if (isHand) { // desktop: beside the lifted card (right, or left with .flip near the right edge), below the minion lanes
+      const hr = rectOf($('#hand')), k = DESK.scale, wl = CARD_W * k * DESK.hover, hl = CARD_H * k * DESK.hover;
+      const liftBottom = hr.t + (+el.style.getPropertyValue('--hy').replace('px', '') || 0) * k + (CARD_H - DESK.lift) * k, liftTop = liftBottom - hl;
+      x = R.cx + wl / 2 + GAP;
+      if (x + W > 1588) { x = R.cx - wl / 2 - GAP - W; pv.classList.add('flip'); }
+      const lanes = rectOf($('#board-0'));
+      y = Math.max(liftTop, lanes.b + 8);
     } else {
       x = R.r + GAP; if (x + W > 1588) x = R.l - GAP - W;
       if (x < 12) { x = Math.max(12, Math.min(1588 - W, R.cx - W / 2)); }
@@ -873,6 +881,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   rootEl.appendChild(hudLayer);
   const pvBig = document.createElement('div'); pvBig.id = 'pvBig'; pvBig.setAttribute('aria-hidden', 'true'); rootEl.appendChild(pvBig);
   rootEl.addEventListener('pointerdown', (e) => { if (pvBig.classList.contains('on') && !e.target.closest('#stage')) hidePreview(); }, true);
+  // phones: the element chart opens as a centred popover (inside the ⚙ drawer it was clipped by the scroll box)
+  const elemPop = document.createElement('div'); elemPop.id = 'elemPop'; elemPop.setAttribute('role', 'dialog'); rootEl.appendChild(elemPop);
+  function setElemPop(open) {
+    if (!open) { elemPop.classList.remove('on'); elemPop.innerHTML = ''; return; }
+    elemPop.innerHTML = `<div class="ep-box">${$('#elemChart').innerHTML}<div class="ep-hint">${U('Tap anywhere to close', 'แตะที่ใดก็ได้เพื่อปิด')}</div></div>`; elemPop.classList.add('on');
+  }
+  elemPop.addEventListener('click', (e) => { e.stopPropagation(); setElemPop(false); });
   const peekEl = document.createElement('div'); peekEl.id = 'handPeek'; peekEl.setAttribute('aria-hidden', 'true'); rootEl.appendChild(peekEl);
   const H$ = (sel) => hudLayer.querySelector(sel);
   const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['__update', 'Check for updates', 'ตรวจหาอัปเดต'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
@@ -883,6 +898,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     row.addEventListener('click', (e) => {
       if (id === '__log') { setMenu(false); setLogSheet(true); return; }
       if (id === '__update') { setMenu(false); checkForUpdate(); return; }
+      if (id === 'elemWrap') { e.preventDefault(); e.stopPropagation(); setMenu(false); setElemPop(true); return; }
       if (!e.target.closest('button')) { const b = $('#' + id); const btn = b && (b.matches('button') ? b : b.querySelector('button')); if (btn) btn.click(); }
     });
     H$('#hudMenu').appendChild(row);
@@ -939,7 +955,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     syncReveal(); layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive);
   }
   // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, MVP drop) covers the board
-  const syncModalOpen = () => rootEl.classList.toggle('modal-open', !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')));
+  const syncModalOpen = () => { const on = !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')); rootEl.classList.toggle('modal-open', on); if (on) { hidePreview(); peekOff(); setElemPop(false); } };
   const modalObs = new MutationObserver(syncModalOpen);
   modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });
   // Phone hand, three states (stage.js + duel.js):
@@ -984,12 +1000,19 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const c = lastG.players[0].hand[i]; if (!c) return false;
     peekIdx = i;
     const vw = window.innerWidth, vh = window.innerHeight, hgt = 0.74 * vh, k = hgt / CARD_H, w = CARD_W * k, r = el.getBoundingClientRect();
-    peekEl.innerHTML = `<div class="${el.className.replace(/\b(selected|dragging)\b/g, '')}">${el.innerHTML}</div>`;
-    peekEl.style.setProperty('--pk', k.toFixed(3));
-    peekEl.style.width = w + 'px'; peekEl.style.height = hgt + 'px';
-    peekEl.style.left = Math.max(6, Math.min(vw - w - 70, r.left + r.width / 2 - w / 2)) + 'px';
-    peekEl.style.top = Math.max(8 + 16 * k, vh - hgt - 8) + 'px'; // the cost gem sticks out ~16 units above the card
+    const pc = previewContent(lastG, el), side = pc && pc.d ? sideCards(pc.d) : [], ks = k * 0.6;
+    peekEl.innerHTML = `<div class="pk-card" style="--pk:${k.toFixed(3)};width:${w.toFixed(0)}px;height:${hgt.toFixed(0)}px"><div class="${el.className.replace(/\b(selected|dragging)\b/g, '')}">${el.innerHTML}</div></div>` +
+      (side.length || (pc && pc.tips) ? `<div class="pk-aside">${side.slice(0, 1).map((x) => `<div class="pb-card pb-side" style="--pk:${ks.toFixed(3)};width:${(CARD_W * ks).toFixed(0)}px;height:${(CARD_H * ks).toFixed(0)}px"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('')}${pc && pc.tips ? `<div class="peek-tips">${pc.tips}</div>` : ''}</div>` : '');
     peekEl.classList.add('on');
+    // the group [card][notes] (or [notes][card]) stays between the History rail and the mana column
+    const aside = peekEl.querySelector('.pk-aside'), aw = aside ? aside.offsetWidth : 0, GAPX = 10, L = 52, Rb = vw - 66;
+    const right = r.left + r.width / 2 < vw / 2, total = w + (aw ? GAPX + aw : 0);
+    let gl = (right ? r.left + r.width / 2 - w / 2 : r.left + r.width / 2 - w / 2 - (aw ? aw + GAPX : 0));
+    gl = Math.max(L, Math.min(Rb - total, gl));
+    const cardL = right || !aw ? gl : gl + aw + GAPX, top = Math.max(8 + 16 * k, vh - hgt - 8);
+    const pkc = peekEl.querySelector('.pk-card'); pkc.style.left = cardL + 'px'; pkc.style.top = top + 'px';
+    if (aside) { aside.style.left = (right ? cardL + w + GAPX : gl) + 'px'; aside.style.top = Math.max(8, Math.min(vh - aside.offsetHeight - 8, top)) + 'px'; aside.style.maxHeight = (vh - 16) + 'px'; }
+
     const playable = lastActive && !(lastSt && lastSt.mode) && E.canPlay(lastG, 0, i);
     const cost = Math.max(0, E.effectiveCost(lastG, 0, c)); peekEl.dataset.cost = String(cost); peekEl.dataset.playable = playable ? '1' : '0';
     setTrayCost(playable ? cost : 0);

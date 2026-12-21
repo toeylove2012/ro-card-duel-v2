@@ -627,6 +627,7 @@ export function mountHub(root) {
       const t = ev.target, c = (s) => t.closest(s);
       let el;
       // Hearthstone hand: a click on the docked hand opens it; any click outside the open hand folds it back
+      if (c('#hand') && (S.noHandClickUntil || 0) > Date.now()) return;
       if (c('#hand')) { if (!S.handOpen()) { S.setHandOpen(true); return; } if (lastPtr !== 'mouse' || (S.isCompact && S.isCompact())) return; } // touch: taps never play (see the hand state machine)
       else if (S.handOpen()) S.setHandOpen(false);
       if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
@@ -718,7 +719,7 @@ export function mountHub(root) {
       const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
       const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
       if (touchUI && !S.handOpen()) {
-        const upD = (e) => { window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
+        const upD = (e) => { window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
         window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
         return;
       }
@@ -760,7 +761,7 @@ export function mountHub(root) {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         st.cancelledAim = false; clearTimeout(holdT);
         if (peekMode) {
-          S.noClickUntil = Date.now() + 450; // no ghost click after a touch on the hand
+          S.noHandClickUntil = Date.now() + 450; // no ghost click on the hand after a touch on it (taps elsewhere still fold / close the Peek)
           if (!moved) { if (e.type === 'pointerup') S.peekAt(x0, y0); return; } // a tap only peeks (the peek stays until you tap elsewhere)
         } else if (peeking) S.peekOff();
         if (!moved) return;

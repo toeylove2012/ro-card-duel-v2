@@ -1749,3 +1749,21 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
 #clsRoot:not(.compact) #quest-1{top:66px}
 #clsRoot:not(.compact) #res-1{left:520px;top:128px}
+
+/* phones: Peek = giant card + keyword notes / token card beside it (see peekAt) */
+#handPeek{inset:0;width:auto;height:auto}
+#handPeek .pk-card{position:absolute}
+#handPeek .pk-aside{position:absolute;display:flex;gap:8px;align-items:flex-start;overflow:hidden}
+#handPeek .pk-aside .pb-card{position:relative;flex:none;margin-top:20px}
+#handPeek .pk-aside .pv-ghost-tag{position:absolute;left:0;top:-20px;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
+#handPeek .peek-tips{width:min(210px,26vw);display:flex;flex-direction:column;gap:5px;flex:none}
+#handPeek .peek-tips>div{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:9px;padding:6px 9px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#f4ebd4;box-shadow:0 6px 16px #000c;overflow-wrap:anywhere}
+#handPeek .peek-tips b{color:#ffe48f}
+#handPeek .peek-tips .kw-struck{opacity:.6}
+/* phones: element chart popover */
+#elemPop{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#05070cb0}
+#elemPop.on{display:flex}
+#elemPop .ep-box{max-width:min(420px,92vw);max-height:calc(100dvh - 24px);overflow:auto;padding:12px 16px;border-radius:12px;background:#0b0e16f8;border:2px solid #d9b46a;color:#f3e8cc;font:600 14px/1.45 system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 14px 34px #000d}
+#elemPop .ep-box b{color:#ffe48f}
+#elemPop .ep-hint{margin-top:8px;font-size:12px;opacity:.7;text-align:center}
+#hudMenu #elemChart{display:none!important}
