@@ -227,7 +227,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const DESK = { scale: 0.55, lift: 30, hover: 2.05 }; // keep in sync with #hand.desk in classic.css
   function handLayout(n) {
     const desk = deskMode(), W = 138, span = HSPAN || 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.25 : n > 6 ? 0.45 : 0.8), r: off * (n > 6 ? 1.6 : 2.4) }; };
+    const phoneOpen = COMPACT_ON && handOpen; // phones, expanded: a gentle Hearthstone arc
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.25 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : n > 6 ? 1.6 : 2.4) }; };
   }
   let handOpen = false;
   function setHandOpen(v) {
@@ -891,8 +892,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function syncReveal() {
     // desktop: ~2.1x card beside the History rail; phones: ~62% of the screen height, just right of the rail
     const k = COMPACT_ON ? (0.62 * window.innerHeight) / (CARD_H * SCALE) : 2.1;
-    const left = COMPACT_ON ? Math.max(6, (58 - LEFT) / SCALE) : 84;
+    const left = COMPACT_ON ? Math.max(6, (62 - LEFT) / SCALE) : 84; // just right of the History rail
     stage.style.setProperty('--rv-k', k.toFixed(3)); stage.style.setProperty('--rv-left', left.toFixed(0) + 'px');
+    stage.style.setProperty('--mk', (COMPACT_ON ? Math.min((0.55 * window.innerHeight) / (CARD_H * SCALE), 1500 / 4 / CARD_W) : 1).toFixed(3)); // Mulligan / Predict cards ~55% of the screen
     rootEl.style.setProperty('--hk', (COMPACT_ON ? (0.56 * window.innerHeight) / CARD_H : 1.5).toFixed(3)); // History pop card size
   }
   function applyCompact() {
@@ -906,7 +908,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       for (const [id] of MENU_ITEMS) if (id !== '__log') park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
       park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudQuick')); park($('#autoBtn'), H$('#hudQuick'));
       park($('#logPanel'), H$('#hudLog')); park($('#historyBar'), H$('#hudRail'));
-      park($('#grave-1'), H$('#hudGrave1')); park($('#grave-0'), H$('#hudGrave0')); park($('#mem-0'), H$('#hudMem'));
+      park($('#grave-1'), H$('#hudGrave1')); park($('#grave-0'), H$('#hudGrave0'));
     } else {
       unpark();
       try { if (localStorage.getItem('ro_duel_log_open_v2') === '1') { $('#logPanel').classList.remove('collapsed'); setLogToggleLabel(); syncLogState(); } } catch {}
@@ -963,7 +965,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     peekEl.style.setProperty('--pk', k.toFixed(3));
     peekEl.style.width = w + 'px'; peekEl.style.height = hgt + 'px';
     peekEl.style.left = Math.max(6, Math.min(vw - w - 70, r.left + r.width / 2 - w / 2)) + 'px';
-    peekEl.style.top = (vh - hgt - 8) + 'px';
+    peekEl.style.top = Math.max(8 + 16 * k, vh - hgt - 8) + 'px'; // the cost gem sticks out ~16 units above the card
     peekEl.classList.add('on');
     const playable = lastActive && !(lastSt && lastSt.mode) && E.canPlay(lastG, 0, i);
     const cost = Math.max(0, E.effectiveCost(lastG, 0, c)); peekEl.dataset.cost = String(cost); peekEl.dataset.playable = playable ? '1' : '0';

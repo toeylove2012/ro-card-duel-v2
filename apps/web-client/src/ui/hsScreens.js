@@ -80,12 +80,12 @@ export function mountPlayScreen(box, ctx) {
       </section>
       <section class="hp-right">
         <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
-        ${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
+        <div class="hp-mid">${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.className ? `${h.name} · ${L(h.className, h.classNameTH || h.className)}` : h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
-        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}
+        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}</div>
         <button id="hpPlay" class="hp-play" ${ready ? '' : 'disabled'}>${L('Play', 'เล่น')}</button>
         <div class="hp-rightfoot"><button id="hpBack" class="hs-btn">← ${L('Back', 'กลับ')}</button><span class="hs-gold">💰 ${loadEcon().gold} G</span></div>
       </section></div>`;
@@ -490,6 +490,36 @@ const CSS = `
   .hs-wood .hp-deck .hp-dname{height:24px;font-size:11px;padding:0 6px 4px}
   .hs-wood .hp-deck .hp-medal{width:26px;height:26px;bottom:-22px}
   .hs-wood .hp-deck .hp-count{font-size:9.5px}
+}
+
+.hs-wood .hp-mid{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;width:100%}
+.hs-wood .hp-deck .hp-count{top:auto;bottom:6px;right:6px;z-index:3}
+.hs-wood .hp-deck .hp-dname{padding:0 40px 6px}
+/* phones in landscape: the whole book fits 100dvh — scrollable deck grid, Back · Play · gold on one row */
+@media (max-width:900px) and (min-width:600px) and (orientation:landscape),(max-height:520px) and (min-width:600px){
+  .hs-wood.hp-screen{height:100dvh;box-sizing:border-box;overflow:hidden;grid-template-rows:minmax(0,1fr);align-items:stretch;padding:6px;gap:6px}
+  .hs-wood .hp-left{min-height:0;overflow:hidden;padding:6px 8px;gap:4px}
+  .hs-wood .hs-titlebar{flex:none}
+  .hs-wood .hp-grid{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 4px 26px;gap:26px 8px;grid-auto-rows:max-content;align-content:start}
+  .hs-wood .hp-grid::-webkit-scrollbar{display:none}
+  .hs-wood .hp-pager{min-height:0;flex:none}
+  .hs-wood .hp-pager:empty{display:none}
+  .hs-wood .hp-leftfoot{flex:none;margin-top:0}
+  .hs-wood .hp-right{position:static;max-height:none;min-height:0;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"modes modes modes" "mid mid mid" "back play gold";align-items:center;justify-items:center;gap:4px;padding:6px}
+  .hs-wood .hp-modes{grid-area:modes}
+  .hs-wood .hp-mid{grid-area:mid;align-self:stretch;overflow-y:auto;scrollbar-width:none;gap:3px;justify-content:center}
+  .hs-wood .hp-mid::-webkit-scrollbar{display:none}
+  .hs-wood .hp-rightfoot{display:contents}
+  .hs-wood #hpBack{grid-area:back;padding:0 10px}
+  .hs-wood .hp-play{grid-area:play;width:80px;height:80px;font-size:22px;margin:0;animation:none;box-shadow:0 0 0 3px #2a1708,0 0 16px 4px #49bfff88}
+  .hs-wood .hp-rightfoot .hs-gold{grid-area:gold;font-size:12px;white-space:nowrap}
+  .hs-wood .hp-arch{width:72px;height:88px;border-radius:36px 36px 8px 8px;padding:3px}.hs-wood .hp-arch img{border-radius:33px 33px 6px 6px}
+  .hs-wood .hp-pw{width:34px;height:34px;bottom:0;right:-10px!important}
+  .hs-wood .hp-deckname{font-size:13px}
+  .hs-wood .hp-sub{font-size:10.5px}
+  .hs-wood .hp-diff{min-height:44px;padding:4px 12px;font-size:12px}
+  .hs-wood .hp-tower{font-size:11px;padding:5px 8px}
 }
 
 `;

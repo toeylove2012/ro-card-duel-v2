@@ -59,6 +59,8 @@ const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max
 const b = await chromium.launch();
 for (const vp of VIEWPORTS) {
   const ctx = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  // phones run in Thai by default (longest labels); QA_LANG=en for English
+  await ctx.addInitScript((lang) => { try { localStorage.setItem('ro_duel_lang', lang); } catch {} }, process.env.QA_LANG || 'th');
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fail(vp, 'page', 'JS error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) fail(vp, 'console', m.text()); });
@@ -92,6 +94,8 @@ for (const vp of VIEWPORTS) {
   // Open Packs count stays on its sign
   { const s = await boxOf(page, '#bPacks'), c = await boxOf(page, '#bPacks .hwb-count'); if (s && c && (c.y + c.h > s.y + s.h + 1)) fail(vp, 'hub', 'Open Packs badge hangs below the sign'); }
   await page.click('#bDuel'); await check('choose-deck', { overlapOk: ['.hp-grid'] });
+  { const out = await page.evaluate(() => ['#hpPlay', '#hpBack', '#hpCollection'].filter((s) => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight + 0.5 || r.left < 0 || r.right > innerWidth + 0.5; }));
+    if (out.length) fail(vp, 'choose-deck', `not fully on screen without scrolling: ${out.join(', ')}`); }
   { const txt = await page.evaluate(() => document.querySelector('.hp-deck.sel .hp-count, .hp-deck .hp-count')?.textContent); if (txt && txt !== '30/30') fail(vp, 'choose-deck', `starter deck is ${txt}`); }
   { const bad = await page.evaluate(() => { const ds = [...document.querySelectorAll('.hp-grid > .hp-deck')]; return [...document.querySelectorAll('.hp-deck .hp-medal')].some((m) => { const r = m.getBoundingClientRect(), own = m.closest('.hp-deck'); return ds.some((d) => { if (d === own) return false; const q = d.getBoundingClientRect(); return Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1; }); }); }); if (bad) fail(vp, 'choose-deck', 'a class emblem tab runs into the next deck banner'); }
   for (const sel of ['.hp-deck .hp-warn']) { const inside = await page.evaluate((sel) => [...document.querySelectorAll(sel)].every((e) => { const d = e.closest('.hp-deck').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left >= d.left - 1 && r.right <= d.right + 1 && r.top >= d.top - 1 && r.bottom <= d.bottom + 1; }), sel); if (!inside) fail(vp, 'choose-deck', `${sel} juts outside its deck card`); }
@@ -104,7 +108,7 @@ for (const vp of VIEWPORTS) {
   // deck edit: count badge must not touch NEW! or the element icon
   await page.evaluate(() => document.getElementById('hbNew').click()); await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector('.cs-arch[data-id="swordsman"]').click()); await page.waitForTimeout(200);
-  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^(Choose|เลือก)$/.test(b.textContent.trim())).click()); await page.waitForTimeout(600);
+  await page.evaluate(() => document.getElementById('csGo').click()); await page.waitForTimeout(600);
   for (let i = 0; i < 4; i++) await page.evaluate((i) => document.querySelectorAll('.hb-card:not(.hb-ph)')[i]?.click(), i);
   await check('deck-edit', { overlapOk: ['.hb-cards', '.hb-list'], sizeSkip: ['.hb-card'] });
   { const bad = await page.evaluate(() => [...document.querySelectorAll('.hb-card .hb-in')].filter((inb) => { const r = inb.getBoundingClientRect(); return [...inb.closest('.hb-card').querySelectorAll('.hb-new,.elem-pip,.c-elem,[class*="elem"]')].some((o) => { const q = o.getBoundingClientRect(); return q.width && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1; }); }).length); if (bad) fail(vp, 'deck-edit', `${bad} deck-count badge(s) overlap NEW!/element icons`); }
@@ -112,7 +116,19 @@ for (const vp of VIEWPORTS) {
   await page.goto(URL); await page.waitForTimeout(700); await page.click('#bDuel'); await page.waitForTimeout(500);
   await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(300);
   await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1800);
+  { await page.waitForSelector('#clsModal .mull-panel .card.mc', { timeout: 6000 }).catch(() => {});
+    const m = await page.evaluate(() => { const c = document.querySelector('#clsModal .mull-panel .card.mc'), ok = document.getElementById('mullOk'); return c && { h: c.getBoundingClientRect().height, ok: ok.getBoundingClientRect().height, in: [...document.querySelectorAll('#clsModal .mull-panel .card.mc'), ok].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }) }; });
+    if (!m) fail(vp, 'mulligan', 'no Mulligan cards');
+    else { if (m.h < vp.height * 0.5) fail(vp, 'mulligan', `cards are ${Math.round(m.h)}px tall (< 50% of the screen)`); if (m.ok < 44) fail(vp, 'mulligan', `confirm button ${Math.round(m.ok)}px tall`); if (!m.in) fail(vp, 'mulligan', 'cards / confirm button run off screen'); }
+    if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_mulligan.png` }); }
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
+  // Predict (needs the test harness hook window.__T: a dev build of the duel with { g, st, render })
+  { const pr = await page.evaluate(() => { const T = window.__T; if (!T) return 'skip'; const P = T.g.players[0]; T.g.pending = { type: 'predict', side: 0, uids: P.deck.slice(0, 2).map((c) => c.uid), hook: {} }; T.render();
+      const c = document.querySelector('#clsModal .predict-panel .card.mc'); const r = c && c.getBoundingClientRect(); const all = [...document.querySelectorAll('#clsModal .predict-panel .card.mc')].every((e) => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight; });
+      T.g.pending = null; T.render(); return r ? { h: r.height, all } : null; });
+    if (pr === null) fail(vp, 'predict', 'Predict modal did not render');
+    else if (pr !== 'skip') { if (pr.h < vp.height * 0.5) fail(vp, 'predict', `cards are ${Math.round(pr.h)}px tall (< 50% of the screen)`); if (!pr.all) fail(vp, 'predict', 'cards run off screen'); } }
+  { const ti = await page.evaluate(() => document.getElementById('turnInfo').getBoundingClientRect().height); if (ti > 32) fail(vp, 'match', `turn label wraps on your turn (${Math.round(ti)}px tall)`); }
   await check('match', { skipIn: ['#stage'], min: { endTurn: 44, hudMenuBtn: 44, autoBtn: 44, speedBtn: 44 } });
   { const pw0 = await boxOf(page, '#power-0'); if (!pw0 || pw0.w < 52 || pw0.h < 52) fail(vp, 'match', `Hero Power is ${pw0 && Math.round(pw0.w)}x${pw0 && Math.round(pw0.h)} (< 52)`); }
   { const eh = await boxOf(page, '#enemyHand'); for (const id of ['#hudTR', '#hudMenuBtn', '#hudRail', '#mana-1']) if (intersects(eh, await boxOf(page, id))) fail(vp, 'match', `${id} overlaps the enemy hand`); }
@@ -179,6 +195,7 @@ for (const vp of VIEWPORTS) {
       for (let i = 0; i < 80 && !rv; i++) { await page.waitForTimeout(120); rv = await page.evaluate(() => { const r = document.querySelector('#reveal.show .card'); if (!r) return null; const b = r.getBoundingClientRect(); return b.height > 20 ? { x: b.left, w: b.width, h: b.height } : null; }); }
       if (rv) { await page.waitForTimeout(350); const r2 = await page.evaluate(() => { const r = document.querySelector('#reveal.show .card'); if (!r) return null; const b = r.getBoundingClientRect(); return { x: b.left, w: b.width, h: b.height }; }); if (r2 && r2.h > rv.h) rv = r2; }
       if (rv && process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_reveal.png` });
+      { const ti = await page.evaluate(() => { const e = document.getElementById('turnInfo'); return { h: e.getBoundingClientRect().height, b: e.getBoundingClientRect().bottom, t: e.textContent }; }); if (ti.h > 32 || ti.b > vp.height) fail(vp, 'match', `turn label on the enemy turn: ${Math.round(ti.h)}px tall "${ti.t}"`); }
       for (let i = 0; i < 100; i++) { await page.waitForTimeout(200); if (await page.evaluate(() => !document.getElementById('endTurn').disabled || document.querySelector('#clsModal .overlay'))) break; }
       await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); });
     }
@@ -192,7 +209,10 @@ for (const vp of VIEWPORTS) {
       if (t.x > 60) fail(vp, 'match', 'History rail is not on the left edge');
       await page.touchscreen.tap(t.x + t.w / 2, t.y + t.h / 2); await page.waitForTimeout(300);
       const pop = await page.evaluate(() => { const c = document.querySelector('#hudRail .h-tile.open .h-pop .card'); if (!c) return null; const r = c.getBoundingClientRect(), p = c.closest('.h-pop').getBoundingClientRect(); return { op: +getComputedStyle(c.closest('.h-pop')).opacity, h: r.height, in: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight }; });
-      if (!pop || pop.op < 0.9 || pop.h < 150 || !pop.in) fail(vp, 'match', `History tile tap: card preview ${JSON.stringify(pop)}`);
+      if (!pop || pop.op < 0.9 || pop.h < vp.height * 0.5 || !pop.in) fail(vp, 'match', `History tile tap: card preview ${JSON.stringify(pop)}`);
+      const ovf = await page.evaluate(() => [...document.querySelectorAll('#hudRail .h-tile.open .h-pop, #hudRail .h-tile.open .h-info, #hudRail .h-tile.open .h-pop-row, #hudRail .h-tile.open .h-pop-title')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className));
+      if (ovf.length) fail(vp, 'match', `History tooltip text overflows: ${ovf.join(', ')}`);
+      const pw = await page.evaluate(() => document.querySelector('#hudRail .h-tile.open .h-pop').getBoundingClientRect().width); if (pw > 260.5) fail(vp, 'match', `History tooltip is ${Math.round(pw)}px wide (> 260)`);
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_history.png` });
       await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(250);
       if (await page.evaluate(() => !!document.querySelector('.h-tile.open'))) fail(vp, 'match', 'History card stays open after tapping the board');

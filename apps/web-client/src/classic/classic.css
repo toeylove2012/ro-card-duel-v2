@@ -1663,3 +1663,28 @@ button{font-family:inherit;cursor:pointer}
 #handPeek .card{position:absolute;left:0;top:0;transform:scale(var(--pk,2));transform-origin:0 0;transition:none;cursor:default;filter:drop-shadow(0 14px 26px #000e)}
 #clsRoot.modal-open #handPeek{display:none}
 @keyframes peekIn{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+
+/* === phone fixes from the 20:9 device recording ===================================================== */
+/* History tooltip on phones: card (~55% of the screen) + a compact action pill under it, nothing escapes */
+#hudRail .h-pop.has-card{flex-direction:column;align-items:center;gap:6px;width:auto;max-width:260px;padding:6px;overflow:hidden}
+#hudRail .h-pop .h-card{width:calc(138px * var(--hk,1.2));height:calc(194px * var(--hk,1.2))}
+#hudRail .h-pop .h-info{width:calc(138px * var(--hk,1.2));max-width:248px;box-sizing:border-box;padding:5px 8px;border-radius:9px;background:#0b111ccc;border:1px solid #d9b46a55}
+.h-pop .h-info,.h-pop .h-pop-title,.h-pop .h-pop-row{white-space:normal;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.h-pop .h-info{overflow:hidden}
+#hudRail .h-pop .h-pop-title{font-size:12px;margin-bottom:2px;gap:6px}
+#hudRail .h-pop .h-pop-title span:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#hudRail .h-pop .h-pop-title span:last-child{flex:none;font-size:10px;opacity:.85}
+#hudRail .h-pop .h-pop-row{font-size:11px;margin-top:2px;line-height:1.3;display:block}
+/* turn label: one line, never clipped */
+#hudInfo #turnInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(46vw,340px);font-size:clamp(11px,1.4vw,13px);line-height:1.25;padding:5px 10px}
+/* right edge = graveyards + mana crystal only; Memory sits beside your Hero (left of the alcove) */
+#clsRoot.compact #mem-0{left:560px;top:826px;right:auto;scale:var(--inv,2);transform-origin:left top}
+/* Mulligan / Predict: big readable cards (~55% of the screen) and a >= 44px confirm button */
+#clsRoot.compact .mull-panel,#clsRoot.compact .predict-panel{padding:calc(8px * var(--inv,2)) calc(14px * var(--inv,2));max-width:1560px;box-sizing:border-box;border-radius:calc(12px * var(--inv,2))}
+#clsRoot.compact .mull-panel .modal-title,#clsRoot.compact .predict-panel .modal-title{font-size:calc(17px * var(--inv,2));line-height:1.15;margin:0}
+#clsRoot.compact .mull-panel .modal-sub,#clsRoot.compact .predict-panel .modal-sub{font-size:calc(11px * var(--inv,2));line-height:1.25;margin:calc(2px * var(--inv,2)) 0 0}
+#clsRoot.compact .mull-panel .mrow,#clsRoot.compact .predict-panel .mrow{flex-wrap:nowrap;gap:calc(8px * var(--inv,2));margin:calc(10px * var(--inv,2)) 0 calc(8px * var(--inv,2))}
+#clsRoot.compact .mull-panel .card.mc,#clsRoot.compact .predict-panel .card.mc{zoom:var(--mk,1)}
+#clsRoot.compact .mull-panel .mrow:has(> :nth-child(5)) .card.mc{zoom:calc(var(--mk,1) * .8)}
+#clsRoot.compact .predict-panel .pred-slot small{font-size:calc(11px * var(--inv,2))}
+#clsRoot.compact #mullOk{min-height:calc(46px * var(--inv,2));padding:0 calc(22px * var(--inv,2));font-size:calc(15px * var(--inv,2));border-radius:calc(23px * var(--inv,2))}

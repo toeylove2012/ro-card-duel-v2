@@ -501,7 +501,7 @@ export function mountHub(root) {
     function modalHTML() {
       const P0 = g.players[0];
       if (st.mull && !g.over && !st.mullReady) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Shuffling your deck…', 'กำลังสับเด็ค…')}</div><div class="mull-loading"><i></i><i></i><i></i></div></div>`;
-      if (st.mull && !g.over) return `<div class="panel mull-panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Choose cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
+      if (st.mull && !g.over) return `<div class="panel mull-panel"><div class="modal-title">${L('Mulligan', 'เปลี่ยนการ์ดเริ่มต้น')}</div><div class="modal-sub">${L('Choose cards to replace (click to mark)', 'เลือกการ์ดที่จะเปลี่ยน (คลิกเพื่อทำเครื่องหมาย)')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
       if (st.grave) { const gs = st.grave === 'foe' ? 1 : 0, GY = g.players[gs].graveyard; return `<div class="panel"><div class="modal-title">&#9760; ${gs ? L('Enemy Graveyard', 'สุสานของศัตรู') : L('Your Graveyard', 'สุสานของคุณ')} (${GY.length})</div><div class="grave">${GY.map((id) => S.cardEl(id)).join('') || `<i>${L('Empty', 'ยังว่าง')}</i>`}</div><button class="btn" id="graveX">${L('Close', 'ปิด')}</button></div>`; }
       if (g.over) {
         const won = g.winner === 0;
@@ -711,7 +711,7 @@ export function mountHub(root) {
       const move = (e) => {
         if (peekMode && !moved) {
           const dx = e.clientX - x0, dy = e.clientY - y0;
-          if (!(canAct && dy < -28 && -dy > Math.abs(dx) * 1.1)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, e.clientY) || peeking; } return; }
+          if (!(canAct && dy < -16 && -dy > Math.abs(dx) * 0.8)) { if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, e.clientY) || peeking; } return; }
           clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
         }
         if (!canAct) return;
