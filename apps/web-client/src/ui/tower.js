@@ -150,4 +150,11 @@ const CSS = `.et-screen .et-go:disabled{filter:grayscale(.85) brightness(.7);cur
   background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.10) 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 30%,transparent 70%);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);animation:etRays 40s linear infinite}
 @keyframes etRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .et-screen .et-show::after{content:'ENDLESS TOWER';position:absolute;top:5%;left:0;right:0;text-align:center;font:900 min(6cqh,3.4cqw) Georgia,serif;letter-spacing:.3em;color:rgba(255,226,160,.22)}
+
+/* touch usability: the round Go button always centres its label; EN / Back are >= 44px */
+.et-screen .et-go{display:flex!important;align-items:center;justify-content:center;padding:0!important;text-align:center;line-height:1.05;white-space:normal;overflow:hidden;font-size:clamp(14px,2.2vw,22px)}
+.et-screen .et-go:disabled{font-size:clamp(12px,1.6vw,18px)}
+.et-screen .et-sm{min-height:44px;min-width:56px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.et-screen .et-banner{min-height:44px;box-sizing:border-box}
+.et-screen .et-back{min-height:44px;padding:0 18px;display:inline-flex;align-items:center;font-size:14px}
 `;

@@ -128,6 +128,20 @@ export function pruneRemovedCards(s) {
   if (Array.isArray(s.deckList)) s.deckList.forEach(clean);
   for (const d of Object.values(s.decks || {})) clean(d);
 }
+// Starter decks that lost removed cards (e.g. Starter Swordsman had 2x sw_autocount -> 28/30) are topped back
+// up to 30 once per repair version: first from the class's current starter list, then like Auto-fill.
+const STARTER_REPAIR_VERSION = 1;
+export function repairStarterDecks(s) {
+  if ((s.starterRepairV || 0) >= STARTER_REPAIR_VERSION || !Array.isArray(s.deckList)) return;
+  for (const d of s.deckList) {
+    if (!d || !d.starter || !HEROES[d.classId] || deckCount(d) >= DECK_SIZE) continue;
+    for (const [id, n] of Object.entries(HEROES[d.classId].deck || {})) {
+      while (deckCount(d) < DECK_SIZE && (d.cards[id] || 0) < Math.min(n, maxCopies(cards[id] || {})) && cardAllowedIn(d.classId, id)) d.cards[id] = (d.cards[id] || 0) + 1;
+    }
+    if (deckCount(d) < DECK_SIZE) autoFillDeck(d);
+  }
+  s.starterRepairV = STARTER_REPAIR_VERSION;
+}
 // one free golden Starter card (Peco Peco) for every save, new or old — once (flag starterGoldenClaimed)
 export const GOLDEN_STARTER_ID = 'sw_peco';
 function grantGoldenStarter(s) {
@@ -143,6 +157,7 @@ export function loadEcon() {
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
   pruneRemovedCards(s);
+  repairStarterDecks(s);
   grantGoldenStarter(s);
   const td = todayISO();
   if (s.lastDay !== td || !Array.isArray(s.quests) || !s.quests.length) { s.lastDay = td; s.dailyWinGold = 0; s.quests = defaultDailyQuests(); }

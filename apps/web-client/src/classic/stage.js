@@ -804,8 +804,54 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!collapsed) ol.scrollTop = ol.scrollHeight;
   };
 
+  // ---------- compact (phone landscape) HUD ----------
+  // #stage is scaled to ~0.42 on a 844x390 / 667x375 phone, which would shrink every control to ~20px.
+  // In compact mode the controls move (the same DOM nodes, so every handler keeps working) into #hudLayer,
+  // a viewport-sized layer outside the scaled stage: a ☰ drawer (sound, music, fullscreen, language,
+  // element chart, combat log, home), quick 1x/AUTO toggles top-right, END TURN and the graveyards on the
+  // right edge — all >= 44px. Hero Powers are counter-scaled inside the stage to stay >= 52px.
+  const hudLayer = document.createElement('div'); hudLayer.id = 'hudLayer';
+  hudLayer.innerHTML = `<div id="hudTL"><button id="hudMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">&#9776;</button><div id="hudInfo"></div></div>
+    <div id="hudMenu" role="menu"></div><div id="hudTR"></div><div id="hudLog"></div><div id="hudGrave1" class="hud-grave"></div><div id="hudEnd"></div><div id="hudGrave0" class="hud-grave"></div>`;
+  rootEl.appendChild(hudLayer);
+  const H$ = (sel) => hudLayer.querySelector(sel);
+  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
+  for (const [id, en, th] of MENU_ITEMS) {
+    const row = document.createElement('div'); row.className = 'hud-row'; row.dataset.for = id;
+    row.innerHTML = `<span class="hud-slot"></span><span class="hud-lbl" data-en="${en}" data-th="${th}"></span>`;
+    row.addEventListener('click', (e) => { if (!e.target.closest('button')) { const b = $('#' + id); const btn = b && (b.matches('button') ? b : b.querySelector('button')); if (btn) btn.click(); } });
+    H$('#hudMenu').appendChild(row);
+  }
+  const syncHudLabels = () => { hudLayer.querySelectorAll('.hud-lbl').forEach((l) => { l.textContent = isTH() ? l.dataset.th : l.dataset.en; }); H$('#hudMenuBtn').title = U('Menu', 'เมนู'); };
+  syncHudLabels(); const offHudLang = onLang(syncHudLabels);
+  const marks = new Map();
+  const park = (el, to) => { if (!el || marks.has(el)) return; const m = document.createComment('hud:' + el.id); el.parentNode.insertBefore(m, el); marks.set(el, m); to.appendChild(el); };
+  const unpark = () => { for (const [el, m] of marks) { if (m.parentNode) m.parentNode.replaceChild(el, m); } marks.clear(); };
+  const setMenu = (open) => { hudLayer.classList.toggle('menu-open', open); H$('#hudMenuBtn').setAttribute('aria-expanded', String(open)); };
+  H$('#hudMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); setMenu(!hudLayer.classList.contains('menu-open')); });
+  rootEl.addEventListener('click', (e) => { if (hudLayer.classList.contains('menu-open') && !e.target.closest('#hudMenu,#hudMenuBtn')) setMenu(false); }, true);
+  let COMPACT = null;
+  function applyCompact() {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const want = window.innerHeight <= 500 || (coarse && SCALE < 0.75);
+    // counter-scale factors (used by CSS): Hero Power >= 54px visually, graveyard/HUD sizes are in real px
+    stage.style.setProperty('--pw-k', String(Math.max(1, 56 / (86 * SCALE))));
+    if (want === COMPACT) return;
+    COMPACT = want; rootEl.classList.toggle('compact', want); setMenu(false);
+    if (want) {
+      for (const [id] of MENU_ITEMS) park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
+      park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudTR')); park($('#autoBtn'), H$('#hudTR'));
+      park($('#logPanel'), H$('#hudLog')); park($('#grave-1'), H$('#hudGrave1')); park($('#endTurn'), H$('#hudEnd')); park($('#grave-0'), H$('#hudGrave0'));
+      if (!$('#logPanel').classList.contains('collapsed')) { $('#logPanel').classList.add('collapsed'); setLogToggleLabel(); syncLogState(); } // never covers the board on a phone
+    } else unpark();
+  }
+  applyCompact(); window.addEventListener('resize', applyCompact);
+  // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, MVP drop) covers the board
+  const syncModalOpen = () => rootEl.classList.toggle('modal-open', !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')));
+  const modalObs = new MutationObserver(syncModalOpen);
+  modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });
   const onHandMode = () => { const was = handOpen; setHandOpen(was); if (lastG) renderHand(lastG, lastSt || {}, lastActive); };
   window.addEventListener('resize', onHandMode);
-  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); offLang(); rootEl.remove(); styleEl.remove(); }
+  function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

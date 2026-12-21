@@ -126,6 +126,13 @@ button,input,textarea,select{font-family:inherit}
 .hwb-toast{position:absolute;left:50%;bottom:clamp(14px,4vh,40px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 18px;border-radius:10px;background:rgba(20,12,4,.92);border:2px solid #c99d56;color:#ffe7a8;font:700 14px system-ui,'Noto Sans Thai',sans-serif;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
 .hwb-toast.on{opacity:1;transform:translate(-50%,0);animation:hwbToast 2.6s forwards}
 @keyframes hwbToast{0%,80%{opacity:1}100%{opacity:0}}
+/* touch usability: corner pills >= 44px, Open Packs count pinned to the sign's top-right corner, wrapping bottom bar */
+.dz .hwb-pill,.hwb-res{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;font-size:14px}
+.hwb-res{min-height:40px}
+.dz .hwb-sign{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.hwb-count{left:auto;right:-10px;top:-10px;bottom:auto;transform:none}
+.hwb-bar{flex-wrap:wrap;max-width:96vw}
+.hwb-coins,.hwb-signs{flex-wrap:wrap;justify-content:center}
 @media (max-height:520px){.hwb{padding-top:46px;gap:8px}.hwb-title{padding:3px 16px;font-size:17px}.hwb-box{padding:10px 16px;gap:6px}.dz .hwb-main{padding:6px 12px}.hwb-tx small{display:none}.hwb-ic{width:32px;height:32px;font-size:16px}}
 @media (max-width:560px){.hwb-bar{flex-direction:column;gap:12px}.hwb-corner{right:8px;left:8px;justify-content:center;flex-wrap:wrap}.hwb{padding-top:72px}.hwb-tx small{white-space:normal}}
 .hubwrap{min-height:80vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#16305f 0,#070d1c 70%)}

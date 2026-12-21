@@ -28,6 +28,7 @@ Both commands must pass with 0 errors:
 ```bash
 pnpm sim:verify     # data integrity + drop-rate audit
 pnpm test           # engine unit tests (packages/game-engine/test)
+pnpm qa:mobile      # Playwright mobile QA at 844x390 + 667x375 (needs Playwright + a served build, QA_URL=...)
 pnpm build:client   # production build of apps/web-client
 ```
 

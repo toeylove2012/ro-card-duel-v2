@@ -222,6 +222,7 @@ export function mountCollectionBook(box, ctx) {
     box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; render(); }));
     $('#hbPrev').onclick = () => turnPage(-1); $('#hbNext').onclick = () => turnPage(1);
     const sb = $('#hbSearch'); sb.oninput = () => { st.q = sb.value; st.page = 0; refreshBook(); };
+    { const on = box.querySelector('.hb-tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } // tab strip scrolls to the open class
     $('#hbCraft').onclick = () => { st.craft = !st.craft; render(); };
     wireCards(); wireRest();
   }
@@ -410,4 +411,53 @@ const CSS = `
   .hs-wood .hb-newdeck{font-size:13px}
   .hs-wood .hb-sidefoot{font-size:11px}
 }
+/* Choose Your Deck: class medal and the "!" badge sit inside the deck card */
+.hs-wood .hp-deck .hp-medal{bottom:5px;width:28px;height:28px}
+.hs-wood .hp-deck .hp-dname{margin-bottom:38px!important}
+.hs-wood .hp-deck .hp-warn{top:4px;left:4px;width:22px;height:22px;box-shadow:0 1px 4px #000a}
+.hs-wood .hs-btn.sm,#hpLang{min-height:44px;padding:0 14px}
+.hs-wood .hp-pw{right:2px!important}
+@media (pointer:coarse){.hs-wood .hs-btn{min-height:44px}.hs-wood .hb-li{min-height:44px}.hs-wood .hb-nameinput{min-height:44px;box-sizing:border-box}.hs-wood .hb-edithead{height:auto;min-height:64px}}
+.hs-wood .hb-tabs{min-width:0;max-width:100%}
+/* phones in landscape: Choose Your Deck keeps the hero + Play beside the deck grid (no scrolling to find Play) */
+@media (max-width:900px) and (min-width:600px){
+  .hs-wood.hp-screen{grid-template-columns:minmax(0,1fr) 216px;align-items:start}
+  .hs-wood .hp-left{padding:8px;gap:6px}
+  .hs-wood .hs-titlebar h2{font-size:20px}
+  .hs-wood .hp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hs-wood .hp-deck{min-height:92px}
+  .hs-wood .hp-right{position:sticky;top:0;max-height:calc(100dvh - 16px);overflow-y:auto;padding:8px;gap:6px;scrollbar-width:none}
+  .hs-wood .hp-modes{width:100%;box-sizing:border-box}.hs-wood .hp-mode{flex:1;min-height:44px;padding:4px 6px;font-size:12px}
+  .hs-wood .hp-hero{margin-top:0}
+  .hs-wood .hp-arch{width:84px;height:104px;border-radius:42px 42px 8px 8px;padding:4px}.hs-wood .hp-arch img{border-radius:38px 38px 6px 6px}
+  .hs-wood .hp-pw{width:40px;height:40px;bottom:4px;right:-8px!important}
+  .hs-wood .hp-deckname{font-size:14px}.hs-wood .hp-sub{font-size:11px}
+  .hs-wood .hp-note{font-size:11px}
+  .hs-wood .hp-diff{min-height:44px}
+  .hs-wood .hp-play{width:88px;height:88px;font-size:24px;margin-top:2px;flex:none}
+  .hs-wood .hp-rightfoot{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}
+}
+@media (max-width:900px){
+  .hs-wood .hb-page{grid-template-columns:44px minmax(0,1fr) 44px!important;column-gap:8px!important}.hs-wood .hs-arrow.side{width:44px!important;height:44px!important}
+  .hs-wood .hs-arrow{min-width:44px;min-height:44px}
+}
+/* === touch usability: one scrollable row of class tabs, >= 44px tap targets, non-overlapping badges === */
+.hs-wood .hb-tabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:visible;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:8px 4px 6px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+.hs-wood .hb-tabs::-webkit-scrollbar{display:none}
+.hs-wood .hb-tab{min-height:44px;padding:5px 12px 5px 6px;scroll-snap-align:center}
+.hs-wood .hb-tab img{width:30px;height:30px}
+.hs-wood .hb-tabnew{top:-7px;right:-5px}
+/* filter bar: mana pills on their own scrollable row, then Search + Crafting + Arcane Dust */
+.hs-wood .hb-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.hs-wood .hb-mana{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}
+.hs-wood .hb-mana::-webkit-scrollbar{display:none}
+.hs-wood .hb-mgem{flex:none;min-width:44px;height:44px;border-radius:22px;font-size:15px}
+.hs-wood .hb-search{min-width:0;height:44px;box-sizing:border-box;font-size:15px;padding:0 14px;border-radius:22px}
+.hs-wood #hbCraft{min-height:44px}
+.hs-wood .hb-dust{margin-left:0;white-space:nowrap}
+/* deck-edit count badge: top-left under the mana gem, never on NEW! / the element icon at the top-right */
+.hs-wood .hb-card .hb-in{top:24px;right:auto;left:-9px;width:auto;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;font:900 12px/20px system-ui;box-shadow:0 2px 6px #0009}
+@media (max-width:900px){.hs-wood .hb-filters{grid-template-columns:minmax(0,1fr) auto}.hs-wood .hb-dust{grid-column:1/-1;justify-self:end;font-size:13px}}
+
 `;
