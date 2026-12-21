@@ -204,7 +204,8 @@
     "art_boss_valkyrie": "/assets/card_sig_valkyrie.webp",
     "art_boss_beelzebub": "/assets/card_art_deviruchi.webp",
     "art_boss_entweihen": "/assets/card_art_abysmal_knight.webp",
-    "art_boss_naght": "/assets/card_art_abysmal_knight.webp"
+    "art_boss_naght": "/assets/card_art_abysmal_knight.webp",
+    "ro_booster_pack_cut": "/assets/ro_booster_pack_cut.webp"
   },
   "PORTRAITS": {
     "swordsman": "/assets/swordsman.webp",

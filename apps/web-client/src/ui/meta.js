@@ -25,6 +25,61 @@ const PACK_FULLBLEED = `
 #packModal.pk-full .pk-act{cursor:pointer;padding:10px 26px;border-radius:10px;border:2px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;font:800 15px Georgia,'Noto Sans Thai',serif}
 #packModal.pk-full .hidden{display:none!important}
 #packModal.pk-full .pk-drag-ghost{display:none;z-index:950}
+/* --- the pack itself (no square frame): cut-out art with its own shadow + glow --- */
+#packModal.pk-full .pk-stack-wrap{background:none!important;border:none!important;box-shadow:none!important}
+#packModal.pk-full .pk-stack{touch-action:none} /* touch drags must not turn into page panning (pointercancel) */
+#packModal.pk-full .pk-stack-card{border:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+#packModal.pk-full .pk-stack-card img{object-fit:contain;filter:drop-shadow(0 12px 16px rgba(0,0,0,.85))}
+#packModal.pk-full .pk-stack-card.layer-0 img{filter:drop-shadow(0 14px 18px rgba(0,0,0,.85)) drop-shadow(0 0 14px rgba(96,165,250,.55))}
+#packModal.pk-full .pk-stack:not(.empty):hover .pk-stack-card.layer-0{box-shadow:none!important}
+#packModal.pk-full .pk-stack:not(.empty):hover .pk-stack-card.layer-0 img{filter:drop-shadow(0 18px 22px rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(251,191,36,.7))}
+#packModal.pk-full .pk-drag-ghost{border:none!important;border-radius:0!important;box-shadow:none!important;background:none!important;overflow:visible!important}
+#packModal.pk-full .pk-drag-ghost img{object-fit:contain;filter:drop-shadow(0 22px 26px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(96,165,250,.8))}
+#packModal.pk-full .pk-altar-pack{border:none!important;border-radius:0!important;box-shadow:none!important;background:none!important;overflow:visible!important;width:150px;height:286px}
+#packModal.pk-full .pk-altar-pack img{object-fit:contain;filter:drop-shadow(0 16px 22px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(96,165,250,.85))}
+/* beat 1: the pack lands; blue runes flare and race round the altar (0.45s) */
+#packModal.pk-full .pk-altar.placed .pk-altar-pack{display:block;animation:pkLand .3s cubic-bezier(.2,1.4,.4,1)}
+#packModal.pk-full .pk-altar.placed .pk-stone-socket{display:none}
+#packModal.pk-full .pk-runes{position:absolute;inset:-10px;border-radius:50%;pointer-events:none;opacity:.35;transition:opacity .3s}
+#packModal.pk-full .pk-runes i{position:absolute;left:50%;top:50%;font:700 15px/1 serif;font-style:normal;color:#7dd3fc;text-shadow:0 0 8px #38bdf8;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-176px)}
+#packModal.pk-full .pk-runes::before{content:'';position:absolute;inset:6px;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,transparent 0 70%,rgba(125,211,252,.0) 70%,rgba(125,211,252,.95) 92%,#fff 100%);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%,#000 74%,transparent 76%);mask:radial-gradient(circle,transparent 62%,#000 64%,#000 74%,transparent 76%)}
+#packModal.pk-full .pk-altar.surge .pk-runes,#packModal.pk-full .pk-altar.charging .pk-runes{opacity:1}
+#packModal.pk-full .pk-altar.surge .pk-runes i{animation:pkRuneFlare .45s ease-out both;animation-delay:var(--d)}
+#packModal.pk-full .pk-altar.surge .pk-runes::before{animation:pkRuneSweep .45s linear}
+#packModal.pk-full .pk-altar.surge{box-shadow:0 0 70px rgba(56,189,248,.75),inset 0 0 50px rgba(56,189,248,.55)}
+/* beat 2: the pack floats up, shakes harder and harder, gold-purple cracks + sparks (0.55s) */
+#packModal.pk-full .pk-altar.charging{animation:none!important;transform:none!important}
+#packModal.pk-full .pk-altar.charging .pk-stone-socket{display:none}
+#packModal.pk-full .pk-altar.charging .pk-altar-pack{display:block;animation:pkFloatShake .55s ease-in forwards}
+#packModal.pk-full .pk-cracks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#packModal.pk-full .pk-cracks path{fill:none;stroke:url(#pkCrackG);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;filter:drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 6px #c06bff)}
+#packModal.pk-full .pk-altar.charging .pk-cracks{opacity:1}
+#packModal.pk-full .pk-altar.charging .pk-cracks path{animation:pkCrack .5s ease-in forwards}
+#packModal.pk-full .pk-altar.charging .pk-cracks path:nth-child(n+3){animation-delay:.12s}
+#packModal.pk-full .pk-altar.charging .pk-cracks path:nth-child(n+5){animation-delay:.24s}
+#packModal.pk-full .pk-sparks{position:absolute;left:50%;top:50%;width:0;height:0}
+#packModal.pk-full .pk-sparks i{position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;box-shadow:0 0 10px currentColor}
+#packModal.pk-full .pk-altar.charging .pk-sparks i{animation:pkSpark .38s ease-out infinite}
+/* beat 3: the 5 cards burst out of the altar centre to a wide 3 + 2 layout */
+#packModal.pk-full .pk-stage{max-width:none;width:min(1500px,100%);height:min(760px,calc(100vh - 150px))}
+#packModal.pk-full .pk-slot{left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(.1) rotate(-8deg);opacity:0;transition:left .55s cubic-bezier(.16,1.2,.3,1),top .55s cubic-bezier(.16,1.2,.3,1),transform .55s cubic-bezier(.16,1.2,.3,1),opacity .2s}
+#packModal.pk-full .pk-slot.dealt{opacity:1;transform:translate(-50%,-50%) scale(var(--s,1))}
+#packModal.pk-full .pk-slot.dealt[data-idx="0"]{left:20%!important;top:28%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="1"]{left:50%!important;top:26%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="2"]{left:80%!important;top:28%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="3"]{left:35%!important;top:74%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="4"]{left:65%!important;top:74%!important}
+#packModal.pk-full .pk-slot.revealed .pk-vortex,#packModal.pk-full .pk-slot.dealt .pk-vortex{inset:-38px}
+#packModal.pk-full .pk-slot.revealed:not([data-rar="common"]) .pk-vortex{opacity:.62;transform:scale(1);filter:blur(10px)}
+#packModal.pk-full .pk-slot.revealed[data-rar="rare"] .pk-vortex{animation:pkVortexSpin 3s linear infinite}
+#packModal.pk-full .pk-slot.revealed[data-rar="epic"] .pk-vortex{animation:pkVortexSpin 2.4s linear infinite}
+#packModal.pk-full .pk-slot.revealed[data-rar="legend"] .pk-vortex{animation:pkVortexSpin 1.8s linear infinite;opacity:.8}
+@keyframes pkLand{0%{transform:translateY(-60px) scale(1.15);opacity:.4}70%{transform:translateY(4px) scale(.97);opacity:1}100%{transform:none}}
+@keyframes pkRuneFlare{0%{color:#7dd3fc;text-shadow:0 0 8px #38bdf8}40%{color:#fff;text-shadow:0 0 14px #fff,0 0 26px #38bdf8,0 0 40px #0ea5e9}100%{color:#bae6fd;text-shadow:0 0 12px #38bdf8,0 0 22px #0ea5e9}}
+@keyframes pkRuneSweep{0%{opacity:1;transform:rotate(0)}100%{opacity:.2;transform:rotate(360deg)}}
+@keyframes pkFloatShake{0%{transform:translateY(0)}20%{transform:translate(-2px,-10px) rotate(-1deg)}40%{transform:translate(4px,-16px) rotate(1.5deg)}55%{transform:translate(-6px,-20px) rotate(-2.5deg)}70%{transform:translate(8px,-22px) rotate(3deg) scale(1.03)}85%{transform:translate(-10px,-24px) rotate(-4deg) scale(1.06)}100%{transform:translate(0,-26px) scale(1.12);filter:brightness(2.2)}}
+@keyframes pkCrack{to{stroke-dashoffset:0}}
+@keyframes pkSpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 @media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
 `;
 function ensurePackCss() { if (document.getElementById('pack-css')) return; const st = document.createElement('style'); st.id = 'pack-css'; st.textContent = packCss + PACK_FULLBLEED; document.head.appendChild(st); }
@@ -226,7 +281,7 @@ export function mountMeta(box, screen, back) {
     ensurePackCss(); ensureMetaCardCss();
     document.getElementById('packModal')?.remove();
     const T = (en, th) => (isTH() ? th : en);
-    const PACK = asset(manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback.webp');
+    const PACK = asset(manifest.CARD_ARTS.ro_booster_pack_cut || manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback.webp'); // the pack itself, cut out of its square art
     const wrap = document.createElement('div'); wrap.id = 'packModal'; wrap.className = 'pk-full';
     wrap.innerHTML = `<div class="pk-shell">
       <div class="pk-side">
@@ -245,7 +300,11 @@ export function mountMeta(box, screen, back) {
         <div class="pk-top-bar" style="top:70px"><div></div><div id="pkBanner" class="pk-banner"></div><div></div></div>
         <div id="pkAltar" class="pk-altar">
           <div class="pk-stone-socket"><div class="pk-socket-rune">&#127744;</div><div class="pk-altar-txt" style="font-size:11.5px;color:rgba(214,195,165,.7)">${T('Drop Pack Here', 'วางซองที่นี่')}</div></div>
-          <div class="pk-altar-pack"><img src="${PACK}" alt=""></div>
+          <div class="pk-runes" aria-hidden="true">${'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'.split('').map((r, i) => `<i style="--a:${i * 15}deg;--d:${(i * 0.0125).toFixed(4)}s">${r}</i>`).join('')}</div>
+          <div class="pk-altar-pack"><img src="${PACK}" alt="">
+            <svg class="pk-cracks" viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pkCrackG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c06bff"/></linearGradient></defs>
+              <path d="M50 4 L44 38 L56 62 L41 96 L58 128 L47 160 L53 186"/><path d="M44 38 L22 52 L8 47"/><path d="M56 62 L78 70 L94 64"/><path d="M41 96 L18 112 L6 132"/><path d="M58 128 L82 140 L95 160"/><path d="M47 160 L28 172"/></svg>
+            <div class="pk-sparks"></div></div>
         </div>
         <div id="pkShockwave" class="pk-shockwave"></div><div id="pkFlash" class="pk-flash"></div><div id="pkParticles" class="pk-particles"></div>
         <div id="pkStage" class="pk-stage"></div>
@@ -267,6 +326,22 @@ export function mountMeta(box, screen, back) {
         o.type = type; o.frequency.setValueAtTime(freq, t); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03); } catch {}
     };
+    const riseSfx = () => { // charge: pitch climbs over the rune surge + cracks (~1s)
+      if (muted()) return;
+      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain();
+        o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.98); o2.frequency.setValueAtTime(280, t); o2.frequency.exponentialRampToValueAtTime(1760, t + 0.98);
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09, t + 0.12); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.95); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
+        o.connect(gn); o2.connect(gn); gn.connect(AC.destination); o.start(t); o2.start(t); o.stop(t + 1.05); o2.stop(t + 1.05); } catch {}
+      [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.12, 'sine', 0.06, 0.1 + i * 0.12));
+    };
+    const boomSfx = () => { // the burst: filtered noise + low thump
+      if (muted()) return;
+      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, n = Math.floor(AC.sampleRate * 0.6), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+        const src = AC.createBufferSource(), lp = AC.createBiquadFilter(), gn = AC.createGain(); src.buffer = buf; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.55);
+        gn.gain.setValueAtTime(0.32, t); src.connect(lp); lp.connect(gn); gn.connect(AC.destination); src.start(t); } catch {}
+      tone(70, 0.55, 'sawtooth', 0.2); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.45, 'triangle', 0.13, 0.04 + i * 0.03));
+    };
     const explodeSfx = () => { [[110, 0.35, 'sawtooth', 0.12, 0], [220, 0.3, 'triangle', 0.14, 0.08], [440, 0.25, 'sine', 0.12, 0.16], [70, 0.55, 'sawtooth', 0.22, 0.36], [523.25, 0.45, 'triangle', 0.16, 0.38], [659.25, 0.45, 'triangle', 0.14, 0.41], [783.99, 0.55, 'sine', 0.15, 0.44]].forEach((a) => tone(...a)); };
     const raritySfx = (rar, golden) => {
       if (rar === 'legend') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.75, 'triangle', 0.18, i * 0.07)); tone(261.63, 0.9, 'sawtooth', 0.11, 0.02); }
@@ -277,7 +352,7 @@ export function mountMeta(box, screen, back) {
     function reset() {
       pk.opening = false; pk.cards = [];
       const st = $('#pkStage'); st.classList.remove('active'); st.innerHTML = '';
-      $('#pkArena').classList.remove('is-revealed'); $('#pkAltar').classList.remove('hidden', 'charging', 'drag-over');
+      $('#pkArena').classList.remove('is-revealed'); $('#pkAltar').classList.remove('hidden', 'charging', 'drag-over', 'placed', 'surge');
       $('#pkBanner').className = 'pk-banner'; $('#pkBanner').textContent = '';
       $('#pkRevealAllBtn').classList.add('hidden'); $('#pkDoneBtn').classList.add('hidden'); sync();
     }
@@ -298,16 +373,32 @@ export function mountMeta(box, screen, back) {
       const rolled = rollHearthstonePack(st, cards).map((p) => { const a = addCardCapped(st, p.id, p.golden); return { ...p, isNew: a.isNew, dust: a.dust, revealed: false }; });
       saveEcon(st); sync();
       pk.opening = true; pk.cards = rolled;
+      // 3 beats: 1) rune surge on the altar (0.45s) 2) the pack floats, shakes and cracks gold-purple (0.55s) 3) flash + shockwave, cards burst out
       const altar = $('#pkAltar'), sw = $('#pkShockwave'), fl = $('#pkFlash');
-      altar.classList.remove('drag-over'); altar.classList.add('charging'); explodeSfx();
+      altar.classList.remove('drag-over'); altar.classList.add('placed', 'surge'); riseSfx();
+      setTimeout(() => { altar.classList.remove('surge'); altar.classList.add('charging'); sparks(); }, 450);
       setTimeout(() => {
-        altar.classList.remove('charging'); altar.classList.add('hidden');
+        altar.classList.remove('charging', 'placed'); altar.classList.add('hidden');
         sw.classList.remove('boom'); fl.classList.remove('boom'); void sw.offsetWidth; sw.classList.add('boom'); fl.classList.add('boom');
-        particles(); deal(); pk.opening = false;
-      }, 420);
+        boomSfx(); particles(); deal(); pk.opening = false;
+      }, 1000);
+    }
+    function sparks() {
+      const box = $('#pkAltar .pk-sparks'); box.innerHTML = '';
+      for (let i = 0; i < 26; i++) {
+        const sp = document.createElement('i'), ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 150;
+        sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`); sp.style.setProperty('--dy', `${Math.sin(ang) * dist}px`); sp.style.animationDelay = `${Math.random() * 0.4}s`;
+        sp.style.background = i % 3 ? '#ffd76a' : '#c06bff'; box.appendChild(sp);
+      }
+    }
+    // the 5 revealed cards scale to the space they have (3 on top, 2 below; never overlapping)
+    function fitStage() {
+      const st = $('#pkStage'); if (!st) return; const r = st.getBoundingClientRect(); if (!r.width) return;
+      const sc = Math.max(0.42, Math.min(1.12, (r.width * 0.26) / 188, (r.height * 0.44) / 262));
+      st.style.setProperty('--s', sc.toFixed(3));
     }
     function deal() {
-      const stage = $('#pkStage'); stage.innerHTML = ''; stage.classList.add('active'); $('#pkArena').classList.add('is-revealed');
+      const stage = $('#pkStage'); stage.innerHTML = ''; stage.classList.add('active'); $('#pkArena').classList.add('is-revealed'); fitStage();
       pk.cards.forEach((item, idx) => {
         const c = cards[item.id] || {};
         const slot = document.createElement('div'); slot.className = 'pk-slot'; slot.dataset.idx = String(idx); slot.dataset.rar = item.rarity;
@@ -320,7 +411,7 @@ export function mountMeta(box, screen, back) {
           </div></div>`;
         slot.addEventListener('mouseenter', () => { if (!item.revealed) tone({ common: 330, rare: 440, epic: 554.37, legend: 659.25 }[item.rarity] || 330, 0.14, 'sine', 0.05); });
         slot.addEventListener('click', () => reveal(idx, slot));
-        stage.appendChild(slot); setTimeout(() => slot.classList.add('dealt'), 55 + idx * 80);
+        stage.appendChild(slot); setTimeout(() => slot.classList.add('dealt'), 30 + idx * 45); // burst out of the altar centre
       });
       $('#pkRevealAllBtn').classList.remove('hidden');
     }
@@ -361,9 +452,9 @@ export function mountMeta(box, screen, back) {
       if (pk.opening) return;
       if (!pk.cards.length) open(); else if (pk.cards.some((x) => !x.revealed)) revealAll(); else { reset(); open(); }
     };
-    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('keydown', onKey);
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('keydown', onKey); window.addEventListener('resize', fitStage);
     function close(next) {
-      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitStage);
       wrap.remove(); (next || back)();
     }
     $('#pkRevealAllBtn').onclick = revealAll;

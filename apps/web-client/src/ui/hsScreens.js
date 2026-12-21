@@ -84,6 +84,7 @@ export function mountPlayScreen(box, ctx) {
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.aura ? ' · ★ Lv.99' : m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
+        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}
         <button id="hpPlay" class="hp-play" ${ready ? '' : 'disabled'}>${L('Play', 'เล่น')}</button>
         <div class="hp-rightfoot"><button id="hpBack" class="hs-btn">← ${L('Back', 'กลับ')}</button><span class="hs-gold">💰 ${loadEcon().gold} G</span></div>
       </section></div>`;
@@ -99,6 +100,7 @@ export function mountPlayScreen(box, ctx) {
     box.querySelector('#hpCollection').onclick = () => { setMetaRerender(null); ctx.openCollection(); };
     box.querySelector('#hpQuests').onclick = () => { setMetaRerender(null); ctx.openJournal(); };
     box.querySelector('#hpBack').onclick = () => { setMetaRerender(null); ctx.onBack(); };
+    const df = box.querySelector('#hpDiff'); if (df) df.onclick = () => { ctx.setDiff(ctx.getDiff() === 'mvp' ? 'normal' : 'mvp'); render(); };
     box.querySelector('#hpPlay').onclick = () => { if (!sel || deckCount(sel) !== DECK_SIZE) return; setMetaRerender(null); ctx.onPlay(sel, mode); };
   }
 }
@@ -309,6 +311,9 @@ const CSS = `
 .hs-wood .hp-play{cursor:pointer;margin-top:auto;width:150px;height:150px;border-radius:50%;border:5px solid #d6a33c;background:radial-gradient(circle at 40% 30%,#bff0ff,#2a9ce0 42%,#0b4a8a 78%);color:#fff;font:900 34px Georgia,'Noto Sans Thai',serif;text-shadow:0 2px 4px #003;box-shadow:0 0 0 3px #2a1708,0 0 30px 10px #49bfff99,0 10px 20px #000c;animation:hpGlow 2s ease-in-out infinite}
 .hs-wood .hp-play:disabled{cursor:default;filter:grayscale(.8) brightness(.7);animation:none}
 @keyframes hpGlow{0%,100%{box-shadow:0 0 0 3px #2a1708,0 0 24px 6px #49bfff88,0 10px 20px #000c}50%{box-shadow:0 0 0 3px #2a1708,0 0 40px 14px #7ad4ffcc,0 10px 20px #000c}}
+.hs-wood .hp-diff{cursor:pointer;border:2px solid #c99d56;border-radius:999px;padding:7px 16px;background:linear-gradient(180deg,#3a5a2a,#1e3414);color:#e8ffd8;font:800 14px Georgia,'Noto Sans Thai',serif;box-shadow:0 3px 8px #000a}
+.hs-wood .hp-diff.hard{background:linear-gradient(180deg,#8a2a1a,#4a0f08);color:#ffe0d0;border-color:#ff9a6a}
+.hs-wood .hp-diff:hover{filter:brightness(1.15)}
 .hs-wood .hp-rightfoot{width:100%;display:flex;justify-content:space-between;align-items:center}
 /* ---- Collection book ---- */
 .hb-screen{grid-template-columns:minmax(0,1fr) 300px}

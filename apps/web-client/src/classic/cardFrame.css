@@ -69,3 +69,36 @@
 .card.is-legend{--fr-hi:color-mix(in srgb,var(--fr) 40%,#fff1b0)}
 .card.golden{border-color:#ffe27a #ffd24a #a87a10 #ffd24a!important}
 .card.is-weapon .c-name{border:none!important;border-radius:0!important;top:86px!important}
+/* card name bent along the ribbon (SVG textPath); the plain span stays for screen readers */
+.card .c-name .c-name-txt{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card .c-name .c-name-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.card .c-name text{font-family:Georgia,'Noto Sans Thai',serif;font-weight:800;fill:#2a1606;stroke:rgba(255,248,220,.75);stroke-width:.7px;paint-order:stroke;letter-spacing:.1px}
+.card.is-spell .c-name text{fill:#0a1a36;stroke:rgba(255,255,255,.7)}
+.card.is-weapon .c-name text{fill:#14181e;stroke:rgba(255,255,255,.7)}
+.card.is-location .c-name text{fill:#08302c;stroke:rgba(255,255,255,.6)}
+.card .c-name{padding:0!important}
+
+/* === animated Golden cards (CSS only): flowing gold rim, twinkling sparkles, slow breathing art === */
+.card.golden::before{inset:-4px;border-radius:inherit;padding:4px;z-index:3;box-shadow:none;
+  background:linear-gradient(115deg,#7a5208,#ffd24a 18%,#fff6c8 26%,#e0a82e 36%,#8a5a08 48%,#ffd24a 62%,#fffbe0 70%,#c98a12 82%,#7a5208) 0 0/300% 300%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:rfGoldFlow 3.6s linear infinite}
+.card.golden::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:12;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,250,215,.95) 0 1.2px,transparent 2.2px) 12% 18%/38px 42px,radial-gradient(circle,rgba(255,226,120,.9) 0 1px,transparent 2px) 64% 52%/46px 50px,
+    linear-gradient(115deg,transparent 32%,rgba(255,248,210,.5) 45%,rgba(255,215,90,.22) 52%,transparent 64%) 0 0/260% 100%;
+  animation:rfGoldTwinkle 2.4s ease-in-out infinite,rfGoldSweep 3.4s linear infinite}
+.card.golden .c-art img{animation:rfGoldBreath 7s ease-in-out infinite;transform-origin:50% 45%}
+.card.golden .c-art{box-shadow:0 0 0 2px #6a4508,0 0 0 4px #ffd24a,0 0 16px rgba(255,200,60,.85),inset 0 0 14px #000a}
+@keyframes rfGoldFlow{to{background-position:300% 300%}}
+@keyframes rfGoldTwinkle{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes rfGoldSweep{from{background-position:12% 18%,64% 52%,130% 0}to{background-position:12% 18%,64% 52%,-130% 0}}
+@keyframes rfGoldBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* golden minions on the board */
+.minion.golden .m-body{animation:rfGoldRim 3s ease-in-out infinite}
+.minion.golden .m-body img{animation:rfGoldBreath 7s ease-in-out infinite}
+@keyframes rfGoldRim{0%,100%{border-color:#ffd24a}33%{border-color:#fff4c0}66%{border-color:#c98a12}}
+@media (prefers-reduced-motion:reduce){.card.golden::before,.card.golden::after,.card.golden .c-art img,.minion.golden .m-body,.minion.golden .m-body img{animation:none}}
+#hand .card.golden::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:12;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,250,215,.95) 0 1.2px,transparent 2.2px) 12% 18%/38px 42px,radial-gradient(circle,rgba(255,226,120,.9) 0 1px,transparent 2px) 64% 52%/46px 50px,
+    linear-gradient(115deg,transparent 32%,rgba(255,248,210,.5) 45%,rgba(255,215,90,.22) 52%,transparent 64%) 0 0/260% 100%;
+  animation:rfGoldTwinkle 2.4s ease-in-out infinite,rfGoldSweep 3.4s linear infinite}

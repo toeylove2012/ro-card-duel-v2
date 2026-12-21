@@ -91,6 +91,43 @@ button,input,textarea,select{font-family:inherit}
   background:radial-gradient(ellipse at 50% 30%,#fff0b8 0,#e8c476 30%,#9c7432 70%,#5a3a10);box-shadow:0 6px 14px #000b,inset 0 -6px 10px #0006}
 #roPillars i::before{top:-4px}#roPillars i::after{bottom:-4px}
 #roPillars i.l{left:0}#roPillars i.r{right:0}
+.hwb{position:fixed;inset:0;z-index:0;overflow-y:auto;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px);padding:clamp(54px,8vh,80px) 12px clamp(14px,3vh,30px);box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 40%,#3a2a18 0,#1c120a 55%,#0b0704 100%);font-family:Georgia,'Noto Sans Thai',serif}
+.hwb-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:clamp(10px,6vw,120px);display:flex;align-items:center;gap:8px;z-index:3}
+.hwb-res{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#fde68a;font:700 13px system-ui,'Noto Sans Thai',sans-serif}
+.dz .hwb-pill{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#f3e3c0;font:700 13px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;min-width:0}
+.hwb-box{position:relative;width:min(520px,92vw);padding:clamp(14px,2.6vh,26px) clamp(16px,3vw,30px);border-radius:18px;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px);
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 22px),linear-gradient(180deg,#8a5a26,#5a3612 60%,#3e240a);border:5px solid #c99d56;
+  box-shadow:0 0 0 3px #2a1606,0 0 0 7px #6b4118,0 22px 50px #000d,inset 0 0 40px #0008}
+.hwb-box::before,.hwb-box::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;top:10px;background:radial-gradient(circle at 35% 30%,#fff1b0,#c99d56 45%,#6b4118);box-shadow:0 2px 4px #000a}
+.hwb-box::before{left:10px}.hwb-box::after{right:10px}
+.hwb-title{align-self:center;padding:6px 26px;margin-bottom:2px;border-radius:10px;background:#1a1208;border:2px solid #c99d56;color:#ffe7a8;font:900 clamp(18px,2.6vw,28px) Georgia,serif;letter-spacing:3px;text-shadow:0 0 14px #ffb54a88}
+.dz .hwb-main{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:clamp(8px,1.6vh,14px) 16px;border-radius:12px;cursor:pointer;text-align:left;
+  background:linear-gradient(180deg,#f7e7bd,#c9a867);border:3px solid #6b4118;box-shadow:inset 0 2px 0 #fff8,0 4px 0 #2a1606,0 6px 14px #000a;color:#2a1606}
+.dz .hwb-main:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.hwb-ic{flex:none;width:clamp(36px,5vh,48px);height:clamp(36px,5vh,48px);border-radius:50%;display:grid;place-items:center;font-size:clamp(18px,2.8vh,24px);background:radial-gradient(circle at 40% 35%,#6a4a1e,#2a1a08);border:2px solid #e8c476}
+.hwb-tx{display:flex;flex-direction:column;min-width:0}
+.hwb-tx b{font:900 clamp(16px,2.4vh,22px) Georgia,'Noto Sans Thai',serif}
+.hwb-tx small{font:600 clamp(11px,1.5vh,13px) system-ui,'Noto Sans Thai',sans-serif;color:#5a3a16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz .hwb-main.soon{filter:saturate(.55);background:linear-gradient(180deg,#d8cfb8,#a89a7a)}
+.hwb-soon{position:absolute;right:10px;top:50%;transform:translateY(-50%) rotate(-4deg);padding:3px 10px;border-radius:6px;background:#8a2a1a;color:#ffe7c8;border:2px solid #ffcf9a;font:900 12px system-ui,'Noto Sans Thai',sans-serif;font-style:normal;white-space:nowrap}
+.hwb-bar{width:min(760px,96vw);display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,36px)}
+.hwb-coins,.hwb-signs{display:flex;gap:clamp(10px,2vw,20px);align-items:center}
+.dz .hwb-coin{position:relative;width:clamp(58px,9vh,78px);height:clamp(58px,9vh,78px);border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+  background:radial-gradient(circle at 40% 32%,#ffe9a8,#d6a33c 48%,#7a4a10);border:3px solid #3a2408;box-shadow:0 0 0 2px #e8c476,0 6px 14px #000c;color:#2a1606}
+.dz .hwb-coin span{font-size:clamp(20px,3.2vh,28px);line-height:1}.dz .hwb-coin small{font:800 clamp(10px,1.4vh,12px) system-ui,'Noto Sans Thai',sans-serif}
+.dz .hwb-coin:hover,.dz .hwb-sign:hover{filter:brightness(1.12)}
+.hwb-dot{position:absolute;top:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#e0281a;color:#fff;font:900 13px/18px system-ui;font-style:normal;text-align:center;border:2px solid #fff;box-shadow:0 0 8px #f33a}
+.dz .hwb-sign{position:relative;cursor:pointer;padding:clamp(8px,1.4vh,12px) clamp(14px,2vw,22px);border-radius:8px;white-space:nowrap;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 2px,transparent 2px 9px),linear-gradient(180deg,#a06a2e,#6b4118);border:3px solid #3a2408;box-shadow:0 0 0 2px #c99d56,0 6px 14px #000c;
+  color:#ffe7a8;font:900 clamp(13px,1.9vh,17px) Georgia,'Noto Sans Thai',serif;text-shadow:0 2px 2px #000}
+.hwb-count{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);min-width:24px;height:22px;padding:0 7px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#3b82f6,#1d4ed8);border:2px solid #fde68a;color:#fff;font:900 12px/1 system-ui;font-style:normal;text-shadow:none}
+.hwb-toast{position:absolute;left:50%;bottom:clamp(14px,4vh,40px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 18px;border-radius:10px;background:rgba(20,12,4,.92);border:2px solid #c99d56;color:#ffe7a8;font:700 14px system-ui,'Noto Sans Thai',sans-serif;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
+.hwb-toast.on{opacity:1;transform:translate(-50%,0);animation:hwbToast 2.6s forwards}
+@keyframes hwbToast{0%,80%{opacity:1}100%{opacity:0}}
+@media (max-height:520px){.hwb{padding-top:46px;gap:8px}.hwb-title{padding:3px 16px;font-size:17px}.hwb-box{padding:10px 16px;gap:6px}.dz .hwb-main{padding:6px 12px}.hwb-tx small{display:none}.hwb-ic{width:32px;height:32px;font-size:16px}}
+@media (max-width:560px){.hwb-bar{flex-direction:column;gap:12px}.hwb-corner{right:8px;left:8px;justify-content:center;flex-wrap:wrap}.hwb{padding-top:72px}.hwb-tx small{white-space:normal}}
 .hubwrap{min-height:80vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#16305f 0,#070d1c 70%)}
 .hubbox{width:min(520px,94vw);border:4px solid #c99d56;border-radius:14px;background:linear-gradient(#7a4a1e,#4b2c10);padding:26px;box-shadow:0 0 40px #000a}
 .hubtitle{text-align:center;margin:0 auto 14px;display:table;background:#1a1208;border:2px solid #c99d56;border-radius:20px;padding:4px 18px;font-size:12px;letter-spacing:2px;color:#fde68a}
@@ -294,25 +331,31 @@ export function mountHub(root) {
     preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
     document.body.classList.remove('in-duel');
     const s = store();
-    box.innerHTML = `<div class="hubwrap"><div><div class="hubbox">
-      <div class="hubtitle">RO CARD DUEL</div>
-<button class="hubbtn" id="bDuel">${L('RO Duel', 'ดวลการ์ด RO')}</button>
-      <button class="hubbtn" id="bDiff" style="font-size:13px;padding:6px">AI: ${DIFF === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')} — ${L('click to switch', 'คลิกเพื่อสลับ')}</button>
-      <button class="hubbtn" id="bTower">${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button>
-      <button class="hubbtn" id="bAuto">${L('Auto-Farm Climb', 'ไต่หอคอยอัตโนมัติ')}</button>
-      <button class="hubbtn" id="bDeck">${L('Deck Builder', 'จัดเด็ค')}</button>
-      <div class="hubrow"><button id="bShop">💰 ${L('Shop', 'ร้านค้า')}</button><button id="bJournal">🪶 ${L('Journal', 'เควสต์')}${loadEcon().quests.some((q) => !q.done) ? ' ❗' : ''}</button><button id="bPacks">🎴 ${L('Open Packs', 'เปิดซอง')} (${s.packs})</button><button id="bCol">📚 ${L('Collection', 'คลังการ์ด')}</button></div>
-      <div class="hubgold">💰 ${s.gold} G · ✨ Dust ${s.dust || 0}</div>
-      <p style="text-align:center;margin:10px 0 0"><button id="bLang">🌐 ${isTH() ? "ไทย" : "EN"}</button> <button id="bMute">${MUTED ? L('🔇 Sound off', '🔇 เสียงปิด') : L('🔊 Sound on', '🔊 เสียงเปิด')}</button></p>
-      </div><p style="text-align:center;font-size:12px;color:#93c5fd;margin-top:10px">${L('v2 beta — Duel · MVP Tower · Shop · Packs · Collection/Dust · Deck Builder · Daily Quests', 'v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน')}</p></div></div>`;
+    const questsOpen = loadEcon().quests.some((q) => !q.done);
+    // Hearthstone wooden box: 3 main modes in the box, 4 meta buttons on the bar under it, resources + language + sound in the corner
+    box.innerHTML = `<div class="hwb">
+      <div class="hwb-corner"><span class="hwb-res" title="Gold">💰 <b>${s.gold}</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
+        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${MUTED ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${MUTED ? '🔇' : '🔊'}</button></div>
+      <div class="hwb-box">
+        <div class="hwb-title">RO CARD DUEL</div>
+        <button class="hwb-main" id="bDuel" type="button"><span class="hwb-ic">⚔️</span><span class="hwb-tx"><b>${L('RO Duel', 'ดวลการ์ด RO')}</b><small>${L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI')}</small></span></button>
+        <button class="hwb-main" id="bTower" type="button"><span class="hwb-ic">🗼</span><span class="hwb-tx"><b>${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</b><small>${L('Climb 23 MVP bosses · Auto-Farm inside', 'ไต่ 23 บอส MVP · มีโหมดออโต้ข้างใน')}</small></span></button>
+        <button class="hwb-main soon" id="bPvp" type="button"><span class="hwb-ic">🛡️</span><span class="hwb-tx"><b>${L('PvP Arena', 'สนาม PvP')}</b><small>${L('Duel other players', 'ดวลกับผู้เล่นคนอื่น')}</small></span><i class="hwb-soon">${L('Coming Soon', 'เร็ว ๆ นี้')}</i></button>
+      </div>
+      <div class="hwb-bar">
+        <div class="hwb-coins"><button class="hwb-coin" id="bShop" type="button"><span>💰</span><small>${L('Shop', 'ร้านค้า')}</small></button>
+          <button class="hwb-coin" id="bJournal" type="button"><span>🪶</span><small>${L('Journal', 'เควสต์')}</small>${questsOpen ? '<i class="hwb-dot">!</i>' : ''}</button></div>
+        <div class="hwb-signs"><button class="hwb-sign" id="bPacks" type="button">🎴 ${L('Open Packs', 'เปิดซอง')}<i class="hwb-count">${s.packs}</i></button>
+          <button class="hwb-sign" id="bCol" type="button">📚 ${L('My Collection', 'คลังการ์ด')}</button></div>
+      </div>
+      <div id="hubToast" class="hwb-toast" role="status"></div>
+    </div>`;
     setMetaRerender(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); });
     box.querySelector('#bDuel').onclick = () => playScreen('duel');
-    box.querySelector('#bDiff').onclick = () => { DIFF = DIFF === 'mvp' ? 'normal' : 'mvp'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} hub(); };
     box.querySelector('#bTower').onclick = () => tower();
+    box.querySelector('#bPvp').onclick = () => { const t = box.querySelector('#hubToast'); t.textContent = L('⚔ PvP Arena is coming in a future update — stay tuned!', '⚔ สนาม PvP กำลังมาในอัปเดตถัดไป รอติดตามนะ!'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); };
     box.querySelector('#bLang').onclick = () => toggleLang();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
-    box.querySelector('#bAuto').onclick = () => pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, ['Auto-Farm Climb — Choose your class (the bot plays until it loses)', 'Auto-Farm Climb — เลือกคลาส (บอทเล่นแทนจนกว่าจะแพ้)']);
-    box.querySelector('#bDeck').onclick = () => collectionBook();
     box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);
     box.querySelector('#bPacks').onclick = () => mountMeta(box, 'packs', hub);
@@ -323,7 +366,7 @@ export function mountHub(root) {
   // Choose Your Deck -> Play (Duel VS AI or Endless Tower with the chosen deck)
   function playScreen(mode, towerBoss) {
     mountPlayScreen(box, {
-      mode,
+      mode, getDiff: () => DIFF, setDiff: (d) => { DIFF = d === 'mvp' ? 'mvp' : 'normal'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} },
       onPlay: (deck, m) => {
         const ids = deckIds(deck);
         if (m === 'tower') return towerBoss ? startMatch(deck.classId, towerBoss, { deckIds: ids }) : tower(deck);

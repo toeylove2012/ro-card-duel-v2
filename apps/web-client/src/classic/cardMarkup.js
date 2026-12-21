@@ -8,6 +8,17 @@ import frameCss from './cardFrame.css?raw';
 
 const U = (e, t) => (isTH() ? t : e);
 export const CARD_W = 138, CARD_H = 194;
+// Card name on the curved ribbon: SVG <textPath> on a gentle arc, shrunk to fit long names (EN + Thai)
+let NAME_SEQ = 0;
+const escXml = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export function nameRibbonSVG(name) {
+  const id = 'cn' + (++NAME_SEQ).toString(36), plain = String(name).replace(/&[a-z#0-9]+;/gi, 'x');
+  const thai = /[\u0E00-\u0E7F]/.test(plain), cw = thai ? 0.5 : 0.56, room = 118; // usable arc length in viewBox units
+  const fs = Math.max(7, Math.min(11.2, room / Math.max(1, plain.length * cw)));
+  const fit = plain.length * cw * fs > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
+  return `<svg class="c-name-svg" viewBox="0 0 144 27" aria-hidden="true"><path id="${id}" d="M6,19.5 Q72,10.5 138,19.5" fill="none"/>` +
+    `<text font-size="${fs.toFixed(2)}"><textPath href="#${id}" startOffset="50%" text-anchor="middle"${fit}>${escXml(name)}</textPath></text></svg>`;
+}
 export { frameCss };
 
 // bottom type plate text (Tribe / Spell school / Weapon / Location / Hero / Quest / Secret)
@@ -45,15 +56,16 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const fit = plainLen > 140 ? ' xl' : plainLen > 95 ? ' lg' : plainLen > 60 ? ' md' : plainLen < 30 ? ' sh' : '';
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"><div class="art-tint" style="background:${H.artBG(art)}"></div></div>${H.elemPipHTML(elem)}` +
-      `<div class="c-name"><span>${dispName}</span></div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
+      `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
       `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${txt}</span></div>`;
     if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
     else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
     if (d.type !== 'power') {
       const lbl = typeLabel(d);
-      if (d.type === 'spell' && !d.isSecret && elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${isTH() ? (ELEM_LABEL_TH[elem] || H.ELEM_META[elem].label) : H.ELEM_META[elem].label}</div>`;
-      else if (lbl) s += `<div class="c-tribe t-${d.isSecret ? 'secret' : d.type}">${lbl}</div>`;
+      // Spell (and Secret) plate = its element name; no element -> no plate. Weapons have no plate at all.
+      if (d.type === 'spell') { if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${isTH() ? (ELEM_LABEL_TH[elem] || H.ELEM_META[elem].label) : H.ELEM_META[elem].label}</div>`; }
+      else if (d.type !== 'weapon' && lbl) s += `<div class="c-tribe t-${d.type}">${lbl}</div>`;
     }
     return s;
   }
