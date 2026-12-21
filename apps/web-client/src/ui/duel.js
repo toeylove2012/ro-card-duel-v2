@@ -7,7 +7,7 @@ import manifest from '@shared/assets-manifest.json';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
 import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
-import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds } from './meta.js';
+import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, towerRunWon, endTowerRun, recoverTowerRun, formatCountdown } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
 import { heroMastery, PREVIEW } from './mastery.js';
@@ -314,7 +314,9 @@ function goldenFromIds(ids) {
 const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {}; let n = 0; for (const id of ids) { c[id] = (c[id] || 0) + 1; if (c[id] <= ((col[id] && col[id].golden) || 0)) n++; } return n; };
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
+let RUN_RECOVERED = false;
 export function mountHub(root) {
+  if (!RUN_RECOVERED) { RUN_RECOVERED = true; recoverTowerRun(); } // closed mid-fight last time -> that run is lost
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
   if (!document.getElementById('roPillars')) { const pl = document.createElement('div'); pl.id = 'roPillars'; pl.setAttribute('aria-hidden', 'true'); pl.innerHTML = '<i class="l"></i><i class="r"></i>'; document.body.appendChild(pl); } // carved tavern pillars beside the menus on wide screens
@@ -427,14 +429,19 @@ export function mountHub(root) {
   function tower(deck, boss) {
     mountTowerScreen(box, {
       deck, boss,
-      onBattle: (k, d) => startMatch(d.classId, k, { deckIds: deckIds(d) }),
+      onBattle: (k, d) => startMatch(d.classId, k, { deckIds: deckIds(d), practice: true }), // practice: no rewards
       onChooseDeck: (k) => playScreen('tower', k),
-      onAuto: autoClimb,
+      onStartRun: (d) => { if (startTowerRun(d.classId, d.id)) runMatch(); else tower(d); },
+      onContinueRun: () => runMatch(),
       onBack: hub
     });
   }
-  function autoClimb() {
-    pickClass((mine) => { const list = heroesData.MVP_BOSSES; const prog = store().etCleared || {}; let i = list.findIndex((k) => !prog[k]); if (i < 0) i = 0; startMatch(mine, list[i], { auto: true, idx: i }); }, ['Auto-Farm Climb — Choose your class (the bot plays until it loses)', 'Auto-Farm Climb — เลือกคลาส (บอทเล่นจนกว่าจะแพ้)'], null, () => tower());
+  // Endless Tower weekly run: next floor of the active run with the run's deck (falls back to the class starter deck)
+  function runMatch(auto) {
+    const info = towerRunInfo(); if (info.state !== 'active') return tower();
+    const r = info.run, d = loadDecks().deckList.find((x) => x.id === r.deckId);
+    setTowerRunInMatch(true);
+    startMatch(r.classId, r.boss, { deckIds: d && d.classId === r.classId ? deckIds(d) : undefined, towerRun: true, auto: !!auto });
   }
 
   function startMatch(mine, opp, opts = {}) {
@@ -465,6 +472,15 @@ export function mountHub(root) {
     const offLang = onLang(() => { render(); });
     const leave = (fn) => { offLang(); st.gone = true; bgmToggle(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); };
 
+    function runOverHTML(won) {
+      const info = towerRunInfo(), r = info.run || {};
+      if (won && info.state === 'active') {
+        const nb = HEROES[r.boss] || {};
+        return `<div class="modal-sub">${L(`Weekly Run · ${r.wins} floor${r.wins === 1 ? '' : 's'} cleared. Next: ${nb.etFloorLabel || ''} ${nb.name || ''}`, `ลงหอคอยประจำสัปดาห์ · ผ่านแล้ว ${r.wins} ชั้น ถัดไป: ${nb.etFloorLabel || ''} ${nb.name || ''}`)}${st.auto ? L(' — AUTO continues…', ' — AUTO กำลังไปต่อ…') : ''}</div><button class="btn" id="runNext">${L('Next floor', 'ชั้นถัดไป')}</button>`;
+      }
+      const left = info.nextAt ? formatCountdown(info.nextAt - Date.now()) : '';
+      return `<div class="modal-sub">${L(`Weekly Run over · ${r.wins || 0} floor${r.wins === 1 ? '' : 's'} cleared.${left ? ` Next run in ${left}.` : ''}`, `จบการลงหอคอยประจำสัปดาห์ · ผ่าน ${r.wins || 0} ชั้น${left ? ` ลงรอบใหม่ได้อีกใน ${left}` : ''}`)}</div>`;
+    }
     function modalHTML() {
       const P0 = g.players[0];
       if (st.mull && !g.over && !st.mullReady) return `<div class="panel"><div class="modal-title">Mulligan</div><div class="modal-sub">${L('Shuffling your deck…', 'กำลังสับเด็ค…')}</div><div class="mull-loading"><i></i><i></i><i></i></div></div>`;
@@ -473,7 +489,7 @@ export function mountHub(root) {
       if (g.over) {
         const won = g.winner === 0;
         if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
-        return `<div class="panel"><div class="modal-title">${won ? L('🏆 Victory!', '🏆 ชนะ!') : g.winner === -1 ? L('Draw', 'เสมอ') : L('💀 Defeat', '💀 แพ้')}</div><div class="modal-sub">${esc(formatReward(st.reward)).replace(/\n/g, '<br>')}</div>${opts.auto ? `<div class="modal-sub">Auto-Farm: ${won ? L('Won — climbing to the next floor…', 'ชนะ — ขึ้นชั้นถัดไปในอีกครู่…') : L('Climb over', 'จบการไต่')}</div>` : ''}<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button><button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button></div>`;
+        return `<div class="panel"><div class="modal-title">${won ? L('🏆 Victory!', '🏆 ชนะ!') : g.winner === -1 ? L('Draw', 'เสมอ') : L('💀 Defeat', '💀 แพ้')}</div><div class="modal-sub">${esc(formatReward(st.reward)).replace(/\n/g, '<br>')}</div>${opts.towerRun ? runOverHTML(won) : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button></div>`;
       }
       const pd = g.pending; if (!pd) return '';
       if (pd.type === 'predict') {
@@ -513,8 +529,10 @@ export function mountHub(root) {
     }
     function recordResult() {
       const won = g.winner === 0;
-      patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } });
-      st.reward = recordMatchEconomy(won, opp, isBoss);
+      const practice = isBoss && !opts.towerRun;
+      patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; if (!practice) { s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } } });
+      st.reward = recordMatchEconomy(won, opp, isBoss, { practice });
+      if (opts.towerRun) { if (won) towerRunWon(); else endTowerRun(); }
       if (st.reward.mvpCard) { st.mvpDrop = st.reward.mvpCard; showMvpDrop(st.reward.mvpCard); }
       render();
     }
@@ -593,7 +611,14 @@ export function mountHub(root) {
       if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
       if (c('#graveX')) { st.grave = false; return render(); }
       if (c('#again')) return leave(() => startMatch(mine, opp, opts));
-      if (c('#menu') || c('#homeBtn')) return leave(hub);
+      if (c('#runNext')) return leave(() => runMatch(st.auto));
+      if (c('#menu') || c('#homeBtn')) {
+        if (opts.towerRun && !g.over) { // leaving a run fight = losing it
+          if (!window.confirm(L('Leave the fight? Your Weekly Run ends here (counts as a loss).', 'ออกจากการต่อสู้? การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้)'))) return;
+          endTowerRun();
+        }
+        return leave(hub);
+      }
       if (c('#grave-0') || c('#grave-1')) { st.grave = c('#grave-1') ? 'foe' : 'me'; return render(); } // 0 = your graveyard, 1 = the enemy's
       if (c('#muteBtn')) { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} return S.setMute(MUTED); }
       if (c('#bgmBtn')) { BGM_ON = !BGM_ON; try { localStorage.setItem('ro_duel_bgm_v2', BGM_ON ? '1' : '0'); } catch {} bgmToggle(BGM_ON); return S.setBgm(BGM_ON); }
@@ -854,9 +879,8 @@ export function mountHub(root) {
     // Auto-Farm Climb: go to next boss after a win
     st.onOver = () => {
       if (g.winner === 0) SFX.win(); else SFX.lose();
-      if (opts.auto && g.winner === 0) {
-        const list = heroesData.MVP_BOSSES; const ni = (opts.idx + 1) % list.length;
-        const next = () => setTimeout(() => { if (!st.gone) leave(() => startMatch(mine, list[ni], { auto: true, idx: ni })); }, 2400);
+      if (opts.towerRun && st.auto && g.winner === 0 && towerRunInfo().state === 'active') { // AUTO keeps climbing the weekly run
+        const next = () => setTimeout(() => { if (!st.gone) leave(() => runMatch(true)); }, 2400);
         if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
       }
     };

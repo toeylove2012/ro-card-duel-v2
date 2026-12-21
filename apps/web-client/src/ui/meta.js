@@ -8,6 +8,7 @@ import { isTH, thCardText, toggleLang, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
 import { rarityLabel } from '../classic/helpers.js';
 import { elementOf } from '@engine/index.js';
+import { GAME_RULES } from '@engine/rules.js';
 import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 
 // Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
@@ -166,9 +167,9 @@ export function addCardToCollection(s, id, golden) {
 }
 
 // Called after a match. Returns a structured reward record (format it with formatReward at render time).
-export function recordMatchEconomy(won, oppKey, isBoss) {
-  const r = { won, gold: 0, total: 0, items: [], winsTowardBonus: 0, mvpCard: null };
-  if (!won) return r;
+export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
+  const r = { won, gold: 0, total: 0, items: [], winsTowardBonus: 0, mvpCard: null, practice: !!(isBoss && ctx.practice) };
+  if (!won || r.practice) return r; // Tower practice fights give no rewards; only the weekly run does
   const s = loadEcon();
   s.winsTowardBonus++;
   if (s.winsTowardBonus >= 3) {
@@ -206,6 +207,7 @@ function ensureShopCss() {
   document.head.appendChild(st);
 }
 export function formatReward(r) {
+  if (r && r.practice) return L('Practice fight: no rewards (Gold and MVP card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด MVP ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
   if (!r || !r.won) return '';
   const lines = [];
   if (r.gold > 0) {
@@ -582,4 +584,35 @@ export function mountDeckBuilder(box, heroKey, back) {
     else if (total() >= 30) msg = 'full'; else if (cur >= max) msg = max === 1 ? 'legendMax' : 'copyMax'; else { draft[id] = cur + 1; msg = ''; }
     render();
   }
+}
+
+
+// ---------- Endless Tower weekly run ----------
+// One run every TOWER_RUN_COOLDOWN_DAYS (counted from the run's start): climb floor after floor from the first
+// uncleared boss until you lose. Leaving a run match or closing the app mid-match counts as a loss.
+export const TOWER_RUN_MS = GAME_RULES.TOWER_RUN_COOLDOWN_DAYS * 86400000;
+export function towerOrder() {
+  return [...heroesData.MVP_BOSSES].sort((a, b) => (HEROES[a].etFloor || 0) - (HEROES[b].etFloor || 0) || String(HEROES[a].etFloorLabel).localeCompare(String(HEROES[b].etFloorLabel)));
+}
+export function towerRunInfo(now = Date.now()) {
+  const r = loadEcon().etRun || null;
+  if (r && r.active) return { state: 'active', run: r, boss: r.boss };
+  const nextAt = r && r.startedAt ? r.startedAt + TOWER_RUN_MS : 0;
+  return nextAt > now ? { state: 'cooldown', run: r, nextAt } : { state: 'ready', run: r };
+}
+export function startTowerRun(classId, deckId) {
+  const s = loadEcon(), order = towerOrder(), done = s.etCleared || {};
+  if (towerRunInfo().state !== 'ready') return null;
+  s.etRun = { active: true, startedAt: Date.now(), classId, deckId: deckId || null, boss: order.find((k) => !done[k]) || order[0], wins: 0, inMatch: false };
+  saveEcon(s); return s.etRun;
+}
+const patchRun = (fn) => { const s = loadEcon(); if (s.etRun) { fn(s.etRun); saveEcon(s); } return s.etRun; };
+export const setTowerRunInMatch = (v) => patchRun((r) => { r.inMatch = !!v; });
+export const towerRunWon = () => patchRun((r) => { const o = towerOrder(); r.wins = (r.wins || 0) + 1; r.boss = o[(o.indexOf(r.boss) + 1) % o.length]; r.inMatch = false; });
+export const endTowerRun = () => patchRun((r) => { r.active = false; r.inMatch = false; r.endedAt = Date.now(); });
+// app start: a run left "in a match" (tab closed / reloaded mid-fight) is over, so a lost floor cannot be retried
+export function recoverTowerRun() { const r = loadEcon().etRun; if (r && r.active && r.inMatch) { endTowerRun(); return true; } return false; }
+export function formatCountdown(ms) {
+  const m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  return d ? L(`${d}d ${h}h`, `${d} วัน ${h} ชม.`) : h ? L(`${h}h ${mm}m`, `${h} ชม. ${mm} นาที`) : L(`${mm}m`, `${mm} นาที`);
 }

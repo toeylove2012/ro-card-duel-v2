@@ -1338,8 +1338,8 @@ export function aiStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
-  if (isReturner(g, side)) { const act = returnerChoose(g, side); return act ? doAiAction(g, side, act) : false; } // Memory/Predict/Contract need look-ahead
-  if (side === 0) return autoStep(g, side); // player-side auto bot keeps the simple heuristics (as in the classic)
+  // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the Returner (Memory/Predict/Contract)
+  if (side === 0 || isReturner(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;
   return doAiAction(g, side, act);
@@ -1362,14 +1362,15 @@ function bestDamageTarget(g, side, pool) {
   }
   return best;
 }
-// ---------- Returner AI: one-step look-ahead ----------
+// ---------- Look-ahead AI (AUTO for every class; the enemy Returner) ----------
 // Memory (X), Predict and Contract cards are too situational for the score table above, so a Returner AI
 // simulates every legal action on a throw-away copy (previewCopy) and keeps the one that improves its
 // position the most. Hidden info stays hidden: the copy drops enemy secrets, and the evaluation only uses
 // the enemy hand size, never its cards.
 export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 0.5, tempo: 0.4 };
 function rzMinionValue(m, own) {
-  if (m.isLocation || m.hp <= 0) return 0;
+  if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
+  if (m.hp <= 0) return 0;
   let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0);
   if (m.frozen) v *= own ? 0.85 : 0.7;
   return v;
@@ -1386,7 +1387,15 @@ function rzEval(c, side) {
   const myTaunt = me.board.some((m) => m.taunt && m.hp > 0 && !m.isLocation);
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
-    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger;
+    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
+    + rzClassResources(c, me);
+}
+// class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
+function rzClassResources(c, me) {
+  let v = (me.secrets ? me.secrets.length * 2.5 : 0) + (me.zeny || 0) * 0.3 + (me.coins || 0) * 0.4;
+  if (me.quest) { const q = c.quests[me.quest.id]; v += 4 + (q && q.goal ? (3 * me.quest.progress) / q.goal : 0); }
+  if (me.heroId !== me.baseHeroId) v += 9;   // job changed (better Hero Power)
+  return v;
 }
 function rzCandidates(g, side) {
   const p = g.players[side], acts = [];
@@ -1398,6 +1407,11 @@ function rzCandidates(g, side) {
     else acts.push({ type: 'play', i, target: null });
   });
   if (powerUsable(g, side)) { const pw = heroPower(g, side); if (pw.target) tgts(pw.target).forEach((t) => acts.push({ type: 'power', target: t })); else acts.push({ type: 'power', target: null }); }
+  for (const m of p.board) {
+    if (!(m.isLocation && m.durability > 0 && m.cooldown === 0 && m.hp > 0)) continue;
+    const spec = g.cards[m.id].locTarget;
+    if (spec) tgts(spec).forEach((t) => acts.push({ type: 'location', uid: m.uid, target: t })); else acts.push({ type: 'location', uid: m.uid, target: null });
+  }
   if (canHeroAttack(g, side)) attackTargets(g, side).forEach((t) => acts.push({ type: 'heroAttack', target: t }));
   for (const m of p.board) if (minionCanAttack(g, m)) minionTargets(g, m).forEach((t) => acts.push({ type: 'attack', uid: m.uid, target: t }));
   return acts;
@@ -1409,6 +1423,7 @@ function rzApply(c, side, act) {
     else if (act.type === 'power') ok = usePower(c, side, act.target);
     else if (act.type === 'heroAttack') ok = attack(c, side, R(side), act.target);
     else if (act.type === 'attack') ok = attack(c, side, { side, kind: 'minion', uid: act.uid }, act.target);
+    else if (act.type === 'location') ok = activateLocation(c, side, act.uid, act.target);
     while (ok && c.pending && c.pending.side === side) resolvePending(c, aiPendingChoice(c));
   } catch { ok = false; }
   return ok;
@@ -1429,7 +1444,7 @@ function rzSimulate(g, side, act, seed, depth) {
   }
   return v;
 }
-export function returnerChoose(g, side) {
+export function lookaheadChoose(g, side) {
   const acts = rzCandidates(g, side);
   if (!acts.length) return null;
   const base = rzEval(previewCopy(g, side, 5), side);
@@ -1444,6 +1459,7 @@ export function returnerChoose(g, side) {
   }
   return best && best.v > base + 0.25 ? best.act : null;
 }
+export const returnerChoose = lookaheadChoose;
 export function aiTurn(g, side) {
   let guard = 80;
   while (guard-- > 0 && aiStep(g, side)) { /* act */ }

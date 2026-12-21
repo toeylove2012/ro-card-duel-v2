@@ -241,17 +241,30 @@ test('every Returner card plays (base and upgraded) without unsupported effects,
   }
 });
 
-test('Returner AI (look-ahead) only takes legal actions and holds its own against the other classes', () => {
+test('Returner AI (look-ahead) only takes legal actions and beats the simple heuristic bot often enough', () => {
   const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== 'returner');
   let wins = 0, games = 0;
   for (const opp of opps) for (let seed = 1; seed <= 6; seed++) {
     const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: opp, hero1: 'returner', seed: seed * 7919 + opp.length });
     g.ai0 = true; let guard = 200;
     while (!g.over && guard-- > 0) {
-      if (g.active === 1) { const act = E.returnerChoose(g, 1); if (act) assert.ok(['play', 'power', 'attack', 'heroAttack'].includes(act.type)); }
-      E.aiTurn(g, g.active);
+      if (g.active === 1) { const act = E.lookaheadChoose(g, 1); if (act) assert.ok(['play', 'power', 'attack', 'heroAttack', 'location'].includes(act.type)); E.aiTurn(g, 1); }
+      else { let k = 80; while (k-- > 0 && E.autoStep(g, 0)); if (!g.over && g.active === 0 && !g.pending) E.endTurn(g); } // opponents: the simple heuristic bot
     }
     assert.ok(g.over, 'game finishes'); games++; if (g.winner === 1) wins++;
   }
   assert.ok(wins / games >= 0.35, `Returner AI win rate ${(wins / games).toFixed(2)} should be at least 0.35`);
+});
+
+test('AUTO (player side) uses the look-ahead AI for every class and beats the classic enemy AI', () => {
+  const classes = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
+  let wins = 0, games = 0;
+  for (const hero of classes) for (let seed = 1; seed <= 3; seed++) {
+    const opp = classes[(classes.indexOf(hero) + seed) % classes.length];
+    const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: hero, hero1: opp, seed: seed * 104729 + hero.length });
+    g.ai0 = true; let guard = 200;
+    while (!g.over && guard-- > 0) E.aiTurn(g, g.active);
+    assert.ok(g.over); games++; if (g.winner === 0) wins++;
+  }
+  assert.ok(wins / games >= 0.6, `AUTO win rate ${(wins / games).toFixed(2)} vs the classic AI should be at least 0.6`);
 });

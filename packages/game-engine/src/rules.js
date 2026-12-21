@@ -13,7 +13,8 @@ export const GAME_RULES = {
   // Returner (RE:ZERO, Balanced Draft 2.1)
   RETURNER_MEMORY_MAX: 5, // Memory hard cap
   FINAL_LOOP_BASE: 6, // Return by Death - Final Loop: 6 + 1 per Memory spent this game ...
-  FINAL_LOOP_CAP: 16 // ... capped at 16 damage
+  FINAL_LOOP_CAP: 16, // ... capped at 16 damage
+  TOWER_RUN_COOLDOWN_DAYS: 7 // Endless Tower: one weekly run (climb until you lose), 7 days counted from the run's start
 };
 
 export const ELEMENT_ADVANTAGE = {

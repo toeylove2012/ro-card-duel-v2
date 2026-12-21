@@ -5,7 +5,8 @@ import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
 import { RO_MVP_CARD_DROP_RATE } from '@shared/economy.js';
 import { isTH, toggleLang } from '../classic/i18n.js';
-import { loadEcon, loadDecks, deckCount, setMetaRerender, BOSS_TO_MVP_CARD, DECK_SIZE } from './meta.js';
+import { loadEcon, loadDecks, deckCount, setMetaRerender, BOSS_TO_MVP_CARD, DECK_SIZE, towerRunInfo, formatCountdown } from './meta.js';
+import { GAME_RULES } from '@engine/rules.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
@@ -37,13 +38,14 @@ export function towerWings() {
 let CSS_ON = false;
 function ensureCss() { if (CSS_ON && document.getElementById('et-css')) return; CSS_ON = true; const st = document.createElement('style'); st.id = 'et-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-// ctx: { deck?, onBattle(bossKey, deck), onChooseDeck(bossKey), onAuto(), onBack() }
+// ctx: { deck?, onBattle(bossKey, deck) [practice], onChooseDeck(bossKey), onStartRun(deck), onContinueRun(), onBack() }
 export function mountTowerScreen(box, ctx) {
   ensureCss();
   const wings = towerWings(), all = wings.flatMap((w) => w.bosses);
   const done0 = loadEcon().etCleared || {};
   let boss = ctx.boss && all.includes(ctx.boss) ? ctx.boss : all.find((k) => !done0[k]) || all[0];
-  let open = wings.find((w) => w.bosses.includes(boss)).sec, auto = false;
+  const run0 = towerRunInfo();
+  let open = wings.find((w) => w.bosses.includes(boss)).sec, auto = !ctx.boss && run0.state !== 'cooldown'; // `auto` = the Weekly Run panel is shown
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.et-screen')) render(); });
   render();
   function currentDeck() {
@@ -53,6 +55,10 @@ export function mountTowerScreen(box, ctx) {
   }
   function render() {
     const W = towerWings(), s = loadEcon(), done = s.etCleared || {}, col = s.collection || {};
+    const run = towerRunInfo(); if (auto && run.state === 'active' && all.includes(run.boss)) boss = run.boss;
+    const days = GAME_RULES.TOWER_RUN_COOLDOWN_DAYS, runBoss = run.state === 'active' ? HEROES[run.boss] : null;
+    const runSub = run.state === 'active' ? L(`In progress · ${runBoss ? runBoss.etFloorLabel : ''} · ${run.run.wins || 0} cleared`, `กำลังไต่ · ${runBoss ? runBoss.etFloorLabel : ''} · ผ่าน ${run.run.wins || 0} ชั้น`)
+      : run.state === 'ready' ? L('Ready', 'พร้อมลง') : L(`Next in ${formatCountdown(run.nextAt - Date.now())}`, `ลงได้อีกใน ${formatCountdown(run.nextAt - Date.now())}`);
     const wing = W.find((w) => w.bosses.includes(boss)), h = HEROES[boss];
     const cleared = all.filter((k) => done[k]).length, wCleared = wing.bosses.filter((k) => done[k]).length;
     const mvpOwned = (k) => { const e = col[BOSS_TO_MVP_CARD[k]]; return !!(e && e.normal + e.golden > 0); };
@@ -64,18 +70,19 @@ export function mountTowerScreen(box, ctx) {
       <div class="et-pillar l"></div><div class="et-pillar r"></div>
       <section class="et-page et-left">
         <header class="et-head"><span class="et-emblem" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M15 36V14l-3-3V7h4v3h2V7h4v3h2V7h4v4l-3 3v22z" fill="#3a2408"/><path d="M18 36v-7a2 2 0 0 1 4 0v7z" fill="#f6d27a"/><rect x="18.5" y="17" width="3" height="5" rx="1.5" fill="#f6d27a"/></svg></span>
-          <div><h2>Endless Tower</h2><div class="et-sub">${auto ? L('Auto-Farm Climb', 'ไต่หอคอยอัตโนมัติ') : `${esc(wing.name)} · ${esc(h.etFloorLabel)} ${esc(bossName(boss))}`}</div></div></header>
+          <div><h2>Endless Tower</h2><div class="et-sub">${auto ? L('Weekly Run', 'ลงหอคอยประจำสัปดาห์') : `${esc(wing.name)} · ${esc(h.etFloorLabel)} ${esc(bossName(boss))}`}</div></div></header>
         <div class="et-show" style="--wc:${wing.color}">
           <div class="et-backs">${others.map((k, i) => `<span class="et-arch sm" style="--i:${i - (others.length - 1) / 2};--a:${Math.abs(i - (others.length - 1) / 2)}"><img src="${portrait(k)}" alt=""></span>`).join('')}</div>
           <span class="et-arch big${done[boss] ? ' done' : ''}"><img src="${portrait(boss)}" alt="">${done[boss] ? '<i class="et-check">&#10004;</i>' : ''}<b class="et-floor">${esc(h.etFloorLabel)}</b></span>
         </div>
         <div class="et-parch">
-          ${auto ? `<p>${L('The bot plays your class floor after floor, starting from the first boss you have not cleared, until it loses. Rewards are the same as normal clears.', 'บอทจะเล่นคลาสที่คุณเลือกไต่ทีละชั้น เริ่มจากบอสตัวแรกที่ยังไม่ผ่าน จนกว่าจะแพ้ ได้รางวัลเหมือนการเคลียร์ปกติ')}</p>`
+          ${auto ? `<p>${L(`Once every ${days} days: climb floor after floor, starting from the first boss you have not cleared, until you lose. Gold and MVP card drops come only from this run. You can switch on AUTO in a fight and it keeps climbing for you. Leaving a fight ends the run.`, `ลงได้ ${days} วันต่อครั้ง: ไต่ทีละชั้นต่อเนื่อง เริ่มจากบอสตัวแรกที่ยังไม่ผ่าน จนกว่าจะแพ้ Gold และการ์ด MVP ได้จากการลงหอคอยนี้เท่านั้น เปิด AUTO ระหว่างสู้ได้ บอทจะไต่ต่อให้ ถ้าออกจากการต่อสู้กลางคัน รอบนี้จะจบทันที`)}</p>
+            <p class="et-run-state"><b>${run.state === 'active' ? L('Run in progress', 'กำลังลงหอคอย') : run.state === 'ready' ? L('A new run is ready', 'พร้อมเริ่มรอบใหม่') : L('Run used this week', 'ใช้รอบของสัปดาห์นี้แล้ว')}</b> · ${esc(runSub)}</p>`
             : `<p><b>${esc(bossName(boss))}</b> · ${esc(h.etSource || h.etFloorLabel)} · ${L('Health', 'พลังชีวิต')} ${h.bossHp || 30}${h.bossArmor ? ` · ${L('Armor', 'เกราะ')} ${h.bossArmor}` : ''}</p>
           <p class="et-p2"><b>${L('Phase 2', 'เฟส 2')}</b> — ${L('at half Health the MVP powers up', 'เมื่อพลังชีวิตเหลือครึ่งหนึ่ง MVP จะเพิ่มพลัง')}: <b>${esc(p2n || '')}</b>${p2d ? ` · ${esc(p2d)}` : ''}${h.phase2Power ? ` ${L('Hero Power becomes', 'สกิลฮีโร่เปลี่ยนเป็น')} <b>${esc(h.phase2Power.name)}</b>.` : ''}</p>`}
           <div class="et-stats"><span>🗼 ${L('Cleared', 'ผ่านแล้ว')} <b>${cleared} / ${all.length}</b></span><span>${esc(wing.name)} <b>${wCleared} / ${wing.bosses.length}</b></span></div>
           <div class="et-bar"><i style="width:${(100 * cleared) / all.length}%"></i></div>
-          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? L('Gold per floor', 'Gold ต่อชั้น') : done[boss] ? L('5 Gold (repeat clear)', '5 Gold (เคลียร์ซ้ำ)') : L(`${first} Gold (first clear)`, `${first} Gold (เคลียร์ครั้งแรก)`)} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}
+          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — no rewards (rewards come from the Weekly Run)', 'โหมดซ้อม — ไม่มีรางวัล (รางวัลได้จากการลงหอคอยประจำสัปดาห์)')}
             ${auto ? '' : `<div class="et-mvp${mvpOwned(boss) ? ' got' : ''}">🃏 ${mvpOwned(boss) ? L('MVP card collected', 'ได้การ์ด MVP แล้ว') : L('MVP card not dropped yet', 'ยังไม่ได้การ์ด MVP')}</div>`}</div>
         </div>
       </section>
@@ -89,19 +96,19 @@ export function mountTowerScreen(box, ctx) {
                 <span class="et-bf">${esc(HEROES[k].etFloorLabel)}</span><img src="${portrait(k)}" alt=""><span class="et-bname">${esc(bossName(k))}</span>
                 <span class="et-bst">${done[k] ? `<i class="ok" title="${L('Cleared', 'ผ่านแล้ว')}">&#10004;</i>` : ''}<i class="mvp${mvpOwned(k) ? ' got' : ''}" title="${mvpOwned(k) ? L('MVP card dropped', 'ดรอปการ์ด MVP แล้ว') : L('MVP card not dropped', 'ยังไม่ดรอปการ์ด MVP')}">🃏</i></span></button>`).join('')}</div>` : ''}
             </div>`; }).join('')}
-          <div class="et-wing auto${auto ? ' open' : ''}" style="--wc:#b8862c"><button type="button" class="et-banner" data-wing="auto"><span class="et-bn">⚙ ${L('Auto-Farm Climb', 'ไต่หอคอยอัตโนมัติ')}</span><span class="et-br">${L('bot plays until it loses', 'บอทเล่นจนกว่าจะแพ้')}</span></button></div>
+          <div class="et-wing auto${auto ? ' open' : ''}" style="--wc:#b8862c"><button type="button" class="et-banner" data-wing="auto"><span class="et-bn">⚔ ${L('Weekly Run', 'ลงหอคอยประจำสัปดาห์')}</span><span class="et-br">${esc(runSub)}</span></button></div>
         </div>
         <footer class="et-foot">
-          <div class="et-deck">${auto ? L('Pick a class for the bot', 'เลือกคลาสให้บอท') : deck ? `${L('Deck', 'เด็ค')}: <b>${esc(deck.name)}</b> <button id="etDeck" class="et-sm">${L('Change', 'เปลี่ยน')}</button>` : L('No complete deck selected', 'ยังไม่ได้เลือกเด็คที่ครบ 30 ใบ')}</div>
+          <div class="et-deck">${auto && run.state === 'active' ? L(`Run deck: <b>${esc((loadDecks().deckList.find((x) => x.id === run.run.deckId) || {}).name || HEROES[run.run.classId]?.name || '')}</b>`, `เด็คของรอบนี้: <b>${esc((loadDecks().deckList.find((x) => x.id === run.run.deckId) || {}).name || HEROES[run.run.classId]?.name || '')}</b>`) : deck ? `${L('Deck', 'เด็ค')}: <b>${esc(deck.name)}</b> <button id="etDeck" class="et-sm">${L('Change', 'เปลี่ยน')}</button>` : L('No complete deck selected', 'ยังไม่ได้เลือกเด็คที่ครบ 30 ใบ')}</div>
           <button id="etBack" class="et-back">&#8592; ${L('Back', 'กลับ')}</button>
-          <button id="etGo" class="et-go">${auto ? L('Choose', 'เลือก') : deck ? L('Battle', 'ต่อสู้') : L('Choose', 'เลือกเด็ค')}</button>
+          <button id="etGo" class="et-go"${auto && run.state === 'cooldown' ? ' disabled' : ''}>${auto ? (run.state === 'active' ? L('Continue', 'ไปต่อ') : run.state === 'ready' ? (deck ? L('Start Run', 'เริ่มลงหอคอย') : L('Choose', 'เลือกเด็ค')) : esc(formatCountdown(run.nextAt - Date.now()))) : deck ? L('Practice', 'ซ้อม') : L('Choose', 'เลือกเด็ค')}</button>
         </footer>
       </section></div>`;
     const $ = (q) => box.querySelector(q);
     box.querySelectorAll('.et-banner').forEach((el) => (el.onclick = () => {
       if (el.dataset.wing === 'auto') { auto = !auto; return render(); }
-      const sec = +el.dataset.wing; auto = false;
-      if (open === sec) { open = null; return render(); }
+      const sec = +el.dataset.wing, wasRun = auto; auto = false;
+      if (open === sec && !wasRun) { open = null; return render(); }
       open = sec; const w = W.find((x) => x.sec === sec); if (!w.bosses.includes(boss)) boss = w.bosses.find((k) => !done[k]) || w.bosses[0];
       render();
     }));
@@ -116,13 +123,19 @@ export function mountTowerScreen(box, ctx) {
   }
   function go() {
     setMetaRerender(null);
-    if (auto) return ctx.onAuto();
     const d = currentDeck();
+    if (auto) {
+      const run = towerRunInfo();
+      if (run.state === 'active') return ctx.onContinueRun();
+      if (run.state === 'ready') return d ? ctx.onStartRun(d) : ctx.onChooseDeck(null);
+      return render();
+    }
     return d ? ctx.onBattle(boss, d) : ctx.onChooseDeck(boss);
   }
 }
 
-const CSS = `.et-screen{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(8px,1.6vw,22px);padding:clamp(10px,2vh,24px) clamp(30px,5vw,96px);
+const CSS = `.et-screen .et-go:disabled{filter:grayscale(.85) brightness(.7);cursor:default;font-size:clamp(14px,1.6vw,20px)}.et-screen .et-run-state{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0000001a}
+.et-screen{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(8px,1.6vw,22px);padding:clamp(10px,2vh,24px) clamp(30px,5vw,96px);
   background:radial-gradient(ellipse at 50% 30%,#4a2c12,#24140a 70%,#140a04);box-shadow:inset 0 0 0 6px #2a1708,inset 0 0 0 9px #b8862c,inset 0 0 80px #000c;color:#f6e7c8;font-family:Georgia,'Noto Sans Thai',serif;overflow:hidden}.et-screen .et-pillar{position:absolute;top:0;bottom:0;width:clamp(22px,4.2vw,84px);pointer-events:none;
   background:repeating-linear-gradient(180deg,transparent 0 46px,rgba(0,0,0,.35) 46px 50px,transparent 50px 120px),linear-gradient(90deg,#2a1606,#7a4a1c 22%,#b07636 42%,#8a5624 60%,#4a2a0c 82%,#1e0f04);
   box-shadow:inset 0 0 0 2px #1a0d03,inset 0 0 22px #000a,0 0 24px #000c}.et-screen .et-pillar::before,.et-screen .et-pillar::after{content:'';position:absolute;left:-6px;right:-6px;height:36px;background:linear-gradient(180deg,#e8c476,#9c7432 55%,#5a3a10);border:2px solid #2a1606;border-radius:6px;box-shadow:0 4px 10px #000a}.et-screen .et-pillar::before{top:10px}.et-screen .et-pillar::after{bottom:10px}.et-screen .et-pillar.l{left:0}.et-screen .et-pillar.r{right:0}.et-screen .et-page{min-height:0;border-radius:14px;padding:clamp(10px,1.6vh,20px) clamp(12px,1.4vw,22px);display:flex;flex-direction:column;gap:clamp(6px,1.2vh,14px);
