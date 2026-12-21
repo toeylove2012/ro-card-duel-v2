@@ -165,7 +165,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (P.secrets.length) {
       const L = { 1: [[0, 14]], 2: [[-24, 17], [24, 17]], 3: [[-30, 19], [0, 14], [30, 19]], 4: [[-45, 24], [-16, 15], [16, 15], [45, 24]], 5: [[-54, 26], [-28, 17], [0, 14], [28, 17], [54, 26]] };
       const act = P.secrets.slice(0, 5), pts = L[act.length] || L[5];
-      sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `Trap: ${cd.name}` : 'Enemy Secret Trap (?)'; return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
+      sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
     setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, P.hp), P.hp < P.maxHp ? 'damaged' : '')}${P.armor > 0 ? H.badge('armor', P.armor) : ''}`);
   }
@@ -438,20 +438,40 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const alive = new Set(); for (const o of [0, 1]) for (const m of g.players[o].board) if (m.hp > 0) alive.add(m.uid);
     for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
       const uid = +el.dataset.uid; if (alive.has(uid) || corpses.has(uid)) continue;
-      const r = el.getBoundingClientRect(), mid = stagePt((r.left + r.right) / 2, (r.top + r.bottom) / 2), tl = { x: mid.x - el.offsetWidth / 2, y: mid.y - el.offsetHeight / 2 }; // centred: phones scale minions up
-      const c = el.cloneNode(true); c.classList.add('corpse'); c.classList.remove('targetable', 'can-attack');
-      c.style.cssText = `position:absolute;left:${tl.x}px;top:${tl.y}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px;margin:0;flex:none;transform:none;transition:none`;
+      // exact rendered rect: the clone is centred on it and scaled by (rendered width / layout width), so the
+      // phone 'scale:1.25' (or any hover lift) is matched pixel for pixel and nothing jumps when the corpse appears
+      const r = el.getBoundingClientRect(), w = el.offsetWidth || 116, h = el.offsetHeight || 146;
+      const mid = stagePt((r.left + r.right) / 2, (r.top + r.bottom) / 2), k = r.width / SCALE / w || 1;
+      const c = el.cloneNode(true); c.classList.add('corpse'); c.classList.remove('targetable', 'can-attack', 'playable', 'attacking');
+      c.style.cssText = `position:absolute;left:${mid.x - w / 2}px;top:${mid.y - h / 2}px;width:${w}px;height:${h}px;margin:0;flex:none;transform:none;translate:none;rotate:none;scale:${k.toFixed(4)};transition:none;animation:none`;
       $('#corpseLayer').appendChild(c); corpses.set(uid, c);
     }
   }
   async function killCorpse(uid, fallbackPt) {
     const c = corpses.get(uid);
     const p = c ? centerOf(c) : fallbackPt;
-    if (p) VFX.deathPuff(p, false); sfx.die();
-    if (!c) return pace(200);
+    sfx.die();
+    if (!c) { if (p) VFX.deathPuff(p, false); return pace(300); }
     corpses.delete(uid);
-    const an = c.animate([{ transform: 'scale(1)', filter: 'none', opacity: 1 }, { transform: 'scale(1.1) rotate(-4deg)', filter: 'brightness(2) saturate(.3)', opacity: 1, offset: 0.3 }, { transform: 'scale(.55) rotate(9deg) translateY(22px)', filter: 'grayscale(1) blur(3px)', opacity: 0 }], { duration: 350 / SPEED, easing: 'ease-in', fill: 'forwards' });
+    // in place (no tilt, no bounce): a white crack flash, the crack lines spread, then the card dissolves to ash
+    const crack = document.createElement('i'); crack.className = 'corpse-crack'; c.appendChild(crack);
+    const dur = 500 / SPEED;
+    crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(30% at 50% 45%)', offset: 0.25 }, { opacity: 1, clipPath: 'circle(75% at 50% 45%)' }], { duration: dur * 0.55, easing: 'ease-out', fill: 'forwards' });
+    const an = c.animate([{ filter: 'none', opacity: 1 }, { filter: 'brightness(1.9) saturate(.35)', opacity: 1, offset: 0.16 }, { filter: 'grayscale(1) brightness(.85)', opacity: 1, offset: 0.5 },
+      { filter: 'grayscale(1) brightness(.5) blur(3px)', opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
+    if (p) setTimeout(() => VFX.deathPuff(p, false), dur * 0.5); // shards burst as it dissolves
     await an.finished.catch(() => {}); c.remove();
+  }
+  // FLIP: survivors keep their old spots while a corpse dissolves, then glide together to close the gap
+  function boardRects() { const m = new Map(); for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) { const r = el.getBoundingClientRect(); m.set(el.dataset.uid, { x: r.left, y: r.top }); } return m; }
+  function glideFrom(before, delay) {
+    const out = [];
+    for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
+      const b = before.get(el.dataset.uid); if (!b) continue; const r = el.getBoundingClientRect();
+      const dx = (b.x - r.left) / SCALE, dy = (b.y - r.top) / SCALE; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      out.push(el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 300 / SPEED, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }).finished.catch(() => {}));
+    }
+    return Promise.all(out);
   }
   function clearCorpses() { for (const c of corpses.values()) c.remove(); corpses.clear(); }
 
@@ -463,9 +483,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     $('#historyBar').innerHTML = HISTORY.map((h) => {
       const rows = [h.detail, h.dmg ? `<span class="h-pop-dmg">${U('Total damage', 'ดาเมจรวม')}: ${h.dmg}</span>` : '', h.heal ? `<span class="h-pop-heal">${U('Healed', 'ฟื้นฟู')}: ${h.heal}</span>` : '',
         h.kills && h.kills.length ? `&#9760; ${U('Destroyed', 'ทำลาย')}: <b>${h.kills.join(', ')}</b>` : ''].filter(Boolean);
-      const card = h.card ? `<div class="h-card">${cardBox(h.card, h.card.type === 'power' ? {} : { cost: h.card.cost })}</div>` : '';
+      let card = h.card ? `<div class="h-card">${cardBox(h.card, h.card.type === 'power' ? {} : { cost: h.card.cost })}</div>` : '';
+      if (h.tgt) { // Hearthstone pair: [actor] -> [target] with the damage it took and a red X when it died
+        const actor = h.card ? cardBox(h.card, h.card.type === 'power' ? {} : { cost: h.card.cost }) : `<div class="h-hero"><img src="${h.img}" alt=""><span>${h.title}</span></div>`;
+        const tgt = h.tgt.card ? cardBox(h.tgt.card, { cost: h.tgt.card.cost }) : `<div class="h-hero"><img src="${h.tgt.img}" alt=""><span>${h.tgt.name}</span></div>`;
+        const marks = (h.tgtDmg ? `<b class="h-dmg">-${h.tgtDmg}</b>` : '') + (h.tgtHeal ? `<b class="h-dmg heal">+${h.tgtHeal}</b>` : '') + (h.tgtKilled ? '<i class="h-x"></i>' : '');
+        card = `<div class="h-pair"><div class="h-card pair">${actor}</div><div class="h-arrow">&#10148;</div><div class="h-card pair tgt">${tgt}${marks}</div></div>`;
+      }
       return `<div class="h-tile ${h.owner === 1 ? 'foe' : ''}${h.kind === 'secret_trigger' ? ' secret-trig' : ''}"><div class="h-img"><img src="${h.img}" alt=""></div><div class="h-ico">${HKIND_ICO[h.kind] || '&#10022;'}</div>` +
-        `<div class="h-pop${card ? ' has-card' : ''}">${card}<div class="h-info"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div></div>`;
+        `<div class="h-pop${card ? ' has-card' : ''}${h.tgt ? ' has-pair' : ''}">${card}<div class="h-info"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div></div>`;
     }).join('');
   }
   const refLabel = (g, ref, snap) => {
@@ -474,6 +500,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const f = E.findMinion(g, ref.uid); const id = f ? f.m.id : snap && snap[ref.uid] && snap[ref.uid].id;
     return id && cards[id] ? cards[id].name : '?';
   };
+  // what an action was aimed at, kept on the History entry (minion card, or hero portrait + name)
+  const tgtOf = (g, ref, snap) => {
+    if (!ref) return null;
+    if (ref.kind === 'hero') return { ref, img: portraitOf(g.players[ref.side].heroId), name: g.players[ref.side].name };
+    const f = E.findMinion(g, ref.uid), id = f ? f.m.id : snap && snap[ref.uid] && snap[ref.uid].id;
+    return id && cards[id] ? { ref, card: cards[id], name: cards[id].name } : null;
+  };
+  const sameRef = (a, b) => !!(a && b && a.kind === b.kind && (a.kind === 'hero' ? a.side === b.side : a.uid === b.uid));
   const HIDDEN_SECRET = { name: 'Secret Trap', type: 'spell', isSecret: true, cost: '?', artKey: 'art_trap_bomb', text: 'Hidden enemy trap!', art: { icon: 'seed', c1: '#86ffae', c2: '#0d3a1e' } };
 
   // Enemy plays: a big readable card on the LEFT side for ~1.4s (size set by --rv-k / --rv-left, see syncReveal)
@@ -573,29 +607,41 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
       if (e.type === 'play') {
-        const d = cards[e.id]; castSide = e.side; castCard = d; acted = true;
-        castStyle = d && d.type === 'spell' && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { showReveal(d.isSecret ? HIDDEN_SECRET : d); await pace(900); } // what the AI just played (never a hidden trap)
+        // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
+        const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
+        const d = hidden ? HIDDEN_SECRET : cards[e.id]; castSide = e.side; castCard = d; acted = true;
+        const isSpell = d && d.type === 'spell';
+        castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
+        if (e.side === 1 && d) { showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
         refresh(); sfx.play();
         if (d && d.type === 'location') await playLocationCutscene(e.id);
-        const hidden = d && d.isSecret && e.side === 1;
-        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id), card: hidden ? HIDDEN_SECRET : d,
+        const tgt = !hidden && e.target ? tgtOf(g, e.target, snap) : null;
+        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id), card: d || null, tgt,
           title: hidden ? U('Set a Secret (?)', 'วางกับดักลับ (?)') : d ? d.name : '?',
           detail: hidden ? U('Set a hidden Secret Trap', 'วางกับดักลับที่ซ่อนอยู่') : d && d.type === 'minion' ? U('Played a minion', 'ลงมินเนี่ยน') : d && d.type === 'weapon' ? U('Equipped a weapon', 'สวมอาวุธ') : d && d.isSecret ? U('Armed a Secret Trap', 'วางกับดักลับ') : U('Cast a spell', 'ร่ายเวท') });
-        await pace(d && d.type === 'minion' ? 420 : 300);
+        if (isSpell) { // wind-up at the caster for EVERY spell (secrets included), then the effect resolves
+          const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
+          VFX.castWindup(heroPt(e.side), style);
+          await pace(420);
+          // a spell with no damage of its own still lands somewhere visible: its target, else the caster
+          let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn'].includes(evs[k].type)) k++;
+          if (!evs.slice(i + 1, k).some((x) => x.type === 'dmg')) {
+            const tp = (e.target && ptOfRef(e.target)) || heroPt(e.side); VFX.buffAura(tp, false); await pace(260);
+          }
+        } else await pace(d && d.type === 'minion' ? 450 : 480);
       } else if (e.type === 'power') {
         const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; acted = true;
         if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side)); if (pp) VFX.buffAura(pp, false);
-        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
-        await pace(320);
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
+        await pace(420);
       } else if (e.type === 'attack') {
         acted = true;
         const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
         const tEl = elOfRef(e.to);
         const aName = refLabel(g, e.from, snap), aId = e.from.kind === 'minion' ? ((E.findMinion(g, e.from.uid) || {}).m || {}).id || (snap[e.from.uid] || {}).id : null;
-        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
+        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, tgt: tgtOf(g, e.to, snap), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
         const lg = await lunge(aEl, tEl);
         const tp = tEl ? centerOf(tEl) : null;
         if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
@@ -606,8 +652,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (tp && !castStyle && e.amt >= 4 && VFX.critBurst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!');
         flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : ''); if (e.weak) floatText(e.ref, 'WEAK!', 'weak');
         triggerShake(Math.min(12, 4 + e.amt));
-        if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; renderHistory(); }
-        refresh(); await pace(250);
+        if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
+        refresh(); await pace(380);
       } else if (e.type === 'draw') {
         // several draws in one effect start ~260ms apart so each can be read; the chain waits for the last one
         drawQ.push(e.side === 0 && e.id ? animDrawMine(e.id, e.uid) : animDrawFoe());
@@ -632,9 +678,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (p) VFX.silenceWave(p);
         if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1, transform: 'scale(1)' }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, transform: 'scale(1.08)', offset: 0.35 }, { filter: 'hue-rotate(250deg) blur(6px)', opacity: 0, transform: 'scale(.6) rotate(-8deg)' }], { duration: 520 / SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); }
       } else if (e.type === 'memory') {
-        const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) VFX.summonPop(p, '#b08bff'); }
+        const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
       } else if (e.type === 'predict') {
-        const dk = $('#deck-' + e.side); if (dk) { dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); }
+        const dk = $('#deck-' + e.side); if (dk) { dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
       } else if (e.type === 'weaponbreak') {
         const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
       } else if (e.type === 'over') {
@@ -644,14 +690,19 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'heal') {
         const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
-        if (cur) { cur.heal = (cur.heal || 0) + e.amt; renderHistory(); } refresh(); await pace(160);
+        if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } refresh(); await pace(280);
       } else if (e.type === 'summon') {
         refresh();
         const el = $(`.minion[data-uid="${e.uid}"]`); const m = (E.findMinion(g, e.uid) || {}).m; const c = m && cards[m.id];
-        if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await pace(220);
+        if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await pace(350);
       } else if (e.type === 'die') {
-        const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); renderHistory(); }
-        refresh(); await killCorpse(e.uid, snap[e.uid]);
+        const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === e.uid) cur.tgtKilled = true; renderHistory(); }
+        // several deaths in one resolution dissolve together; the survivors glide once, after the last one
+        const before = boardRects(); refresh();
+        const dying = [killCorpse(e.uid, snap[e.uid])];
+        while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
+        const glide = glideFrom(before, 500 / SPEED);
+        await Promise.all(dying); await glide;
       } else if (e.type === 'secret') {
         acted = true; const d = cards[e.id];
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
@@ -802,9 +853,20 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];
   const kwOf = (o) => KW_KEYS.filter((k) => o[k]);
+  // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
+  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow'];
+  // one extractor for hand + board: printed keywords, then the minion's current state on top
+  function minionKeywords(m, d) {
+    const out = new Set(m.silenced ? [] : cardKeywords(d));
+    for (const k of LIVE_KEYS) { if (m[k]) out.add(k); else out.delete(k); }
+    if (m.freezeAttacker) out.add('freeze');
+    if (m.dr) out.add('deathrattle'); else if (m.silenced || m.drSilenced) out.delete('deathrattle');
+    if (m.frozen) out.add('freeze');
+    return [...out].filter((k) => !['quest', 'hero', 'secret'].includes(k));
+  }
   const cardBox = (d, o = {}, extraCls = '') => `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${extraCls}">${cardInner(d, o)}</div>`;
   const tokenOf = (d) => (d.effect && (d.effect.token || d.effect.card || d.effect.addCard)) || (d.battlecry && (d.battlecry.token || d.battlecry.card)) ||
-    (d.deathrattle && (d.deathrattle.token || d.deathrattle.card)) || (d.secret && d.secret.effect && d.secret.effect.token) || (d.onEquip && (d.onEquip.token || d.onEquip.card)) || (d.locEffect && d.locEffect.token);
+    (d.deathrattle && (d.deathrattle.token || d.deathrattle.card)) || (d.secret && d.secret.effect && d.secret.effect.token) || (d.onEquip && (d.onEquip.token || d.onEquip.card)) || (d.locEffect && d.locEffect.token) || d.relatedCard;
   const questCardOf = (qid) => { for (const id in cards) if (cards[id].type === 'quest' && cards[id].questId === qid) return cards[id]; return null; };
   // Hearthstone-style side cards: generated token, quest reward token, evolved hero + upgraded Hero Power
   function sideCards(d) {
@@ -852,14 +914,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.silenced) chips.push(`<span class="chip bad">${U('Silenced', 'โดนใบ้')}</span>`);
       if (m.frozen) chips.push(`<span class="chip bad">${U('Frozen', 'ถูกแช่แข็ง')}</span>`);
       if (m.shield) chips.push(`<span class="chip good">${U('Divine Shield', 'โล่ศักดิ์สิทธิ์')}</span>`);
-      if (m.stealth) chips.push(`<span class="chip good">${U('Stealth', 'ลอบเร้น')}</span>`);
+      if (m.stealth) chips.push(`<span class="chip good">${U('Stealth', 'พรางตัว')}</span>`);
       if (m.hp < m.maxHp) chips.push(`<span class="chip bad">${U('Damaged', 'บาดเจ็บ')} ${Math.max(0, m.hp)}/${m.maxHp}</span>`);
       const strip = chips.length ? `<div class="pv-chips">${chips.join('')}</div>` : '';
-      const live = kwOf(m); if (m.frozen) live.push('freeze');
-      let kwHtml = [...new Set(live)].map((k) => kwTip(k)).join('');
-      if (m.silenced) { // show what Silence removed
-        const lost = cardKeywords(d).filter((k) => !['quest', 'hero', 'secret'].includes(k));
-        kwHtml = kwTip('silence') + `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? thCardText(d.text || '') : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
+      const live = minionKeywords(m, d);
+      let kwHtml = live.map((k) => kwTip(k)).join('');
+      if (m.silenced) { // show what Silence removed (anything printed that is not live any more)
+        const lost = cardKeywords(d).filter((k) => !['quest', 'hero', 'secret'].includes(k) && !live.includes(k));
+        kwHtml = kwTip('silence') + kwHtml + `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? (d.textTH || thCardText(d.text || '')) : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
       }
       return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: strip + (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + info + elemTip(d) + kwHtml };
     }
@@ -1035,8 +1097,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   rootEl.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('.h-tile');
     for (const o of rootEl.querySelectorAll('.h-tile.open')) if (o !== t) o.classList.remove('open');
+    if (t) { hidePreview(); peekOff(); } // the History card is the only popover while it is open
     if (t && e.pointerType !== 'mouse') { t.classList.toggle('open'); S.noClickUntil = Date.now() + 300; }
   }, true);
+  rootEl.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && e.target.closest && e.target.closest('.h-tile')) hidePreview(); }, true);
   let COMPACT = null;
   function syncReveal() {
     // desktop: ~2.1x card beside the History rail; phones: ~62% of the screen height, just right of the rail

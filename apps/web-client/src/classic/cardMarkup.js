@@ -62,7 +62,8 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const dispCost = o.cost !== undefined ? o.cost : d.cost;
     const txt = isTH() && d.textTH ? d.textTH : thCardText(d.text || '');
     const plainLen = String(txt).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').length + (d.type === 'weapon' ? 8 : 0);
-    const fit = plainLen > 140 ? ' xl' : plainLen > 95 ? ' lg' : plainLen > 60 ? ' md' : plainLen < 30 ? ' sh' : '';
+    // every card fits 4 lines: the default size holds 3, so 4-line texts step down a size
+    const fit = plainLen > 140 ? ' xl' : plainLen > 66 ? ' lg' : plainLen > 44 ? ' md' : plainLen < 30 ? ' sh' : '';
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"><div class="art-tint" style="background:${H.artBG(art)}"></div><i class="c-fx fx-${fxKind(d, elem)}" aria-hidden="true"></i></div>${H.elemPipHTML(elem)}` +
       `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +

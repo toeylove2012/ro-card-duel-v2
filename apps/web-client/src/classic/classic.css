@@ -1785,3 +1785,31 @@ button{font-family:inherit;cursor:pointer}
 .deck.dl-pulse{animation:deckPulse .8s ease-out}
 @keyframes deckShimmer{0%{filter:none}40%{filter:brightness(1.5) drop-shadow(0 0 16px #b08bff)}100%{filter:none}}
 .deck.dl-shimmer{animation:deckShimmer 1.05s ease-in-out}
+
+/* ---- in-place minion death: crack lines over the card, then it dissolves (no tilt / bounce) ---- */
+#corpseLayer .corpse-crack{position:absolute;inset:4% 6%;z-index:9;pointer-events:none;opacity:0;border-radius:46% 46% 18% 18%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 58 L38 34 L41 18 L30 4'/%3E%3Cpath d='M50 58 L66 40 L78 36 L92 20'/%3E%3Cpath d='M50 58 L72 66 L96 62'/%3E%3Cpath d='M50 58 L60 84 L56 104 L64 126'/%3E%3Cpath d='M50 58 L34 76 L18 80 L4 96'/%3E%3Cpath d='M50 58 L26 52 L6 46'/%3E%3Cpath d='M38 34 L26 30' stroke-width='1.4'/%3E%3Cpath d='M60 84 L76 92' stroke-width='1.4'/%3E%3Cpath d='M34 76 L36 96' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;
+  filter:drop-shadow(0 0 3px #ffd9a0) drop-shadow(0 0 6px rgba(255,120,60,.8))}
+
+/* ---- History: Hearthstone pair  [actor] -> [target]  with damage badge and a red X on a killed target ---- */
+.h-pop.has-pair{flex-direction:column;align-items:center;gap:8px;--pk:1.05}
+.h-pair{display:flex;align-items:center;gap:8px}
+.h-pop .h-card.pair{width:calc(138px * var(--pk));height:calc(194px * var(--pk))}
+.h-pop .h-card.pair .card{transform:scale(var(--pk))}
+.h-pop.has-pair .h-info{width:auto;max-width:calc(276px * var(--pk) + 40px)}
+.h-arrow{font-size:calc(26px * var(--pk));color:#ffe08a;text-shadow:0 0 8px rgba(255,190,80,.8);flex:none}
+.h-hero{position:absolute;inset:6% 4%;border-radius:50% 50% 14px 14px;overflow:hidden;border:3px solid #d9b36a;background:#1a1206;box-shadow:0 0 0 2px #3a2810,0 6px 14px rgba(0,0,0,.55)}
+.h-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.h-hero span{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font:800 calc(12px * var(--pk,1))/1.15 system-ui,'Noto Sans Thai',sans-serif;text-align:center}
+.h-dmg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;min-width:calc(44px * var(--pk));height:calc(44px * var(--pk));display:grid;place-items:center;padding:0 4px;
+  font:900 calc(20px * var(--pk))/1 system-ui,sans-serif;color:#fff;text-shadow:0 2px 2px #000;background:radial-gradient(circle,#ff4a3a 0 55%,#9c0d06 56% 100%);
+  clip-path:polygon(50% 0,61% 22%,86% 10%,78% 36%,100% 50%,78% 64%,86% 90%,61% 78%,50% 100%,39% 78%,14% 90%,22% 64%,0 50%,22% 36%,14% 10%,39% 22%)}
+.h-dmg.heal{top:70%;background:radial-gradient(circle,#3ed774 0 55%,#0c6b2e 56% 100%)}
+.h-x{position:absolute;inset:12% 10%;z-index:4;pointer-events:none}
+.h-x::before,.h-x::after{content:'';position:absolute;left:50%;top:50%;width:118%;height:calc(12px * var(--pk));border-radius:6px;background:#e3170a;box-shadow:0 0 0 2px #5a0602,0 0 10px rgba(255,40,20,.8)}
+.h-x::before{transform:translate(-50%,-50%) rotate(45deg)}.h-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+/* phone rail: the pair fits inside 260px */
+#hudRail .h-pop.has-pair{--pk:.74;max-width:260px}
+#hudRail .h-pop.has-pair .h-info{width:auto;max-width:248px}
+#hudRail .h-pop.has-pair .h-pair{gap:4px}
+#hudRail .h-pop .h-card.pair{width:calc(138px * var(--pk));height:calc(194px * var(--pk))}

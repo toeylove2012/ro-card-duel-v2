@@ -608,7 +608,15 @@ const VFX = (() => {
     addRing(pt.x, pt.y, 74, '#ffd27a', {dur:0.36, width:4});
     spawnParticles(pt.x, pt.y, 20, ['#d8e6ff','#ffb84d','#ffffff'], {speedMin:80, speedMax:220, sizeMin:2.5, sizeMax:5, lifeMin:0.32, lifeMax:0.55});
   }
-  return { start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  // spell wind-up: a two-ring rune gathers at the caster before the spell resolves
+  function castWindup(pt, style='arcane'){
+    if (!pt || !Number.isFinite(pt.x)) return;
+    const pal = PAL[style] || PAL.arcane;
+    addRune(pt.x, pt.y, 96, pal, {life:0.6, ry:0.55, sides:8, vrot:2.2});
+    addRune(pt.x, pt.y, 62, pal, {life:0.5, ry:0.55, sides:6, vrot:-3.4});
+    addFlash(pal.glow, 0.16);
+  }
+  return { castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
 return VFX;
 }

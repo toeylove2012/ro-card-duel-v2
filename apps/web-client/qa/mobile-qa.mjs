@@ -56,6 +56,65 @@ function scan(opts) {
 const boxOf = (page, s) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, s);
 const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
 
+// ---- death in place, History pairs, hidden enemy Secret, spell wind-up, board keywords (needs window.__T) ----
+async function uxChecks(page, vp) {
+  if (!(await page.evaluate(() => !!(window.__T && window.__T.afterAction && !window.__T.g.over)))) return;
+  const errBefore = failures.length;
+  const mk = (side, id) => `(() => { const T = window.__T, g = T.g, d = g.cards['${id}']; const m = { uid: g.uid++, id: '${id}', side: ${side}, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, taunt: !!d.taunt, shield: false, charge: false, rush: !!d.rush, lifesteal: false, cleave: false, counter: 0, poison: false, stealth: false, windfury: false, spellDmg: 0, spellGrow: false, frozen: false, silenced: false, dr: d.deathrattle || null, sick: false, attacks: 1, refine: 0, durability: 0, cooldown: 0 }; g.players[${side}].board.push(m); return m.uid; })()`;
+  await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.g.players[0].secrets.length = 0; T.render(); });
+  const a = await page.evaluate(mk(0, 'rz_felt')), v = await page.evaluate(mk(1, 'rz_tok_wisp')), w = await page.evaluate(mk(1, 'rz_tok_wisp'));
+  await page.evaluate(() => window.__T.render()); await page.waitForTimeout(900);
+  const relBox = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel), h = document.querySelector('#hero-1 .hero-frame'); if (!e || !h) return null; const r = e.getBoundingClientRect(), q = h.getBoundingClientRect(); return { x: r.left - q.left, y: r.top - q.top, w: r.width, h: r.height }; }, sel);
+  // 1) board keywords: a Last Breath + Rush minion lists both (same extractor as the hand)
+  if (vp.height > 520) {
+    const r = await boxOf(page, `.minion[data-uid="${a}"]`);
+    await page.mouse.move(5, 5); await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2, { steps: 6 }); await page.waitForTimeout(500);
+    const t = await page.evaluate(() => (document.querySelector('#preview.on') || {}).textContent || '');
+    if (!/Last Breath|สั่งเสีย/.test(t) || !/Rush|จู่โจมไว/.test(t)) fail(vp, 'keywords', 'board hover on Felt does not list Last Breath + Rush: ' + t.slice(0, 120));
+    await page.mouse.move(5, 5); await page.waitForTimeout(200);
+  }
+  // 2+3) attack -> damage -> death: the corpse appears exactly where the minion was and dissolves in place
+  const before = await relBox(`.minion[data-uid="${v}"]`);
+  await page.evaluate(({ a, v }) => { const T = window.__T, g = T.g; const en = g.players[1]; const i = en.board.findIndex((m) => m.uid === v); en.board.splice(i, 1);
+    g.events.push({ type: 'attack', from: { side: 0, kind: 'minion', uid: a }, to: { side: 1, kind: 'minion', uid: v } }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: v }, amt: 3 }, { type: 'die', uid: v }); T.afterAction(); }, { a, v });
+  const samples = [];
+  for (let k = 0; k < 60; k++) { const s = await relBox('#corpseLayer .corpse'); if (s) samples.push(s); else if (samples.length) break; await page.waitForTimeout(25); }
+  if (!samples.length) fail(vp, 'death', 'no corpse was drawn for the dying minion');
+  else {
+    const f = samples[0], d0 = Math.max(Math.abs(f.x - before.x), Math.abs(f.y - before.y), Math.abs(f.w - before.w), Math.abs(f.h - before.h));
+    const cx = (s) => s.x + s.w / 2, cy = (s) => s.y + s.h / 2, drift = Math.max(...samples.map((s) => Math.hypot(cx(s) - cx(f), cy(s) - cy(f))));
+    if (d0 > 2) fail(vp, 'death', `corpse spawned ${d0.toFixed(1)}px off the minion's rect (${JSON.stringify(before)} vs ${JSON.stringify(f)})`);
+    if (drift > 2) fail(vp, 'death', `corpse moved ${drift.toFixed(1)}px while dying (should stay in place)`);
+  }
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 10000 }).catch(() => fail(vp, 'death', 'death chain never finished'));
+  const pair = await page.evaluate(() => { const t = document.querySelector('.h-tile .h-pair'); if (!t) return null; const tile = t.closest('.h-tile'); tile.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); if (!tile.classList.contains('open')) tile.classList.add('open'); const pop = tile.querySelector('.h-pop'), r = pop.getBoundingClientRect();
+    const o = { dmg: (tile.querySelector('.h-dmg') || {}).textContent, x: !!tile.querySelector('.h-x'), w: r.width, in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; return o; });
+  if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_history_pair.png` });
+  await page.evaluate(() => document.querySelectorAll('.h-tile.open').forEach((t) => t.classList.remove('open')));
+  if (!pair) fail(vp, 'history', 'the attack History tile has no [attacker] -> [target] pair');
+  else {
+    if (pair.dmg !== '-3' || !pair.x) fail(vp, 'history', `pair badge ${pair.dmg} / red X ${pair.x}`);
+    if (vp.height <= 520 && pair.w > 260.5) fail(vp, 'history', `phone pair popover is ${Math.round(pair.w)}px wide (> 260)`);
+    if (!pair.in) fail(vp, 'history', 'pair popover runs off the screen');
+  }
+  // the survivor glided back to the centre slot
+  const glide = await page.evaluate((w) => { const e = document.querySelector(`.minion[data-uid="${w}"]`); return e ? e.getAnimations().filter((x) => x.playState === 'running').length : -1; }, w);
+  if (glide > 0) fail(vp, 'death', 'survivor still mid-glide after the chain finished');
+  // 4) hidden enemy Secret: shown as '(?)', never named
+  await page.evaluate(() => { const T = window.__T; T.g.events.push({ type: 'play', side: 1, id: null, hidden: true }); T.afterAction(); });
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => fail(vp, 'secret', 'hidden Secret play never finished'));
+  const sec = await page.evaluate(() => (document.querySelector('.h-tile .h-pop-title') || {}).textContent || '');
+  if (!/\(\?\)/.test(sec)) fail(vp, 'secret', 'hidden enemy Secret tile reads: ' + sec);
+  // 5) spell: wind-up before it resolves (a no-damage spell still takes a readable beat)
+  const t0 = Date.now();
+  await page.evaluate(() => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_true_plan', target: null }); T.afterAction(); });
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => fail(vp, 'spell', 'spell play never finished'));
+  const ms = Date.now() - t0, spd = await page.evaluate(() => localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1);
+  if (ms * spd < 700) fail(vp, 'spell', `spell resolved in ${ms}ms (no wind-up beat)`);
+  await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
+  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} ux: corpse in place (${samples.length} frames), History pair -3 + X (${pair && Math.round(pair.w)}px), hidden Secret '(?)', spell wind-up ${ms}ms`);
+}
+
 const b = await chromium.launch();
 for (const vp of VIEWPORTS) {
   const ctx = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -313,8 +372,8 @@ for (const vp of VIEWPORTS) {
     else {
       if (t.x > 60) fail(vp, 'match', 'History rail is not on the left edge');
       await page.touchscreen.tap(t.x + t.w / 2, t.y + t.h / 2); await page.waitForTimeout(300);
-      const pop = await page.evaluate(() => { const c = document.querySelector('#hudRail .h-tile.open .h-pop .card'); if (!c) return null; const r = c.getBoundingClientRect(), p = c.closest('.h-pop').getBoundingClientRect(); return { op: +getComputedStyle(c.closest('.h-pop')).opacity, h: r.height, in: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight }; });
-      if (!pop || pop.op < 0.9 || pop.h < vp.height * 0.5 || !pop.in) fail(vp, 'match', `History tile tap: card preview ${JSON.stringify(pop)}`);
+      const pop = await page.evaluate(() => { const c = document.querySelector('#hudRail .h-tile.open .h-pop .card'); if (!c) return null; const r = c.getBoundingClientRect(), p = c.closest('.h-pop').getBoundingClientRect(); return { op: +getComputedStyle(c.closest('.h-pop')).opacity, h: r.height, pair: !!c.closest('.h-pair'), in: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight }; });
+      if (!pop || pop.op < 0.9 || pop.h < vp.height * (pop.pair ? 0.33 : 0.5) || !pop.in) fail(vp, 'match', `History tile tap: card preview ${JSON.stringify(pop)}`);
       const ovf = await page.evaluate(() => [...document.querySelectorAll('#hudRail .h-tile.open .h-pop, #hudRail .h-tile.open .h-info, #hudRail .h-tile.open .h-pop-row, #hudRail .h-tile.open .h-pop-title')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className));
       if (ovf.length) fail(vp, 'match', `History tooltip text overflows: ${ovf.join(', ')}`);
       const pw = await page.evaluate(() => document.querySelector('#hudRail .h-tile.open .h-pop').getBoundingClientRect().width); if (pw > 260.5) fail(vp, 'match', `History tooltip is ${Math.round(pw)}px wide (> 260)`);
@@ -341,6 +400,7 @@ for (const vp of VIEWPORTS) {
     await page.evaluate(() => { const T = window.__T, P = T.g.players[0]; P.hand.length = Math.min(P.hand.length, 6); T.render(); });
     if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} fx: shuffle, burn, enemy draw, shield break, freeze, silence, coin, weapon break, predict, memory ran cleanly`);
   }
+  await uxChecks(page, vp);
   // ⚙ top-right, no Combat Log button on the board, the text log lives in the ⚙ menu
   { const g = await boxOf(page, '#hudMenuBtn'); if (!g || g.x < vp.width / 2 || g.y > 60) fail(vp, 'match', '⚙ menu button is not top-right');
     if (await page.evaluate(() => { const b = document.getElementById('logToggle'); return !!b && b.getBoundingClientRect().width > 0; })) fail(vp, 'match', 'Combat Log button is still shown on the board'); }
@@ -419,6 +479,7 @@ if (process.env.QA_DESKTOP !== '0') {
     await page.evaluate(() => { const T = window.__T, P = T.g.players[0]; P.hand.length = Math.min(P.hand.length, 6); T.render(); });
     if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} fx: shuffle, burn, enemy draw, shield break, freeze, silence, coin, weapon break, predict, memory ran cleanly`);
   }
+  await uxChecks(page, vp);
   // hover a hand card: its notes sit beside the lifted card, never over your minion lane
   if (await page.evaluate(() => !!window.__T)) {
     await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E, P = g.players[0]; P.mana = 10; P.maxMana = 10;
@@ -436,6 +497,31 @@ if (process.env.QA_DESKTOP !== '0') {
   }
   console.log(`  1280x720 desktop: deck book ${book.cols}x${book.rows}, hand cards ${Math.round(d.minW)}px clear of the Hero / mana / END TURN, mana crystals ${d.gems}`);
   await ctx.close();
+}
+// ---- every card's rules text renders in <= 4 lines without clipping (EN and TH) ----
+if (process.env.QA_TEXT !== '0') {
+  const vp = { width: 1280, height: 720 };
+  for (const lang of ['en', 'th']) {
+    const page = await b.newPage({ viewport: vp });
+    await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+    await page.goto(URL); await page.evaluate((l) => localStorage.setItem('ro_duel_lang', l), lang); await page.reload(); await page.waitForTimeout(600);
+    await page.click('#bDuel'); await page.waitForTimeout(500);
+    await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(200);
+    await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1600);
+    await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(1600);
+    const res = await page.evaluate(async () => {
+      const T = window.__T; if (!T) return null; const P = T.g.players[0], ids = Object.keys(T.g.cards), out = [];
+      for (let i = 0; i < ids.length; i += 10) {
+        P.hand.length = 0; for (const id of ids.slice(i, i + 10)) P.hand.push({ uid: T.g.uid++, id }); T.render();
+        await new Promise((r) => setTimeout(r, 30));
+        document.querySelectorAll('#hand .card[data-hand]').forEach((c, k) => { const t = c.querySelector('.c-text'), sp = t && t.querySelector('span'); if (!sp) return;
+          const lines = Math.round(sp.offsetHeight / parseFloat(getComputedStyle(t).lineHeight)); if (lines > 4 || t.scrollHeight > t.clientHeight + 1) out.push(`${ids[i + k]} (${lines} lines)`); });
+      }
+      P.hand.length = 0; T.render(); return { n: ids.length, bad: out };
+    });
+    if (res) { if (res.bad.length) fail(vp, 'card text ' + lang, `${res.bad.length} card(s) over 4 lines / clipped: ${res.bad.slice(0, 12).join(', ')}`); else console.log(`  card text ${lang.toUpperCase()}: all ${res.n} cards fit 4 lines`); }
+    await page.close();
+  }
 }
 // ---- 21:9 boards: full-bleed (no side bars, no vertical crop on 20:9/21:9) + Hero alcoves / END TURN oval alignment ----
 // Board geometry in stage units (2100x900 art centred on the 1600x900 play area): alcoves (800,175) / (800,765), oval (1375,455)

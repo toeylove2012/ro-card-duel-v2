@@ -74,7 +74,7 @@ export function translateTree(root) {
   if (!root || busy) return; busy = true;
   try {
     const toTh = LANG === 'th';
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !SKIP.has(n.parentElement.tagName) && !n.parentElement.closest('.card,.c-text,.c-name,#log') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !SKIP.has(n.parentElement.tagName) && !n.parentElement.closest('.card,.c-text,.c-name,#log,.h-pop,.no-i18n') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
     const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
     for (const n of nodes) { const v = swap(n.nodeValue, toTh); if (v !== n.nodeValue) n.nodeValue = v; }
     root.querySelectorAll && root.querySelectorAll('[title],[placeholder]').forEach((el) => { for (const a of ['title', 'placeholder']) { const v = el.getAttribute(a); if (v) { const nv = swap(v, toTh); if (nv !== v) el.setAttribute(a, nv); } } });

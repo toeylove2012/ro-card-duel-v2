@@ -955,7 +955,7 @@
       "fallbackDmg": 4,
       "silenceFallback": true
     },
-    "text": "Steal enemy Hero's Weapon! (If none, deal 4 Shadow dmg &amp; Silence a random enemy minion).",
+    "text": "Steal enemy Weapon. None? Deal 4 Shadow dmg and <b>Silence</b> a random enemy minion.",
     "art": {
       "icon": "dagger",
       "c1": "#e698ff",
@@ -1187,7 +1187,7 @@
       "zeny": 2,
       "draw": 1
     },
-    "text": "Destroy enemy Weapon, deal 4 Fire dmg to a random enemy, gain <b>+2 Zeny</b> &amp; draw 1.",
+    "text": "Destroy enemy Weapon. Deal 4 Fire dmg to a random enemy. <b>+2 Zeny</b>. Draw 1.",
     "art": {
       "icon": "hammer",
       "c1": "#ffaa58",
@@ -4257,7 +4257,7 @@
     },
     "cost": 2,
     "artKey": "art_mine_trap",
-    "text": "<b>Secret Trap:</b> When enemy plays a minion, deal <b>2 dmg</b> to it &amp; summon a 1/1 Mine Bomb.",
+    "text": "<b>Secret Trap:</b> When enemy plays a minion, deal <b>2 dmg</b> to it. Summon a 1/1 Mine Bomb.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "seed",
@@ -4882,8 +4882,8 @@
       "kind": "landProtector",
       "armor": 4
     },
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy all enemy Locations, give your minions <b>Divine Shield</b> and gain <b>4 Armor</b>.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลาย Location ศัตรูทั้งหมด มอบ<b>โล่ศักดิ์สิทธิ์</b>ให้มินเนี่ยนฝั่งเรา และได้รับ <b>4 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy enemy Locations. <b>Divine Shield</b> your minions. +4 Armor.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลาย Location ศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
   },
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",
@@ -5055,7 +5055,7 @@
       "kind": "shatterArmor",
       "amount": 3
     },
-    "text": "<b>Rush</b>. <b>Arrival:</b> Destroy the enemy Hero's Armor, then deal <b>3 damage</b> to the enemy Hero.",
+    "text": "<b>Rush</b>. <b>Arrival:</b> Destroy the enemy Hero's Armor, then deal <b>3 damage</b> to it.",
     "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ทำลายเกราะทั้งหมดของฮีโร่ศัตรู แล้วทำ <b>3 ดาเมจ</b> ใส่ฮีโร่ศัตรู"
   },
   "mvp_card_osiris": {
@@ -5428,8 +5428,8 @@
     "cost": 1,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a 1-Mana <b>Stolen Insignia</b> (Draw a card) into the top 3 cards of your deck.",
-    "textTH": "<b>จู่โจมไว</b> <b>สั่งเสีย:</b> สับ <b>Stolen Insignia</b> (1 มานา: จั่วการ์ด 1 ใบ) เข้าไปใน 3 ใบบนสุดของเด็คคุณ",
+    "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a <b>Stolen Insignia</b> into your top 3 cards.",
+    "textTH": "<b>จู่โจมไว</b> <b>สั่งเสีย:</b> สับ <b>Stolen Insignia</b> ไว้ใน 3 ใบบนสุดของเด็ค",
     "art": {
       "icon": "dagger",
       "c1": "#ffe08a",
@@ -5442,7 +5442,8 @@
     "deathrattle": {
       "kind": "rz",
       "key": "felt"
-    }
+    },
+    "relatedCard": "rz_tok_insignia"
   },
   "rz_witch_scent": {
     "id": "rz_witch_scent",
@@ -5497,8 +5498,8 @@
     "cost": 2,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> Reveal 2 random cards in your opponent's hand. <b>Memory (1)</b>: Deal 2 damage to an enemy minion.",
-    "textTH": "<b>ลงสนาม:</b> เปิดดูการ์ดสุ่ม 2 ใบบนมือศัตรู <b>ความทรงจำ (1)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนศัตรู 1 ตัว",
+    "text": "<b>Arrival:</b> Reveal 2 random enemy hand cards. <b>Memory (1)</b>: 2 damage to an enemy minion.",
+    "textTH": "<b>ลงสนาม:</b> เปิดดูการ์ด 2 ใบแบบสุ่มในมือศัตรู <b>ความทรงจำ (1)</b>: ดาเมจ 2 ใส่มินเนี่ยนศัตรู 1 ตัว",
     "art": {
       "icon": "wind",
       "c1": "#ffc2e2",
@@ -5592,8 +5593,8 @@
     "cost": 2,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "Set an enemy minion's Attack to 1 until your next turn. <b>Memory (1)</b>: <b>Silence</b> it and deal 2 damage to it.",
-    "textTH": "ตั้งพลังโจมตีของมินเนี่ยนศัตรู 1 ตัวเป็น 1 จนถึงเทิร์นถัดไปของคุณ <b>ความทรงจำ (1)</b>: <b>ใบ้</b>และสร้างดาเมจ 2 แก่มันด้วย",
+    "text": "An enemy minion has 1 Attack until your next turn. <b>Memory (1)</b>: Also <b>Silence</b> it and deal 2 damage.",
+    "textTH": "มินเนี่ยนศัตรู 1 ตัวเหลือพลังโจมตี 1 จนถึงเทิร์นหน้าของคุณ <b>ความทรงจำ (1)</b>: <b>ใบ้</b>และดาเมจ 2 ด้วย",
     "art": {
       "icon": "skull",
       "c1": "#b0a0d8",
@@ -5615,8 +5616,8 @@
     "cost": 3,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> Deal 2 damage to an enemy minion. <b>Memory (2)</b>: Deal 2 damage to ALL enemy minions instead.",
-    "textTH": "<b>ลงสนาม:</b> สร้างดาเมจ 2 แก่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนศัตรูทุกตัวแทน",
+    "text": "<b>Arrival:</b> Deal 2 damage to an enemy minion. <b>Memory (2)</b>: Hit ALL enemy minions instead.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 2 ใส่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: ใส่มินเนี่ยนศัตรูทุกตัวแทน",
     "art": {
       "icon": "sword",
       "c1": "#9fd0ff",
@@ -5661,8 +5662,8 @@
     "cost": 3,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "<b>Contract:</b> Deal 3 damage to your hero. Destroy a damaged enemy minion. <b>Memory (2)</b>: Destroy ANY enemy minion instead.",
-    "textTH": "<b>สัญญา:</b> สร้างดาเมจ 3 แก่ฮีโร่ของคุณ ทำลายมินเนี่ยนศัตรูที่บาดเจ็บ 1 ตัว <b>ความทรงจำ (2)</b>: ทำลายมินเนี่ยนศัตรูตัวใดก็ได้แทน",
+    "text": "<b>Contract:</b> Take 3 dmg. Destroy a damaged enemy minion. <b>Memory (2)</b>: Any enemy minion.",
+    "textTH": "<b>สัญญา:</b> รับดาเมจ 3 ทำลายมินเนี่ยนศัตรูที่บาดเจ็บ 1 ตัว <b>ความทรงจำ (2)</b>: ทำลายตัวไหนก็ได้",
     "art": {
       "icon": "skull",
       "c1": "#a088c8",
@@ -5684,8 +5685,8 @@
     "cost": 4,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> Deal 3 damage to an enemy minion. <b>Memory (2)</b>: Also deal 2 damage to adjacent minions.",
-    "textTH": "<b>ลงสนาม:</b> สร้างดาเมจ 3 แก่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: สร้างดาเมจ 2 แก่มินเนี่ยนที่อยู่ติดกันด้วย",
+    "text": "<b>Arrival:</b> Deal 3 damage to an enemy minion. <b>Memory (2)</b>: 2 to adjacent ones too.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 3 ใส่มินเนี่ยนศัตรู 1 ตัว <b>ความทรงจำ (2)</b>: ตัวข้างเคียงโดน 2 ด้วย",
     "art": {
       "icon": "wind",
       "c1": "#c0ffd8",
@@ -5759,8 +5760,8 @@
     "cost": 5,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "Deal 3 damage to all enemy minions. <b>Memory (3)</b>: Deal 5 damage instead and <b>Freeze</b> any survivors.",
-    "textTH": "สร้างดาเมจ 3 แก่มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (3)</b>: สร้างดาเมจ 5 แทน และ<b>แช่แข็ง</b>ตัวที่รอด",
+    "text": "Deal 3 damage to all enemy minions. <b>Memory (3)</b>: 5 instead; <b>Freeze</b> survivors.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทั้งหมด <b>ความทรงจำ (3)</b>: ดาเมจ 5 แทน และ<b>แช่แข็ง</b>ตัวที่รอด",
     "art": {
       "icon": "ice",
       "c1": "#d0f4ff",
@@ -5848,7 +5849,7 @@
     "rarity": "common",
     "cardClass": "returner",
     "text": "Restore 5 Health to your hero. <b>Memory (1)</b>: Also give a friendly minion +2/+2 and <b>Lifesteal</b>.",
-    "textTH": "ฟื้นฟูเลือดฮีโร่คุณ 5 <b>ความทรงจำ (1)</b>: มอบ +2/+2 และ<b>ดูดเลือด</b>ให้มินเนี่ยนฝั่งเรา 1 ตัวด้วย",
+    "textTH": "ฟื้นเลือดฮีโร่ 5 <b>ความทรงจำ (1)</b>: ให้มินเนี่ยนฝั่งเรา 1 ตัว +2/+2 และ<b>ดูดเลือด</b>",
     "art": {
       "icon": "heal",
       "c1": "#fff6c0",
@@ -5938,8 +5939,8 @@
     "cost": 4,
     "rarity": "epic",
     "cardClass": "returner",
-    "text": "<b>Silence</b> all enemy minions. <b>Memory (2)</b>: Also remove a random enemy minion from the game (does not trigger <b>Last Breath</b>).",
-    "textTH": "<b>ใบ้</b>มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (2)</b>: ลบมินเนี่ยนศัตรูแบบสุ่ม 1 ตัวออกจากเกมด้วย (ไม่ทำงาน<b>สั่งเสีย</b>)",
+    "text": "<b>Silence</b> all enemy minions. <b>Memory (2)</b>: Also remove a random one from the game.",
+    "textTH": "<b>ใบ้</b>มินเนี่ยนศัตรูทั้งหมด <b>ความทรงจำ (2)</b>: ลบ 1 ตัวแบบสุ่มออกจากเกมด้วย",
     "art": {
       "icon": "wind",
       "c1": "#e0e8f0",
@@ -5959,8 +5960,8 @@
     "cost": 6,
     "rarity": "epic",
     "cardClass": "returner",
-    "text": "Summon copies of the last 2 different friendly minions that died (their <b>Last Breath</b> is Silenced). <b>Memory (2)</b>: Give them <b>Rush</b>.",
-    "textTH": "อัญเชิญร่างจำลองของมินเนี่ยนฝั่งเรา 2 ชนิดล่าสุดที่ตาย (<b>สั่งเสีย</b>ถูกใบ้) <b>ความทรงจำ (2)</b>: มอบ<b>จู่โจมไว</b>ให้พวกมัน",
+    "text": "Revive your last 2 different dead minions (no <b>Last Breath</b>). <b>Memory (2)</b>: <b>Rush</b>.",
+    "textTH": "ชุบ 2 มินเนี่ยนต่างชนิดที่ตายล่าสุด (ไม่มี<b>สั่งเสีย</b>) <b>ความทรงจำ (2)</b>: ได้<b>จู่โจมไว</b>",
     "art": {
       "icon": "clock",
       "c1": "#c0d0ff",
@@ -5980,8 +5981,8 @@
     "cost": 6,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> <b>Freeze</b> all enemy minions. <b>Memory (3)</b>: Deal 4 damage to all Frozen enemies (including the enemy hero).",
-    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรูทุกตัว <b>ความทรงจำ (3)</b>: สร้างดาเมจ 4 แก่ศัตรูที่ถูกแช่แข็งทั้งหมด (รวมฮีโร่ศัตรู)",
+    "text": "<b>Arrival:</b> <b>Freeze</b> all enemy minions. <b>Memory (3)</b>: 4 damage to all Frozen enemies.",
+    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด <b>ความทรงจำ (3)</b>: ศัตรูที่ถูกแช่แข็งโดนดาเมจ 4",
     "art": {
       "icon": "ice",
       "c1": "#d8f0ff",
@@ -6026,8 +6027,8 @@
     "cost": 8,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> Set all other minions' stats to 1/1 and <b>Freeze</b> them. <b>Memory (3)</b>: Add a 2-Mana <b>Return by Death</b> (\"Restore your hero to the Health you had at the start of your last turn\") to your hand.",
-    "textTH": "<b>ลงสนาม:</b> ตั้งค่าพลังของมินเนี่ยนอื่นทุกตัวเป็น 1/1 และ<b>แช่แข็ง</b> <b>ความทรงจำ (3)</b>: รับ <b>Return by Death</b> (2 มานา: \"ฟื้นเลือดฮีโร่คุณกลับไปเท่ากับตอนเริ่มเทิร์นล่าสุดของคุณ\") ขึ้นมือ",
+    "text": "<b>Arrival:</b> All other minions become 1/1 and <b>Frozen</b>. <b>Memory (3)</b>: Add <b>Return by Death</b>.",
+    "textTH": "<b>ลงสนาม:</b> มินเนี่ยนอื่นทุกตัวเหลือ 1/1 และ<b>แช่แข็ง</b> <b>ความทรงจำ (3)</b>: ได้ <b>Return by Death</b>",
     "art": {
       "icon": "skull",
       "c1": "#c8b0ff",
@@ -6040,7 +6041,8 @@
     "battlecry": {
       "kind": "rz",
       "key": "satella"
-    }
+    },
+    "relatedCard": "rz_tok_rbd"
   },
   "rz_reinhard": {
     "id": "rz_reinhard",
@@ -6050,8 +6052,8 @@
     "cost": 8,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Divine Shield</b>, <b>Rush</b>. <b>Arrival:</b> If you have spent at least 4 Memory this game, equip <b>Dragon Sword Reid</b> (5/2 Weapon: Your hero is Immune while attacking).",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจมไว</b> <b>ลงสนาม:</b> ถ้าเกมนี้คุณใช้ความทรงจำไปแล้วอย่างน้อย 4 ให้สวม <b>Dragon Sword Reid</b> (อาวุธ 5/2: ฮีโร่ของคุณไม่รับดาเมจขณะโจมตี)",
+    "text": "<b>Divine Shield</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Dragon Sword Reid</b>.",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจมไว</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
     "art": {
       "icon": "sword",
       "c1": "#fff0c0",
@@ -6066,7 +6068,8 @@
     "battlecry": {
       "kind": "rz",
       "key": "reinhard"
-    }
+    },
+    "relatedCard": "rz_wpn_reid"
   },
   "rz_final_loop": {
     "id": "rz_final_loop",
@@ -6076,8 +6079,8 @@
     "cost": 9,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "Deal 6 damage plus 1 for each Memory you spent this game (up to 16), split randomly among all enemies. <b>Memory (5)</b>: Also deal 4 damage to the enemy hero.",
-    "textTH": "สร้างดาเมจ 6 บวก 1 ต่อความทรงจำที่คุณใช้ไปในเกมนี้ (สูงสุด 16) กระจายแบบสุ่มใส่ศัตรูทั้งหมด <b>ความทรงจำ (5)</b>: สร้างดาเมจ 4 แก่ฮีโร่ศัตรูด้วย",
+    "text": "Split 6 damage (+1 per Memory spent, max 16) among enemies. <b>Memory (5)</b>: +4 to enemy hero.",
+    "textTH": "ดาเมจ 6 (+1 ต่อความทรงจำที่ใช้ไป สูงสุด 16) กระจายใส่ศัตรู <b>ความทรงจำ (5)</b>: ฮีโร่ศัตรูโดนอีก 4",
     "art": {
       "icon": "clock",
       "c1": "#ffb0b0",
