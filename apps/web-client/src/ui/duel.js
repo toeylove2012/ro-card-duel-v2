@@ -10,6 +10,7 @@ import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../class
 import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, towerRunWon, endTowerRun, recoverTowerRun, formatCountdown } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
+import { canInstall, promptInstall, onInstallChange } from '../pwa.js';
 import { heroMastery, PREVIEW } from './mastery.js';
 
 const HEROES = heroesData.HEROES;
@@ -60,7 +61,8 @@ const CSS = `
 .cs-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px;background:linear-gradient(0deg,#0d0104f2,transparent)}
 .dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
 .dz .cs-go:disabled{opacity:.45;box-shadow:none}
-@media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}button,input,textarea,select{font-family:inherit}
+@media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}.cs-screen{padding:10px 8px 84px}}
+button,input,textarea,select{font-family:inherit}
 #roRotate{display:none;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1a08,#070d1c 70%);color:#ffe7a8;font:800 15px system-ui,'Noto Sans Thai',sans-serif}
 #roRotate b{font:900 24px Georgia,'Noto Sans Thai',serif;color:#fff1c8}
 #roRotate span{color:#e0c9a8;max-width:300px}
@@ -92,6 +94,7 @@ const CSS = `
   background:radial-gradient(ellipse at 50% 40%,#3a2a18 0,#1c120a 55%,#0b0704 100%);font-family:Georgia,'Noto Sans Thai',serif}
 .hwb-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:clamp(10px,6vw,120px);display:flex;align-items:center;gap:8px;z-index:3}
 .hwb-res{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#fde68a;font:700 13px system-ui,'Noto Sans Thai',sans-serif}
+.dz .hwb-pill.install{background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;border-color:#fff0b0;box-shadow:0 0 12px #ffcf5a88}
 .dz .hwb-pill{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#f3e3c0;font:700 13px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;min-width:0}
 .hwb-box{position:relative;width:min(520px,92vw);padding:clamp(14px,2.6vh,26px) clamp(16px,3vw,30px);border-radius:18px;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px);
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 22px),linear-gradient(180deg,#8a5a26,#5a3612 60%,#3e240a);border:5px solid #c99d56;
@@ -315,6 +318,7 @@ const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {};
 const patchStore = (fn) => { const s = loadUnifiedStore(); fn(s); saveUnifiedStore(s); return s; };
 
 let RUN_RECOVERED = false;
+let offInstall = null; // Install-pill subscription (one per page)
 export function mountHub(root) {
   if (!RUN_RECOVERED) { RUN_RECOVERED = true; recoverTowerRun(); } // closed mid-fight last time -> that run is lost
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -327,6 +331,7 @@ export function mountHub(root) {
   // Thai glyphs come from a web font: once it has loaded, redraw the Hub so its buttons never keep fallback-blank text
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }).catch(() => {});
   function hub() {
+    if (!offInstall) offInstall = onInstallChange(() => { if (box.isConnected && box.querySelector('.hwb') && box.style.display !== 'none') hub(); }); // show/hide the Install pill
     preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
     document.body.classList.remove('in-duel');
     const s = store();
@@ -334,11 +339,11 @@ export function mountHub(root) {
     // Hearthstone wooden box: 3 main modes in the box, 4 meta buttons on the bar under it, resources + language + sound in the corner
     box.innerHTML = `<div class="hwb">
       <div class="hwb-corner"><span class="hwb-res" title="Gold">💰 <b>${s.gold}</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
-        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${MUTED ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${MUTED ? '🔇' : '🔊'}</button></div>
+        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${MUTED ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${MUTED ? '🔇' : '🔊'}</button>${canInstall() ? `<button id="bInstall" class="hwb-pill install" type="button">📲 ${L('Install', 'ติดตั้งแอป')}</button>` : ''}</div>
       <div class="hwb-box">
         <div class="hwb-title">RO CARD DUEL</div>
         <button class="hwb-main" id="bDuel" type="button"><span class="hwb-ic">⚔️</span><span class="hwb-tx"><b>${L('RO Duel', 'ดวลการ์ด RO')}</b><small>${L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI')}</small></span></button>
-        <button class="hwb-main" id="bTower" type="button"><span class="hwb-ic">🗼</span><span class="hwb-tx"><b>${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</b><small>${L('Climb 23 MVP bosses · Auto-Farm inside', 'ไต่ 23 บอส MVP · มีโหมดออโต้ข้างใน')}</small></span></button>
+        <button class="hwb-main" id="bTower" type="button"><span class="hwb-ic">🗼</span><span class="hwb-tx"><b>${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</b><small>${L('Climb 23 MVP bosses · Weekly Run', 'ไต่ 23 บอส MVP · ลงได้สัปดาห์ละครั้ง')}</small></span></button>
         <button class="hwb-main soon" id="bPvp" type="button"><span class="hwb-ic">🛡️</span><span class="hwb-tx"><b>${L('PvP Arena', 'สนาม PvP')}</b><small>${L('Duel other players', 'ดวลกับผู้เล่นคนอื่น')}</small></span><i class="hwb-soon">${L('Coming Soon', 'เร็ว ๆ นี้')}</i></button>
       </div>
       <div class="hwb-bar">
@@ -354,6 +359,7 @@ export function mountHub(root) {
     box.querySelector('#bTower').onclick = () => tower();
     box.querySelector('#bPvp').onclick = () => { const t = box.querySelector('#hubToast'); t.textContent = L('⚔ PvP Arena is coming in a future update — stay tuned!', '⚔ สนาม PvP กำลังมาในอัปเดตถัดไป รอติดตามนะ!'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); };
     box.querySelector('#bLang').onclick = () => toggleLang();
+    if (box.querySelector('#bInstall')) box.querySelector('#bInstall').onclick = () => promptInstall();
     box.querySelector('#bMute').onclick = () => { MUTED = !MUTED; try { localStorage.setItem('ro_duel_mute_v2', MUTED ? '1' : '0'); } catch {} hub(); };
     box.querySelector('#bShop').onclick = () => mountMeta(box, 'shop', hub);
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);

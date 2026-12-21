@@ -1,0 +1,71 @@
+// PWA glue: service worker registration, background art download for offline play,
+// "Install app" (Android/desktop prompt, iOS Add-to-Home-Screen help) and the "new version" toast.
+import { isTH, onLang } from './classic/i18n.js';
+
+const L = (en, th) => (isTH() ? th : en);
+let deferred = null;                 // beforeinstallprompt event (Chrome / Edge / Android)
+const listeners = new Set();
+const emit = () => listeners.forEach((f) => { try { f(); } catch { /* ignore */ } });
+export const onInstallChange = (f) => { listeners.add(f); return () => listeners.delete(f); };
+
+export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
+
+export async function promptInstall() {
+  if (deferred) {
+    const ev = deferred; deferred = null; emit();
+    ev.prompt();
+    try { await ev.userChoice; } catch { /* dismissed */ }
+    return;
+  }
+  if (isIOS()) showIosHelp();
+}
+
+function toast(html, buttons = []) {
+  let el = document.getElementById('roPwaToast');
+  if (!el) { el = document.createElement('div'); el.id = 'roPwaToast'; document.body.appendChild(el); }
+  el.innerHTML = `<span>${html}</span>${buttons.map((b, i) => `<button type="button" data-i="${i}">${b.label}</button>`).join('')}`;
+  el.querySelectorAll('button').forEach((b) => (b.onclick = () => { const f = buttons[+b.dataset.i].run; el.classList.remove('on'); if (f) f(); }));
+  el.classList.add('on');
+}
+function showIosHelp() {
+  toast(L('Install on iPhone / iPad: tap <b>Share</b> <svg class="pw-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> then <b>Add to Home Screen</b>.', 'ติดตั้งบน iPhone / iPad: กด <b>แชร์</b> <svg class="pw-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> แล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b>'),
+    [{ label: L('OK', 'ตกลง') }]);
+}
+
+function ensureCss() {
+  if (document.getElementById('pwa-css')) return;
+  const st = document.createElement('style'); st.id = 'pwa-css';
+  st.textContent = `#roPwaToast{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,140%);z-index:9999;display:flex;align-items:center;gap:10px;max-width:min(92vw,560px);
+  padding:10px 12px 10px 16px;border-radius:12px;background:linear-gradient(180deg,#3a2410f2,#1c1006f7);border:2px solid #d6a33c;box-shadow:0 10px 30px #000c;color:#f6e7c8;
+  font:600 14px/1.35 system-ui,'Noto Sans Thai',sans-serif;transition:transform .35s ease}
+#roPwaToast.on{transform:translate(-50%,0)}
+#roPwaToast button{flex:none;cursor:pointer;border:2px solid #e8c476;border-radius:999px;padding:6px 14px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;font:800 13px system-ui,'Noto Sans Thai',sans-serif}
+#roPwaToast .pw-ico{display:inline-block;vertical-align:-3px;margin:0 2px;color:#7ec8ff}`;
+  document.head.appendChild(st);
+}
+
+export function initPwa() {
+  ensureCss();
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; emit(); });
+  window.addEventListener('appinstalled', () => { deferred = null; emit(); toast(L('RO Card Duel is installed. Play it from your home screen.', 'ติดตั้ง RO Card Duel แล้ว เปิดเล่นจากหน้าจอโฮมได้เลย'), [{ label: L('OK', 'ตกลง') }]); });
+  onLang(() => emit());
+  // keep saves (localStorage) and the offline art from being evicted when the device runs low on space
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }); } catch { /* not supported */ }
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http') || location.hostname === 'localhost') return;
+  window.addEventListener('load', async () => {
+    let reg;
+    try { reg = await navigator.serviceWorker.register('./sw.js'); } catch { return; }
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return; // first install: nothing to reload
+      const inDuel = document.body.classList.contains('in-duel');
+      toast(L('A new version of RO Card Duel is ready.', 'RO Card Duel มีเวอร์ชันใหม่แล้ว'), inDuel ? [{ label: L('Later', 'ไว้ทีหลัง') }] : [{ label: L('Reload', 'โหลดใหม่'), run: () => location.reload() }, { label: L('Later', 'ไว้ทีหลัง') }]);
+    });
+    // download the whole art set in the background once the page is idle (skipped on Save-Data connections)
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
+    navigator.serviceWorker.ready.then((r) => idle(() => { if (r.active && !(navigator.connection && navigator.connection.saveData)) r.active.postMessage({ type: 'warm-media' }); }, { timeout: 8000 }));
+    setInterval(() => { try { reg.update(); } catch { /* offline */ } }, 30 * 60 * 1000);
+  });
+}
