@@ -108,7 +108,7 @@ for (const vp of VIEWPORTS) {
   // deck edit: count badge must not touch NEW! or the element icon
   await page.evaluate(() => document.getElementById('hbNew').click()); await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector('.cs-arch[data-id="swordsman"]').click()); await page.waitForTimeout(200);
-  await page.evaluate(() => document.getElementById('csGo').click()); await page.waitForTimeout(600);
+  await page.evaluate(() => document.getElementById('csScratch').click()); await page.waitForTimeout(600);
   for (let i = 0; i < 4; i++) await page.evaluate((i) => document.querySelectorAll('.hb-card:not(.hb-ph)')[i]?.click(), i);
   await check('deck-edit', { overlapOk: ['.hb-cards', '.hb-list'], sizeSkip: ['.hb-card'] });
   { const bad = await page.evaluate(() => [...document.querySelectorAll('.hb-card .hb-in')].filter((inb) => { const r = inb.getBoundingClientRect(); return [...inb.closest('.hb-card').querySelectorAll('.hb-new,.elem-pip,.c-elem,[class*="elem"]')].some((o) => { const q = o.getBoundingClientRect(); return q.width && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1; }); }).length); if (bad) fail(vp, 'deck-edit', `${bad} deck-count badge(s) overlap NEW!/element icons`); }
@@ -242,7 +242,24 @@ if (process.env.QA_DESKTOP !== '0') {
   if (book.ds.some((d) => d.w / d.h < 1.7)) fail(vp, 'choose-deck', 'deck slots are not horizontal banners');
   for (let i = 0; i < book.ds.length; i++) for (let j = i + 1; j < book.ds.length; j++) if (intersects(book.ds[i], book.ds[j])) fail(vp, 'choose-deck', `deck slots ${i} and ${j} overlap`);
   for (const k of ['play', 'back', 'coll', 'modes', 'hero']) if (!book[k]) fail(vp, 'choose-deck', `${k} is not fully on screen`);
-  await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(300);
+  // Starter Originals: Swordsman + Returner ready on a fresh save; 1 click from an empty slot; Load Starter Original in My Collection
+  { const st = await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].map((d) => ({ t: d.querySelector('.hp-dname').textContent, n: d.querySelector('.hp-count').textContent, s: !!d.querySelector('.hp-starter') })));
+    for (const nm of ['Starter Swordsman', 'Starter Returner']) { const x = st.find((d) => d.t === nm); if (!x || x.n !== '30/30' || !x.s) fail(vp, 'starter', `${nm} is not a ready 30/30 Starter deck (${JSON.stringify(x)})`); }
+    await page.click('[data-newslot]'); await page.click('.cs-arch[data-id="ninja"]'); await page.click('#csStarter'); await page.waitForTimeout(600);
+    const sel = await page.evaluate(() => { const d = document.querySelector('.hp-deck.sel'); return d && { t: d.querySelector('.hp-dname').textContent, n: d.querySelector('.hp-count').textContent, s: !!d.querySelector('.hp-starter'), play: !document.getElementById('hpPlay').disabled }; });
+    if (!sel || sel.t !== 'Starter Ninja' || sel.n !== '30/30' || !sel.s || !sel.play) fail(vp, 'starter', `1-click Starter Ninja from an empty slot: ${JSON.stringify(sel)}`);
+    await page.click('#hpCollection'); await page.waitForTimeout(700); await page.click('#hbNew'); await page.click('.cs-arch[data-id="magician"]'); await page.click('#csStarter'); await page.waitForTimeout(700);
+    const ed = await page.evaluate(() => ({ count: (document.querySelector('.hb-count span') || {}).textContent, name: (document.getElementById('hbName') || {}).value, loadDisabled: document.getElementById('hbStarter').disabled }));
+    if (ed.count !== '30/30' || ed.name !== 'Starter Magician' || !ed.loadDisabled) fail(vp, 'starter', `1-click Starter Magician in My Collection: ${JSON.stringify(ed)}`);
+    await page.click('.hb-li'); await page.waitForTimeout(200); await page.click('#hbStarter'); await page.waitForTimeout(200);
+    const ask = await page.evaluate(() => document.getElementById('hbStarter').textContent); if (!/Replace/.test(ask)) fail(vp, 'starter', `Load Starter Original did not ask before replacing cards ("${ask}")`);
+    await page.click('#hbStarter'); await page.waitForTimeout(300);
+    const back = await page.evaluate(() => (document.querySelector('.hb-count span') || {}).textContent); if (back !== '30/30') fail(vp, 'starter', `Load Starter Original left the deck at ${back}`);
+    if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_starter-collection.png` });
+    await page.click('#hbDone'); await page.waitForTimeout(300);
+    if (!(await page.evaluate(() => [...document.querySelectorAll('.hb-deckrow')].some((r) => /Starter Magician/.test(r.textContent) && r.querySelector('.hb-starter'))))) fail(vp, 'starter', 'My Decks list has no Starter badge on Starter Magician');
+    await page.click('#hbBack'); await page.waitForTimeout(500); await page.click('#bDuel'); await page.waitForTimeout(500); }
+  await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /Starter Swordsman/.test(d.textContent))?.click()); await page.waitForTimeout(300);
   await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1800);
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
   const d = await page.evaluate(() => { const h = document.getElementById('hand'), m = document.getElementById('mana-0'), hl = document.getElementById('hudLayer');

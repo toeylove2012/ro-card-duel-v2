@@ -8,7 +8,7 @@ import { pickBoard } from '../classic/boardPick.js';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
 import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
-import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, towerRunWon, endTowerRun, recoverTowerRun, formatCountdown } from './meta.js';
+import { mountMeta, getActiveDeck, recordMatchEconomy, formatReward, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, towerRunWon, endTowerRun, recoverTowerRun, formatCountdown, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
 import { canInstall, promptInstall, onInstallChange } from '../pwa.js';
@@ -61,6 +61,10 @@ const CSS = `
 .cs-hint{color:#e0c9a8;font-style:italic}
 .cs-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px;background:linear-gradient(0deg,#0d0104f2,transparent)}
 .dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
+.cs-foot{gap:12px;flex-wrap:wrap}
+.dz .cs-go.cs-starter,.dz .cs-go.cs-scratch{padding:10px 24px;font-size:16px;min-height:46px}
+.dz .cs-go.cs-scratch{background:linear-gradient(180deg,#4a3420,#24170b);color:#ffe7a8;border-color:#c99d56;box-shadow:none}
+.dz .cs-go:disabled{filter:grayscale(.7) brightness(.7);cursor:default}
 .dz .cs-go:disabled{opacity:.45;box-shadow:none}
 @media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}.cs-screen{padding:10px 8px 84px}}
 button,input,textarea,select{font-family:inherit}
@@ -386,15 +390,18 @@ export function mountHub(root) {
         const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
         startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
       },
-      onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: collectionBook, openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
+      onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: collectionBook,
+      // empty deck slot: pick a class -> its Starter Original (selected, back here ready to Play) or an empty deck to build
+      newDeck: (m) => pickClass((k, how) => { if (how === 'starter') { createStarterDeck(k); playScreen(m, towerBoss); } else { const d = createDeck(k, L(`Custom ${HEROES[k].name}`, `เด็ค ${HEROES[k].name}`)); collectionBook(d && d.id); } }, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => playScreen(m, towerBoss), { newDeck: true }), openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
     });
   }
   function collectionBook(editDeckId) {
-    mountCollectionBook(box, { onBack: hub, editDeckId, pickClass: (cb) => pickClass(cb, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => collectionBook()) });
+    mountCollectionBook(box, { onBack: hub, editDeckId, pickClass: (cb) => pickClass(cb, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => collectionBook(), { newDeck: true }) });
   }
 
-  function pickClass(cb, title, sel, onBack = hub) {
-    setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen, onBack); });
+  // opts.newDeck: two ways to start a deck — the class's Starter Original (30/30, 1 click) or an empty deck
+  function pickClass(cb, title, sel, onBack = hub, opts = {}) {
+    setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen, onBack, opts); });
     const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
     const st = store(), wins = st.classWins || {};
     let chosen = sel && ids.includes(sel) ? sel : null;
@@ -406,7 +413,7 @@ export function mountHub(root) {
     box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
-      <div class="cs-foot"><button id="csGo" class="cs-go" ${chosen ? '' : 'disabled'}>${L('Choose', 'เลือกคลาสนี้')}</button></div></div>`;
+      <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter" ${chosen ? '' : 'disabled'}>${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch" ${chosen ? '' : 'disabled'}>${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go" ${chosen ? '' : 'disabled'}>${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
     const detail = (id) => {
       const el = box.querySelector('#csDetail');
       if (!id) { el.innerHTML = `<div class="cs-hint">${L('Hover or tap a class to see its details. Double-click (or Choose) to start.', 'ชี้หรือแตะคลาสเพื่อดูรายละเอียด ดับเบิลคลิก (หรือกดเลือก) เพื่อเริ่ม')}</div>`; return; }
@@ -427,15 +434,16 @@ export function mountHub(root) {
       let per = fit; for (let c = fit; c >= 2; c--) if (n % c === 0) { per = c; break; } if (n % per !== 0) per = Math.ceil(n / Math.ceil(n / fit));
       grid.style.setProperty('--per', per); };
     balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);
-    const go = () => { if (!chosen) return; setMetaRerender(null); cb(chosen); };
+    const go = (how) => { if (!chosen) return; setMetaRerender(null); cb(chosen, how || 'pick'); };
     box.querySelector('#back').onclick = () => { setMetaRerender(null); onBack(); };
     box.querySelector('#csLang').onclick = () => toggleLang();
-    box.querySelector('#csGo').onclick = go;
+    if (opts.newDeck) { box.querySelector('#csStarter').onclick = () => go('starter'); box.querySelector('#csScratch').onclick = () => go('scratch'); }
+    else box.querySelector('#csGo').onclick = () => go();
     box.querySelectorAll('.cs-arch').forEach((el) => {
       el.onmouseenter = () => detail(el.dataset.id);
       el.onmouseleave = () => detail(chosen);
-      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); box.querySelector('#csGo').disabled = false; detail(chosen); };
-      el.ondblclick = () => { chosen = el.dataset.id; go(); };
+      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); box.querySelectorAll('#csGo,#csStarter,#csScratch').forEach((b) => { b.disabled = false; }); detail(chosen); };
+      el.ondblclick = () => { chosen = el.dataset.id; go(opts.newDeck ? 'starter' : 'pick'); };
     });
   }
 

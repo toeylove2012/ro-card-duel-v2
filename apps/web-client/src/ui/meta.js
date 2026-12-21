@@ -9,6 +9,7 @@ import packCss from './packs.css?raw';
 import { rarityLabel } from '../classic/helpers.js';
 import { elementOf } from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
+import { buildStarterRecipes, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
 import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 
 // Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
@@ -157,6 +158,7 @@ export function loadEcon() {
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
   pruneRemovedCards(s);
+  if (grantStarterCollection(s, STARTER_RECIPES)) saveUnifiedStore(s); // every Starter Original card is owned (new + old saves)
   repairStarterDecks(s);
   grantGoldenStarter(s);
   const td = todayISO();
@@ -254,11 +256,31 @@ export function ensureDecks(s) {
     if (!HEROES[classId] || !d || !d.cards || deckCount(d) !== DECK_SIZE) continue;
     list.push({ id: newDeckId(), name: `${HEROES[classId].name} Deck`, classId, cards: { ...d.cards } });
   }
-  if (!list.length) { const k = HEROES.swordsman ? 'swordsman' : Object.keys(HEROES).find((x) => HEROES[x].selectable); list.push({ id: newDeckId(), name: `Starter ${HEROES[k].name}`, classId: k, cards: { ...HEROES[k].deck }, starter: true }); }
-  s.deckList = list.slice(0, MAX_DECKS); s.selectedDeckId = s.deckList[0].id;
+  if (!list.length) for (const k of DEFAULT_STARTERS) if (STARTER_RECIPES[k]) list.push(starterDeckOf(k));
+  s.deckList = list.slice(0, MAX_DECKS); s.selectedDeckId = s.deckList[0].id; s.starterDecksV = STARTER_DECKS_VERSION;
   return true;
 }
-export function loadDecks() { const s = loadEcon(); if (ensureDecks(s)) saveEcon(s); return s; }
+// ---------- Starter Original decks (SSOT: @shared/starterDecks.js, recipes = heroes.json decks) ----------
+export const STARTER_RECIPES = buildStarterRecipes(HEROES);
+export const STARTER_COPIES = starterCopies(STARTER_RECIPES); // owned copies that can never be disenchanted
+export const isStarterDeck = (d) => isStarterOriginal(d, STARTER_RECIPES);
+const DEFAULT_STARTERS = ['swordsman', 'returner']; // ready on every save
+const STARTER_DECKS_VERSION = 1;
+const starterDeckOf = (k) => ({ id: newDeckId(), name: `Starter ${HEROES[k].className || HEROES[k].name}`, classId: k, cards: { ...STARTER_RECIPES[k] }, starter: true });
+// old saves get the default Starter Originals they lack (once; a deleted one is not forced back)
+function ensureStarterDecks(s) {
+  if ((s.starterDecksV || 0) >= STARTER_DECKS_VERSION) return false;
+  for (const k of DEFAULT_STARTERS) if (s.deckList.length < MAX_DECKS && !s.deckList.some((d) => d.classId === k && (d.starter || isStarterDeck(d)))) s.deckList.push(starterDeckOf(k));
+  s.starterDecksV = STARTER_DECKS_VERSION; return true;
+}
+// 1-click: a new deck holding the class's Starter Original (selected), or null when all deck slots are used
+export function createStarterDeck(classId) {
+  const s = loadDecks(); if (s.deckList.length >= MAX_DECKS || !STARTER_RECIPES[classId]) return null;
+  const d = starterDeckOf(classId); s.deckList.push(d); s.selectedDeckId = d.id; saveEcon(s); return d;
+}
+// replaces a deck's cards with its class's Starter Original
+export function loadStarterInto(deck) { if (!STARTER_RECIPES[deck.classId]) return false; deck.cards = { ...STARTER_RECIPES[deck.classId] }; return true; }
+export function loadDecks() { const s = loadEcon(); const a = ensureDecks(s), b = ensureStarterDecks(s); if (a || b) saveEcon(s); return s; }
 export function saveDeck(deck) { const s = loadDecks(); const i = s.deckList.findIndex((d) => d.id === deck.id); if (i >= 0) s.deckList[i] = deck; else if (s.deckList.length < MAX_DECKS) s.deckList.push(deck); else return false; saveEcon(s); return true; }
 export function deleteDeck(id) { const s = loadDecks(); s.deckList = s.deckList.filter((d) => d.id !== id); if (s.selectedDeckId === id) s.selectedDeckId = (s.deckList[0] || {}).id || null; if (!s.deckList.length) { delete s.deckList; ensureDecks(s); } saveEcon(s); }
 export function selectDeck(id) { const s = loadDecks(); s.selectedDeckId = id; saveEcon(s); }

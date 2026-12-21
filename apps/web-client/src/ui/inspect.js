@@ -10,7 +10,7 @@ import { isTH, thCardText } from '../classic/i18n.js';
 import { rarityLabel } from '../classic/helpers.js';
 import { makeCardMarkup, ensureMetaCardCss, typeLabel, CARD_H, CARD_W } from '../classic/cardMarkup.js';
 import { RO_LOCATION_LORE } from '../classic/lore.js';
-import { loadEcon, saveEcon, addCardToCollection, copyCap, ownedCount } from './meta.js';
+import { loadEcon, saveEcon, addCardToCollection, copyCap, ownedCount, STARTER_COPIES } from './meta.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
@@ -67,6 +67,7 @@ export function openInspect(host, id, { onClose } = {}) {
       : n >= cap ? L(`Collection limit reached (${cap})`, `ครบเพดานแล้ว (${cap} ใบ)`)
       : (s.dust || 0) < craft ? L('Not enough Arcane Dust', 'Arcane Dust ไม่พอ') : '';
     const disGain = e.normal > 0 ? dis.normal : e.golden > 0 ? dis.golden : dis.normal;
+    const keepStarter = n <= (STARTER_COPIES[id] || 0); // Starter Original copies (like Hearthstone Basic) can't be disenchanted
     const lore = RO_LOCATION_LORE[id] ? (isTH() ? RO_LOCATION_LORE[id].loreTh : RO_LOCATION_LORE[id].loreEn) : '';
     const setName = c.mvpDrop ? L('Endless Tower MVP', 'MVP หอคอยไร้สิ้นสุด') : STARTER_OF[id] ? L('Core · Starter', 'ชุดหลัก · เริ่มต้น') : L('Core', 'ชุดหลัก');
     const cls = (c.cardClass || 'neutral') === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[c.cardClass]?.name || c.cardClass;
@@ -80,7 +81,7 @@ export function openInspect(host, id, { onClose } = {}) {
           <div class="ins-cardwrap${look}${e.golden ? ' gold' : ''}"><div class="ins-fx"><span class="rfx" style="--z:${z.toFixed(3)}">${CM.cardHTML(c, {}, e.golden && !e.normal ? 'golden' : '')}</span></div></div>
           <div class="ins-count">${n ? `x${n}${e.golden ? ` <b>★${e.golden}</b>` : ''}` : starter ? L('Starter deck card', 'การ์ดเด็คเริ่มต้น') : L('Not owned', 'ยังไม่มี')}</div>
           <div class="ins-pedestal">
-            <button type="button" class="ins-btn dis" ${n ? '' : 'disabled'}><span>${L('Disenchant', 'ย่อยการ์ด')}</span><b>+${disGain}</b></button>
+            <button type="button" class="ins-btn dis" ${n && !keepStarter ? '' : 'disabled'} title="${keepStarter && n ? L('Starter Original cards cannot be disenchanted', 'การ์ดในเด็คต้นฉบับย่อยไม่ได้') : ''}"><span>${L('Disenchant', 'ย่อยการ์ด')}</span><b>+${disGain}</b></button>
             <div class="ins-dust"><i class="ins-crystal"></i><b>${s.dust || 0}</b><small>Arcane Dust</small></div>
             <button type="button" class="ins-btn create" ${canCreate ? '' : 'disabled'} title="${esc(createWhy)}"><span>${L('Create', 'สร้างการ์ด')}</span><b>${c.mvpDrop ? '&#128274;' : '-' + craft}</b></button>
           </div>
@@ -112,7 +113,7 @@ export function openInspect(host, id, { onClose } = {}) {
       msg = L(`Created ${c.name} (-${craft} Dust)`, `สร้าง ${c.name} แล้ว (-${craft} Dust)`); flash('create'); render();
     };
     $('.ins-btn.dis').onclick = () => {
-      const st = loadEcon(), en = st.collection[id]; if (!en || en.normal + en.golden === 0) return;
+      const st = loadEcon(), en = st.collection[id]; if (!en || en.normal + en.golden <= (STARTER_COPIES[id] || 0)) return;
       undo.push(snap(st)); const g = en.normal > 0 ? (en.normal--, dis.normal) : (en.golden--, dis.golden); st.dust = (st.dust || 0) + g; saveEcon(st);
       msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); flash('dis'); render();
     };
