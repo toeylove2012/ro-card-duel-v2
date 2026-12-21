@@ -80,9 +80,9 @@ export function mountPlayScreen(box, ctx) {
       </section>
       <section class="hp-right">
         <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
-        ${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}${m.aura ? ' aura99' : ''}">${m.aura ? '<span class="hp-aura"><i></i><i></i></span>' : ''}<span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
+        ${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
-          <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.aura ? ' · ★ Lv.99' : m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
+          <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
         ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}
@@ -292,12 +292,9 @@ const CSS = `
 .hs-wood .hp-hero{position:relative;margin-top:6px}
 .hs-wood .hp-arch{display:block;width:210px;height:262px;border-radius:105px 105px 14px 14px;overflow:hidden;padding:7px;background:linear-gradient(180deg,#fff1b0,#d6a33c 30%,#8a5a14 62%,#f5d27a);box-shadow:0 0 0 2px #2a1708,0 12px 26px #000c}
 .hs-wood .hp-arch img{width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:98px 98px 9px 9px;display:block}
-.hs-wood .hp-hero.golden .hp-arch{background:linear-gradient(180deg,#fffbe0,#ffd84a 28%,#c98a12 58%,#fff1a8);box-shadow:0 0 0 2px #2a1708,0 0 24px 6px #ffd24acc,0 12px 26px #000c}
-.hs-wood .hp-hero.golden .hp-arch::after{content:'';position:absolute;left:7px;right:7px;top:7px;bottom:7px;border-radius:98px 98px 9px 9px;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,250,215,.65) 46%,transparent 60%);background-size:260% 100%;mix-blend-mode:screen;animation:hsSheen 2.6s linear infinite}
-@keyframes hsSheen{from{background-position:130% 0}to{background-position:-130% 0}}
-.hs-wood .hp-aura{position:absolute;left:50%;bottom:-8px;width:0;height:0;pointer-events:none}
-.hs-wood .hp-aura i{position:absolute;left:-130px;top:-34px;width:260px;height:70px;border-radius:50%;border:3px solid rgba(120,200,255,.8);box-shadow:0 0 18px rgba(80,170,255,.85);animation:hsAura 2.8s linear infinite}
-.hs-wood .hp-aura i+i{border-color:rgba(255,215,90,.85);box-shadow:0 0 18px rgba(255,200,60,.85);width:200px;left:-100px;top:-22px;height:46px;animation-direction:reverse;animation-duration:2s}
+.hs-wood .hp-hero.golden .hp-arch{background:linear-gradient(115deg,transparent 0 46%,rgba(255,250,224,.95) 48%,rgba(255,231,150,.45) 49%,transparent 50.5%) -160% 0/260% 100% no-repeat,linear-gradient(180deg,#fff3b8 0%,#f7d56b 10%,#c88f22 30%,#6b4208 52%,#4a2c04 62%,#c88f22 78%,#f7d56b 92%,#a8721a 100%);box-shadow:0 0 0 2px #2a1708,inset 0 0 0 1.5px #fff3b8,0 0 24px 6px rgba(200,143,34,.6),0 12px 26px #000c;animation:hsGoldSweep 7.5s cubic-bezier(.5,0,.4,1) infinite}
+@keyframes hsGoldSweep{0%,72%{background-position:-160% 0,0 0}100%{background-position:260% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.hs-wood .hp-hero.golden .hp-arch{animation:none}}
 @keyframes hsAura{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .hs-wood .hp-pw{position:absolute;right:-26px;bottom:34px;width:60px;height:60px;border-radius:50%;overflow:hidden;border:3px solid #e8b94a;box-shadow:0 0 0 2px #2a1708,0 4px 10px #000c;background:#1a0408}
 .hs-wood .hp-pw img{width:100%;height:100%;object-fit:cover}

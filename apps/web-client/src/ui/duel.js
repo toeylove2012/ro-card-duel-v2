@@ -44,13 +44,9 @@ const CSS = `
 .cs-arch:hover .cs-frame,.cs-arch.sel .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 22px 6px #ffcf5acc,0 14px 26px #000c,inset 0 2px 0 #fff8d0}
 .cs-arch.sel .cs-name{border-color:#ffe58a;box-shadow:0 0 14px #ffcf5a}
 .cs-arch:focus-visible .cs-frame{box-shadow:0 0 0 3px #fff,0 0 22px 6px #ffcf5acc}
-.cs-arch.golden .cs-frame{background:linear-gradient(180deg,#fffbe0,#ffd84a 28%,#c98a12 58%,#fff1a8 100%);box-shadow:0 0 0 2px #3a0610,0 0 18px 4px #ffd24acc,0 10px 22px #000c}
-.cs-arch.golden .cs-frame::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,250,215,.7) 46%,transparent 60%);background-size:260% 100%;mix-blend-mode:screen;animation:csSheen 2.6s linear infinite}
-@keyframes csSheen{from{background-position:130% 0}to{background-position:-130% 0}}
-.cs-arch .cs-aura{position:absolute;left:50%;top:150px;width:0;height:0;z-index:0;pointer-events:none}
-.cs-arch .cs-aura i{position:absolute;left:-92px;top:-22px;width:184px;height:60px;border-radius:50%;border:3px solid rgba(120,200,255,.8);box-shadow:0 0 16px rgba(80,170,255,.85);animation:csAura 2.6s linear infinite}
-.cs-arch .cs-aura i+i{border-color:rgba(255,215,90,.85);box-shadow:0 0 16px rgba(255,200,60,.85);width:150px;left:-75px;top:-12px;height:40px;animation-direction:reverse;animation-duration:1.9s}
-.cs-arch.aura99 .cs-frame{box-shadow:0 0 0 2px #3a0610,0 0 24px 8px rgba(110,190,255,.75),0 0 12px 3px #ffd24a,0 10px 22px #000c}
+.cs-arch.golden .cs-frame{background:linear-gradient(115deg,transparent 0 46%,rgba(255,250,224,.95) 48%,rgba(255,231,150,.45) 49%,transparent 50.5%) -160% 0/260% 100% no-repeat,linear-gradient(180deg,#fff3b8 0%,#f7d56b 10%,#c88f22 30%,#6b4208 52%,#4a2c04 62%,#c88f22 78%,#f7d56b 92%,#a8721a 100%);box-shadow:0 0 0 2px #2a1802,inset 0 0 0 1.5px #fff3b8,0 0 18px 4px rgba(200,143,34,.6),0 10px 22px #000c;animation:csGoldSweep 7.5s cubic-bezier(.5,0,.4,1) infinite}
+@keyframes csGoldSweep{0%,72%{background-position:-160% 0,0 0}100%{background-position:260% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.cs-arch.golden .cs-frame{animation:none}}
 @keyframes csAura{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .cs-detail{position:sticky;top:10px;min-height:260px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#2a0610ee,#12020aee);border:2px solid #b8862c;box-shadow:0 10px 26px #000c;font-family:system-ui,'Noto Sans Thai',sans-serif;font-size:13px;line-height:1.4}
 .cs-detail h3{margin:0 0 8px;font:900 20px Georgia,'Noto Sans Thai',serif;color:#ffe7a8}
@@ -63,8 +59,7 @@ const CSS = `
 .cs-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px;background:linear-gradient(0deg,#0d0104f2,transparent)}
 .dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
 .dz .cs-go:disabled{opacity:.45;box-shadow:none}
-@media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}.cs-arch .cs-aura{top:104px}.cs-screen{padding:10px 8px 84px}}
-button,input,textarea,select{font-family:inherit}
+@media (max-width:820px){.cs-body{grid-template-columns:1fr}.cs-detail{position:static}.cs-grid{--w:104px;--gx:10px;gap:16px 10px}.dz .cs-arch{width:104px}.cs-arch .cs-frame{width:104px;height:130px;border-radius:52px 52px 10px 10px;padding:4px}.cs-arch .cs-frame img,.cs-arch .cs-frame::after{border-radius:48px 48px 7px 7px}.cs-arch .cs-frame::after{inset:4px}.cs-arch .cs-name{min-width:0;width:104px;font-size:11.5px;padding:4px}.cs-arch .cs-medal{width:32px;height:32px;top:100px;left:-6px}button,input,textarea,select{font-family:inherit}
 #roRotate{display:none;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1a08,#070d1c 70%);color:#ffe7a8;font:800 15px system-ui,'Noto Sans Thai',sans-serif}
 #roRotate b{font:900 24px Georgia,'Noto Sans Thai',serif;color:#fff1c8}
 #roRotate span{color:#e0c9a8;max-width:300px}
@@ -303,10 +298,9 @@ function goLandscape() {
   } catch {}
 }
 // Hero Mastery (thresholds live in GAME_RULES)
-const masteryOf = (w) => heroMastery(w); // includes the ?preview=golden / ?preview=aura99 owner preview
+const masteryOf = (w) => heroMastery(w); // includes the ?preview=golden owner preview
 const masteryLabel = (w) => { const m = masteryOf(w);
-  if (m.aura) return L(`★ Lv.99 Aura · ${w} wins`, `★ ออร่า Lv.99 · ชนะ ${w}`);
-  if (m.golden) return L(`Wins: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · Lv.99 Aura`, `ชนะ: ${w} / ${GAME_RULES.AURA99_HERO_WINS} · ออร่า Lv.99`);
+  if (m.golden) return L(`★ Golden Hero · ${w} wins`, `★ ฮีโร่ทอง · ชนะ ${w}`);
   return L(`Wins: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`, `ชนะ: ${w} / ${GAME_RULES.GOLDEN_HERO_WINS}`); };
 // the deck a class plays with (saved custom deck, else the starter deck), with golden copies from the collection
 const deckIdsFor = (heroKey) => getActiveDeck(heroKey) || Object.entries(HEROES[heroKey].deck || {}).flatMap(([id, n]) => Array(n).fill(id));
@@ -324,7 +318,7 @@ export function mountHub(root) {
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
   if (!document.getElementById('roPillars')) { const pl = document.createElement('div'); pl.id = 'roPillars'; pl.setAttribute('aria-hidden', 'true'); pl.innerHTML = '<i class="l"></i><i class="r"></i>'; document.body.appendChild(pl); } // carved tavern pillars beside the menus on wide screens
   watchLang(document.body);
-  if (PREVIEW && !document.getElementById('roPreview')) { const pb = document.createElement('div'); pb.id = 'roPreview'; pb.textContent = PREVIEW === 'aura99' ? 'PREVIEW · Golden Hero + Lv.99 Aura (not saved)' : 'PREVIEW · Golden Hero (not saved)'; pb.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:3000;padding:4px 10px;border-radius:8px;background:rgba(120,80,0,.85);border:1px solid #ffd76a;color:#fff3c8;font:700 12px system-ui,sans-serif;pointer-events:none'; document.body.appendChild(pb); }
+  if (PREVIEW && !document.getElementById('roPreview')) { const pb = document.createElement('div'); pb.id = 'roPreview'; pb.textContent = 'PREVIEW · Golden Hero (not saved)'; pb.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:3000;padding:4px 10px;border-radius:8px;background:rgba(120,80,0,.85);border:1px solid #ffd76a;color:#fff3c8;font:700 12px system-ui,sans-serif;pointer-events:none'; document.body.appendChild(pb); }
   hub();
 
   // Thai glyphs come from a web font: once it has loaded, redraw the Hub so its buttons never keep fallback-blank text
@@ -388,8 +382,8 @@ export function mountHub(root) {
     const st = store(), wins = st.classWins || {};
     let chosen = sel && ids.includes(sel) ? sel : null;
     const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
-      return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${m.aura ? ' aura99' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
-        ${m.aura ? '<span class="cs-aura"><i></i><i></i></span>' : ''}<span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
+      return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
+        <span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
         <span class="cs-medal"><img src="${powerArtOf(id)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${portrait(id)}'"></span>
         <span class="cs-name">${esc(h.name)}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
     box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
@@ -405,8 +399,8 @@ export function mountHub(root) {
         <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${powerArtOf(id)}" alt="" onerror="this.onerror=null;this.src='${portrait(id)}'"><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? thCardText(pw.text || '') : (pw.text || '')}</small></div></div></div>
         <div class="cs-sec"><b>${L('Job path', 'สายอาชีพ')}</b><div>${esc(h.path || '-')}</div>${(h.tags || []).length ? `<small>${esc(h.tags.join(' · '))}</small>` : ''}</div>
         <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
-          <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / (m.golden ? GAME_RULES.AURA99_HERO_WINS : GAME_RULES.GOLDEN_HERO_WINS))}%"></i></div>
-          <small>${m.aura ? L('★ Lv.99 Aura unlocked', '★ ปลดล็อกออร่า Lv.99 แล้ว') : m.golden ? L(`★ Golden Hero unlocked · Lv.99 Aura at ${GAME_RULES.AURA99_HERO_WINS} wins`, `★ ปลดล็อกฮีโร่ทองแล้ว · ออร่า Lv.99 ที่ ${GAME_RULES.AURA99_HERO_WINS} ชนะ`) : L(`Golden Hero at ${GAME_RULES.GOLDEN_HERO_WINS} wins`, `ฮีโร่ทองที่ ${GAME_RULES.GOLDEN_HERO_WINS} ชนะ`)}</small></div>
+          <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / GAME_RULES.GOLDEN_HERO_WINS)}%"></i></div>
+          <small>${m.golden ? L('★ Golden Hero + Golden Hero Power unlocked', '★ ปลดล็อกฮีโร่ทอง + สกิลฮีโร่ทองแล้ว') : L(`Golden Hero at ${GAME_RULES.GOLDEN_HERO_WINS} wins`, `ฮีโร่ทองเมื่อชนะ ${GAME_RULES.GOLDEN_HERO_WINS} ครั้ง`)}</small></div>
         <div class="cs-sec"><b>${L('Deck', 'เด็ค')}</b><div>${custom ? L('Custom deck (30)', 'เด็คที่จัดเอง (30 ใบ)') : L('Starter deck', 'เด็คเริ่มต้น')}${golden ? ` · ✨ ${golden} ${L('golden', 'ใบทอง')}` : ''}</div></div>`;
     };
     detail(chosen);

@@ -9,8 +9,7 @@ export const GAME_RULES = {
   TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
   PHASE2_HP_THRESHOLD: 0.5, // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
   JOB_CARD_COST: 2, // Mana to play the job card earned from an RO Job Quest (game-balance value, not RO data)
-  GOLDEN_HERO_WINS: 25, // Hero Mastery: wins with a class to unlock its Golden Hero
-  AURA99_HERO_WINS: 50 // Hero Mastery: wins with a class to unlock the RO Lv.99 aura
+  GOLDEN_HERO_WINS: 25 // Hero Mastery: wins with a class to unlock its Golden Hero + Golden Hero Power (the only mastery reward)
 };
 
 export const ELEMENT_ADVANTAGE = {
