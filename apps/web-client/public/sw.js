@@ -4,10 +4,18 @@ const BUILD = '__BUILD__';
 const SHELL = [/*__SHELL__*/];
 const MEDIA = [/*__MEDIA__*/];
 const SHELL_CACHE = 'ro-shell-' + BUILD;   // new every deploy (hashed JS/CSS)
-const MEDIA_CACHE = 'ro-media-v6';         // kept across deploys; bump when an image is replaced in place
+const MEDIA_CACHE = 'ro-media-v7';         // kept across deploys; bump when an image is replaced in place
 const FONT_CACHE = 'ro-fonts-v1';
 const KEEP = [SHELL_CACHE, MEDIA_CACHE, FONT_CACHE];
 const isMedia = (u) => /\.(webp|png|jpe?g|gif|svg|mp3|ogg|wav)$/i.test(u.pathname);
+// only a real 200 image / audio file is ever cached: an error page, an HTML fallback or a cut-off body must not
+// become permanent black card art
+const isAudio = (u) => /\.(mp3|ogg|wav)$/i.test(u.pathname);
+function goodMedia(res, u) {
+  if (!res || !res.ok || res.status !== 200) return false;
+  const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+  return ct.startsWith(isAudio(u) ? 'audio/' : 'image/') || (isAudio(u) && ct === 'application/ogg');
+}
 const isFont = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', (e) => {
@@ -23,6 +31,16 @@ async function cacheFirst(req, name) {
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+  return res;
+}
+// media: cache-first, but a page retry (?_r=1 after an <img> error) skips the cache and replaces a bad entry
+async function mediaFirst(req, u) {
+  const c = await caches.open(MEDIA_CACHE), retry = u.searchParams.has('_r');
+  const key = u.origin + u.pathname;
+  if (!retry) { const hit = await c.match(key, { ignoreSearch: true }); if (hit) return hit; }
+  const res = await fetch(key, { cache: retry ? 'reload' : 'default' });
+  if (goodMedia(res, u)) await c.put(key, res.clone()).catch(() => {});
+  else if (retry) await c.delete(key, { ignoreSearch: true }).catch(() => {});
   return res;
 }
 async function staleWhileRevalidate(req, name) {
@@ -46,7 +64,7 @@ self.addEventListener('fetch', (e) => {
   if (isFont(u)) return e.respondWith(staleWhileRevalidate(r, FONT_CACHE));
   if (u.origin !== location.origin) return;
   if (r.mode === 'navigate') return e.respondWith(navigate(r));
-  if (isMedia(u)) return e.respondWith(cacheFirst(r, MEDIA_CACHE));
+  if (isMedia(u)) return e.respondWith(mediaFirst(r, u));
   e.respondWith(cacheFirst(r, SHELL_CACHE)); // hashed JS/CSS + manifest: immutable per build
 });
 
@@ -57,7 +75,7 @@ self.addEventListener('message', (e) => {
     const c = await caches.open(MEDIA_CACHE);
     let done = 0;
     for (const url of MEDIA) {
-      try { if (!(await c.match(url, { ignoreSearch: true }))) { const res = await fetch(url); if (res.ok) await c.put(url, res); } } catch { /* offline: try next time */ }
+      try { if (!(await c.match(url, { ignoreSearch: true }))) { const res = await fetch(url); if (goodMedia(res, new URL(url, location.href))) await c.put(url, res); } } catch { /* offline: try next time */ }
       done++;
     }
     const all = await self.clients.matchAll();

@@ -133,7 +133,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!m.silenced) {
       if (m.poison) icons.push(`<i class="mi mi-poison" title="Poisonous">${MI.poison}</i>`);
       if (m.lifesteal) icons.push(`<i class="mi mi-life" title="Lifesteal">${MI.heart}</i>`);
-      if (m.windfury) icons.push(`<i class="mi mi-wind" title="Windfury">${MI.wind}</i>`);
       if (m.cleave) icons.push(`<i class="mi mi-cleave" title="Cleave">${MI.cleave}</i>`);
       if (m.counter > 0) icons.push(`<i class="mi mi-counter" title="Counter">${MI.counter}</i>`);
       if (m.spellDmg > 0) icons.push(`<i class="mi mi-spell" title="Spell Damage">${MI.spark}</i>`);
@@ -142,7 +141,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
+      (m.windfury && !m.silenced ? `<div class="m-wind" title="${U('Windfury', 'ตีเบิ้ล')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
       (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
@@ -388,6 +387,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull && !st.pendingFx;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
+    applyHold();
     lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
     const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? U('GAME OVER', 'จบเกม') : g.active === 0 ? U('END TURN', 'จบเทิร์น') : U('ENEMY TURN', 'เทิร์นศัตรู');
@@ -438,6 +438,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const alive = new Set(); for (const o of [0, 1]) for (const m of g.players[o].board) if (m.hp > 0) alive.add(m.uid);
     for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
       const uid = +el.dataset.uid; if (alive.has(uid) || corpses.has(uid)) continue;
+      if (!flipHold) flipHold = boardRects(); // whichever event removes it (dmg, die, destroy), survivors are pinned from here
       // exact rendered rect: the clone is centred on it and scaled by (rendered width / layout width), so the
       // phone 'scale:1.25' (or any hover lift) is matched pixel for pixel and nothing jumps when the corpse appears
       const r = el.getBoundingClientRect(), w = el.offsetWidth || 116, h = el.offsetHeight || 146;
@@ -462,18 +463,28 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (p) setTimeout(() => VFX.deathPuff(p, false), dur * 0.5); // shards burst as it dissolves
     await an.finished.catch(() => {}); c.remove();
   }
-  // FLIP: survivors keep their old spots while a corpse dissolves, then glide together to close the gap
+  // FLIP hold: from the first render that drops a dead minion (often the 'dmg' refresh, before 'die' runs) the survivors
+  // are pinned at their old spots with an inline translate; they stay still while the corpse dissolves, then glide once.
+  let flipHold = null; // Map uid -> old screen {x, y}
   function boardRects() { const m = new Map(); for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) { const r = el.getBoundingClientRect(); m.set(el.dataset.uid, { x: r.left, y: r.top }); } return m; }
-  function glideFrom(before, delay) {
-    const out = [];
+  function applyHold() { // after every render while held: re-pin (renderBoard may re-create or re-order the nodes)
+    if (!flipHold) return;
     for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
-      const b = before.get(el.dataset.uid); if (!b) continue; const r = el.getBoundingClientRect();
-      const dx = (b.x - r.left) / SCALE, dy = (b.y - r.top) / SCALE; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-      out.push(el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 300 / SPEED, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }).finished.catch(() => {}));
+      const b = flipHold.get(el.dataset.uid); if (!b) { el.style.translate = ''; continue; }
+      el.style.translate = ''; const r = el.getBoundingClientRect();
+      const dx = (b.x - r.left) / SCALE, dy = (b.y - r.top) / SCALE;
+      if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) el.style.translate = `${dx.toFixed(2)}px ${dy.toFixed(2)}px`;
     }
-    return Promise.all(out);
   }
-  function clearCorpses() { for (const c of corpses.values()) c.remove(); corpses.clear(); }
+  async function releaseHold() { // glide the pinned survivors into their new slots
+    if (!flipHold) return; flipHold = null; const out = [];
+    for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) {
+      const t = el.style.translate; if (!t) continue; el.style.translate = '';
+      out.push(el.animate([{ translate: t }, { translate: '0px 0px' }], { duration: 300 / SPEED, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.catch(() => {}));
+    }
+    await Promise.all(out);
+  }
+  function clearCorpses() { for (const c of corpses.values()) c.remove(); corpses.clear(); flipHold = null; for (const el of stage.querySelectorAll('#board-0 .minion, #board-1 .minion')) el.style.translate = ''; }
 
   // ---------- combat history tiles (Hearthstone / Classic side strip) ----------
   const HISTORY = [];
@@ -692,17 +703,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
         if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } refresh(); await pace(280);
       } else if (e.type === 'summon') {
-        refresh();
+        await releaseHold(); refresh();
         const el = $(`.minion[data-uid="${e.uid}"]`); const m = (E.findMinion(g, e.uid) || {}).m; const c = m && cards[m.id];
         if (el) VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); sfx.play(); await pace(350);
       } else if (e.type === 'die') {
         const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === e.uid) cur.tgtKilled = true; renderHistory(); }
         // several deaths in one resolution dissolve together; the survivors glide once, after the last one
-        const before = boardRects(); refresh();
+        refresh(); // if a 'dmg' refresh already dropped it, the survivors have been pinned since then
         const dying = [killCorpse(e.uid, snap[e.uid])];
         while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
-        const glide = glideFrom(before, 500 / SPEED);
-        await Promise.all(dying); await glide;
+        await Promise.all(dying); // survivors hold still for the whole ~500ms dissolve...
+        await releaseHold(); // ...then glide together once
       } else if (e.type === 'secret') {
         acted = true; const d = cards[e.id];
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
@@ -721,6 +732,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         refresh(); sfx.turn(); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
+    await releaseHold(); // never leave survivors pinned after the queue
     if (acted) await pace(260); // breathing room so each action can be read
   }
 
@@ -1093,6 +1105,20 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (hudLayer.classList.contains('menu-open') && !e.target.closest('#hudMenu,#hudMenuBtn')) setMenu(false);
     if (hudLayer.classList.contains('log-open') && !e.target.closest('#hudLog,#hudMenu')) setLogSheet(false);
   }, true);
+  // Broken art never stays a black box: an <img> that fails is retried once with a cache-bust (?_r=1, which also makes
+  // the service worker refetch and replace a bad cached copy), then falls back to the manifest's default art.
+  // Capture phase: 'error' does not bubble. Installed once on the document so the Hub / Collection are covered too.
+  if (!window.__roImgFix) {
+    window.__roImgFix = true;
+    const FB = CM.fallbackArt();
+    document.addEventListener('error', (ev) => {
+      const im = ev.target; if (!im || im.tagName !== 'IMG') return;
+      const src = im.getAttribute('src') || ''; if (!src || src.startsWith('data:')) return;
+      if (!im.dataset.artRetry) { im.dataset.artRetry = '1'; im.src = src + (src.includes('?') ? '&' : '?') + '_r=1'; return; }
+      if (!im.dataset.artFb && FB && !src.split('?')[0].endsWith(FB.split('?')[0])) { im.dataset.artFb = '1'; im.src = FB; return; }
+      im.style.visibility = 'hidden'; // even the fallback failed (offline + uncached): show the frame's tint, not a black hole
+    }, true);
+  }
   // History tiles: hover (mouse) or tap / tap-hold (touch) opens the card; tapping anywhere else closes it
   rootEl.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('.h-tile');

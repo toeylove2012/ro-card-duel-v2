@@ -112,7 +112,7 @@ button{font-family:inherit;cursor:pointer}
 #endTurn:disabled{background:linear-gradient(180deg,#64646c,#38383f);color:#151518;border-color:#26262c;cursor:default}
 
 /* ---------- Cards (Painted Art + Ornate Frames) ---------- */
-.card{position:absolute;left:0;top:0;width:138px;height:194px;border-radius:12px;background:linear-gradient(165deg,#5a4329 0%,#322214 52%,#1c120a 100%);border:3px solid #c69f59;box-shadow:0 8px 18px #000c,inset 0 1px 0 #ffe9b566,inset 0 -2px 8px #0008;transition:transform .18s cubic-bezier(.22,.8,.36,1),box-shadow .2s;transform-origin:50% 100%;cursor:pointer;will-change:transform}
+.card{position:absolute;left:0;top:0;width:138px;height:194px;border-radius:12px;background:linear-gradient(165deg,#5a4329 0%,#322214 52%,#1c120a 100%);border:3px solid #c69f59;box-shadow:0 8px 18px #000c,inset 0 1px 0 #ffe9b566,inset 0 -2px 8px #0008;transition:transform .18s cubic-bezier(.22,.8,.36,1),box-shadow .2s;transform-origin:50% 100%;cursor:pointer}
 .card::before{content:"";position:absolute;inset:3px;border-radius:8px;border:1px solid #ffdca033;pointer-events:none}
 /* Minion: sturdy carved portrait frame */
 .card.is-minion{border-radius:14px 14px 10px 10px;background:linear-gradient(170deg,#5b442b 0%,#2f2014 54%,#1a1109 100%);border-color:#cfa65e}
@@ -163,6 +163,9 @@ button{font-family:inherit;cursor:pointer}
 
 #hand{position:absolute;left:220px;top:784px;width:960px;height:198px;z-index:20}
 #hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important;z-index:100!important}
+/* no persistent will-change on cards: with it Chrome keeps the 1x bitmap and the first hover zoom is blurry.
+   Without it the layer re-rasterises at the hover scale when the lift transition ends. Only a dragged ghost keeps it. */
+#hand .card,#hand .card:hover{will-change:auto}
 #hand .card.selected{transform:translate3d(var(--hx),calc(var(--hy) - 102px),0) scale(1.14) rotate(0deg)!important;z-index:99!important;box-shadow:0 0 0 3px #7fe9ff,0 0 26px 8px #4cc9ff99}
 
 /* ---------- Badges ---------- */
@@ -1813,3 +1816,14 @@ button{font-family:inherit;cursor:pointer}
 #hudRail .h-pop.has-pair .h-info{width:auto;max-width:248px}
 #hudRail .h-pop.has-pair .h-pair{gap:4px}
 #hudRail .h-pop .h-card.pair{width:calc(138px * var(--pk));height:calc(194px * var(--pk))}
+
+/* ---- Windfury: a subtle swirling wind aura around the minion frame (Hearthstone style), no badge icon ---- */
+.m-wind{position:absolute;left:-6px;top:-10px;width:128px;height:154px;filter:drop-shadow(0 0 3px rgba(40,140,220,.9));border-radius:50%;pointer-events:none;z-index:0;
+  -webkit-mask:radial-gradient(closest-side,transparent 76%,#000 83%,#000 94%,transparent 100%);mask:radial-gradient(closest-side,transparent 76%,#000 83%,#000 94%,transparent 100%)}
+.m-wind::before,.m-wind::after{content:'';position:absolute;inset:0;border-radius:50%}
+.m-wind::before{background:conic-gradient(from 0deg,transparent 0 8%,rgba(110,205,255,1) 14%,transparent 24%,transparent 40%,rgba(235,252,255,1) 47%,transparent 57%,transparent 72%,rgba(90,190,250,1) 79%,transparent 89%);
+  animation:mWindSpin 2.4s linear infinite;filter:blur(.8px)}
+.m-wind::after{background:conic-gradient(from 90deg,transparent 0 18%,rgba(60,170,240,.85) 26%,transparent 36%,transparent 62%,rgba(220,248,255,.85) 70%,transparent 80%);
+  animation:mWindSpin 3.6s linear infinite reverse;filter:blur(2px);opacity:.8}
+@keyframes mWindSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.m-wind::before,.m-wind::after{animation:none}}

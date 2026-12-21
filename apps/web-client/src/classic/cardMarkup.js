@@ -52,6 +52,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const k = { fire: 'fire', ice: 'ice', lightning: 'lightning', poison: 'poison', arrow: 'spell_arrow_trap', holy: 'holy', heal: 'holy', bullet: 'gun', shadow: 'spell_shuriken' }[st] || 'knight';
     return artUrl(k) || artUrl('knight');
   }
+  const fallbackArt = () => artUrl('knight') || asset(PO.swordsman || '');
   const dArt = (d) => d.art || { icon: 'sprite', c1: '#ffe49c', c2: '#3a2810' };
   function cardInner(d, o = {}) {
     const refLv = o.refine ?? (d.type === 'weapon' ? 0 : (d.refine || 0));
@@ -81,7 +82,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
   }
   const cardClasses = (d, extra = '') => `card is-${d.type} cls-${H.cardClassOf(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${d.isSecret ? ' is-secret' : ''}${extra ? ' ' + extra : ''}`;
   const cardHTML = (d, o = {}, extra = '', attrs = '') => `<div class="${cardClasses(d, extra)}" ${attrs}>${cardInner(d, o)}</div>`;
-  return { cardArtImg, cardInner, cardHTML, cardClasses };
+  return { cardArtImg, fallbackArt, cardInner, cardHTML, cardClasses };
 }
 
 // ---- meta screens: the stage's card CSS + the frame CSS, scoped under .rfx (outside the duel) ----

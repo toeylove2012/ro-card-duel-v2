@@ -57,6 +57,7 @@ const boxOf = (page, s) => page.evaluate((s) => { const e = document.querySelect
 const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
 
 // ---- death in place, History pairs, hidden enemy Secret, spell wind-up, board keywords (needs window.__T) ----
+let expectMissing = false; // the broken-art test requests a missing file on purpose
 async function uxChecks(page, vp) {
   if (!(await page.evaluate(() => !!(window.__T && window.__T.afterAction && !window.__T.g.over)))) return;
   const errBefore = failures.length;
@@ -74,17 +75,20 @@ async function uxChecks(page, vp) {
     await page.mouse.move(5, 5); await page.waitForTimeout(200);
   }
   // 2+3) attack -> damage -> death: the corpse appears exactly where the minion was and dissolves in place
-  const before = await relBox(`.minion[data-uid="${v}"]`);
+  const before = await relBox(`.minion[data-uid="${v}"]`), wBefore = await relBox(`.minion[data-uid="${w}"]`); const wSamples = [];
   await page.evaluate(({ a, v }) => { const T = window.__T, g = T.g; const en = g.players[1]; const i = en.board.findIndex((m) => m.uid === v); en.board.splice(i, 1);
     g.events.push({ type: 'attack', from: { side: 0, kind: 'minion', uid: a }, to: { side: 1, kind: 'minion', uid: v } }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: v }, amt: 3 }, { type: 'die', uid: v }); T.afterAction(); }, { a, v });
   const samples = [];
-  for (let k = 0; k < 60; k++) { const s = await relBox('#corpseLayer .corpse'); if (s) samples.push(s); else if (samples.length) break; await page.waitForTimeout(25); }
+  for (let k = 0; k < 60; k++) { const s = await relBox('#corpseLayer .corpse'); if (s) { samples.push(s); const ws = await relBox(`.minion[data-uid="${w}"]`); if (ws) wSamples.push(ws); } else if (samples.length) break; await page.waitForTimeout(25); }
   if (!samples.length) fail(vp, 'death', 'no corpse was drawn for the dying minion');
   else {
     const f = samples[0], d0 = Math.max(Math.abs(f.x - before.x), Math.abs(f.y - before.y), Math.abs(f.w - before.w), Math.abs(f.h - before.h));
     const cx = (s) => s.x + s.w / 2, cy = (s) => s.y + s.h / 2, drift = Math.max(...samples.map((s) => Math.hypot(cx(s) - cx(f), cy(s) - cy(f))));
     if (d0 > 2) fail(vp, 'death', `corpse spawned ${d0.toFixed(1)}px off the minion's rect (${JSON.stringify(before)} vs ${JSON.stringify(f)})`);
     if (drift > 2) fail(vp, 'death', `corpse moved ${drift.toFixed(1)}px while dying (should stay in place)`);
+    // survivors hold still while the corpse dissolves (even though the 'dmg' refresh already dropped the dead node)
+    const hold = Math.max(0, ...wSamples.map((s) => Math.hypot(s.x - wBefore.x, s.y - wBefore.y)));
+    if (hold > 1.5) fail(vp, 'death', `survivor moved ${hold.toFixed(1)}px while the corpse was still dissolving`);
   }
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 10000 }).catch(() => fail(vp, 'death', 'death chain never finished'));
   const pair = await page.evaluate(() => { const t = document.querySelector('.h-tile .h-pair'); if (!t) return null; const tile = t.closest('.h-tile'); tile.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); if (!tile.classList.contains('open')) tile.classList.add('open'); const pop = tile.querySelector('.h-pop'), r = pop.getBoundingClientRect();
@@ -97,6 +101,22 @@ async function uxChecks(page, vp) {
     if (vp.height <= 520 && pair.w > 260.5) fail(vp, 'history', `phone pair popover is ${Math.round(pair.w)}px wide (> 260)`);
     if (!pair.in) fail(vp, 'history', 'pair popover runs off the screen');
   }
+  // ...and afterwards it has glided into its new slot (the board re-centred)
+  { const wAfter = await relBox(`.minion[data-uid="${w}"]`); if (wAfter && Math.abs(wAfter.x - wBefore.x) < 2) fail(vp, 'death', 'survivor never glided into its new slot'); }
+  // Windfury: a swirling aura on the frame, no small icon
+  { const wf = await page.evaluate(() => { const T = window.__T, m = T.g.players[1].board[0]; if (!m) return null; m.windfury = true; T.render(); const e = document.querySelector(`.minion[data-uid="${m.uid}"]`); const r = { aura: !!e.querySelector('.m-wind'), icon: !!e.querySelector('.mi-wind') }; m.windfury = false; T.render(); return r; });
+    if (wf && (!wf.aura || wf.icon)) fail(vp, 'windfury', `aura ${wf.aura}, icon ${wf.icon}`); }
+  // hand cards carry no persistent will-change (Chrome would keep a blurry 1x bitmap for the first hover zoom)
+  { const wc = await page.evaluate(() => { const c = document.querySelector('#hand .card[data-hand]'); return c ? getComputedStyle(c).willChange : 'auto'; });
+    if (wc !== 'auto') fail(vp, 'hover', `hand card will-change is '${wc}'`); }
+  // broken art: retried with ?_r=1, then the fallback art (never a black box)
+  expectMissing = true;
+  { const fb = await page.evaluate(async () => { const im = document.createElement('img'); document.getElementById('stage').appendChild(im); im.src = 'assets/__missing_art__.webp';
+      for (let k = 0; k < 40 && !im.dataset.artFb; k++) await new Promise((r) => setTimeout(r, 50));
+      for (let k = 0; k < 40 && !(im.complete && im.naturalWidth); k++) await new Promise((r) => setTimeout(r, 50));
+      const o = { retried: im.dataset.artRetry === '1', fb: im.dataset.artFb === '1', ok: im.naturalWidth > 0 }; im.remove(); return o; });
+    if (!fb.retried || !fb.fb || !fb.ok) fail(vp, 'art', 'broken image fallback: ' + JSON.stringify(fb)); }
+  await page.waitForTimeout(200); expectMissing = false;
   // the survivor glided back to the centre slot
   const glide = await page.evaluate((w) => { const e = document.querySelector(`.minion[data-uid="${w}"]`); return e ? e.getAnimations().filter((x) => x.playState === 'running').length : -1; }, w);
   if (glide > 0) fail(vp, 'death', 'survivor still mid-glide after the chain finished');
@@ -122,8 +142,8 @@ for (const vp of VIEWPORTS) {
   await ctx.addInitScript((lang) => { try { localStorage.setItem('ro_duel_lang', lang); } catch {} }, process.env.QA_LANG || 'th');
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fail(vp, 'page', 'JS error: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) fail(vp, 'console', m.text()); });
-  page.on('response', (r) => { if (r.status() >= 400 && !/fonts\.g/.test(r.url())) fail(vp, 'http', `${r.status()} ${r.url()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !expectMissing && !/fonts\.g|ERR_FAILED/.test(m.text())) fail(vp, 'console', m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400 && !/fonts\.g|__missing_art__/.test(r.url())) fail(vp, 'http', `${r.status()} ${r.url()}`); });
   await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   const check = async (screen, opts = {}) => {
     await page.waitForTimeout(400);
