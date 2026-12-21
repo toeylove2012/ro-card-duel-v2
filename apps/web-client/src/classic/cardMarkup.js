@@ -33,6 +33,15 @@ export function typeLabel(d) {
   return '';
 }
 
+// Golden-card atmosphere inside the art frame (shown only on .golden cards): by element, else keyword, else gold stardust
+export function fxKind(d, elem) {
+  if (elem === 'fire') return 'fire';
+  if (elem === 'water') return 'ice';
+  if (elem === 'wind') return 'wind';
+  if (elem === 'holy') return 'holy';
+  if (elem === 'shadow' || d.poisonous || /poison/i.test(d.text || '')) return 'mist';
+  return 'stars';
+}
 export function makeCardMarkup({ elementOf, manifest, asset }) {
   const CA = manifest.CARD_ARTS, PO = manifest.PORTRAITS;
   const artUrl = (k) => (CA[k] ? asset(CA[k]) : '');
@@ -55,7 +64,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const plainLen = String(txt).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').length + (d.type === 'weapon' ? 8 : 0);
     const fit = plainLen > 140 ? ' xl' : plainLen > 95 ? ' lg' : plainLen > 60 ? ' md' : plainLen < 30 ? ' sh' : '';
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
-      `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"><div class="art-tint" style="background:${H.artBG(art)}"></div></div>${H.elemPipHTML(elem)}` +
+      `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"><div class="art-tint" style="background:${H.artBG(art)}"></div><i class="c-fx fx-${fxKind(d, elem)}" aria-hidden="true"></i></div>${H.elemPipHTML(elem)}` +
       `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
       `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${txt}</span></div>`;
     if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');

@@ -102,3 +102,38 @@
   background:radial-gradient(circle,rgba(255,250,215,.95) 0 1.2px,transparent 2.2px) 12% 18%/38px 42px,radial-gradient(circle,rgba(255,226,120,.9) 0 1px,transparent 2px) 64% 52%/46px 50px,
     linear-gradient(115deg,transparent 32%,rgba(255,248,210,.5) 45%,rgba(255,215,90,.22) 52%,transparent 64%) 0 0/260% 100%;
   animation:rfGoldTwinkle 2.4s ease-in-out infinite,rfGoldSweep 3.4s linear infinite}
+
+/* === GOLDEN CARDS, Hearthstone-style: ornate metallic gold body, dark text box + dark ribbon with white text === */
+.card.golden{border-color:#fff3c0 #e8b84a #7a4e08 #e8b84a!important;
+  background:radial-gradient(ellipse 85% 50% at 50% 26%,rgba(255,248,210,.55),transparent 62%),
+    repeating-linear-gradient(45deg,rgba(110,64,0,.14) 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,rgba(255,244,190,.14) 0 1.5px,transparent 1.5px 7px),
+    radial-gradient(circle at 12% 88%,rgba(255,240,170,.5),transparent 22%),radial-gradient(circle at 88% 88%,rgba(255,240,170,.5),transparent 22%),
+    linear-gradient(160deg,#fff1b8 0%,#ecc052 20%,#b47c16 42%,#f7d87e 60%,#9c660e 80%,#5a3604 100%)!important}
+.card.golden .c-art{border:2.5px solid #ffe08a!important;box-shadow:0 0 0 2px #5a3604,0 0 0 4px #ffd24a,0 0 0 5.5px #7a4e08,0 0 16px rgba(255,200,60,.85),inset 0 0 14px #000a!important}
+.card.card.golden .c-text{background:linear-gradient(180deg,rgba(45,40,34,.93),rgba(35,31,27,.95))!important;border:1.5px solid #e8c476!important;
+  box-shadow:inset 0 0 10px rgba(0,0,0,.65),0 0 0 1px #5a3604,0 0 8px rgba(255,205,80,.35)!important;color:#fff!important}
+.card.card.golden .c-text b,.card.card.golden .c-text strong{color:#fff3c4!important;text-shadow:0 0 4px rgba(255,214,110,.45)!important}
+.card.card.golden .c-text i,.card.card.golden .c-text em{color:#f3e6c8!important}
+.card.card.golden .c-name{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 30' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%235a534b'/><stop offset='.5' stop-color='%233a3530'/><stop offset='1' stop-color='%23201c18'/></linearGradient><linearGradient id='e' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23b07a18'/><stop offset='.5' stop-color='%23fff0b0'/><stop offset='1' stop-color='%23b07a18'/></linearGradient></defs><path d='M1 11 L13 8.5 Q80 -1.5 147 8.5 L159 11 L152 18.5 L159 27 L146 24.5 Q80 15 14 24.5 L1 27 L8 18.5 Z' fill='url(%23g)' stroke='url(%23e)' stroke-width='2.2'/><path d='M15 10.5 Q80 2 145 10.5' fill='none' stroke='%23ffe9a8' stroke-opacity='.55' stroke-width='1'/></svg>") center/100% 100% no-repeat!important}
+.card.card.golden .c-name text{fill:#fff;stroke:rgba(0,0,0,.85);stroke-width:1px}
+
+/* atmosphere inside the art frame of golden cards (screen blend, CSS only) */
+.card .c-fx{display:none}
+.card.golden .c-fx{display:block;position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;z-index:2;border-radius:inherit;font-style:normal}
+.card.golden .c-fx.fx-fire{background:radial-gradient(circle,rgba(255,196,80,.95) 0 1.3px,transparent 2.3px) 0 0/22px 26px,radial-gradient(circle,rgba(255,96,24,.85) 0 1px,transparent 2px) 11px 13px/30px 34px,linear-gradient(to top,rgba(255,96,0,.38),transparent 58%);animation:fxRise 2.4s linear infinite}
+.card.golden .c-fx.fx-ice{background:radial-gradient(circle,rgba(235,250,255,.95) 0 1.2px,transparent 2.2px) 0 0/24px 24px,radial-gradient(circle,rgba(140,210,255,.9) 0 1.6px,transparent 2.6px) 9px 7px/30px 30px,linear-gradient(to bottom,rgba(120,200,255,.28),transparent 60%);animation:fxFall 3.2s linear infinite}
+.card.golden .c-fx.fx-wind{background:repeating-linear-gradient(100deg,transparent 0 18px,rgba(225,255,240,.45) 18px 19.5px,transparent 19.5px 40px) 0 0/200% 100%,repeating-linear-gradient(96deg,transparent 0 30px,rgba(180,255,220,.3) 30px 31px,transparent 31px 64px) 0 0/200% 100%;animation:fxWind 1.8s linear infinite}
+.card.golden .c-fx.fx-holy{inset:-35%;background:repeating-conic-gradient(from -20deg at 50% 18%,rgba(255,232,150,.32) 0 5deg,transparent 5deg 15deg),radial-gradient(circle at 50% 18%,rgba(255,244,200,.55),transparent 40%);animation:fxHoly 5s ease-in-out infinite;transform-origin:50% 18%}
+.card.golden .c-fx.fx-mist{background:radial-gradient(ellipse 40% 30% at 25% 80%,rgba(180,90,255,.5),transparent 70%),radial-gradient(ellipse 45% 32% at 75% 95%,rgba(90,255,150,.42),transparent 70%),radial-gradient(ellipse 35% 26% at 55% 60%,rgba(160,80,240,.35),transparent 70%);background-size:100% 160%;animation:fxMist 4.5s ease-in-out infinite;filter:blur(2px)}
+.card.golden .c-fx.fx-stars{background:radial-gradient(circle,rgba(255,240,170,.95) 0 1px,transparent 1.8px) 0 0/19px 21px,radial-gradient(circle,rgba(255,214,90,.85) 0 .9px,transparent 1.7px) 8px 11px/27px 25px,
+    linear-gradient(120deg,transparent 35%,rgba(255,250,225,.55) 47%,rgba(255,214,110,.25) 53%,transparent 65%) 0 0/300% 100%;animation:fxStars 2.6s ease-in-out infinite,fxSheen 3.8s linear infinite}
+@keyframes fxRise{from{background-position:0 0,11px 13px,0 0}to{background-position:0 -26px,11px -21px,0 0}}
+@keyframes fxFall{from{background-position:0 0,9px 7px,0 0}to{background-position:4px 24px,3px 37px,0 0}}
+@keyframes fxWind{from{background-position:0 0,0 0}to{background-position:-100% 0,-50% 0}}
+@keyframes fxHoly{0%,100%{opacity:.65;transform:rotate(-4deg)}50%{opacity:1;transform:rotate(4deg)}}
+@keyframes fxMist{0%{background-position:0 30%;opacity:.55}50%{opacity:1}100%{background-position:0 -30%;opacity:.55}}
+@keyframes fxStars{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes fxSheen{from{background-position:0 0,8px 11px,150% 0}to{background-position:0 0,8px 11px,-150% 0}}
+@media (prefers-reduced-motion:reduce){.card.golden .c-fx{animation:none}}
+/* keep the golden sparkles off the dark text box so the white text stays crisp */
+.card.golden::after,#hand .card.golden::after{-webkit-mask:linear-gradient(#000 0 54%,transparent 60%);mask:linear-gradient(#000 0 54%,transparent 60%)}
