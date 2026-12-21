@@ -1712,4 +1712,17 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .wpn-atk{transform-origin:0 100%}#clsRoot.compact .wpn-dur{transform-origin:100% 100%}
 #clsRoot.compact .deck .count{scale:var(--bk,1);transform-origin:0 100%}
 #clsRoot.compact #enemyHandCount{scale:var(--bk,1);transform-origin:50% 0}
-#clsRoot.compact .hero-name{font-size:15px}
+#clsRoot.compact .hero-name{font-size:15px;left:-16px;right:-16px;padding:0 6px;letter-spacing:-.2px}
+
+/* stat numbers always readable: damaged Health stays crisp white on the red drop (it used to turn red-on-red) */
+.badge b{z-index:1;opacity:1;color:#fff}
+.badge.damaged b{color:#fff;-webkit-text-stroke:1px #2a0000;paint-order:stroke fill;text-shadow:0 0 2px #000,0 0 5px #000,0 2px 2px #000}
+.badge.damaged svg path:first-child{filter:brightness(.82) saturate(1.15)}
+/* hand: ONE glow — green when playable, violet-gold when playable with its Memory upgrade active */
+#hand .card.mem-on{box-shadow:0 0 0 1.5px #b9a2ff99,0 8px 18px #000c}
+#hand .card.mem-on.playable{box-shadow:0 0 0 3px #ffd76a,0 0 20px 7px #a97bffd0,0 8px 18px #000c}
+#handPeek .card.mem-on.playable{box-shadow:0 0 0 3px #ffd76a,0 0 20px 7px #a97bffd0,0 8px 18px #000c}
+/* History tiles: high-contrast action icon */
+.h-tile .h-ico{background:#0d1422;border:2px solid #ffd97a;color:#ffe08a;text-shadow:0 0 2px #000,0 1px 1px #000;font-size:11px;line-height:16px}
+.h-tile.foe .h-ico{border-color:#ff8a7a}
+#hudRail .h-tile .h-ico{width:19px;height:19px;font-size:11px;line-height:15px}

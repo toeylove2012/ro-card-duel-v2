@@ -206,6 +206,20 @@ for (const vp of VIEWPORTS) {
         if (!pb || pb.h < vp.height * 0.55 || !pb.in) fail(vp, 'touch', `long-press inspect of a minion: ${JSON.stringify(pb)}`);
         if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_inspect.png` });
         await page.touchscreen.tap(Math.round(vp.width / 2), 8); await page.waitForTimeout(300); } }
+    // damaged Heroes and minions keep a visible white Health number (it used to go red-on-red); needs the harness hook
+    { const r = await page.evaluate(() => {
+        const T = window.__T; if (!T) return 'skip';
+        for (const P of T.g.players) { P.hp = Math.max(1, P.hp - 7); for (const m of P.board) if (!m.isLocation && m.maxHp > 1) m.hp = Math.max(1, m.hp - 1); }
+        T.render();
+        const bad = [], hp = [...document.querySelectorAll('#hero-0 .badge.hp, #hero-1 .badge.hp, #board-0 .minion .badge.hp, #board-1 .minion .badge.hp')];
+        for (const e of hp) { const b = e.querySelector('b'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), t = b.textContent.trim();
+          if (!t || r.width < 4 || r.height < 6 || cs.visibility === 'hidden' || +cs.opacity < 0.95 || cs.color !== 'rgb(255, 255, 255)') bad.push(`${e.closest('[id],.minion').id || 'minion'} "${t}" ${cs.color} ${Math.round(r.height)}px`);
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (top && !e.contains(top) && !top.closest('#hudLayer')) bad.push(`${t} covered by ${top.className}`); }
+        return { n: hp.length, damaged: document.querySelectorAll('.badge.hp.damaged').length, bad };
+      });
+      if (r !== 'skip') { if (r.n < 3 || r.bad.length) fail(vp, 'hp', `Health numbers after damage: ${JSON.stringify(r)}`); else console.log(`  ${vp.width}x${vp.height} hp: ${r.n} Health badges (${r.damaged} damaged) all show a white number`); }
+      if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_damaged.png` }); }
+    { const both = await page.evaluate(() => document.querySelectorAll('#hand .mem-badge').length); if (both) fail(vp, 'hand', 'Memory pill still floats over hand cards'); }
   }
   await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });

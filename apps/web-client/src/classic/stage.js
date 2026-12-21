@@ -254,8 +254,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const ec = E.effectiveCost(g, 0, c), memOn = E.memoryUpgradeActive(g, 0, c);
       if (memOn) cls.push('mem-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
-      const memBadge = memOn ? `<i class="mem-badge" title="${U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')}">&#10227; ${d.memory ? U(`Memory ${d.memory}`, `ความทรงจำ ${d.memory}`) : U('Ready', 'พร้อม')}</i>` : '';
-      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec }) + memBadge);
+      const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
+      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec })); // Memory-ready = the violet-gold glow (no floating pill)
+      el.title = memOn ? memTitle : '';
       el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
     }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
