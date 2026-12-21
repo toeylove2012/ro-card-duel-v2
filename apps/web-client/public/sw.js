@@ -1,6 +1,6 @@
 // Offline cache. Pages, scripts and data: network first (falls back to cache offline) so a new deploy is picked up at once.
 // Images and audio: cache first (refreshed in the background).
-const C = 'ro-duel-v2-3'; // bumped: HD art bundle replaced images in place
+const C = 'ro-duel-v2-4'; // bumped when images are replaced in place
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

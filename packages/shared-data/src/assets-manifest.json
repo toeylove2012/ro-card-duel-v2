@@ -206,7 +206,37 @@
     "art_boss_entweihen": "/assets/card_art_entweihen.webp",
     "art_boss_naght": "/assets/card_art_naght_sieger.webp",
     "ro_booster_pack_cut": "/assets/ro_booster_pack_cut.webp",
-    "art_rz_remember": "/assets/rz_remember.webp"
+    "art_rz_remember": "/assets/rz/hp_remember.webp",
+    "art_rz_appa": "/assets/rz/appa.webp",
+    "art_rz_felt": "/assets/rz/felt.webp",
+    "art_rz_witch_scent": "/assets/rz/witch_scent.webp",
+    "art_rz_otto": "/assets/rz/otto.webp",
+    "art_rz_ram": "/assets/rz/ram.webp",
+    "art_rz_rom": "/assets/rz/rom.webp",
+    "art_rz_failed_loop": "/assets/rz/failed_loop.webp",
+    "art_rz_patrasche": "/assets/rz/patrasche.webp",
+    "art_rz_shamac": "/assets/rz/shamac.webp",
+    "art_rz_rem": "/assets/rz/rem.webp",
+    "art_rz_beatrice": "/assets/rz/beatrice.webp",
+    "art_rz_invisible_providence": "/assets/rz/invisible_providence.webp",
+    "art_rz_crusch": "/assets/rz/crusch.webp",
+    "art_rz_wilhelm": "/assets/rz/wilhelm.webp",
+    "art_rz_garfiel": "/assets/rz/garfiel.webp",
+    "art_rz_el_minya": "/assets/rz/el_minya.webp",
+    "art_rz_gospel": "/assets/rz/gospel.webp",
+    "art_rz_roswaal": "/assets/rz/roswaal.webp",
+    "art_rz_puck": "/assets/rz/puck.webp",
+    "art_rz_cor_leonis": "/assets/rz/cor_leonis.webp",
+    "art_rz_crossroads": "/assets/rz/crossroads.webp",
+    "art_rz_echidna": "/assets/rz/echidna.webp",
+    "art_rz_julius": "/assets/rz/julius.webp",
+    "art_rz_white_whale_fog": "/assets/rz/white_whale_fog.webp",
+    "art_rz_checkpoint": "/assets/rz/checkpoint.webp",
+    "art_rz_emilia": "/assets/rz/emilia.webp",
+    "art_rz_true_plan": "/assets/rz/true_plan.webp",
+    "art_rz_satella": "/assets/rz/satella.webp",
+    "art_rz_reinhard": "/assets/rz/reinhard.webp",
+    "art_rz_final_loop": "/assets/rz/final_loop.webp"
   },
   "PORTRAITS": {
     "swordsman": "/assets/swordsman.webp",
@@ -273,6 +303,6 @@
     "boss_beelzebub": "/assets/card_art_deviruchi.webp",
     "boss_entweihen": "/assets/card_art_entweihen.webp",
     "boss_naght": "/assets/card_art_naght_sieger.webp",
-    "returner": "/assets/returner.webp"
+    "returner": "/assets/rz/hero_subaru.webp"
   }
 }
