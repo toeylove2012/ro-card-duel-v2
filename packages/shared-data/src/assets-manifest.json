@@ -195,7 +195,7 @@
     "art_boss_pharaoh": "/assets/card_art_apocalypse.webp",
     "art_boss_snake_lord": "/assets/card_art_sidewinder.webp",
     "art_boss_doppel": "/assets/card_art_doppelganger.webp",
-    "art_boss_atroce": "/assets/card_sig_eddga_wolf.webp",
+    "art_boss_atroce": "/assets/card_art_atroce.webp",
     "art_boss_orc_hero": "/assets/card_art_orc_hero.webp",
     "art_boss_dark_lord": "/assets/card_art_dark_lord.webp",
     "art_boss_baphomet": "/assets/card_art_baphomet_true.webp",
@@ -203,8 +203,8 @@
     "art_boss_ifrit": "/assets/card_art_blazing_dragon.webp",
     "art_boss_valkyrie": "/assets/card_sig_valkyrie.webp",
     "art_boss_beelzebub": "/assets/card_art_deviruchi.webp",
-    "art_boss_entweihen": "/assets/card_art_abysmal_knight.webp",
-    "art_boss_naght": "/assets/card_art_abysmal_knight.webp",
+    "art_boss_entweihen": "/assets/card_art_entweihen.webp",
+    "art_boss_naght": "/assets/card_art_naght_sieger.webp",
     "ro_booster_pack_cut": "/assets/ro_booster_pack_cut.webp"
   },
   "PORTRAITS": {
@@ -262,7 +262,7 @@
     "boss_pharaoh": "/assets/card_art_apocalypse.webp",
     "boss_snake_lord": "/assets/card_art_sidewinder.webp",
     "boss_doppel": "/assets/card_art_doppelganger.webp",
-    "boss_atroce": "/assets/card_sig_eddga_wolf.webp",
+    "boss_atroce": "/assets/card_art_atroce.webp",
     "boss_orc_hero": "/assets/card_art_orc_hero.webp",
     "boss_dark_lord": "/assets/card_art_dark_lord.webp",
     "boss_baphomet": "/assets/card_art_baphomet_true.webp",
@@ -270,7 +270,7 @@
     "boss_ifrit": "/assets/card_art_blazing_dragon.webp",
     "boss_valkyrie": "/assets/card_sig_valkyrie.webp",
     "boss_beelzebub": "/assets/card_art_deviruchi.webp",
-    "boss_entweihen": "/assets/card_art_abysmal_knight.webp",
-    "boss_naght": "/assets/card_art_abysmal_knight.webp"
+    "boss_entweihen": "/assets/card_art_entweihen.webp",
+    "boss_naght": "/assets/card_art_naght_sieger.webp"
   }
 }
