@@ -396,6 +396,18 @@ const CSS = `
   .hs-wood .hp-play{width:120px;height:120px;font-size:28px;margin-top:6px}
   .hs-wood .hb-cards{grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:30px 14px}.hs-wood .hb-card{width:100%}
   .hs-wood .hb-page{grid-template-columns:32px minmax(0,1fr) 32px;column-gap:14px}.hs-wood .hs-arrow.side{width:32px;height:32px}
-  .hs-wood .hb-side{max-height:none}
+  .hs-wood .hb-side{max-height:none;min-height:auto}
+  .hs-wood .hb-side .hb-decks{flex:none;overflow:visible}
+}
+/* phones in landscape: keep the deck sidebar beside the book (it used to collapse under the book and cover "+ New Deck") */
+@media (max-width:900px) and (min-width:600px){
+  .hs-wood.hb-screen{grid-template-columns:minmax(0,1fr) 196px;align-items:start}
+  .hs-wood .hb-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 8px}
+  .hs-wood .hb-side{position:sticky;top:0;max-height:calc(100dvh - 16px);min-height:0;padding:7px;gap:6px}
+  .hs-wood .hb-side .hb-decks{flex:1;min-height:0;overflow:auto}
+  .hs-wood .hb-sidehead{font-size:15px;padding:2px}
+  .hs-wood .hb-deckrow,.hs-wood .hb-newdeck,.hs-wood .hb-slot{height:40px;flex:none}
+  .hs-wood .hb-newdeck{font-size:13px}
+  .hs-wood .hb-sidefoot{font-size:11px}
 }
 `;

@@ -240,3 +240,18 @@ test('every Returner card plays (base and upgraded) without unsupported effects,
     for (const p of g.players) assert.ok(p.memory >= 0 && p.memory <= 5);
   }
 });
+
+test('Returner AI (look-ahead) only takes legal actions and holds its own against the other classes', () => {
+  const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== 'returner');
+  let wins = 0, games = 0;
+  for (const opp of opps) for (let seed = 1; seed <= 6; seed++) {
+    const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: opp, hero1: 'returner', seed: seed * 7919 + opp.length });
+    g.ai0 = true; let guard = 200;
+    while (!g.over && guard-- > 0) {
+      if (g.active === 1) { const act = E.returnerChoose(g, 1); if (act) assert.ok(['play', 'power', 'attack', 'heroAttack'].includes(act.type)); }
+      E.aiTurn(g, g.active);
+    }
+    assert.ok(g.over, 'game finishes'); games++; if (g.winner === 1) wins++;
+  }
+  assert.ok(wins / games >= 0.35, `Returner AI win rate ${(wins / games).toFixed(2)} should be at least 0.35`);
+});

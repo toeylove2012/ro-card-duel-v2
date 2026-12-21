@@ -1336,12 +1336,15 @@ function rzSpellChoice(g, side, d, e, h) {
 }
 export function aiStep(g, side) {
   if (g.over || g.active !== side) return false;
-  if (side === 0) return autoStep(g, side); // player-side auto bot keeps the simple heuristics (as in the classic)
   if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
+  if (isReturner(g, side)) { const act = returnerChoose(g, side); return act ? doAiAction(g, side, act) : false; } // Memory/Predict/Contract need look-ahead
+  if (side === 0) return autoStep(g, side); // player-side auto bot keeps the simple heuristics (as in the classic)
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;
-  const p = g.players[side];
+  return doAiAction(g, side, act);
+}
+function doAiAction(g, side, act) {
   if (act.type === 'play') return !!playCard(g, side, act.i, act.target);
   if (act.type === 'attack') return !!attack(g, side, { side, kind: 'minion', uid: act.uid }, act.target);
   if (act.type === 'heroAttack') return !!attack(g, side, R(side), act.target);
@@ -1358,6 +1361,88 @@ function bestDamageTarget(g, side, pool) {
     if (s > bs) { bs = s; best = r; }
   }
   return best;
+}
+// ---------- Returner AI: one-step look-ahead ----------
+// Memory (X), Predict and Contract cards are too situational for the score table above, so a Returner AI
+// simulates every legal action on a throw-away copy (previewCopy) and keeps the one that improves its
+// position the most. Hidden info stays hidden: the copy drops enemy secrets, and the evaluation only uses
+// the enemy hand size, never its cards.
+export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 0.5, tempo: 0.4 };
+function rzMinionValue(m, own) {
+  if (m.isLocation || m.hp <= 0) return 0;
+  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0);
+  if (m.frozen) v *= own ? 0.85 : 0.7;
+  return v;
+}
+function rzEval(c, side) {
+  if (c.over) return c.winner === side ? 1e6 : c.winner === -1 ? -5e5 : -1e6;
+  const me = c.players[side], en = c.players[foe(side)], W = RZ_W;
+  const eh = me.hp + me.armor, oh = en.hp + en.armor;
+  const myHp = Math.min(eh, 12) * W.myHpLow + Math.max(0, eh - 12) * W.myHp;
+  const enHp = -(oh * W.enHp) - (oh <= 10 ? (10 - oh) * 0.6 : 0);
+  const myBoard = me.board.reduce((s, m) => s + rzMinionValue(m, true), 0), enBoard = en.board.reduce((s, m) => s + rzMinionValue(m, false), 0);
+  // enemy threat on board vs our life: lethal next turn is very bad
+  const enAtk = en.board.reduce((s, m) => s + (m.isLocation || m.hp <= 0 ? 0 : m.atk * (m.windfury ? 2 : 1)), 0) + (en.weapon ? en.weapon.atk : 0);
+  const myTaunt = me.board.some((m) => m.taunt && m.hp > 0 && !m.isLocation);
+  const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
+  return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
+    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger;
+}
+function rzCandidates(g, side) {
+  const p = g.players[side], acts = [];
+  const tgts = (spec) => { const vt = validTargets(g, side, spec); return vt.length > 10 ? vt.slice(0, 10) : vt; };
+  p.hand.forEach((inst, i) => {
+    if (!canPlay(g, side, i)) return;
+    const spec = needsTarget(g, side, i);
+    if (spec) tgts(spec).forEach((t) => acts.push({ type: 'play', i, target: t }));
+    else acts.push({ type: 'play', i, target: null });
+  });
+  if (powerUsable(g, side)) { const pw = heroPower(g, side); if (pw.target) tgts(pw.target).forEach((t) => acts.push({ type: 'power', target: t })); else acts.push({ type: 'power', target: null }); }
+  if (canHeroAttack(g, side)) attackTargets(g, side).forEach((t) => acts.push({ type: 'heroAttack', target: t }));
+  for (const m of p.board) if (minionCanAttack(g, m)) minionTargets(g, m).forEach((t) => acts.push({ type: 'attack', uid: m.uid, target: t }));
+  return acts;
+}
+function rzApply(c, side, act) {
+  let ok = false;
+  try {
+    if (act.type === 'play') ok = playCard(c, side, act.i, act.target);
+    else if (act.type === 'power') ok = usePower(c, side, act.target);
+    else if (act.type === 'heroAttack') ok = attack(c, side, R(side), act.target);
+    else if (act.type === 'attack') ok = attack(c, side, { side, kind: 'minion', uid: act.uid }, act.target);
+    while (ok && c.pending && c.pending.side === side) resolvePending(c, aiPendingChoice(c));
+  } catch { ok = false; }
+  return ok;
+}
+// value of an action = eval after it, or after the best follow-up mana play (2-step plan, so the AI does not
+// spend 2 mana on a filler when a 7-mana play was possible, and sees "Witch's Scent, then attack" lines)
+function rzSimulate(g, side, act, seed, depth) {
+  const c = previewCopy(g, side, seed); c.ai0 = true;
+  if (!rzApply(c, side, act)) return null;
+  let v = rzEval(c, side);
+  if (depth > 1 && !c.over && (act.type === 'play' || act.type === 'power')) {
+    for (const nx of rzCandidates(c, side)) {
+      if (nx.type !== 'play' && nx.type !== 'power') continue;
+      const c2 = previewCopy(c, side, seed + 1); c2.ai0 = true;
+      if (!rzApply(c2, side, nx)) continue;
+      v = Math.max(v, rzEval(c2, side) + RZ_W.tempo);
+    }
+  }
+  return v;
+}
+export function returnerChoose(g, side) {
+  const acts = rzCandidates(g, side);
+  if (!acts.length) return null;
+  const base = rzEval(previewCopy(g, side, 5), side);
+  let best = null;
+  for (const act of acts) {
+    // random effects (Final Loop, Felt, Crossroads...) are averaged over two seeds
+    const a = rzSimulate(g, side, act, 101, 2), b = rzSimulate(g, side, act, 7919, 1);
+    if (a === null || b === null) continue;
+    let v = (a + b) / 2;
+    if (act.type === 'play' || act.type === 'power') v += RZ_W.tempo; // spending mana this turn is worth a little on its own
+    if (!best || v > best.v) best = { v, act };
+  }
+  return best && best.v > base + 0.25 ? best.act : null;
 }
 export function aiTurn(g, side) {
   let guard = 80;
