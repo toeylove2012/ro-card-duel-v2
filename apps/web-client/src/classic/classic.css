@@ -1568,16 +1568,29 @@ button{font-family:inherit;cursor:pointer}
 /* compact: the opened hand zooms up so card text is readable on a phone (tap outside folds it back) */
 #clsRoot.compact #hand.expanded{z-index:70} /* size + position are set in real px by layoutCompactHand() */
 #clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg)!important}
-/* === wide phones (20:9, 21:9): the stage fills the screen width (see fit()); the enemy's top row slides
-   down by --crop (art units cut off the top) so its hero, hand and badges stay fully on screen === */
-#stageBackdrop{position:fixed;inset:-24px;background:#0a0e16 url("./cls/img1.webp") center/cover no-repeat;filter:blur(16px) brightness(.5);pointer-events:none}
-#hero-1,#power-1{translate:0 calc(var(--crop,0px) * .9)}
-#quest-1,#enemyHandCount{translate:0 calc(var(--crop,0px) * .75)}
-#clsRoot.compact #res-1{left:452px}
-#enemyHand{translate:0 calc(var(--crop,0px) * .6)}
-#weapon-1,#res-1{translate:0 calc(var(--crop,0px) * .5)}
-#clsRoot.compact #mana-1,#clsRoot.compact #mem-1{translate:0 calc(var(--crop,0px) * .75)}
-#clsRoot.compact #comboBadge{top:min(806px,calc(864px - var(--crop,0px)))}
+/* === 21:9 battlefield boards (2100x900): the art runs 250 units past each side of the 1600x900 play area.
+   16:9 trims the outer props; 19.5:9 - 21:9 phones show it edge to edge. Landmarks (stage units):
+   hero alcoves centred x 800 at y 175 / 765, END TURN oval centred (1375, 455) — see qa/mobile-qa.mjs === */
+#stage{overflow:visible;box-shadow:none;background:transparent}
+#bg{inset:0 -250px;background:#0a0e16 center/100% 100% no-repeat}
+#bg::after{background:radial-gradient(ellipse 70% 80% at 50% 50%,transparent 62%,#05070c66 100%)}
+#envLayer{inset:0 -250px}
+#arenaGlow{display:none}
+#stageBackdrop{position:fixed;inset:-24px;background:#0a0e16 center/cover no-repeat;filter:blur(16px) brightness(.5);pointer-events:none}
+#clsRoot{overflow:hidden}
+#hero-1{top:92px}#hero-0{top:682px}
+#power-1{top:132px}#power-0{top:722px}
+#weapon-1{top:134px}
+#quest-1{top:30px}#res-1{top:100px}
+#mana-1{top:66px}#mem-1{top:120px}
+#endTurn{left:1305px;top:425px;width:140px;height:60px;border-radius:30px;font-size:16px;letter-spacing:.5px;padding:0 6px;line-height:1.05}
+#endTurn.nomoves::after{border-radius:34px}
+#turnTimerPill{left:1336px;top:382px}
+#hand.desk{top:820px}
+/* phones: END TURN stays on the oval, counter-scaled to a >= 46px tap target */
+#clsRoot.compact #endTurn{scale:var(--et-k,1);z-index:30}
+#clsRoot.compact.hand-open #endTurn{visibility:hidden}
+#clsRoot.compact #mana-1{top:104px}
 /* === Mobile Battlefield UX (compact only) + enemy reveal + History card pops ========================= */
 /* enemy plays: big readable card on the LEFT (size/offset from syncReveal() in stage.js) */
 #reveal{left:var(--rv-left,84px);top:calc((900px - 194px * var(--rv-k,2.1)) / 2);width:calc(138px * var(--rv-k,2.1));height:calc(194px * var(--rv-k,2.1))}

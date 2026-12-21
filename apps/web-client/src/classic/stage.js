@@ -11,7 +11,7 @@ import { TH_KEYWORDS } from './i18n_data.js';
 const U = (e, t) => (isTH() ? t : e);
 
 const LOCS = {
-  loc_prontera: { name: 'Prontera Sanctuary', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'board_prontera' },
+  loc_prontera: { name: 'Prontera Sanctuary', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'env_prontera' },
   loc_geffen: { name: 'Geffen Tower', icon: '&#10022;', border: '#c49cff', motes: ['#d8b4ff', '#7ec8ff'], art: 'board_geffen' },
   loc_morroc: { name: 'Morroc Pyramid', icon: '&#9650;', border: '#ffba70', motes: ['#ffd08a', '#ff8642'], art: 'board_morroc' },
   loc_payon: { name: 'Payon Forest', icon: '&#127807;', border: '#8ef5b4', motes: ['#9effbe', '#ffb8d9'], art: 'board_payon' },
@@ -53,18 +53,24 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const HAND_DOCK_W = 96, HAND_OPEN_W = 142, CARD_W = 138, CARD_H = 194; // phone hand: on-screen card widths
   function fit() {
     const W = window.innerWidth, Hh = window.innerHeight;
-    // phones wider than 16:9 (19.5:9, 20:9, 21:9): the whole stage (art + board together, so the painted board
-    // always lines up) scales to the screen WIDTH; only the art's top/bottom edges (<= 100 units) fall off-screen
-    // and the enemy's top row slides down by --crop so nothing playable is cut
-    const wideShort = W / Hh > 16 / 9 + 0.01 && Hh <= 600;
-    SCALE = wideShort ? Math.min(W / 1600, Hh / 700) : Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
+    // the play area is 1600x900; the 21:9 board art (2100x900) extends 250 units past each side, so 16:9 screens
+    // trim its outer props and 19.5:9 - 21:9 phones show it edge to edge with no vertical crop and no side bars
+    SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
     stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
     stage.style.setProperty('--inv', String(1 / SCALE)); // stage units per screen px (phone badges are designed in screen px)
-    stage.style.setProperty('--crop', Math.max(0, -TOP / SCALE).toFixed(1) + 'px');
+    stage.style.setProperty('--et-k', String(Math.max(1, 46 / (60 * SCALE)))); // END TURN stays >= 46px tall on phones
   }
   fit(); window.addEventListener('resize', fit);
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
+  // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
+  let BOARD = '';
+  function setBoard(key) {
+    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD) return; BOARD = k;
+    const url = `url("${asset(manifest.BOARDS ? manifest.BOARDS[k] : '/assets/board_prontera.webp')}")`;
+    stage.dataset.board = k; $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
+  }
+  setBoard('prontera');
   const stagePt = (cx, cy) => ({ x: (cx - LEFT) / SCALE, y: (cy - TOP) / SCALE });
   const centerOf = (el) => { const r = el.getBoundingClientRect(); return stagePt(r.left + r.width / 2, r.top + r.height / 2); };
 
@@ -900,7 +906,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       for (const [id] of MENU_ITEMS) if (id !== '__log') park($('#' + id), hudLayer.querySelector(`.hud-row[data-for="${id}"] .hud-slot`));
       park($('#turnInfo'), H$('#hudInfo')); park($('#speedBtn'), H$('#hudQuick')); park($('#autoBtn'), H$('#hudQuick'));
       park($('#logPanel'), H$('#hudLog')); park($('#historyBar'), H$('#hudRail'));
-      park($('#grave-1'), H$('#hudGrave1')); park($('#endTurn'), H$('#hudEnd')); park($('#grave-0'), H$('#hudGrave0')); park($('#mem-0'), H$('#hudMem'));
+      park($('#grave-1'), H$('#hudGrave1')); park($('#grave-0'), H$('#hudGrave0')); park($('#mem-0'), H$('#hudMem'));
     } else {
       unpark();
       try { if (localStorage.getItem('ro_duel_log_open_v2') === '1') { $('#logPanel').classList.remove('collapsed'); setLogToggleLabel(); syncLogState(); } } catch {}
@@ -928,10 +934,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     H$('#hudMana').style.setProperty('--gh', gh.toFixed(1) + 'px');
     const cw = open ? HAND_OPEN_W : HAND_DOCK_W, unit = cw / CARD_W, k = unit / SCALE; // container px -> screen px = unit
     const bottom = vh - 4, topV = bottom - (CARD_H + 12) * unit;                       // 12 units of fan curve
-    let left, right = LEFT + 1600 * SCALE;                                              // the hand is clipped by #stage
+    let left, right = vw;
     if (open) {
       const tray = rx(H$('#hudMana'));
-      left = Math.max(LEFT + 4, 52); right = Math.min(right, tray ? tray.left : vw);
+      left = 52; right = Math.min(right, tray ? tray.left : vw);
     } else {
       const pw = rx($('#power-0')); left = pw ? pw.right + 14 : vw * 0.6;
       // anything in the bottom-right that reaches down into the hand's band pushes its right edge in
@@ -969,5 +975,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const onHandMode = () => { const was = handOpen; setHandOpen(was); if (lastG) renderHand(lastG, lastSt || {}, lastActive); };
   window.addEventListener('resize', onHandMode);
   function destroy() { window.removeEventListener('resize', fit); window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offLang(); offHudLang(); modalObs.disconnect(); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, peekAt, peekOff, isCompact: () => COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { setHandOpen, handOpen: () => handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

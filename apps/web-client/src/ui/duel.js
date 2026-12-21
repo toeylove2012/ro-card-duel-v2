@@ -4,6 +4,7 @@ import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
+import { pickBoard } from '../classic/boardPick.js';
 import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { mountStage } from '../classic/stage.js';
 import { watchLang, toggleLang, onLang, isTH, trMsg, thCardText } from '../classic/i18n.js';
@@ -381,7 +382,7 @@ export function mountHub(root) {
       mode, getDiff: () => DIFF, setDiff: (d) => { DIFF = d === 'mvp' ? 'mvp' : 'normal'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} },
       onPlay: (deck, m) => {
         const ids = deckIds(deck);
-        if (m === 'tower') return towerBoss ? startMatch(deck.classId, towerBoss, { deckIds: ids }) : tower(deck);
+        if (m === 'tower') return towerBoss ? startMatch(deck.classId, towerBoss, { deckIds: ids, tower: true }) : tower(deck);
         const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
         startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
       },
@@ -442,7 +443,7 @@ export function mountHub(root) {
   function tower(deck, boss) {
     mountTowerScreen(box, {
       deck, boss,
-      onBattle: (k, d) => startMatch(d.classId, k, { deckIds: deckIds(d), practice: true }), // practice: no rewards
+      onBattle: (k, d) => startMatch(d.classId, k, { deckIds: deckIds(d), practice: true, tower: true }), // practice: no rewards
       onChooseDeck: (k) => playScreen('tower', k),
       onStartRun: (d) => { if (startTowerRun(d.classId, d.id)) runMatch(); else tower(d); },
       onContinueRun: () => runMatch(),
@@ -454,7 +455,7 @@ export function mountHub(root) {
     const info = towerRunInfo(); if (info.state !== 'active') return tower();
     const r = info.run, d = loadDecks().deckList.find((x) => x.id === r.deckId);
     setTowerRunInMatch(true);
-    startMatch(r.classId, r.boss, { deckIds: d && d.classId === r.classId ? deckIds(d) : undefined, towerRun: true, auto: !!auto });
+    startMatch(r.classId, r.boss, { deckIds: d && d.classId === r.classId ? deckIds(d) : undefined, towerRun: true, tower: true, auto: !!auto });
   }
 
   function startMatch(mine, opp, opts = {}) {
@@ -464,7 +465,7 @@ export function mountHub(root) {
     const cards = g.cards; // this match's card set (shared data + generated job cards)
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
-    preloadImages([portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
+    preloadImages([asset(manifest.BOARDS.prontera), asset(manifest.BOARDS.endless_tower), asset(manifest.BOARDS.lugunica), portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
     goLandscape(); document.body.classList.add('in-duel');
     if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel
       const rh = document.createElement('div'); rh.id = 'roRotate';
@@ -478,6 +479,9 @@ export function mountHub(root) {
     g.players[0].goldenHero = !!MAST.golden; // cosmetic: golden Hero Power tokens + golden Job (hero) cards
     const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
     S.setMastery(MAST);
+    // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
+    { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
+      S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
     S.setMute(MUTED);
     if (BGM_ON) bgmToggle(true);
     S.setBgm(BGM_ON);

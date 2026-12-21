@@ -304,5 +304,10 @@
     "boss_entweihen": "/assets/card_art_entweihen.webp",
     "boss_naght": "/assets/card_art_naght_sieger.webp",
     "returner": "/assets/rz/hero_subaru.webp"
+  },
+  "BOARDS": {
+    "prontera": "/assets/board_prontera.webp",
+    "endless_tower": "/assets/board_endless_tower.webp",
+    "lugunica": "/assets/board_lugunica.webp"
   }
 }

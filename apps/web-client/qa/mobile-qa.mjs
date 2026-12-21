@@ -11,6 +11,8 @@
 //   4. phone battlefield: no black side bars; docked hand (>= 85px cards) + X/Y crystal; expanded hand (>= 130px) + vertical
 //      mana tray; touch-hold peek (~74% of the screen) lighting the crystals it costs; slide = other card; drag up = play;
 //      enemy plays revealed big on the left; History tiles open the full card
+//   6. 21:9 boards (all 3, QA hook localStorage ro_qa_board): edge to edge, no vertical crop on >= 16:9, Heroes in their
+//      alcoves, END TURN on the oval (QA_BOARDS=0 skips)
 //   5. desktop: centred hand + horizontal 10-crystal mana bar untouched; Choose Your Deck = 3x3 horizontal banner book
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
@@ -130,7 +132,7 @@ for (const vp of VIEWPORTS) {
       const cards = [...document.querySelectorAll('#hand .card')].map((c) => { const inner = c.getBoundingClientRect(); return { w: c.offsetWidth * (inner.width / Math.max(1, c.getBoundingClientRect().width)) , b: box(c) }; });
       const scaleOf = (e) => { let k = 1; for (let p = e; p; p = p.parentElement) { const t = getComputedStyle(p).transform; if (t && t !== 'none') { const m = new DOMMatrix(t); k *= Math.hypot(m.a, m.b); } const sc = getComputedStyle(p).scale; if (sc && sc !== 'none') k *= parseFloat(sc); } return k; };
       const c0 = document.querySelector('#hand .card');
-      const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#hudMana', '#mem-0.on', '#endTurn'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width).map(([s, e]) => [s, box(e)]);
+      const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#hudMana', '#mem-0.on', '#endTurn'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, box(e)]);
       return { n: cards.length, cardW: c0 ? c0.offsetWidth * scaleOf(c0.parentElement) : 0, cards: cards.map((c) => c.b), others }; });
     if (!r.n) { fail(vp, 'match', `${state} hand is empty`); return; }
     if (r.cardW < minW) fail(vp, 'match', `${state} hand cards are ${r.cardW.toFixed(0)}px wide on screen (< ${minW})`);
@@ -145,7 +147,7 @@ for (const vp of VIEWPORTS) {
   // mana: one X/Y crystal while docked, the vertical tray while expanded
   { const st = await page.evaluate(() => { const m = document.getElementById('hudMana'), tr = m && m.querySelector('.hm-tray'); return m && { open: m.classList.contains('open'), trayOp: +getComputedStyle(tr).opacity, gems: m.querySelectorAll('.hm-gem').length, trayH: tr.getBoundingClientRect().height }; });
     if (!st || !st.open || st.trayOp < 0.9 || st.gems !== 10) fail(vp, 'match', `expanded hand: vertical mana tray not shown (${JSON.stringify(st)})`); }
-  { const ov = await page.evaluate(() => { const a = document.querySelector('#hudMana .hm-tray').getBoundingClientRect(), b = document.getElementById('endTurn').getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }); if (ov) fail(vp, 'match', 'mana tray overlaps END TURN'); }
+  { const ov = await page.evaluate(() => { const et = document.getElementById('endTurn'); if (getComputedStyle(et).visibility === 'hidden') return false; const a = document.querySelector('#hudMana .hm-tray').getBoundingClientRect(), b = et.getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }); if (ov) fail(vp, 'match', 'mana tray overlaps END TURN'); }
   // C: touch-hold peek, slide to another card, release keeps the hand open
   { const cs = await page.evaluate(() => [...document.querySelectorAll('#hand .card[data-hand]')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.62, p: c.classList.contains('playable') }; }));
     const pick = cs.find((c) => c.p) || cs[0];
@@ -233,6 +235,45 @@ if (process.env.QA_DESKTOP !== '0') {
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_match.png` });
   console.log(`  1280x720 desktop: deck book ${book.cols}x${book.rows}, hand centre ${Math.round(d.cx)}, mana crystals ${d.gems}`);
   await ctx.close();
+}
+// ---- 21:9 boards: full-bleed (no side bars, no vertical crop on 20:9/21:9) + Hero alcoves / END TURN oval alignment ----
+// Board geometry in stage units (2100x900 art centred on the 1600x900 play area): alcoves (800,175) / (800,765), oval (1375,455)
+if (process.env.QA_BOARDS !== '0') {
+  for (const vp of (process.env.QA_BOARD_VIEWPORTS || '915x412,844x390,1280x720').split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { width: w, height: h }; })) {
+    const phone = vp.height <= 520;
+    const ctx = await b.newContext(phone ? { viewport: vp, isMobile: true, hasTouch: true } : { viewport: vp });
+    for (const key of ['prontera', 'endless_tower', 'lugunica']) {
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => fail(vp, 'board ' + key, 'JS error: ' + e.message));
+      await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+      await page.goto(URL); await page.evaluate((k) => localStorage.setItem('ro_qa_board', k), key); await page.waitForTimeout(500);
+      await page.click('#bDuel'); await page.waitForTimeout(500);
+      await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(200);
+      await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1600);
+      await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(1600);
+      const r = await page.evaluate(() => {
+        const st = document.getElementById('stage'), s = st.getBoundingClientRect(), k = s.width / 1600, R = (e) => e.getBoundingClientRect();
+        const at = (x, y) => ({ x: s.left + x * k, y: s.top + y * k }), ctr = (e) => { const b = R(e); return { x: b.left + b.width / 2, y: b.top + b.height / 2, h: b.height }; };
+        const bg = R(document.getElementById('bg'));
+        return { board: st.dataset.board, img: getComputedStyle(document.getElementById('bg')).backgroundImage, bg: { l: bg.left, r: bg.right, t: bg.top, b: bg.bottom },
+          h1: ctr(document.getElementById('hero-1')), h0: ctr(document.getElementById('hero-0')), et: ctr(document.getElementById('endTurn')),
+          a1: at(800, 175), a0: at(800, 765), ov: at(1375, 455), k };
+      });
+      const tag = 'board ' + key, tol = Math.max(4, 8 * r.k);
+      if (r.board !== key || !r.img.includes('board_' + key)) fail(vp, tag, `wrong board (${r.board}, ${r.img.slice(-40)})`);
+      if (r.bg.l > 0.5 || r.bg.r < vp.width - 0.5) fail(vp, tag, `side bars: board spans x ${r.bg.l.toFixed(1)}..${r.bg.r.toFixed(1)} of ${vp.width}`);
+      if (vp.width / vp.height >= 16 / 9 - 0.01 && (Math.abs(r.bg.t) > 0.5 || Math.abs(r.bg.b - vp.height) > 0.5)) fail(vp, tag, `board is cropped vertically (y ${r.bg.t.toFixed(1)}..${r.bg.b.toFixed(1)})`);
+      const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+      if (d(r.h1, r.a1) > tol) fail(vp, tag, `enemy Hero is ${d(r.h1, r.a1).toFixed(1)}px off its alcove`);
+      if (d(r.h0, r.a0) > tol) fail(vp, tag, `your Hero is ${d(r.h0, r.a0).toFixed(1)}px off its alcove`);
+      if (d(r.et, r.ov) > tol) fail(vp, tag, `END TURN is ${d(r.et, r.ov).toFixed(1)}px off the oval`);
+      if (phone && r.et.h < 44) fail(vp, tag, `END TURN is ${r.et.h.toFixed(0)}px tall (< 44)`);
+      if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/board_${key}_${vp.width}.png` });
+      console.log(`  ${vp.width}x${vp.height} ${key}: board x ${r.bg.l.toFixed(0)}..${r.bg.r.toFixed(0)}, y ${r.bg.t.toFixed(0)}..${r.bg.b.toFixed(0)}; hero/oval offsets ${d(r.h1, r.a1).toFixed(1)} / ${d(r.h0, r.a0).toFixed(1)} / ${d(r.et, r.ov).toFixed(1)}px`);
+      await page.close();
+    }
+    await ctx.close();
+  }
 }
 await b.close();
 if (failures.length) { console.log(`\nMOBILE QA: ${failures.length} problem(s)`); failures.forEach((f) => console.log(' - ' + f)); process.exit(1); }
