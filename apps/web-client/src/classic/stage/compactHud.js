@@ -6,7 +6,7 @@ import { U } from './common.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountCompactHud(X) {
-  const { E, cards, manifest, $, CARD_H, CARD_W, CM, HAND_DOCK_W, HAND_OPEN_W, S, deskMode, hidePreview, previewContent, renderHand, rootEl,
+  const { E, cards, manifest, $, CARD_H, CARD_W, CM, HS_HAND, S, deskMode, hidePreview, previewContent, renderHand, rootEl,
     setHandOpen, setLogToggleLabel, setTrayCost, sideCards, stage, syncLogState, V } = X;
 
   // ---------- compact (phone landscape) HUD ----------
@@ -117,8 +117,8 @@ export function mountCompactHud(X) {
   const modalObs = new MutationObserver(syncModalOpen);
   modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });
   // Phone hand, three states (stage.js + duel.js):
-  //  A docked   — ~96px cards fanned bottom-right between the Hero Power and the right HUD column; mana is one X/Y crystal
-  //  B expanded — ~142px cards across the bottom; the crystal slides open into the vertical mana tray on the right edge
+  //  A docked   — a small fan tucked into the bottom edge, right of the Hero Power; mana is one X/Y crystal
+  //  B expanded — cards across the whole bottom edge, art + name showing, the board stays visible; the crystal slides open into the vertical mana tray on the right edge
   //  C peek     — touch-hold / slide over a card shows it at ~74% of the screen height and lights the crystals it costs
   // The stage is scaled to ~0.45 on a phone, so all of this is sized in real screen px.
   function layoutCompactHand() {
@@ -131,22 +131,21 @@ export function mountCompactHud(X) {
     // vertical tray: crystals fill the right column from the bottom up to just under END TURN (moved to the top while open)
     const gh = Math.max(14, Math.min(24, (vh - 6 - 112 - 40) / 10 - 4));
     H$('#hudMana').style.setProperty('--gh', gh.toFixed(1) + 'px');
-    const cw = open ? HAND_OPEN_W : HAND_DOCK_W, unit = cw / CARD_W, k = unit / V.SCALE; // container px -> screen px = unit
-    const bottom = vh - 4, topV = bottom - (CARD_H + 12) * unit;                       // 12 units of fan curve
-    let left, right = vw;
-    if (open) {
-      const tray = rx(H$('#hudMana'));
-      left = 52; right = Math.min(right, tray ? tray.left : vw);
+    const f = open ? HS_HAND.open : HS_HAND.dock, unit = (f.w * vh) / CARD_W, k = unit / V.SCALE; // container px -> screen px = unit
+    const topV = f.y * vh - (CARD_H * unit) / 2; // top of the middle card; the rest of the card runs off the bottom edge
+    let left, right;
+    if (open) { // edge to edge, between the notch side and the mana tray
+      const tray = rx(H$('#hudMana')), rail = rx(H$('#hudRail')), safe = rail ? rail.left : 6;
+      right = (tray ? tray.left : vw) - 8; left = Math.max(safe, 6); const half = Math.min(vw / 2 - left, right - vw / 2); // centred on the screen
+      left = vw / 2 - half; right = vw / 2 + half;
     } else {
-      const pw = rx($('#power-0')); left = pw ? pw.right + 14 : vw * 0.6;
-      // anything in the bottom-right that reaches down into the hand's band pushes its right edge in
-      for (const el of [$('#deck-0'), $('#grave-0'), H$('#hudMana'), $('#mem-0.on')]) { const r = rx(el); if (r && r.width && r.bottom > topV && r.left > left) right = Math.min(right, r.left); }
+      const c = vw / 2 + f.cx * vh, half = (f.span * vh) / 2, pw = rx($('#power-0')); left = Math.max(c - half, pw ? pw.right + 6 : 0); right = Math.min(c + half, vw - 8);
+      const col = rx(H$('#hudMana')); if (col) right = Math.min(right, col.left - 4);
     }
-    right -= 6;
-    const tilt = open ? 15 : 8; // tilted corners of the end cards stick out this many card units (the open fan is steeper)
+    const tilt = open ? 16 : 20; // tilted corners of the end cards stick out this many card units
     V.HSPAN = Math.max(CARD_W, (right - left) / unit - 2 * tilt);
-    const padL = tilt * unit;
-    const tx = (left + padL - V.LEFT) / V.SCALE - 400, ty = (topV - V.TOP) / V.SCALE - 680; // #hand sits at stage (400, 680)
+    h.style.setProperty('--hspan', V.HSPAN.toFixed(0) + 'px');
+    const tx = (left + tilt * unit - V.LEFT) / V.SCALE - 400, ty = (topV - V.TOP) / V.SCALE - 680; // #hand sits at stage (400, 680)
     h.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
   }
   // C: giant peek of the hand card under the finger (pointer-events: none, so the drag underneath keeps working)

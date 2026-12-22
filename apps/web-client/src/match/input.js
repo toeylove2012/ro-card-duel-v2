@@ -148,7 +148,7 @@ export function mountInput(M) {
 
   // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
   S.root.addEventListener('pointerdown', (ev) => {
-    const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
+    const cardEl = ev.target.closest('#hand .card[data-hand]') || (ev.target.id === 'hand' && !S.handOpen() && S.$('#hand .card[data-hand]')); if (!cardEl || ev.button > 0) return; // the whole docked fan is one big button, gaps included
     // Touch (or the phone layout) is a strict Hearthstone-mobile state machine — taps never play a card:
     //  docked hand: a tap only opens it · expanded hand: tap / double tap / hold / slide = Peek only ·
     //  a card is picked up only by a clear upward drag (PICKUP px); released back near the hand = cancelled.

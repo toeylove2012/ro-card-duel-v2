@@ -8,7 +8,7 @@
 //      deck-count badge vs NEW!/element icon, the Tower Go label inside its circle)
 //   2. interactive controls >= 40px (END TURN / ☰ / quick toggles >= 44px, Hero Power >= 52px)
 //   3. no horizontal overflow, no console errors, no HTTP errors
-//   4. phone battlefield: no black side bars; docked hand (>= 85px cards) + X/Y crystal; expanded hand (>= 130px) + vertical
+//   4. phone battlefield: no black side bars; docked and expanded hand in Hearthstone's proportions (0.135 / 0.237 of the screen height) + X/Y crystal; + vertical
 //      mana tray; touch-hold peek (~74% of the screen) lighting the crystals it costs; slide = other card; drag up = play;
 //      enemy plays revealed big on the left; History tiles open the full card
 //   6. 21:9 boards (all 3, QA hook localStorage ro_qa_board): edge to edge, no vertical crop on >= 16:9, Heroes in their
@@ -319,12 +319,12 @@ for (const vp of VIEWPORTS) {
       const others = ['#hero-0 .hero-frame', '#hero-0', '#power-0', '#hudMana', '#mem-0.on', '#endTurn'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, box(e)]);
       return { n: cards.length, cardW: c0 ? c0.offsetWidth * scaleOf(c0.parentElement) : 0, cards: cards.map((c) => c.b), others }; });
     if (!r.n) { fail(vp, 'match', `${state} hand is empty`); return; }
-    if (r.cardW < minW) fail(vp, 'match', `${state} hand cards are ${r.cardW.toFixed(0)}px wide on screen (< ${minW})`);
+    if (Math.abs(r.cardW / vp.height - minW) > 0.004) fail(vp, 'match', `${state} hand cards are ${(r.cardW / vp.height).toFixed(3)} of the screen height wide (Hearthstone: ${minW})`);
     const hit = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
     for (const [s, o] of r.others) { if (state === 'open' && /hero|power/.test(s)) continue; if (r.cards.some((c) => hit(c, o))) fail(vp, 'match', `${state} hand overlaps ${s}`); }
     console.log(`  ${vp.width}x${vp.height} ${state} hand: ${r.n} cards, ${r.cardW.toFixed(0)}px wide on screen`);
   };
-  await handCheck('docked', 85);
+  await handCheck('docked', 0.135);
   // real touch (CDP touch events => pointerType 'touch' + synthetic clicks): taps never play a card
   if (vp.width === 915) {
     const cdp = await ctx.newCDPSession(page);
@@ -332,10 +332,10 @@ for (const vp of VIEWPORTS) {
     const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await page.waitForTimeout(50); await touch('touchEnd', []); };
     const drag = async (x, y, dy, steps = 10) => { await touch('touchStart', [[x, y]]); for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x, y + (dy * i) / steps]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
     const state = () => page.evaluate(() => ({ hand: document.querySelectorAll('#hand .card[data-hand]').length, mana: (document.querySelector('#hudMana .hm-hex b') || {}).textContent, board: document.querySelectorAll('#board-0 .minion').length, open: document.getElementById('hand').classList.contains('expanded'), peek: document.getElementById('handPeek').classList.contains('on'), sel: !!document.querySelector('#hand .card.selected') }));
-    const pickCard = () => page.evaluate(() => { const cs = [...document.querySelectorAll('#hand .card.playable')]; const e = cs.find((c) => /is-minion/.test(c.className)) || cs.find((c) => !/is-spell/.test(c.className)) || cs[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { i: e.dataset.hand, x: r.left + r.width / 2, y: r.top + r.height * 0.55, minion: /is-minion/.test(e.className) }; });
+    const pickCard = () => page.evaluate(() => { const cs = [...document.querySelectorAll('#hand .card.playable')]; const e = cs.find((c) => /is-minion/.test(c.className)) || cs.find((c) => !/is-spell/.test(c.className)) || cs[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { i: e.dataset.hand, x: r.left + r.width / 2, y: Math.min(r.top + r.height * 0.55, innerHeight - 14), minion: /is-minion/.test(e.className) }; });
     const s0 = await state();
     const d = await boxOf(page, '#hand .card[data-hand]');
-    await tap(d.x + d.w / 2, d.y + d.h / 2); await page.waitForTimeout(450);
+    await tap(d.x + d.w / 2, Math.min(d.y + d.h / 2, vp.height - 10)); await page.waitForTimeout(450);
     let s1 = await state();
     if (!s1.open || s1.hand !== s0.hand || s1.mana !== s0.mana || s1.board !== s0.board) fail(vp, 'touch', `tapping the docked hand: ${JSON.stringify({ s0, s1 })}`);
     let c = await pickCard();
@@ -343,7 +343,7 @@ for (const vp of VIEWPORTS) {
       await page.evaluate(() => document.getElementById('endTurn').click());
       for (let i = 0; i < 120; i++) { await page.waitForTimeout(200); if (await page.evaluate(() => !document.getElementById('endTurn').disabled)) break; }
       await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); });
-      await page.waitForTimeout(500); if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
+      await page.waitForTimeout(500); if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
       c = await pickCard();
     }
     if (!c) fail(vp, 'touch', 'no playable card to test with');
@@ -358,7 +358,7 @@ for (const vp of VIEWPORTS) {
       }
       await drag(c.x, c.y, -20); await page.waitForTimeout(600);
       { const s = await state(); if (s.hand !== base.hand || s.mana !== base.mana || s.board !== base.board) fail(vp, 'touch', `a short drag (dy -20) played the card: ${JSON.stringify({ base, s })}`); }
-      if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
+      if (!(await state()).open) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
       c = await pickCard();
       await drag(c.x, c.y, -140, 14); await page.waitForTimeout(1600);
       { const s = await state(); if (s.mana === base.mana || (c.minion && s.board !== base.board + 1)) fail(vp, 'touch', `drag up (dy -140) did not play the card on the first try: ${JSON.stringify({ base, s })}`); }
@@ -366,7 +366,7 @@ for (const vp of VIEWPORTS) {
     }
     await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); }); await page.waitForTimeout(900); // let a drawn card finish flying in
     if (await page.evaluate(() => document.getElementById('hand').classList.contains('expanded'))) { await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(400); }
-    await handCheck('docked', 85);
+    await handCheck('docked', 0.135);
     // long-press a minion on the board: the inspect card is big (>= 55% of the screen) and fully on screen
     { const m = await boxOf(page, '#board-0 .minion, #board-1 .minion');
       if (m) { await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);
@@ -392,8 +392,8 @@ for (const vp of VIEWPORTS) {
     if (await page.evaluate(() => !!window.__T)) {
       await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E; if (T.st.mull) return; const en = g.players[1], P = g.players[0]; const was = g.active; g.active = 1; en.mana = 10; en.hand.unshift({ uid: 99902, id: 'sw_peco' }); E.playCard(g, 1, 0, null); g.events.length = 0; g.active = was; P.hand.unshift({ uid: 99901, id: 'rz_felt' }); P.mana = Math.max(P.mana, 2); P.maxMana = Math.max(P.maxMana, 2); T.render(); });
       await page.waitForTimeout(400);
-      if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
-      const felt = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.55]; });
+      if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
+      const felt = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.55, innerHeight - 14)]; });
       const bd = await boxOf(page, '#board-0');
       const dragTo = async (a, b) => { await touch('touchStart', [a]); for (let i = 1; i <= 14; i++) { await touch('touchMove', [[a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
       if (felt) await dragTo(felt, [bd.x + bd.w * 0.6, bd.y + bd.h / 2]);
@@ -411,8 +411,8 @@ for (const vp of VIEWPORTS) {
     if (await page.evaluate(() => !!window.__T)) {
       await page.evaluate(() => { const T = window.__T; T.g.players[0].hand.unshift({ uid: 99903, id: 'rz_echidna' }); T.render(); });
       await page.waitForTimeout(300);
-      if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, h.y + h.h / 2); await page.waitForTimeout(450); }
-      const ec = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Echidna/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.6]; });
+      if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
+      const ec = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Echidna/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.6, innerHeight - 14)]; });
       if (ec) { await tap(ec[0], ec[1]); await page.waitForTimeout(400); }
       const pt = await page.evaluate(() => { const t = document.querySelector('#handPeek.on .peek-tips'); if (!t) return null; const r = t.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
         return { struck: t.querySelectorAll('.kw-struck').length, text: t.textContent, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, mana: hit(r, document.getElementById('hudMana').getBoundingClientRect()), rail: hit(r, document.getElementById('hudRail').getBoundingClientRect()), card: hit(r, document.querySelector('#handPeek .pk-card').getBoundingClientRect()) }; });
@@ -432,13 +432,13 @@ for (const vp of VIEWPORTS) {
   }
   await page.evaluate(() => document.querySelector('#hand .card').click()); await page.waitForTimeout(700);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_hand-open.png` });
-  await handCheck('open', 130);
+  await handCheck('open', 0.237);
   // mana: one X/Y crystal while docked, the vertical tray while expanded
   { const st = await page.evaluate(() => { const m = document.getElementById('hudMana'), tr = m && m.querySelector('.hm-tray'); return m && { open: m.classList.contains('open'), trayOp: +getComputedStyle(tr).opacity, gems: m.querySelectorAll('.hm-gem').length, trayH: tr.getBoundingClientRect().height }; });
     if (!st || !st.open || st.trayOp < 0.9 || st.gems !== 10) fail(vp, 'match', `expanded hand: vertical mana tray not shown (${JSON.stringify(st)})`); }
-  { const ov = await page.evaluate(() => { const et = document.getElementById('endTurn'); if (getComputedStyle(et).visibility === 'hidden') return false; const a = document.querySelector('#hudMana .hm-tray').getBoundingClientRect(), b = et.getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }); if (ov) fail(vp, 'match', 'mana tray overlaps END TURN'); }
+  { const ov = await page.evaluate(() => { const et = document.getElementById('endTurn'); if (getComputedStyle(et).visibility === 'hidden') return false; const a = document.querySelector('#hudMana .hm-tray').getBoundingClientRect(), b = et.getBoundingClientRect(); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > b.width * 0.45 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }); /* 16:9: the tray may lie over its right part, as in Hearthstone */ if (ov) fail(vp, 'match', 'mana tray overlaps END TURN'); }
   // C: touch-hold peek, slide to another card, release keeps the hand open
-  { const cs = await page.evaluate(() => [...document.querySelectorAll('#hand .card[data-hand]')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.62, p: c.classList.contains('playable') }; }));
+  { const cs = await page.evaluate(() => [...document.querySelectorAll('#hand .card[data-hand]')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.top + r.height * 0.62, innerHeight - 14), p: c.classList.contains('playable') }; }));
     const pick = cs.find((c) => c.p) || cs[0];
     await page.mouse.move(pick.x, pick.y); await page.mouse.down(); await page.waitForTimeout(450);
     const pk = await page.evaluate(() => { const e = document.getElementById('handPeek'), r = (e.querySelector('.pk-card') || e).getBoundingClientRect(); return { on: e.classList.contains('on'), h: r.height, top: r.top, bottom: r.bottom, name: (e.querySelector('.c-name-txt, .c-name') || {}).textContent, cost: +e.dataset.cost, playable: e.dataset.playable === '1', spend: document.querySelectorAll('#hudMana .hm-gem.spend').length }; });
@@ -452,7 +452,7 @@ for (const vp of VIEWPORTS) {
     if (!after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'} (want: peek stays, hand open)`); }
   // drag UP from the expanded hand = play the card onto the board
   { const before = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
-    const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); for (let fx = 0.15; fx < 0.95; fx += 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.6, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return { x, y, uid: e.dataset.uid }; } return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, uid: e.dataset.uid }; }); // a spot of the card no neighbour covers
+    const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); for (let fx = 0.15; fx < 0.95; fx += 0.1) { const x = r.left + r.width * fx, y = Math.min(r.top + r.height * 0.6, innerHeight - 14), t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return { x, y, uid: e.dataset.uid }; } return { x: r.left + r.width / 2, y: Math.min(r.top + r.height * 0.6, innerHeight - 14), uid: e.dataset.uid }; }); // a spot of the card no neighbour covers
     if (c) {
       const brd = await boxOf(page, '#board-0');
       await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 70, { steps: 6 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
@@ -656,15 +656,15 @@ if (process.env.QA_BOARDS !== '0') {
           h1: ctr(document.getElementById('hero-1')), h0: ctr(document.getElementById('hero-0')), et: ctr(document.getElementById('endTurn')),
           a1: at(800, 175), a0: at(800, 765), ov: at(1375, 455), k };
       });
-      const tag = 'board ' + key, tol = Math.max(4, 8 * r.k);
+      const tag = 'board ' + key, tol = Math.max(4, 8 * r.k), tolH = phone ? 40 * r.k : tol; // phones: heroes are Hearthstone's size and sit a little nearer the screen edge than the alcove's centre
       if (r.board !== key || !r.img.includes('board_' + key)) fail(vp, tag, `wrong board (${r.board}, ${r.img.slice(-40)})`);
       if (r.bg.l > 0.5 || r.bg.r < vp.width - 0.5) fail(vp, tag, `side bars: board spans x ${r.bg.l.toFixed(1)}..${r.bg.r.toFixed(1)} of ${vp.width}`);
       if (vp.width / vp.height >= 16 / 9 - 0.01 && (Math.abs(r.bg.t) > 0.5 || Math.abs(r.bg.b - vp.height) > 0.5)) fail(vp, tag, `board is cropped vertically (y ${r.bg.t.toFixed(1)}..${r.bg.b.toFixed(1)})`);
       const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-      if (d(r.h1, r.a1) > tol) fail(vp, tag, `enemy Hero is ${d(r.h1, r.a1).toFixed(1)}px off its alcove`);
-      if (d(r.h0, r.a0) > tol) fail(vp, tag, `your Hero is ${d(r.h0, r.a0).toFixed(1)}px off its alcove`);
+      if (d(r.h1, r.a1) > tolH) fail(vp, tag, `enemy Hero is ${d(r.h1, r.a1).toFixed(1)}px off its alcove`);
+      if (d(r.h0, r.a0) > tolH) fail(vp, tag, `your Hero is ${d(r.h0, r.a0).toFixed(1)}px off its alcove`);
       if (d(r.et, r.ov) > tol) fail(vp, tag, `END TURN is ${d(r.et, r.ov).toFixed(1)}px off the oval`);
-      if (phone && r.et.h < 44) fail(vp, tag, `END TURN is ${r.et.h.toFixed(0)}px tall (< 44)`);
+      if (phone) { const tall = await page.evaluate(() => { const e = document.getElementById('endTurn'), b = e.getBoundingClientRect(), x = b.left + b.width / 2; let n = 0; for (let y = b.top - 30; y < b.bottom + 30; y++) { const t = document.elementFromPoint(x, y); if (t && e.contains(t)) n++; } return n; }); if (tall < 44) fail(vp, tag, `END TURN's touch area is ${tall}px tall (< 44)`); }
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/board_${key}_${vp.width}.png` });
       console.log(`  ${vp.width}x${vp.height} ${key}: board x ${r.bg.l.toFixed(0)}..${r.bg.r.toFixed(0)}, y ${r.bg.t.toFixed(0)}..${r.bg.b.toFixed(0)}; hero/oval offsets ${d(r.h1, r.a1).toFixed(1)} / ${d(r.h0, r.a0).toFixed(1)} / ${d(r.et, r.ov).toFixed(1)}px`);
       await page.close();

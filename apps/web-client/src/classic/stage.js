@@ -48,7 +48,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   V.SCALE = 1; V.LEFT = 0; V.TOP = 0;
   V.COMPACT_ON = false; V.HSPAN = 0; // compact (phone) mode + the hand fan width in card units (0 = default 800)
-  const HAND_DOCK_W = 96, HAND_OPEN_W = 142, CARD_W = 138, CARD_H = 194; // phone hand: on-screen card widths
+  const CARD_W = 138, CARD_H = 194;
+  // Phone hand, measured on Hearthstone's own phone screenshots, in units of the SCREEN HEIGHT (H):
+  // w = card width · y = centre of the middle card · step = distance between cards · drop = how far a card sinks per (offset from the middle)²
+  // · rot = degrees per card · cx = centre of the fan, from the middle of the screen · span = widest the fan may get
+  const HS_HAND = { dock: { w: 0.135, y: 0.974, step: 0.117, drop: 0.0117, rot: 8.5, cx: 0.566, span: 0.55 }, open: { w: 0.237, y: 0.938, step: 0.258, drop: 0.0106, rot: 8.5, cx: 0 } };
   function fit() {
     const W = window.innerWidth, Hh = window.innerHeight;
     // the play area is 1600x900; the 21:9 board art (2100x900) extends 250 units past each side, so 16:9 screens
@@ -297,6 +301,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
   const DESK = { scale: 0.92, lift: 10, hover: 1.9, span: 494 }; // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
   function handLayout(n) {
+    if (V.COMPACT_ON) { // phones: Hearthstone's fan (V.HSPAN = its width in card units, set by layoutCompactHand)
+      const f = V.handOpen ? HS_HAND.open : HS_HAND.dock, u = CARD_W / f.w, span = V.HSPAN || 800, half = Math.max(0.5, (n - 1) / 2);
+      const step = n > 1 ? Math.min(f.step * u, (span - CARD_W) / (n - 1)) : 0, drop = f.drop * u * Math.min(1, (2.5 / half) ** 2), rot = Math.min(f.rot, 42 / Math.max(1, n - 1));
+      return (i) => { const off = i - (n - 1) / 2; return { x: span / 2 - CARD_W / 2 + off * step, y: off * off * drop, r: off * rot }; };
+    }
     const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
     const phoneOpen = V.COMPACT_ON && V.handOpen; // phones, expanded: a gentle Hearthstone arc
     return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.12 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : desk ? (n > 6 ? 1 : 1.8) : n > 6 ? 1.6 : 2.4) }; };
@@ -370,9 +379,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   function setTrayCost(n) { if (trayCost === n) return; trayCost = n; if (V.lastG) renderHudMana(V.lastG.players[0]); }
   function renderDeck(g, o) {
-    const n = g.players[o].deck.length, thick = n ? Math.max(4, Math.min(16, Math.round(n * 0.55))) : 0, el = $('#deck-' + o);
+    const n = g.players[o].deck.length, thick = n ? Math.max(3, Math.min(36, Math.round(n * 1.15))) : 0, el = $('#deck-' + o); // the pile gets thinner card by card
     el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
-    setHTML(el, `<div class="deck-pocket" style="--thick:${thick}px"><div class="deck-edge"></div><div class="back-face stack" style="${n ? '' : 'opacity:.18;filter:grayscale(1)'}"></div></div><div class="count">${n}</div>`);
+    setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div>`);
   }
   let lastEnv = '';
   function activeLoc(g, o) { const b = g.players[o].board; for (let i = b.length - 1; i >= 0; i--) if (b[i].isLocation && b[i].hp > 0 && LOCS[b[i].id]) return b[i].id; return null; }
@@ -569,7 +578,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
-  Object.assign(X, { CARD_H, CARD_W, CM, DESK, HAND_DOCK_W, HAND_OPEN_W, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
+  Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   const previewPart = mountPreview(X); Object.assign(X, previewPart);

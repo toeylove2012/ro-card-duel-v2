@@ -7,7 +7,9 @@ export function mountDrawFx(X) {
 
   // ---------- draw / shuffle / burn / fatigue on #drawLayer (stage units; durations follow the 1x/2x speed) ----------
   const DLAY = () => $('#drawLayer');
-  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) scale(${k}) rotateY(${ry}deg)`;
+  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) perspective(1100px) scale(${k}) rotateY(${ry}deg)`;
+  // cards in a deck stand upright, turned away from you (same angle and size as .deck-pile): a drawn card first slides out like that
+  const STAND = 122, STAND_K = 0.8, pulled = (p) => ({ x: p.x - 74, y: p.y });
   const showSpot = (side) => { // where a drawn / burned / shuffled card is shown to be read: right of the board centre
     const k = V.COMPACT_ON ? (0.52 * window.innerHeight) / (CARD_H * V.SCALE) : 1.55;
     return { x: V.COMPACT_ON ? 1120 : 1180, y: side === 1 ? 330 : 450, k: side === 1 ? k * 0.8 : k };
@@ -27,7 +29,7 @@ export function mountDrawFx(X) {
     if (inHand) inHand.style.visibility = 'hidden';
     const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0);
     try {
-      await dlAnim(el, [{ transform: dlT(from, 0.42, 180), opacity: 0 }, { transform: dlT(from, 0.5, 180), opacity: 1, offset: 0.15 }, { transform: dlT(sp, sp.k, 0), opacity: 1 }], 360);
+      await dlAnim(el, [{ transform: dlT(from, STAND_K, STAND) }, { transform: dlT(from, STAND_K, STAND), offset: 0.06 }, { transform: dlT(pulled(from), STAND_K * 1.04, STAND), offset: 0.4, easing: 'cubic-bezier(.3,.1,.2,1)' }, { transform: dlT(sp, sp.k, 0) }], 520);
       await pace(300); // read hold
       const tgt = inHand || $('#hand'), to = centerOf(tgt), tk = inHand ? Math.max(0.3, inHand.getBoundingClientRect().width / (CARD_W * V.SCALE)) : 0.5;
       await dlAnim(el, [{ transform: dlT(sp, sp.k, 0) }, { transform: dlT({ x: (sp.x + to.x) / 2, y: Math.max(to.y, sp.y) - 40 }, (sp.k + tk) / 2, 0), offset: 0.5 }, { transform: dlT(to, tk, 0) }], 280, 'ease-in');
@@ -40,7 +42,7 @@ export function mountDrawFx(X) {
   // the enemy's draw: a card back from its deck into its hand
   async function animDrawFoe() {
     const el = dlCard(null, false), from = centerOf($('#deck-1')), eh = $('#enemyHand').getBoundingClientRect(), to = stagePt(eh.left + eh.width * 0.75, eh.top + eh.height * 0.6);
-    try { await dlAnim(el, [{ transform: dlT(from, 0.55, 180), opacity: 0 }, { transform: dlT(from, 0.55, 180), opacity: 1, offset: 0.12 }, { transform: dlT(to, 0.45, 180), opacity: 1 }], 420); } finally { el.remove(); }
+    try { await dlAnim(el, [{ transform: dlT(from, STAND_K, STAND) }, { transform: dlT(from, STAND_K, STAND), offset: 0.06 }, { transform: dlT(pulled(from), STAND_K, STAND), offset: 0.38 }, { transform: dlT(to, 0.45, 180) }], 520); } finally { el.remove(); }
   }
   // shuffled / added into a deck: pops up, then shrinks and arcs into the deck (+ gold pulse)
   async function animShuffle(side, id, count) {
@@ -61,7 +63,7 @@ export function mountDrawFx(X) {
         await pace(i * 125);
         sfx.play && sfx.play();
         const p = spot(i);
-        await dlAnim(el, [{ transform: T(p, k0, rot(i), ry), opacity: 1 }, { transform: T({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, rot(i) / 2, 180), opacity: 1, offset: 0.55 }, { transform: T(to, 0.25, 0, 180), opacity: 0 }], 420, 'cubic-bezier(.45,0,.6,1)');
+        await dlAnim(el, [{ transform: T(p, k0, rot(i), ry) }, { transform: T({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, rot(i) / 2, 150), offset: 0.55 }, { transform: T(pulled(to), STAND_K, 0, STAND), offset: 0.82 }, { transform: T(to, STAND_K, 0, STAND) }], 420, 'cubic-bezier(.45,0,.6,1)');
         deckPulse(side);
       }));
     } finally { els.forEach((el) => el.remove()); }
@@ -72,7 +74,7 @@ export function mountDrawFx(X) {
     const el = dlCard(d, true), sp = showSpot(side), from = centerOf($('#deck-' + side));
     pushHistory({ owner: side, kind: 'spell', img: cardArtImg(d), card: d, title: `${U('Burned', 'ไหม้ทิ้ง')}: ${d.name}`, detail: U('Hand full (10 cards)', 'มือเต็ม (10 ใบ)') });
     try {
-      await dlAnim(el, [{ transform: dlT(from, 0.45, 180), opacity: 0 }, { transform: dlT(sp, sp.k * 0.85, 0), opacity: 1 }], 420);
+      await dlAnim(el, [{ transform: dlT(from, STAND_K, STAND) }, { transform: dlT(pulled(from), STAND_K, STAND), offset: 0.35 }, { transform: dlT(sp, sp.k * 0.85, 0) }], 520);
       el.classList.add('dl-burn'); sfx.fire && sfx.fire();
       await dlAnim(el, [{ transform: dlT(sp, sp.k * 0.85, 0), opacity: 1, filter: 'none' }, { transform: dlT({ x: sp.x, y: sp.y - 10 }, sp.k * 0.9, 0), opacity: 1, filter: 'sepia(.8) saturate(2.4) brightness(1.25)', offset: 0.35 }, { transform: dlT({ x: sp.x, y: sp.y - 40 }, sp.k * 0.7, 0), opacity: 0, filter: 'sepia(1) saturate(3) brightness(.4) blur(2px)' }], 750, 'ease-in');
       const p = { x: sp.x, y: sp.y }; VFX.deathPuff(p, false);
