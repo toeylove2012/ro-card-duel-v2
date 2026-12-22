@@ -6,7 +6,7 @@
 // Positions are stage units (1600 x 900). If WebGL is missing or the context is lost, ok() is false and callers use the 2D effects.
 const VERT = `
 attribute vec2 a_pos; attribute vec2 a_uv; attribute vec4 a_m; attribute vec3 a_c;
-uniform vec3 u_pal[48];
+uniform vec3 u_pal[60];
 varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
 void main(){
   v_uv = a_uv; v_m = a_m; v_a = a_c.xy; int i = int(a_c.z + 0.5) * 3;
@@ -86,6 +86,38 @@ void main(){
     if (d > r) discard; float sh = h1(i * 2.0 + s * 17.0); col = mix(v_edge, v_mid, sh * 0.8 + 0.15 - p.y * 0.25); col = mix(col, v_core, smoothstep(0.7, 1.0, sh) * 0.5); a = smoothstep(r, r - 0.07, d);
   } else if (k < 13.5) {                            // 13 BUBBLE
     if (d > 1.0) discard; float rm = smoothstep(0.62, 0.95, d) * smoothstep(1.0, 0.95, d); a = 0.28 + rm * 0.72; col = mix(v_edge, v_mid, rm); float hl = smoothstep(0.24, 0.12, length(p - vec2(-0.35, -0.4))); col = mix(col, v_core, hl); a = max(a, hl);
+  } else if (k > 21.5) {                            // 22 CRESCENT of wind (flies to +x)
+    float o = length(p), i = length(p - vec2(-0.52, 0.0)) / 1.06, n = N(vec2(p.y * 0.5 + s, p.x * 0.2 - u * 0.6)).r; a = smoothstep(1.0, 0.93, o) * smoothstep(0.93, 1.05, i + (n - 0.5) * 0.16);
+    float b = smoothstep(0.62, 0.98, o); col = mix(v_edge, v_mid, smoothstep(0.35, 0.75, o)); col = mix(col, v_core, b * b); a *= 0.55 + 0.45 * b;
+  } else if (k > 20.5) {                            // 21 WAR HAMMER (head up, handle down)
+    if (q > 0.5) { float y = p.y, sx = abs(p.x);
+      if (q > 1.5) { float w = mix(0.27, 0.085, smoothstep(-0.95, 0.75, y)) + 0.02 * sin(y * 15.0 + s * 9.0); if (sx > w || abs(y) > 0.97) discard; float r = p.x / w; vec3 wd = mix(vec3(0.27, 0.15, 0.07), vec3(0.72, 0.48, 0.26), smoothstep(0.9, -0.7, r)); wd *= 0.82 + 0.3 * N(vec2(p.x * 0.5 + s, y * 0.12)).g; vec2 g = vec2(p.x, mod(y + 0.9, 0.34) - 0.17); if (y < -0.12 && length(g * vec2(1.0, 0.9)) < 0.055) wd = mix(vec3(0.3), vec3(0.95), smoothstep(0.03, -0.03, g.x + g.y)); if (y > 0.55) wd = mix(wd, vec3(0.45, 0.12, 0.10), 0.75); col = mix(wd, wd * 0.35, smoothstep(0.82, 1.0, abs(r))); a = 1.0; }
+      else { float cy = y + 0.50, t = clamp((sx - 0.07) / 0.62, 0.0, 1.0), bw = 0.12 + 0.66 * t * t, rim = length(vec2(sx - 0.06, cy * 0.78)); // a two-headed axe: dark steel, the edge glows
+        if (sx > 0.06 && abs(cy) < bw && rim < 0.66) { float e = smoothstep(0.42, 0.66, rim); col = mix(vec3(0.16, 0.17, 0.21), vec3(0.46, 0.48, 0.55), 0.5 - 0.5 * sign(cy) * (0.4 + 0.6 * t)); col *= 0.8 + 0.4 * N(vec2(p.x * 0.4 + s, y * 0.4)).g; col = mix(col, vec3(0.08), smoothstep(0.80, 1.0, abs(cy) / bw) * 0.7); col = mix(col, v_mid, e * e * 0.9); col = mix(col, v_core, smoothstep(0.60, 0.655, rim)); a = 1.0; }
+        else if (sx < 0.065 && y > -0.90 && y < 0.97) { col = mix(vec3(0.16, 0.10, 0.07), vec3(0.46, 0.32, 0.20), smoothstep(0.065, -0.05, p.x)); if (abs(cy) < 0.17 || y > 0.86) col = mix(vec3(0.20, 0.21, 0.26), vec3(0.62, 0.64, 0.70), smoothstep(0.07, -0.04, p.x)); a = 1.0; } else discard; }
+    } else {
+    vec2 h = p - vec2(0.0, -0.46); float head = max(abs(h.x) / 0.62, abs(h.y) / (0.30 + 0.07 * smoothstep(0.3, 0.6, abs(h.x)))), hn = max(abs(p.x) / 0.085, abs(p.y - 0.28) / 0.70), pm = length((p - vec2(0.0, 0.93)) / vec2(0.12, 0.07));
+    if (head < 1.0) { float f = -h.y * 1.4 - h.x * 0.35; col = mix(v_edge, v_mid, smoothstep(-0.6, 0.35, f)); col = mix(col, v_core, smoothstep(0.30, 0.5, f) * 0.8); col = mix(col, vec3(0.86, 0.62, 0.24), smoothstep(0.03, 0.015, abs(abs(h.x) - 0.33))); col = mix(col, v_edge * 0.5, smoothstep(0.88, 0.96, head)); a = smoothstep(1.0, 0.97, head); }
+    else if (hn < 1.0 || pm < 1.0) { col = mix(vec3(0.24, 0.13, 0.06), vec3(0.58, 0.36, 0.18), smoothstep(-0.09, 0.05, -p.x)) * (0.8 + 0.2 * step(0.5, fract(p.y * 7.0 + p.x * 3.0))); if (pm < 1.0) col = mix(v_edge, v_mid, 0.7); a = 1.0; } else discard; }
+  } else if (k > 19.5) {                            // 20 THROWN STAR (four blades, a hole)
+    float an = atan(p.y, p.x), sa = 1.5708, m = mod(an + 0.25, sa) / sa, e = mix(1.0, 0.34, pow(m, 0.62)); if (d > e || d < 0.11) discard;
+    float edge = smoothstep(e, e - 0.10, d), bev = step(0.5, m); col = mix(v_edge, v_mid, 0.35 + 0.5 * bev); col = mix(v_core, col, edge); col = mix(col, v_edge * 0.6, smoothstep(0.24, 0.18, d)); a = smoothstep(e, e - 0.02, d);
+  } else if (k > 18.5) {                            // 19 CHAIN (q = links along it)
+    float t = (p.x * 0.5 + 0.5) * q * 2.0, i = floor(t), f = (fract(t) - 0.5) * 2.0; 
+    if (mod(i, 2.0) < 0.5) { float r = length(vec2(f * 0.86, p.y * 1.02)); float w = abs(r - 0.68); if (w > 0.30) discard; col = mix(v_core, v_mid, smoothstep(0.0, 0.14, w)); col = mix(col, v_edge * 0.6, smoothstep(0.16, 0.28, w)); col *= 0.82 - 0.3 * p.y; a = 1.0; }
+    else { float w = abs(p.y); if (w > 0.34) discard; col = mix(v_mid, v_edge * 0.6, smoothstep(0.12, 0.32, w)); a = 1.0; }
+  } else if (k > 17.5) {                            // 18 SPIKED BALL (q = how far it has rolled; the light stays put)
+    if (d > 1.0) discard; float an = atan(p.y, p.x) - q, sa = 6.2832 / 9.0, m = abs(mod(an + sa * 0.5, sa) - sa * 0.5) * d, sp = 0.155 * (1.0 - d) / 0.40, R = 0.62;
+    if (d < R) { vec2 b = p / R; float z = sqrt(max(0.0, 1.0 - dot(b, b))), l = dot(vec3(b, z), normalize(vec3(-0.45, -0.72, 0.62))); col = mix(v_edge * 0.55, v_mid, smoothstep(-0.25, 0.85, l)); col = mix(col, v_core, pow(max(0.0, l), 9.0) * 0.9); col = mix(col, v_mid, smoothstep(0.25, 0.0, z) * 0.35 * step(b.y, 0.2));
+      float c = cos(q), sn = sin(q); for (int i = 0; i < 5; i++) { float f = float(i), A = f * 1.2566 + q; vec2 o = vec2(cos(A), sin(A)) * 0.34 * step(0.5, f + 0.6) * (i == 4 ? 0.0 : 1.0); vec2 g = (p - o) / 0.155; float e = max(abs(g.x) + abs(g.y) * 0.6, abs(g.y)); if (e < 1.0) { col = mix(v_edge * 0.6, v_mid, 0.45 - g.y * 0.45 - g.x * 0.2); col = mix(col, v_core, smoothstep(0.55, 0.0, length(g + 0.15))); } }
+      col = mix(col, v_edge * 0.35, smoothstep(0.93, 1.0, d / R)); a = 1.0; }
+    else if (m < sp) { float side = sign(mod(an + sa * 0.5, sa) - sa * 0.5); col = mix(v_edge, v_mid, 0.5 + 0.35 * side); col = mix(col, v_core, smoothstep(0.75, 1.0, d)); col = mix(col, v_edge * 0.35, smoothstep(0.55, 1.0, m / sp) * 0.8); a = 1.0; } else discard;
+  } else if (k > 16.5) {                            // 17 ICE CRYSTAL: grows out of its base (y = +1), three facets, frost inside
+    float gr = 1.0 - pow(1.0 - min(1.0, u * 7.5), 3.0), t = (1.0 - p.y) * 0.5 / max(gr, 0.02); if (t > 1.0) discard;
+    float tp = 0.60 + 0.12 * h1(s * 3.0), off = (h1(s * 7.0) - 0.5) * 0.7 * smoothstep(tp, 1.0, t), w = t < tp ? mix(0.70, 1.0, t / tp) : (1.0 - t) / (1.0 - tp), f = (p.x - off) / max(w, 0.001); if (abs(f) > 1.0) discard;
+    float e1 = -0.42 + 0.3 * h1(s * 11.0), e2 = 0.36 + 0.3 * h1(s * 5.0), sh = f < e1 ? 0.62 : f < e2 ? 0.95 : 0.22; if (t > tp) sh = f < e1 ? 0.9 : f < e2 ? 0.7 : 0.35;
+    float cr = N(vec2(f * 0.16 + s, t * 0.42 + s * 2.0)).b, ln = min(abs(f - e1), abs(f - e2)); col = mix(v_edge, v_mid, sh); col = mix(col, v_core, smoothstep(0.55, 1.0, sh) * 0.55); col = mix(col, v_core, smoothstep(0.10, 0.0, cr) * 0.5);
+    col = mix(col, v_core, smoothstep(0.07, 0.0, ln) * 0.85 + smoothstep(0.90, 1.0, abs(f)) * 0.8 + smoothstep(0.03, 0.0, abs(t - tp)) * 0.35); col = mix(col, v_edge * 0.55, smoothstep(0.35, 0.0, t) * 0.55); a = 0.95 * smoothstep(0.0, 0.10, t);
   } else if (k > 15.5) {                            // 16 CHEVRON (points to -y)
     float y = p.y + abs(p.x) * 0.75 - 0.1; a = smoothstep(0.3, 0.2, abs(y)) * smoothstep(1.0, 0.92, abs(p.x)); col = mix(v_mid, v_core, smoothstep(0.1, -0.25, y));
   } else if (k > 14.5) {                            // 15 SIGIL: open polygon frames with cut corners (q = sides), no circles
@@ -129,13 +161,14 @@ const TONES = {
 };
 const RIMS = { gold: [0.97, 0.84, 0.42], taunt: [1, 0.88, 0.35], loc: [0.37, 0.86, 0.83], plain: [0.71, 0.55, 0.32] };
 
-export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16 };
+export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16, ice: 17, mace: 18, chain: 19, shuriken: 20, hammer: 21, moon: 22 };
 // name -> [core, mid, edge]
 const PALETTES = {
   fire: ['#fffcd6', '#ffc62a', '#ee4a08'], ice: ['#ffffff', '#86dcff', '#1f74e0'], lightning: ['#ffffff', '#8cc4ff', '#3a48ff'], holy: ['#fffef2', '#ffe481', '#f2a21c'],
   heal: ['#f6fff0', '#93ff9c', '#1db457'], poison: ['#f0ffba', '#93e42c', '#2c7a10'], shadow: ['#f6d2ff', '#a044f4', '#2b0a52'], arrow: ['#ffffff', '#dcf8ac', '#4eac38'],
   bullet: ['#fffce4', '#ffb640', '#e8461a'], physical: ['#ffffff', '#ffe3a4', '#da8a38'], arcane: ['#ffffff', '#cb9eff', '#6a34ea'], dust: ['#f3e6c9', '#dbc194', '#a78353'],
-  smoke: ['#7d746e', '#443c38', '#191513'], stone: ['#c4beb7', '#77716a', '#332e2a'], blood: ['#ffd6e4', '#ff4f88', '#8c0f3a'], gold: ['#fff9e4', '#ffc84a', '#c26a14']
+  smoke: ['#7d746e', '#443c38', '#191513'], stone: ['#c4beb7', '#77716a', '#332e2a'], blood: ['#ffd6e4', '#ff4f88', '#8c0f3a'], gold: ['#fff9e4', '#ffc84a', '#c26a14'],
+  steel: ['#f4f8ff', '#94a3bd', '#262d40'], frost: ['#ffffff', '#a4e4ff', '#2f6fd6'], wind: ['#eafff0', '#62e3a6', '#0f7f5a'], red: ['#ffe9cf', '#ff4a26', '#8c0d0d']
 };
 const PI = {}; Object.keys(PALETTES).forEach((k, i) => { PI[k] = i; });
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

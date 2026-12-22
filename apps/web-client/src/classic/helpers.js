@@ -1,8 +1,22 @@
 import { getCardRarity } from '@shared/economy.js';
 import { isTH } from './i18n_data.js';
 // Static card/board drawing helpers copied from the Classic build.
+// How a card deals its damage, read off its ART: what is it holding, what is it doing, in which colour.
+// id: [style (element colours, sound), kind of strike (classic/fx/strikes.js), colour, second colour]. Only cards whose name / icon do
+// not already say it; a kind is shared by every card that fights that way. Anything that Freezes stays ice: cold and blue.
+const STRIKE = {
+  rz_rem: ['physical', 'ball', 'ice'], mc_hammer_f: ['physical', 'axe', 'red'], mc_mammon: ['physical', 'axe', 'gold'], tk_heel_dr: ['physical', 'club', 'physical'],
+  rz_ram: ['wind', 'slash', 'wind'], rz_crusch: ['wind', 'slash', 'wind'], tk_torn_st: ['wind', 'slash', 'wind'], nj_sw_pet: ['shadow', 'slash', 'red'], nj_final_s: ['fire', 'slash', 'red'],
+  th_sonic_b: ['fire', 'slash', 'fire'], tk_roundh: ['physical', 'slash', 'gold'], mvp_card_hibram: ['fire', 'slash', 'fire'], mvp_card_naght: ['fire', 'slash', 'fire', 'ice'],
+  nj_shurik: ['shadow', 'shuriken'], nj_huuma: ['physical', 'shuriken'], sw_dragon_br: ['fire', 'breath', 'fire'], nj_exp_drg: ['fire', 'breath', 'fire'], mvp_card_ifrit: ['fire', 'breath', 'fire'],
+  mvp_card_dark_lord: ['fire', 'meteor', 'fire'], mg_fire_ball: ['fire', 'meteor', 'fire'], mvp_card_maya: ['heal', 'crystal', 'heal'], mvp_card_turtle_gen: ['physical', 'crystal', 'stone'],
+  th_grimtooth: ['shadow', 'crystal', 'shadow'], rz_el_minya: ['arcane', 'crystal', 'arcane'], mc_arm_can: ['lightning', 'beam', 'lightning'], gs_round_t: ['holy', 'beam', 'holy'],
+  gs_spread: ['bullet'], gs_heat_b: ['bullet'], gs_firednc: ['lightning'], mg_lov: ['lightning'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
+};
+export const strikeOf = (d) => { const k = d && STRIKE[d.id]; return k && k[1] ? k : null; };
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
+  if (STRIKE[d.id]) return STRIKE[d.id][0];
   const n = (d.name||'').toLowerCase(), ic = d.art ? d.art.icon : '', el = { fire: 'fire', water: 'ice', wind: 'lightning', holy: 'holy', shadow: 'shadow' }[d.elem]; // el: when neither name nor icon says it, its element does
   if (ic==='frost' || ic==='wave' || /cold|ice|storm gust|watery|snare|sandman/.test(n)) return 'ice';
   if (ic==='bolt' || /lightning|jupitel|vermilion|soul|mystical/.test(n)) return 'lightning';

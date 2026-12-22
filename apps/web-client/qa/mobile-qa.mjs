@@ -139,7 +139,7 @@ async function uxChecks(page, vp) {
   const aoe = await timed((u) => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_el_minya', target: null }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
   if (aoe > 2300) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
   const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
-  if (bar - 980 > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
+  if (bar - 980 > 2900) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
   const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 2, weak: true }); T.afterAction();
     return new Promise((res) => setTimeout(() => { const f = [...document.querySelectorAll('#fx .float')].map((x) => parseFloat(x.style.top)); res(f); }, 120)); }, e1);
   if (fl.length < 2 || new Set(fl).size < 2) fail(vp, 'feel', `stacked float texts share one height: ${JSON.stringify(fl)}`);

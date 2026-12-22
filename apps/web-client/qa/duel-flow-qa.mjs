@@ -59,7 +59,8 @@ await page.evaluate(() => { __T.S.fxStats = { aoe: 0, proj: 0 }; Q.clear(); });
   check('minion killed by a trap on arrival is still shown', r.seen && r.board === 0 && r.left === 0, r); }
 
 // 4b. rows move the Hearthstone way: the dead dissolve in their own slot, the others hold, then glide once; nobody jumps
-{ await page.evaluate(() => { window.Q.track = async (fn) => { const at = () => { const o = {}; for (const e of document.querySelectorAll('.minion[data-uid]')) { const s = document.getElementById('shaker').getBoundingClientRect(), r = e.getBoundingClientRect(); o[e.dataset.uid] = { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, dead: e.classList.contains('corpse') }; } return o; };
+{ await page.evaluate(() => { window.Q.track = async (fn) => { const at = () => { const o = {}; for (const e of document.querySelectorAll('.minion[data-uid]')) { const s = document.getElementById('shaker').getBoundingClientRect(), r = e.getBoundingClientRect(), z = s.width / document.getElementById('shaker').offsetWidth / (window.Q.z0 ||= s.width / document.getElementById('shaker').offsetWidth); o[e.dataset.uid] = { x: (r.left + r.width / 2 - s.left) / z, y: (r.top + r.height / 2 - s.top) / z, // (the camera's zoom is not movement)
+        dead: e.classList.contains('corpse') }; } return o; };
       const rows = [at()]; fn(); while (__T.st.pendingFx) { rows.push(at()); await new Promise(requestAnimationFrame); } rows.push(at()); return rows; }; });
   // how one minion travelled: total way vs direct way (> 1 = back and forth), moves while a body is still there
   const way = (rows, uid) => { const xs = rows.filter((r) => r[uid]).map((r) => r[uid].x), total = xs.slice(1).reduce((s, x, i) => s + Math.abs(x - xs[i]), 0), direct = Math.abs(xs.at(-1) - xs[0]), early = Math.max(0, ...rows.filter((r) => Object.values(r).some((m) => m.dead)).filter((r) => r[uid]).map((r) => Math.abs(r[uid].x - xs[0]))); return { total, direct, early }; };

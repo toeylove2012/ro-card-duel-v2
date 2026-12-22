@@ -152,7 +152,7 @@ const SYNTH = {
 const rec = (name, opt) => { const ac = acx(); return !ac || playSample(ac, out(ac), name, opt); }; // true: handled (or muted)
 const or = (name, synth, opt) => (...a) => { if (!rec(name, opt)) synth && synth(...a); };
 const MELEE = ['sword', 'hammer', 'dagger', 'chain', 'lance', 'windblade', 'martial', 'claw'], SHOT = ['bow', 'gun', 'shuriken'];
-const ELEMENT = { fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy', heal: 'heal', poison: 'poison', shadow: 'shadow' };
+const ELEMENT = { fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy', heal: 'heal', poison: 'poison', shadow: 'shadow', wind: 'windblade' };
 let theme = null; // the weapon of whoever is acting now: set by playback before each action
 const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun' };
 const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
@@ -164,6 +164,7 @@ export const SFX = {
     if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
     else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) ? CLASS_WEAPON[d.cardClass] || null : null;
   },
+  blade: () => ['sword', 'dagger', 'windblade'].includes(theme), // does whoever acts now hold an edge?
   throw(style) { const n = SHOT.includes(theme) ? theme : style === 'arrow' ? 'bow' : style === 'bullet' ? 'gun' : null; if (!n || !rec(n)) SYNTH.throw(style); },
   impact(style, k = 1) {
     const vol = Math.min(1.3, 0.55 + 0.45 * k);

@@ -2,6 +2,7 @@
 //   gather (energy pulls in at the caster) -> travel (a body with a tail) -> impact (flash, shape, light on the board) -> aftermath
 // Same function names as the 2D engine (vfx.js), which stays as the fallback and still draws decals, the stage dim and motes.
 import { K } from './gl.js';
+import { createStrikes } from './strikes.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ok = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -43,6 +44,8 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const cross = (x, y, w, pal, rot = -0.6, spread = 1.35) => { blade(x, y, w, pal, rot); blade(x, y, w * 0.72, pal, rot + spread, 0.03); };
   const slash = (x, y, w, pal, rot, o = {}) => add(K.slash, x, y, { w, h: w * 0.5, pal, rot, life: 0.3, q: 0.34, add: 0.25, layer: 2, ...o });
 
+  const strikes = createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
+
   // ---------- 1. gather ----------
   function castWindup(pt, style = 'arcane') {
     if (!ok(pt)) return; const pal = G2(style), T = 0.42; sfx('cast', style);
@@ -56,7 +59,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
       else if (style === 'lightning' && Math.random() < 0.5) arc({ x: pt.x + Math.cos(a) * 78, y: pt.y + Math.sin(a) * 78 }, pt, { w: 6, jag: 14, segs: 5, forks: 0, life: 0.07 }); });
     if (style === 'holy' || style === 'heal') pillar(pt.x, pt.y + 70, 44, 190, pal, 0.55, { alpha: 0.6 }); else if (style === 'arcane' || style === 'shadow') sigil(pt.x, pt.y, 112, pal, 0.6, { q: style === 'shadow' ? 3 : 4, vrot: 2.4 });
   }
-  const G2 = (s) => (['fire', 'ice', 'lightning', 'holy', 'heal', 'poison', 'shadow', 'arrow', 'bullet', 'physical', 'arcane'].includes(s) ? s : 'arcane');
+  const G2 = (s) => (['wind', 'fire', 'ice', 'lightning', 'holy', 'heal', 'poison', 'shadow', 'arrow', 'bullet', 'physical', 'arcane'].includes(s) ? s : 'arcane');
 
   // ---------- 2. travel ----------
   // eases in (leaves slowly, arrives fast); fn(x, y, dir, u, dt) paints the body and its tail each frame
@@ -65,9 +68,10 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     return run(dur, (u, dt) => { const t = u * u * 0.55 + u * 0.45, i = 1 - t, x = i * i * a.x + 2 * i * t * mx + t * t * b.x, y = i * i * a.y + 2 * i * t * my + t * t * b.y; const dir = Math.atan2(y - py || b.y - a.y, x - px || b.x - a.x); fn(x, y, dir, u, dt, px, py); px = x; py = y; });
   }
   const between = (px, py, x, y, step, fn) => { const l = Math.hypot(x - px, y - py), n = Math.max(1, Math.min(9, Math.ceil(l / step))); for (let i = 1; i <= n; i++) fn(px + ((x - px) * i) / n, py + ((y - py) * i) / n); }; // a tail has no gaps, however fast it flies
-  function castProjectile(a, b, style = 'fire', size = 1) {
+  function castProjectile(a, b, style = 'fire', size = 1, kind = null) { // kind: see STRIKE in helpers.js
     if (!ok(a) || !ok(b)) return Promise.resolve();
-    const s = G2(style), dist = Math.hypot(b.x - a.x, b.y - a.y), D = Math.min(0.42, 0.2 + dist / 3400), bend = rnd(-0.1, 0.1), body = (k, w, pal, o = {}) => add(k, a.x, a.y, { w, pal, life: D + 0.02, layer: 2, ...o });
+    { const j = (kind || style === 'wind') && strikes.strike(kind || ['wind', 'slash', 'wind'], a, [b], size); if (j) return j; }
+    const s = G2(style), dist = Math.hypot(b.x - a.x, b.y - a.y), D = size < 0.8 ? 0.14 : Math.min(0.42, 0.2 + dist / 3400), bend = rnd(-0.1, 0.1), body = (k, w, pal, o = {}) => add(k, a.x, a.y, { w, pal, life: D + 0.02, layer: 2, ...o });
     const lamp = add(K.glow, a.x, a.y, { w: 210, h: 170, pal: s, life: D, add: 1, alpha: 0.42, layer: 0 }); sfx('throw', s);
     const carry = (x, y) => { if (lamp) { lamp.x = x; lamp.y = y; } };
     let trip;
@@ -75,7 +79,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     else if (s === 'arrow' || s === 'bullet') {
       const d0 = Math.atan2(b.y - a.y, b.x - a.x); glow(a.x, a.y, s === 'bullet' ? 62 : 40, s, 0.12); if (s === 'bullet') { sparks(a.x, a.y, 9, 'bullet', { angle: d0, spread: 0.8, speed: 620 }); smoke(a.x, a.y, 22, { alpha: 0.4 }); }
       const h = body(K.streak, s === 'bullet' ? 62 : 84, s, { h: s === 'bullet' ? 6.5 : 7.5, add: 0.45 });
-      trip = fly(a, b, Math.min(0.2, 0.09 + dist / 6500), bend * 0.4, (x, y, dir, u, dt, px, py) => { carry(x, y); if (h) { h.x = x - Math.cos(dir) * 40; h.y = y - Math.sin(dir) * 40; h.rot = dir; } between(px, py, x, y, 40, (qx, qy) => { add(K.streak, qx, qy, { w: 34, h: 3.4, rot: dir, pal: s, life: 0.2, add: 0.8, alpha: 0.55, env: [0, 0.1] }); }); }).then(() => { if (h) h.life = 0; });
+      trip = fly(a, b, Math.min(size < 0.8 ? 0.14 : 0.2, 0.09 + dist / 6500), bend * 0.4, (x, y, dir, u, dt, px, py) => { carry(x, y); if (h) { h.x = x - Math.cos(dir) * 40; h.y = y - Math.sin(dir) * 40; h.rot = dir; } between(px, py, x, y, 40, (qx, qy) => { add(K.streak, qx, qy, { w: 34, h: 3.4, rot: dir, pal: s, life: 0.2, add: 0.8, alpha: 0.55, env: [0, 0.1] }); }); }).then(() => { if (h) h.life = 0; });
     } else if (s === 'ice') {
       const h = [0, 1, 2].map((i) => body(K.shard, i ? 9 : 14, 'ice', { h: i ? 24 : 40 }));
       trip = fly(a, b, D, bend, (x, y, dir, u, dt, px, py) => { carry(x, y); h.forEach((q, i) => { if (!q) return; const o = i ? (i === 1 ? 17 : -17) : 0, bk = i ? 18 : 0; q.x = x - Math.cos(dir) * bk - Math.sin(dir) * o; q.y = y - Math.sin(dir) * bk + Math.cos(dir) * o; q.rot = dir + Math.PI / 2; }); between(px, py, x, y, 17, (qx, qy) => { smoke(qx, qy, rnd(13, 21), { pal: 'ice', alpha: 0.6, life: rnd(0.3, 0.55), layer: 1, grow: 1.7 }); if (Math.random() < 0.5) add(K.star, qx + rnd(-12, 12), qy + rnd(-12, 12), { w: rnd(5, 12), pal: 'ice', life: 0.4, add: 0.9, vy: 30 }); }); }).then(() => h.forEach((q) => { if (q) q.life = 0; }));
@@ -99,11 +103,12 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
 
   // ---------- 3. impact + 4. aftermath ----------
   function impact(p, style = 'arcane', k = 1) { // k: size (0.6 a small hit of a sweep, 1 a spell, 1.5 heavy)
-    if (!ok(p)) return; const s = G2(style), { x, y } = p; sfx('impact', s, k);
+    if (!ok(p)) return; if (style === 'wind') return strikes.windCut(p, k); const s = G2(style), { x, y } = p; sfx('impact', s, k);
     glow(x, y, 96 * k, s, 0.16, { grow: 1.5, alpha: 1 }); light(x, y, 360 * k, s, 0.5, 0.4);
     if (s === 'fire') {
       times(5 * k, (i, n) => { const a = -Math.PI / 2 + ((i + 0.5) / n - 0.5) * 2.6; flame(x + Math.cos(a) * 20, y + 10 + Math.sin(a) * 20, rnd(60, 88) * k, { h: rnd(18, 26) * k, rot: a, vrot: 0, vx: Math.cos(a) * 330 * k, vy: Math.sin(a) * 330 * k, drag: 0.86, life: rnd(0.3, 0.5) }); }); times(24 * k, () => { const a = rnd(0, TAU), v = rnd(30, 400) * k, r = rnd(0, 34) * k, z = rnd(0.45, 1.15); flame(x + Math.cos(a) * r, y + Math.sin(a) * r, 54 * z * k, { h: 36 * z * k, rot: a + rnd(-0.7, 0.7), vrot: rnd(-1.6, 1.6), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, drag: 0.88, life: rnd(0.32, 0.68), grav: -170 }); });
       sparks(x, y, 20 * k, 'fire', { speed: 560, len: 13 }); times(6 * k, () => smoke(x + rnd(-34, 34), y + rnd(-34, 24), rnd(28, 42) * k, { delay: rnd(0.12, 0.3), vy: rnd(-90, -40), alpha: 0.62 })); base.addDecal(x, y + 24, 'scorch', 60 * k);
+    } else if (s === 'ice' && k >= 0.9) { strikes.iceBurst(p, 0.8 * k); crystals(x, y, 8 * k, 'ice'); stars(x, y, 8 * k, 'ice', { r: 50 });
     } else if (s === 'ice') {
       blade(x, y + 40 * k, 150 * k, 'ice', 0); times(5, (i) => add(K.shard, x + (i - 2) * 25 * k, y + 46 * k, { w: 15 * k, h: (64 - Math.abs(i - 2) * 15) * k * rnd(0.85, 1.1), rot: (i - 2) * 0.23, vy: -430 * k, drag: 0.7, pal: 'ice', life: rnd(0.55, 0.75), env: [0.04, 0.72], layer: 2 })); times(9 * k, (i, n) => { const a = (i / n) * TAU + rnd(-0.25, 0.25), r = 34 * k; add(K.shard, x + Math.cos(a) * r, y + Math.sin(a) * r, { w: 7 * k, h: rnd(22, 40) * k, rot: a + Math.PI / 2, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, drag: 0.8, pal: 'ice', life: rnd(0.42, 0.62), env: [0.06, 0.62], layer: 2 }); });
       crystals(x, y, 13 * k, 'ice'); times(7 * k, () => smoke(x + rnd(-30, 30), y + rnd(-30, 30), rnd(28, 44) * k, { pal: 'ice', alpha: 0.5, vx: rnd(-90, 90), vy: rnd(-60, 40), life: rnd(0.5, 0.9) })); stars(x, y, 8 * k, 'ice', { r: 50 }); base.addDecal(x, y + 24, 'frost', 62 * k);
@@ -117,14 +122,19 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
       [-0.95, -0.7, -0.45].forEach((r, i) => slash(x + (i - 1) * 22, y + (i - 1) * 8, 78 * k, 'shadow', r, { delay: i * 0.035, q: 0.24, life: 0.34 })); times(11 * k, () => { const a = rnd(0, TAU), v = rnd(40, 230) * k; flame(x, y, rnd(24, 40) * k, { pal: 'shadow', vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.9, grav: -90, life: rnd(0.4, 0.75) }); }); times(5, () => smoke(x + rnd(-30, 30), y + rnd(-30, 30), 34 * k, { alpha: 0.5 })); sparks(x, y, 10 * k, 'shadow', { grav: 0 });
     } else if (s === 'arrow') { cross(x, y, 130 * k, 'arrow', rnd(-0.9, -0.5)); sparks(x, y, 18 * k, 'arrow', { speed: 520 }); dust(x, y + 8, 7, 30 * k, 120, { alpha: 0.55 }); times(5, () => add(K.leaf, x, y, { w: 10, pal: 'arrow', vx: rnd(-190, 190), vy: rnd(-220, -40), grav: 420, vrot: rnd(-9, 9), rot: rnd(0, TAU), life: 0.7, layer: 2 }));
     } else if (s === 'bullet') { sparks(x, y, 24 * k, 'bullet', { speed: 700, len: 12 }); times(5 * k, () => flame(x + rnd(-10, 10), y + rnd(-10, 10), rnd(18, 30) * k, { pal: 'bullet', life: rnd(0.2, 0.36) })); chunks(x, y, 6 * k, 'stone', { size: 5 }); times(4, () => smoke(x + rnd(-18, 18), y + rnd(-18, 18), 24 * k, { alpha: 0.5, vy: -46 })); [0, 1.05, 2.1].forEach((o) => blade(x, y, 96 * k, 'bullet', o + 0.3));
-    } else if (s === 'physical') { cross(x, y, 170 * k, 'physical', rnd(-0.8, -0.4)); sparks(x, y, 18 * k, 'physical', { speed: 540 }); chunks(x, y + 16, 7 * k, 'stone', { size: 6 }); dust(x, y + 12, 9, 38 * k, 170 * k);
+    } else if (s === 'physical') { strikes.blunt(p, k);
     } else { sigil(x, y, 116 * k, 'arcane', 0.5, { vrot: 1.6 }); sigil(x, y, 78 * k, 'arcane', 0.44, { rot: 0.78, vrot: -2.4, delay: 0.04 }); crystals(x, y, 9 * k, 'arcane', { size: 13 }); stars(x, y, 18 * k, 'arcane', { speed: 330, r: 12, size: 16 }); times(8 * k, () => { const a = rnd(0, TAU); flame(x, y, rnd(20, 32) * k, { pal: 'arcane', vx: Math.cos(a) * 190 * k, vy: Math.sin(a) * 190 * k, drag: 0.88, life: rnd(0.28, 0.5) }); }); }
   }
   const hitSpark = (p, style = 'arcane') => { if (!ok(p)) return; const s = G2(style); glow(p.x, p.y, 62, s, 0.14); sparks(p.x, p.y, 7, s, { speed: 360 }); };
 
   // ---------- whole-row sweeps ----------
-  async function castAoE(side, style = 'arcane', power = 1) {
-    const el = $('#board-' + side), c = el ? centerOf(el) : { x: 800, y: side === 1 ? 270 : 445 }, s = G2(style), X0 = c.x - 500, W = 1000, y = c.y; let T = 0.25;
+  // pts: where the struck units stand; from: who sends it (a minion's Arrival)
+  async function castAoE(side, style = 'arcane', power = 1, pts = null, from = null, kind = null) {
+    const el = $('#board-' + side), c = el ? centerOf(el) : { x: 800, y: side === 1 ? 270 : 445 }, s = G2(style), X0 = c.x - 500, W = 1000, y = c.y; let T = 0.25; const T0 = (pts || []).filter(ok);
+    if (T0.length && (kind || s === 'ice' || s === 'wind')) {
+      base.stageDim(0.5, s === 'ice' && !kind ? 1.5 : 1, 0.16, 0.5); const src = from || { x: c.x, y: side === 1 ? 640 : 200 };
+      const j = kind || s === 'wind' ? strikes.strike(kind || ['wind', 'slash', 'wind'], src, T0, 1, power) : strikes.iceStorm(T0, power); if (j) return j;
+    }
     base.stageDim(0.46, 0.7, 0.16, 0.5); sfx('aoe', s, power);
     light(c.x, y, 900, s, 0.95, 0.4);
     const sweep = (dur, fn) => run(dur, (u, dt) => fn(X0 + W * u, u, dt));
@@ -147,6 +157,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     } else { // shadow, physical, bullet: crossing cuts
       let n = 0; await safe(run(0.42, (u) => { while (n < 8 && u >= n / 8) { const x = X0 + 70 + n * 124, f = n++ % 2 ? 1 : -1; slash(x, y + rnd(-14, 14), 130, s, f * 0.66, { q: 0.3, h: 66 }); sparks(x, y, 6, s, { speed: 460, angle: f * 0.66, spread: 1.2 }); if (s === 'shadow') times(2, () => flame(x + rnd(-40, 40), y + rnd(-30, 30), rnd(26, 42), { pal: 'shadow', vy: -60 })); else dust(x, y + 34, 4, 34, 130, { alpha: 0.6 }); } }), 0.42);
     }
+    if (T0.length) { T = Math.min(T, 0.08); after(T, () => T0.forEach((p, i) => after(i * 0.02, () => impact(p, s, T0.length > 4 ? 0.55 : 0.68)))); } // the sweep ends ON the units, with the numbers
     blade(c.x, y + 12, 620, s, rnd(-0.05, 0.05)); shake(11 * power); if (power >= 0.5) camera(c, 0.6 * power);
     await safe(after(T, () => {}), T);
   }
@@ -244,6 +255,6 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   function turnFlare(mine) { const pal = mine ? 'gold' : 'blood', y = 430; add(K.glow, 800, y, { w: 760, h: 90, pal, life: 0.9, add: 1, alpha: 0.42, env: [0.15, 0.4] }); add(K.streak, 800, y, { w: 40, h: 5, grow: 20, growY: 1, pal, life: 0.55, add: 1, env: [0.05, 0.4] }); times(16, () => add(K.star, 800 + rnd(-420, 420), y + rnd(-46, 46), { w: rnd(6, 16), pal, life: rnd(0.4, 1), add: 0.9, vx: rnd(-60, 60), vy: rnd(-40, 10), env: [0.2, 0.5], vrot: 2 })); }
   const realmShift = (id, split) => { base.realmShift(id, split); const pal = { loc_prontera: 'holy', loc_geffen: 'arcane', loc_morroc: 'fire', loc_payon: 'heal', loc_juperos: 'ice' }[id] || 'arcane'; blade(800, 452, 1500, pal, 0); sigil(800, 452, 330, pal, 1, { vrot: 0.4 }); };
 
-  const api = { castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
+  const api = { blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
   return api;
 }

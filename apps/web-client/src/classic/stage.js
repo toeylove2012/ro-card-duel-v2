@@ -99,8 +99,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm()) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
   const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
   // impact frame: for one beat the board turns to stark black and white while the effect keeps its colour (heavy blows only)
-  function impactFrame(p, ms = 85) {
-    if (calm() || !p) return; const s = $('#shaker'); s.classList.add('impact-frame'); VFX.freeze((ms * 0.7) / V.SPEED); VFX.speedLines && VFX.speedLines(p);
+  function impactFrame(p, ms = 85, lines = false) {
+    if (calm() || !p) return; const s = $('#shaker'); s.classList.add('impact-frame'); VFX.freeze((ms * 0.7) / V.SPEED); lines && VFX.speedLines && VFX.speedLines(p);
     clearTimeout(V.ifT); V.ifT = setTimeout(() => s.classList.remove('impact-frame'), ms / V.SPEED);
   }
   // a struck unit is knocked back from where the blow came, bends, and settles; a sweep only squeezes it in place
@@ -173,7 +173,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const pips = m.titan ? `<div class="titan-pips">${d.titan.map((s, k) => `<i class="${m.titanUsed & (1 << k) ? 'used' : ''}${s.last ? ' last' : ''}"></i>`).join('')}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge + pips +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
+      (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
       (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
@@ -183,12 +183,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- what the board may already show ----------
   // The engine has resolved the whole action; until an event has been played, the board keeps showing the state before it:
   // drawn cards and summoned minions stay hidden, Health / Armor keep their value from before the first unplayed hit.
-  const pendingDraws = new Set(), pendingSummons = new Set(), hpQueue = [], queued = new WeakSet();
+  const pendingDraws = new Set(), pendingSummons = new Set(), pendingFreeze = new Set(), hpQueue = [], queued = new WeakSet();
   S.queueEvents = (evs) => { // called as soon as events exist, before any other render can run
     if (queued.has(evs)) return; queued.add(evs);
     for (const e of evs) {
       if (e.type === 'draw' && e.side === 0 && e.uid != null) pendingDraws.add(String(e.uid));
       else if (e.type === 'summon') pendingSummons.add(e.uid);
+      else if (e.type === 'freeze' && e.ref && e.ref.kind === 'minion' && !$(`.minion[data-uid="${e.ref.uid}"] .m-frozen`)) pendingFreeze.add(e.ref.uid); // no ice on it before the ice arrives
       else if ((e.type === 'dmg' || e.type === 'heal') && e.hp0 !== undefined) hpQueue.push(e);
     }
   };
@@ -196,7 +197,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   S.dropEvents = (evs) => { // this chain is over (or failed): nothing of it may stay hidden
     for (const e of evs) {
       if (e.type === 'draw' && e.uid != null) { pendingDraws.delete(String(e.uid)); const el = $(`#hand .card[data-uid="${e.uid}"]`); if (el) el.style.visibility = ''; }
-      else if (e.type === 'summon') pendingSummons.delete(e.uid); else shown(e);
+      else if (e.type === 'summon') pendingSummons.delete(e.uid); else if (e.type === 'freeze' && e.ref) pendingFreeze.delete(e.ref.uid); else shown(e);
     }
   };
   function shownHp(ref, hp, armor = 0) {
@@ -607,7 +608,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
