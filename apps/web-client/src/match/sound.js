@@ -1,8 +1,16 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
+import { play as playSample, loadSamples, weaponOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; }
 }
+// everything meets in one limiter: a sweep that hits seven units plus a Legendary landing must not clip
+const OUT = new WeakMap();
+export function out(ac) {
+  let n = OUT.get(ac); if (n) return n;
+  n = ac.createDynamicsCompressor(); n.threshold.value = -7; n.knee.value = 5; n.ratio.value = 12; n.attack.value = 0.002; n.release.value = 0.16; n.connect(ac.destination); OUT.set(ac, n); return n;
+}
+export const primeAudio = () => loadSamples(audioCtx()); // starts loading the recorded sounds (match, pack opening)
 const flag = (key) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 const keep = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch {} };
 let MUTED = flag('ro_duel_mute_v2'), BGM_ON = flag('ro_duel_bgm_v2');
@@ -17,7 +25,7 @@ export function bgmPlay(on) {
   if (!on) { if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
   if (BGM) return true;
   try {
-    const ac = audioCtx(); if (!ac) return false; const g = ac.createGain(); g.gain.value = 0.05; g.connect(ac.destination);
+    const ac = audioCtx(); if (!ac) return false; const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
     const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
     let step = 0;
     const note = (f, d, type, vol) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0.0001, ac.currentTime); e.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(e); e.connect(g); o.start(); o.stop(ac.currentTime + d + 0.05); };
@@ -34,7 +42,7 @@ function tone(f, d = 0.12, type = 'sine', vol = 0.06, slide = 0) {
     const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
     if (slide) o.frequency.linearRampToValueAtTime(f + slide, AC.currentTime + d);
     g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
-    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+    o.connect(g); g.connect(out(AC)); o.start(); o.stop(AC.currentTime + d);
   } catch {}
 }
 // ---- RO-style refine sounds (WebAudio synth; silent when muted) ----
@@ -44,13 +52,13 @@ function noiseHit(ac, t, dur, freq, q, vol, type = 'bandpass') {
   for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
   src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q; gn.gain.value = vol;
-  src.connect(f); f.connect(gn); gn.connect(ac.destination); src.start(t);
+  src.connect(f); f.connect(gn); gn.connect(out(ac)); src.start(t);
 }
 function partial(ac, t, freq, dur, vol, type = 'sine', slide = 0) {
   const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
   gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.004); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(gn); gn.connect(out(ac)); o.start(t); o.stop(t + dur + 0.02);
 }
 // hammer on anvil: bright noise crack + inharmonic metal partials + low thump
 function anvilClang(ac, t) {
@@ -86,7 +94,7 @@ function noise(ac, t, dur, { f = 1000, to = f, q = 0.8, vol = 0.2, type = 'lowpa
   if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const c = noiseBuf.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; }
   const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q;
   b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(b); b.connect(g); g.connect(ac.destination); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  s.connect(b); b.connect(g); g.connect(out(ac)); s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
 const thump = (ac, t, vol, f = 120, dur = 0.28) => partial(ac, t, f, dur, vol, 'sine', -f * 0.65);
 const chime = (ac, t, fs, vol, gap = 0.04, dur = 0.7) => fs.forEach((f, i) => { partial(ac, t + i * gap, f, dur, vol, 'sine'); partial(ac, t + i * gap, f * 2.76, dur * 0.4, vol * 0.25, 'sine'); });
@@ -128,7 +136,7 @@ const FILM = {
   filmSun: direct((a, t) => { noise(a, t, 0.32, { f: 180, to: 3400, vol: 0.22, attack: 0.28 }); partial(a, t, 82, 0.32, 0.16, 'sawtooth', 170); }),
   filmBlast: direct((a, t) => { noise(a, t, 1.9, { f: 3400, to: 60, vol: 0.42, attack: 0.002 }); thump(a, t, 0.46, 92, 1.3); thump(a, t + 0.05, 0.45, 48, 1.8); noise(a, t + 0.2, 1.6, { f: 1200, to: 200, vol: 0.12, type: 'bandpass', attack: 0.2 }); for (let i = 0; i < 9; i++) noise(a, t + 0.3 + i * 0.11, 0.05, { f: 900 + Math.random() * 2600, vol: 0.05, type: 'bandpass', q: 3 }); })
 };
-export const SFX = {
+const SYNTH = {
   ...COMBAT, ...FILM,
   play: () => voice((a, t) => noise(a, t, 0.16, { f: 1500, to: 4200, vol: 0.07, type: 'bandpass', attack: 0.05 })), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
   die: () => COMBAT.crumble(), cutin: () => voice((a, t) => { noise(a, t, 0.3, { f: 700, to: 6500, vol: 0.14, type: 'bandpass', attack: 0.12 }); thump(a, t + 0.12, 0.26, 85, 0.5); chime(a, t + 0.14, [1175, 1760, 2349], 0.03, 0.02, 0.9); }), win: () => voice((a, t) => { thump(a, t, 0.34, 90, 0.7); noise(a, t, 0.7, { f: 900, to: 6000, vol: 0.12, type: 'bandpass', attack: 0.25 });
@@ -138,4 +146,43 @@ export const SFX = {
   ultInhale: () => { tone(140, 0.6, 'sine', 0.06, 340); [293.7, 440, 587.3].forEach((f, i) => setTimeout(() => tone(f, 1.2, 'triangle', 0.03), 350 + i * 70)); }, ultBoom: () => { tone(132, 0.9, 'sine', 0.12, -96); tone(66, 1.0, 'triangle', 0.1, -32); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.8, 'triangle', 0.04), 40 + i * 45)); }, trapTrigger: () => { tone(190, 0.12, 'sawtooth', 0.07, 480); tone(1180, 0.4, 'triangle', 0.06); },
   refine: (ok) => refineSfx(ok),
   coin: () => tone(1200, 0.1, 'square', 0.04), fire: () => tone(220, 0.25, 'sawtooth', 0.05, 200), ice: () => tone(1000, 0.2, 'triangle', 0.05, -500), lightning: () => tone(300, 0.15, 'square', 0.05, 600), silence: () => tone(200, 0.2, 'sine', 0.04, -100), quest: () => tone(784, 0.2, 'triangle', 0.05, 200)
+};
+
+// ---- what the game calls: the recorded sound when it is loaded, else the synth above ----
+const rec = (name, opt) => { const ac = acx(); return !ac || playSample(ac, out(ac), name, opt); }; // true: handled (or muted)
+const or = (name, synth, opt) => (...a) => { if (!rec(name, opt)) synth && synth(...a); };
+const MELEE = ['sword', 'hammer', 'dagger', 'chain', 'lance', 'windblade', 'martial', 'claw'], SHOT = ['bow', 'gun', 'shuriken'];
+const ELEMENT = { fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy', heal: 'heal', poison: 'poison', shadow: 'shadow' };
+let theme = null; // the weapon of whoever is acting now: set by playback before each action
+const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun' };
+const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
+export const SFX = {
+  ...SYNTH,
+  // d: the card that acts (a minion, a spell, the hero's weapon). attack: a body blow, so a minion without its own weapon uses claws or its class weapon
+  theme(d, attack = false) {
+    theme = null; if (!d) return; theme = weaponOf(d.id); if (theme) return;
+    if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
+    else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) ? CLASS_WEAPON[d.cardClass] || null : null;
+  },
+  throw(style) { const n = SHOT.includes(theme) ? theme : style === 'arrow' ? 'bow' : style === 'bullet' ? 'gun' : null; if (!n || !rec(n)) SYNTH.throw(style); },
+  impact(style, k = 1) {
+    const vol = Math.min(1.3, 0.55 + 0.45 * k);
+    if (MELEE.includes(theme) && rec(theme, { vol })) { if (!hitBy(k)) SYNTH.impact('physical', k); return; }
+    if (ELEMENT[style] ? !rec(ELEMENT[style], { vol }) : !['arrow', 'bullet', 'physical'].includes(style) || !hitBy(k)) SYNTH.impact(style, k);
+  },
+  aoe(style, p = 1) { // the wave arrives 0.42 s after the call; the sweep's own crest is at 0.28 s
+    if (!rec('aoe_sweep', { delay: 0.14 })) return SYNTH.aoe(style, p);
+    if (ELEMENT[style]) rec(ELEMENT[style], { delay: 0.34, vol: 0.8 + 0.4 * p, gap: 0 }); else rec('hit_heavy', { delay: 0.36, gap: 0 });
+  },
+  blow(k = 1) { if (theme) rec(theme, { vol: Math.min(1.2, 0.6 + 0.4 * k) }); if (!hitBy(k)) SYNTH.blow(k); },
+  land(k = 1) { if (!(k >= 2 ? rec('legendary_slam') : rec('minion_slam', { vol: Math.min(1.25, 0.6 + 0.35 * k), rate: 1.12 - 0.1 * k }))) SYNTH.land(k); },
+  hit: or('hit_light', SYNTH.hit), die: or('minion_die', SYNTH.die, { gap: 0.09 }), play: or('card_play', SYNTH.play), draw: or('card_draw', null), hover: or('card_hover', null, { gap: 0.07, jitter: 0.1 }), shuffle: or('card_shuffle', SYNTH.play, { gap: 0.1 }),
+  mend: or('heal', SYNTH.mend, { gap: 0.12 }), heal: or('heal', SYNTH.heal, { gap: 0.12 }), buff: or('buff', SYNTH.buff, { gap: 0.12 }), silence: or('silence', SYNTH.silence, { gap: 0.09 }), freeze: or('freeze', () => SYNTH.impact('ice', 0.8), { gap: 0.09 }),
+  shatter: or('shield_break', SYNTH.shatter), weaponBreak: or('weapon_break', SYNTH.shatter), equip: or('weapon_equip', SYNTH.play), shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
+  coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', null), secretArm: or('secret_arm', SYNTH.play), trapTrigger: or('secret_trigger', SYNTH.trapTrigger),
+  cutin: (legend) => { if (!legend || !rec('legendary_fanfare', { jitter: 0 })) SYNTH.cutin(); }, win: or('victory_fanfare', SYNTH.win, { jitter: 0 }), lose: or('defeat_stinger', SYNTH.lose, { jitter: 0 }),
+  packRip: or('pack_rip', null), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
+  filmCut: (i) => { SYNTH.filmCut(i); rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmBlast: () => { SYNTH.filmBlast(); rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },
+  // voice lines, when the manifest lists one: id = hero or card id, hook = play | attack | death | emote
+  voice(id, hook) { const ac = acx(); if (ac && id) speak(ac, out(ac), id, hook, (on) => { if (BGM) { const g = BGM.g.gain; g.cancelScheduledValues(ac.currentTime); g.linearRampToValueAtTime(on ? 0.014 : 0.05, ac.currentTime + 0.25); } }); }
 };

@@ -1,6 +1,7 @@
 // Everything shown on top of the board: Mulligan, Discover / Predict / job path, Graveyard, result screen, MVP card drop.
 import { HEROES, L, esc, portrait } from './shared.js';
 import { endingHTML } from './ending.js';
+import { hd } from '../classic/hd.js';
 import { mvpDropSfx } from './sound.js';
 import { isTH } from '../classic/i18n.js';
 import { keepWords } from '../classic/cardText.js';
@@ -26,7 +27,7 @@ export function mountModals(M) {
   function titanHTML(uid) {
     const f = M.E.findMinion(g, uid), list = f && f.side === 0 && M.E.titanSkills(g, f.m); if (!list || g.active !== 0 || st.busy || st.pendingFx || g.over) return '';
     const m = f.m, spentNow = m.titanTurn === g.turn;
-    return `<div class="titan-pick"><div class="tp-head"><b>${esc(L(m.name.replace(/ Card$/, ''), m.name.replace(/ Card$/, '')))}</b><small>${spentNow ? L('Already used a skill this turn', 'เทิร์นนี้ใช้สกิลไปแล้ว') : L('Choose one skill', 'เลือกใช้ 1 สกิล')}</small></div><div class="tp-row">${list.map((s, k) => {
+    return `<div class="titan-pick"><div class="tp-head"><b>${esc(m.name)}</b><small>${spentNow ? L('Already used a skill this turn', 'เทิร์นนี้ใช้สกิลไปแล้ว') : L('Choose one skill', 'เลือกใช้ 1 สกิล')}</small></div><div class="tp-row">${list.map((s, k) => {
       const used = !!(m.titanUsed & (1 << k)), ready = M.E.titanReady(g, m, k), locked = !used && s.last && !list.every((x, j) => j === k || m.titanUsed & (1 << j));
       return `<button type="button" class="tp-skill${s.last ? ' last' : ''}${used ? ' used' : ''}${locked ? ' locked' : ''}${ready ? ' ready' : ''}" data-titan="${k}"${ready ? '' : ' aria-disabled="true"'}><svg viewBox="0 0 64 64" aria-hidden="true">${TITAN_ICO[s.icon] || TITAN_ICO.judgement}</svg><b>${esc(s.name)}</b><span>${keepWords(L(s.text, s.textTH))}</span><i>${used ? L('Used', 'ใช้แล้ว') : locked ? L('Use the other two first', 'ใช้อีก 2 สกิลก่อน') : ''}</i></button>`;
     }).join('')}</div></div>`;
@@ -41,7 +42,7 @@ export function mountModals(M) {
       const won = g.winner === 0;
       if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
       st.endAt = st.endAt || Date.now(); // the entrance plays once; later re-renders (language, countdown) draw the finished screen
-      const who = (k) => ({ name: HEROES[g.players[k].heroId].name, img: portrait(g.players[k].heroId) }), P = who(0);
+      const who = (k) => ({ name: HEROES[g.players[k].heroId].name, img: hd(portrait(g.players[k].heroId)) }), P = who(0);
       return endingHTML({ won: g.winner === -1 ? null : won, still: Date.now() - st.endAt > 2600, hero: P, foe: who(1), turn: Math.ceil(g.turn / 2), lines: formatReward(st.reward).split('\n').filter(Boolean), extra: opts.towerRun ? runOverHTML(won) : '',
         actions: `${opts.towerRun ? '' : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button>` });
     }

@@ -133,7 +133,6 @@ const EFFECTS = {
   damage({ g, e, side, target, isCombo, p, sd, hit }) {
     if (!target) return;
     let amt = e.amount + sd; if (isCombo && e.comboBonus) amt += e.comboBonus;
-    if (e.giantBonus && isBig(g, target)) amt += e.giantBonus;
     hit(target, amt);
     if (e.freeze) freezeRef(g, target);
     if (e.silence && target.kind === 'minion') silenceMinion(g, target);
@@ -316,8 +315,4 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
   const run = EFFECTS[e.kind];
   if (run) run({ g, e, side, target, source, isCombo, isSpell, at, p, o, sd, elem, hit, enemyMin });
   else { UNSUPPORTED.add(e.kind); note(g, `(effect "${e.kind}" not ported)`); }
-}
-function isBig(g, ref) {
-  if (ref.kind === 'hero') return false;
-  const f = findMinion(g, ref.uid); return !!(f && (f.m.hp >= 6 || f.m.atk >= 5));
 }

@@ -34,7 +34,13 @@ export function mountPlayback(X) {
     $('#corpseLayer').appendChild(c); corpses.set(e.uid, c); return c;
   }
   async function playEvents2(g, evs, snap, draw) {
-    const refresh = () => reflow(draw); // whatever a render does to the rows, minions glide to their slots
+    // whatever a render does to the rows, minions glide to their slots; Armor and Divine Shields that were not there before are heard
+    let guarded = !snap.armor; const act = (d, attack) => sfx.theme && sfx.theme(d, attack);
+    const refresh = () => {
+      reflow(draw); if (guarded) return; guarded = true;
+      if (g.players.some((p, i) => (p.armor || 0) > snap.armor[i]) && sfx.armorGain) sfx.armorGain();
+      if (g.players.some((p) => p.board.some((m) => m.shield && snap[m.uid] && !snap[m.uid].sh)) && sfx.shieldUp) sfx.shieldUp();
+    };
     let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; V.snap0 = snap;
     let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
     // the events one action produced: up to the next play / attack / power / turn
@@ -76,11 +82,11 @@ export function mountPlayback(X) {
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
         const d = hidden ? HIDDEN_SECRET : cards[e.id]; castSide = e.side; castCard = d; acted = true; hitMode = 'single'; aoeSides = null;
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
-        const isSpell = d && d.type === 'spell';
+        const isSpell = d && d.type === 'spell'; act(hidden ? null : d);
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
-        if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
-        refresh(); sfx.play();
+        if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
+        refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);
         const tgt = !hidden && e.target ? tgtOf(g, e.target, snap) : null;
         cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id), card: d || null, tgt,
@@ -108,7 +114,7 @@ export function mountPlayback(X) {
           if (!(evs[i + 1] && evs[i + 1].type === 'summon')) await pace(d && d.type === 'minion' ? 450 : 480); // a minion's own landing ('summon') is its pause
         }
       } else if (e.type === 'power') {
-        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
+        const pw = E.heroPower(g, e.side); act(pw); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
         if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
@@ -120,13 +126,13 @@ export function mountPlayback(X) {
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
       } else if (e.type === 'titan') {
-        const d = cards[e.id], s = d.titan[e.k], from = { side: e.side, kind: 'minion', uid: e.uid }, src = () => ptOfRef(from) || heroPt(e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
+        const d = cards[e.id], s = d.titan[e.k], from = { side: e.side, kind: 'minion', uid: e.uid }, src = () => ptOfRef(from) || heroPt(e.side); act(d); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(d), card: d, title: s.name, detail: (isTH() ? s.textTH : s.text).replace(/<[^>]+>/g, '') });
         const has = classifyHits(i, 'shadow', src), hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg') : [];
         const film = s.film && has ? playFilm({ film: s.film, card: d, from, targets: hits.map((x) => ({ ref: x.ref, img: x.ref.kind === 'hero' ? portraitOf(g.players[x.ref.side].heroId) : artOfId((snap[x.ref.uid] || {}).id) })).sort((a, b) => (a.ref.kind === 'hero') - (b.ref.kind === 'hero')), title: s.name, sub: isTH() ? s.textTH.replace(/<[^>]+>/g, '') : s.text.replace(/<[^>]+>/g, '') }) : null;
         if (film) { castStyle = 'fire'; if (hitMode === 'aoe') aoeSides = null; else hitMode = 'aoe'; await film.impact; } // the film was the wave: everyone is hit at once
         else {
-          await cutIn({ img: cardArtImg(d), name: s.name, sub: d.name.replace(/ Card$/, ''), color: '#ff3048', foe: e.side === 1 }); refresh();
+          await cutIn({ img: cardArtImg(d), id: e.id, name: s.name, sub: d.name, color: '#ff3048', foe: e.side === 1 }); refresh();
           const p = src(); if (p && s.self) { VFX.speedLines && VFX.speedLines(p); VFX.buffAura(p, false); sfx.buff && sfx.buff(); await pace(420); }
           else if (p && hits[0]) { const tp = ptOfRef(hits[0].ref); VFX.stageDim(0.3, 0.6); if (tp) { impactFrame(tp, 90); VFX.addSlash(tp.x, tp.y, 'shadow', null, true, 1.5); } await pace(160); }
         }
@@ -139,6 +145,7 @@ export function mountPlayback(X) {
         { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
           lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
         const blow = evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'dmg' && x.dr === undefined && sameRef(x.ref, e.to)), pow = blow ? blow.amt : 2; // how heavy the blow is
+        act(aId ? cards[aId] : (snap.weapons && cards[snap.weapons[e.from.side]]) || null, true); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
         const home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow);
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
@@ -162,7 +169,7 @@ export function mountPlayback(X) {
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp); VFX.camera && VFX.camera(tp, 1); }
         if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, e.weak ? 'weak' : '', tp, e.amt, STYLE_COL[(spellHit ? castStyle : swing && swing.style) || 'physical']);
         if (e.weak && !burst) floatText(e.ref, weakTxt, 'why', tp); // one WEAK! label: the burst already says it
-        if (tp) lsFrom = tp;
+        if (tp) lsFrom = tp; if (e.ref.kind === 'hero' && e.armor0 > 0) sfx.armorHit && sfx.armorHit();
         if (e.amt >= 5 && !(spellHit && hitMode === 'aoe')) triggerShake(Math.min(10, 2 + e.amt)); // only heavy blows shake the board (a sweep has its own shake)
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
         shown(e); refresh();
@@ -182,7 +189,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'fatigue') {
         await animFatigue(e.side, e.dmg);
       } else if (e.type === 'freeze') {
-        const p = ptOfRef(e.ref); if (p) VFX.freezeBurst(p); if (!gpu() && sfx.ice) sfx.ice(); await pace(180);
+        const p = ptOfRef(e.ref); if (p) VFX.freezeBurst(p); if (!gpu() && sfx.freeze) sfx.freeze(); await pace(180);
       } else if (e.type === 'silence') {
         const p = ptOfRef(e.ref); if (p) VFX.silenceWave(p); await pace(160);
       } else if (e.type === 'poison') {
@@ -250,13 +257,13 @@ export function mountPlayback(X) {
         const next = evs.slice(i + 1).find((x) => x.type !== 'deathrattle');
         if (!(next && next.type === 'summon' && next.dr !== undefined)) await releaseHold();
       } else if (e.type === 'deathrattle') { // its damage flies from where the minion died
-        const sn = snap[e.uid], dc = cards[e.id];
+        const sn = snap[e.uid], dc = cards[e.id]; act(dc);
         if (sn && dc && evs[i + 1] && evs[i + 1].dr === e.uid) {
           if (!outer) outer = { castStyle, hitSrc, hitMode, hitLast, aoeSides }; outer.uid = e.uid;
           const at = { x: sn.x, y: sn.y }; if (!classifyHits(i, styleOf(dc, 'shadow'), () => at, (x) => x.dr !== e.uid)) hitSrc = null;
         }
       } else if (e.type === 'secret') {
-        acted = true; const d = cards[e.id]; lsOn = false;
+        acted = true; const d = cards[e.id]; lsOn = false; act(d);
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
         cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? cardTextOf(d).replace(/<[^>]+>/g, '') : '' });
         await showTrapReveal(e.side, e.id);
@@ -273,7 +280,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'phase2') {
         refresh(); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        refresh(); sfx.turn(); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+        refresh(); act(null); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
     await releaseHold(); // never leave survivors pinned after the queue

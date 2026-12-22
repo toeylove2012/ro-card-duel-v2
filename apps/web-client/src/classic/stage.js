@@ -1,5 +1,6 @@
 // Classic-look duel stage: 1600x900 scaled stage, parchment board, hero portraits, fanned hands, canvas VFX.
 // Pure view layer: reads engine state `g` and UI state `st`, never mutates game rules.
+import { warm, faceOf } from './hd.js';
 import cssText from './classic.css?raw';
 import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
@@ -110,11 +111,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     e.animate([{ transform: 'translate(0,0)', filter: 'brightness(2.6) saturate(0)' }, { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${z})`, filter: 'brightness(1.8) saturate(.5)', offset: 0.18 }, { transform: `translate(${-dx * 0.22}px,${-dy * 0.22}px) rotate(${-r * 0.35}deg) scale(1.02)`, filter: 'none', offset: 0.58 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 360 / V.SPEED, easing: 'ease-out' });
   }
   // cut-in: a slanted band with the character's art crosses the screen before a Legendary (or a Job Change) takes the field
-  async function cutIn({ img, name, sub = '', color = '#ffd35a', foe = false }) {
+  async function cutIn({ img, id = '', name, sub = '', color = '#ffd35a', foe = false, legend = false }) {
     const el = document.createElement('div'); el.className = 'cutin' + (foe ? ' foe' : ''); el.style.setProperty('--ci', color); el.style.setProperty('--cd', 980 / V.SPEED + 'ms');
-    el.innerHTML = '<div class="ci-ink"></div><div class="ci-band"><div class="ci-art"></div><div class="ci-lines"></div><div class="ci-shade"></div></div><div class="ci-edge a"></div><div class="ci-edge b"></div><div class="ci-txt"><small></small><b></b></div>';
+    el.innerHTML = '<div class="ci-ink"></div><div class="ci-band"><div class="ci-art"></div><div class="ci-fig"></div><div class="ci-lines"></div><div class="ci-shade"></div></div><div class="ci-edge a"></div><div class="ci-edge b"></div><div class="ci-txt"><small></small><b></b></div>';
     el.querySelector('.ci-art').style.backgroundImage = `url("${img}")`; el.querySelector('b').textContent = name; el.querySelector('small').textContent = sub;
-    rootEl.appendChild(el); sfx.cutin && sfx.cutin(); await sleep(980 / V.SPEED); el.remove();
+    // the figure itself is shown at a size its picture can carry; the same art, large and dim, only fills the band behind it
+    const pic = (await Promise.race([warm(img), sleep(320)])) || Object.assign(new Image(), { src: img }), fig = pic.cloneNode(); fig.alt = ''; el.querySelector('.ci-fig').appendChild(fig); el.style.setProperty('--face', faceOf(id)); if (name.length > 16) el.classList.add('long');
+    rootEl.appendChild(el); sfx.cutin && sfx.cutin(legend); await sleep(980 / V.SPEED); el.remove();
   }
   VFX.start(); S.VFX = VFX; // (QA reads VFX.stats())
 
@@ -332,7 +335,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!P.hand.length && V.handOpen) setHandOpen(false);
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
       el.style.visibility = pendingDraws.has(String(c.uid)) ? 'hidden' : ''; // not drawn yet (its animation is queued)
-      const d = cards[c.id], p = L(i), cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
+      const d = cards[c.id], p = L(i); if (H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) warm(cardArtImg(d)); else if (d.type === 'hero') warm(portraitOf(String(c.id).replace(/^job_/, '')));
+      const cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
@@ -439,7 +443,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- FX playback ----------
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
-  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr }); } return m; }
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr, sh: !!mi.shield }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
   // floating combat text: texts on the same unit within ~0.7s stack upward (28px each) so '-4' and 'WEAK!' never collide;
   // duration follows the 1x / 2x speed
   const floatStack = new Map();

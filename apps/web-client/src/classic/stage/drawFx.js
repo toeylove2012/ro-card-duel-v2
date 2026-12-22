@@ -27,7 +27,7 @@ export function mountDrawFx(X) {
     const d = cards[id]; if (!d) { pendingDraws.delete(String(uid)); return; }
     const inHand = uid != null ? $(`#hand .card[data-uid="${uid}"]`) : null;
     if (inHand) inHand.style.visibility = 'hidden';
-    const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0);
+    const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0); sfx.draw && sfx.draw();
     try {
       await dlAnim(el, [{ transform: dlT(from, STAND_K, STAND) }, { transform: dlT(from, STAND_K, STAND), offset: 0.06 }, { transform: dlT(pulled(from), STAND_K * 1.04, STAND), offset: 0.4, easing: 'cubic-bezier(.3,.1,.2,1)' }, { transform: dlT(sp, sp.k, 0) }], 520);
       await pace(300); // read hold
@@ -41,7 +41,7 @@ export function mountDrawFx(X) {
   }
   // the enemy's draw: a card back from its deck into its hand
   async function animDrawFoe() {
-    const el = dlCard(null, false), from = centerOf($('#deck-1')), eh = $('#enemyHand').getBoundingClientRect(), to = stagePt(eh.left + eh.width * 0.75, eh.top + eh.height * 0.6);
+    const el = dlCard(null, false), from = centerOf($('#deck-1')), eh = $('#enemyHand').getBoundingClientRect(), to = stagePt(eh.left + eh.width * 0.75, eh.top + eh.height * 0.6); sfx.draw && sfx.draw();
     try { await dlAnim(el, [{ transform: dlT(from, STAND_K, STAND) }, { transform: dlT(from, STAND_K, STAND), offset: 0.06 }, { transform: dlT(pulled(from), STAND_K, STAND), offset: 0.38 }, { transform: dlT(to, 0.45, 180) }], 520); } finally { el.remove(); }
   }
   // shuffled / added into a deck: pops up, then shrinks and arcs into the deck (+ gold pulse)
@@ -61,7 +61,7 @@ export function mountDrawFx(X) {
       // one after another (~125ms apart) each card arcs into the deck, and the deck pulses as it lands
       await Promise.all(els.map(async (el, i) => {
         await pace(i * 125);
-        sfx.play && sfx.play();
+        sfx.shuffle && sfx.shuffle();
         const p = spot(i);
         await dlAnim(el, [{ transform: T(p, k0, rot(i), ry) }, { transform: T({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, rot(i) / 2, 150), offset: 0.55 }, { transform: T(pulled(to), STAND_K, 0, STAND), offset: 0.82 }, { transform: T(to, STAND_K, 0, STAND) }], 420, 'cubic-bezier(.45,0,.6,1)');
         deckPulse(side);

@@ -1,6 +1,6 @@
 // Player input: click-to-target, drag to play / attack / forge, touch hand state machine, aiming arrow, emotes, top bar.
 import { L } from './shared.js';
-import { toggleMuted, toggleBgm } from './sound.js';
+import { SFX, toggleMuted, toggleBgm } from './sound.js';
 import { endTowerRun } from '../ui/meta.js';
 
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
@@ -90,7 +90,7 @@ export function mountInput(M) {
     if (c('#bgmBtn')) return S.setBgm(toggleBgm());
     if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
     if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) M.turns.autoLoop(); return; }
-    if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); M.turns.endPlayerTurn(); } return; }
+    if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); SFX.endTurn(); M.turns.endPlayerTurn(); } return; }
     if (c('#power-0')) return usePowerClick();
     if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
     if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }

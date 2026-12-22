@@ -1913,15 +1913,20 @@ button{font-family:inherit;cursor:pointer}
 /* ---- cut-in: Legendary cards and Job Changes ---- */
 .cutin{position:absolute;inset:0;z-index:60;overflow:hidden;pointer-events:none;--d:var(--cd,980ms)}
 .cutin .ci-ink{position:absolute;inset:0;background:#05060c;animation:ciInk var(--d) linear both}
-.cutin .ci-band{position:absolute;left:-12%;right:-12%;top:26%;height:48%;overflow:hidden;clip-path:polygon(0 30%,100% 0,100% 70%,0 100%);background:#05060c;animation:ciBand var(--d) cubic-bezier(.1,.8,.2,1) both}
-.cutin .ci-art{position:absolute;inset:-30% 4% -30% 30%;background:center 24%/cover no-repeat;animation:ciArt var(--d) cubic-bezier(.08,.8,.3,1) both}
+.cutin .ci-band{position:absolute;left:-12%;right:-12%;top:22%;height:56%;overflow:hidden;clip-path:polygon(0 30%,100% 0,100% 70%,0 100%);background:#05060c;animation:ciBand var(--d) cubic-bezier(.1,.8,.2,1) both}
+.cutin .ci-art{position:absolute;inset:-30% 4% -30% 30%;background:center 24%/cover no-repeat;opacity:.34;animation:ciArt var(--d) cubic-bezier(.08,.8,.3,1) both}
+.cutin .ci-fig{position:absolute;left:46%;width:44%;top:0;bottom:0;display:flex;justify-content:center;animation:ciFig var(--d) cubic-bezier(.08,.8,.3,1) both}
+.cutin .ci-fig img{position:absolute;height:136%;width:auto;max-width:none;top:calc(45% - 136% * var(--face,.29));-webkit-mask:linear-gradient(90deg,transparent,#000 16% 84%,transparent);mask:linear-gradient(90deg,transparent,#000 16% 84%,transparent)}
+.cutin.foe .ci-fig{left:10%}
+@keyframes ciFig{0%{transform:translateX(30%) scale(1.12);filter:brightness(4) saturate(0)}20%{filter:brightness(1.4) saturate(1)}30%{transform:translateX(2.5%) scale(1.02);filter:none}100%{transform:translateX(-4%) scale(1)}}
 .cutin .ci-shade{position:absolute;inset:0;background:linear-gradient(90deg,#05060c 32%,#05060c00 58%,#05060c00 82%,#05060c 97%),linear-gradient(0deg,color-mix(in srgb,var(--ci) 34%,transparent),transparent 55%)}
 .cutin .ci-lines{position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(97deg,transparent 0 34px,color-mix(in srgb,var(--ci) 60%,transparent) 35px 36px,transparent 37px 71px);animation:ciLines var(--d) linear both;-webkit-mask:linear-gradient(90deg,#000,transparent 70%);mask:linear-gradient(90deg,#000,transparent 70%)}
 .cutin .ci-edge{position:absolute;left:-14%;right:-14%;height:4px;background:linear-gradient(90deg,transparent,var(--ci) 20%,#fff 50%,var(--ci) 80%,transparent);box-shadow:0 0 22px 3px var(--ci);animation:ciEdge var(--d) cubic-bezier(.1,.8,.2,1) both}
-.cutin .ci-edge.a{top:33%;rotate:var(--ea,-4deg)}.cutin .ci-edge.b{top:66.5%;rotate:var(--ea,-4deg);animation-direction:normal;--from:60%}
+.cutin .ci-edge.a{top:30.4%;rotate:var(--ea,-4deg)}.cutin .ci-edge.b{top:69.6%;rotate:var(--ea,-4deg);animation-direction:normal;--from:60%}
 .cutin .ci-txt{position:absolute;left:8%;top:50%;translate:0 -50%;max-width:46%;color:#fff;transform-origin:0 50%;animation:ciTxt var(--d) cubic-bezier(.1,.9,.2,1) both}
 .cutin .ci-txt small{display:block;font:800 clamp(10px,1.3vw,18px)/1.3 system-ui,'Noto Sans Thai',sans-serif;letter-spacing:.32em;color:var(--ci)}
 .cutin .ci-txt b{display:block;font:italic 900 clamp(26px,5.4vw,88px)/1.08 Georgia,'Noto Sans Thai',serif;text-shadow:0 0 26px var(--ci),0 4px 0 #000;text-wrap:balance}
+.cutin.long .ci-txt b{font-size:clamp(20px,3.6vw,60px)}
 .cutin.foe .ci-art{inset:-30% 30% -30% 4%}.cutin.foe .ci-txt{left:auto;right:8%;text-align:right;transform-origin:100% 50%}
 .cutin.foe .ci-shade{background:linear-gradient(270deg,#05060c 32%,#05060c00 58%,#05060c00 82%,#05060c 97%),linear-gradient(0deg,#ff2a2a44,transparent 55%)}
 .cutin.foe .ci-lines{-webkit-mask:linear-gradient(270deg,#000,transparent 70%);mask:linear-gradient(270deg,#000,transparent 70%)}
@@ -1933,7 +1938,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes ciTxt{0%,8%{transform:translateX(-9%) skewX(-14deg);opacity:0}28%{transform:none;opacity:1}82%{transform:translateX(1.4%);opacity:1}100%{transform:translateX(9%);opacity:0}}
 .cutin.foe .ci-txt{animation-name:ciTxtR}
 @keyframes ciTxtR{0%,8%{transform:translateX(9%) skewX(14deg);opacity:0}28%{transform:none;opacity:1}82%{transform:translateX(-1.4%);opacity:1}100%{transform:translateX(-9%);opacity:0}}
-@media (prefers-reduced-motion:reduce){.cutin .ci-art,.cutin .ci-lines,.cutin .ci-band,.cutin .ci-edge,.cutin .ci-txt{animation-name:ciInkT}@keyframes ciInkT{0%,100%{opacity:0}15%,80%{opacity:1}}}
+@media (prefers-reduced-motion:reduce){.cutin .ci-art,.cutin .ci-fig,.cutin .ci-lines,.cutin .ci-band,.cutin .ci-edge,.cutin .ci-txt{animation-name:ciInkT}@keyframes ciInkT{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
 /* ================= result screen ================= */
 #clsRoot.ended>#stage,#clsRoot.ended>#stageBackdrop,#clsRoot.ended>#hudLayer{content-visibility:hidden;visibility:hidden}

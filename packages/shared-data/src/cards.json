@@ -3657,10 +3657,9 @@
     "target": "minion",
     "effect": {
       "kind": "damage",
-      "amount": 2,
-      "giantBonus": 3
+      "amount": 3
     },
-    "text": "Deal 2 dmg (+3 vs <b>Big</b>).",
+    "text": "Deal 3 damage to a minion.",
     "cardClass": "taekwon",
     "art": {
       "icon": "wave",
@@ -3782,10 +3781,10 @@
     "battlecry": {
       "kind": "damage",
       "amount": 2,
-      "giantBonus": 3,
-      "target": "any"
+      "target": "any",
+      "comboBonus": 2
     },
-    "text": "<b>Arrival:</b> 2 dmg (+3 vs <b>Big</b>).",
+    "text": "<b>Arrival:</b> Deal 2 dmg. <b>Combo:</b> Deal 4 instead.",
     "cardClass": "taekwon",
     "art": {
       "icon": "flame",
@@ -3862,10 +3861,9 @@
     "target": "any",
     "effect": {
       "kind": "damage",
-      "amount": 4,
-      "giantBonus": 4
+      "amount": 5
     },
-    "text": "Deal 4 dmg (+4 vs <b>Big</b>).",
+    "text": "Deal 5 damage.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sun",
@@ -4942,8 +4940,8 @@
   "mvp_card_eddga": {
     "id": "mvp_card_eddga",
     "cardClass": "neutral",
-    "name": "Eddga Card",
-    "nameTH": "การ์ด Eddga",
+    "name": "Eddga",
+    "nameTH": "Eddga",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -4966,8 +4964,8 @@
   "mvp_card_gtb": {
     "id": "mvp_card_gtb",
     "cardClass": "neutral",
-    "name": "Golden Thief Bug Card",
-    "nameTH": "การ์ด Golden Thief Bug",
+    "name": "Golden Thief Bug",
+    "nameTH": "Golden Thief Bug",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -4991,8 +4989,8 @@
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",
     "cardClass": "neutral",
-    "name": "Mistress Card",
-    "nameTH": "การ์ด Mistress",
+    "name": "Mistress",
+    "nameTH": "Mistress",
     "type": "minion",
     "cost": 4,
     "atk": 3,
@@ -5017,8 +5015,8 @@
   "mvp_card_maya": {
     "id": "mvp_card_maya",
     "cardClass": "neutral",
-    "name": "Maya Card",
-    "nameTH": "การ์ด Maya",
+    "name": "Maya",
+    "nameTH": "Maya",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5041,8 +5039,8 @@
   "mvp_card_drake": {
     "id": "mvp_card_drake",
     "cardClass": "neutral",
-    "name": "Drake Card",
-    "nameTH": "การ์ด Drake",
+    "name": "Drake",
+    "nameTH": "Drake",
     "type": "minion",
     "cost": 5,
     "atk": 5,
@@ -5066,8 +5064,8 @@
   "mvp_card_moonlight": {
     "id": "mvp_card_moonlight",
     "cardClass": "neutral",
-    "name": "Moonlight Flower Card",
-    "nameTH": "การ์ด Moonlight Flower",
+    "name": "Moonlight Flower",
+    "nameTH": "Moonlight Flower",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -5091,8 +5089,8 @@
   "mvp_card_white_lady": {
     "id": "mvp_card_white_lady",
     "cardClass": "neutral",
-    "name": "White Lady Card",
-    "nameTH": "การ์ด White Lady",
+    "name": "White Lady",
+    "nameTH": "White Lady",
     "type": "minion",
     "cost": 5,
     "atk": 3,
@@ -5116,8 +5114,8 @@
   "mvp_card_turtle_gen": {
     "id": "mvp_card_turtle_gen",
     "cardClass": "neutral",
-    "name": "Turtle General Card",
-    "nameTH": "การ์ด Turtle General",
+    "name": "Turtle General",
+    "nameTH": "Turtle General",
     "type": "minion",
     "cost": 6,
     "atk": 6,
@@ -5140,8 +5138,8 @@
   "mvp_card_samurai": {
     "id": "mvp_card_samurai",
     "cardClass": "neutral",
-    "name": "Incantation Samurai Card",
-    "nameTH": "การ์ด Samurai Specter",
+    "name": "Incantation Samurai",
+    "nameTH": "Samurai Specter",
     "type": "minion",
     "cost": 7,
     "atk": 5,
@@ -5196,8 +5194,8 @@
   "mvp_card_osiris": {
     "id": "mvp_card_osiris",
     "cardClass": "neutral",
-    "name": "Osiris Card",
-    "nameTH": "การ์ด Osiris",
+    "name": "Osiris",
+    "nameTH": "Osiris",
     "type": "minion",
     "cost": 6,
     "atk": 5,
@@ -5220,8 +5218,8 @@
   "mvp_card_pharaoh": {
     "id": "mvp_card_pharaoh",
     "cardClass": "neutral",
-    "name": "Pharaoh Card",
-    "nameTH": "การ์ด Pharaoh",
+    "name": "Pharaoh",
+    "nameTH": "Pharaoh",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5245,8 +5243,8 @@
   "mvp_card_snake_lord": {
     "id": "mvp_card_snake_lord",
     "cardClass": "neutral",
-    "name": "Evil Snake Lord Card",
-    "nameTH": "การ์ด Evil Snake Lord",
+    "name": "Evil Snake Lord",
+    "nameTH": "Evil Snake Lord",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5270,8 +5268,8 @@
   "mvp_card_doppel": {
     "id": "mvp_card_doppel",
     "cardClass": "neutral",
-    "name": "Doppelganger Card",
-    "nameTH": "การ์ด Doppelganger",
+    "name": "Doppelganger",
+    "nameTH": "Doppelganger",
     "type": "minion",
     "cost": 6,
     "atk": 6,
@@ -5291,8 +5289,8 @@
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
     "cardClass": "neutral",
-    "name": "Atroce Card",
-    "nameTH": "การ์ด Atroce",
+    "name": "Atroce",
+    "nameTH": "Atroce",
     "type": "minion",
     "cost": 6,
     "atk": 7,
@@ -5316,8 +5314,8 @@
   "mvp_card_orc_hero": {
     "id": "mvp_card_orc_hero",
     "cardClass": "neutral",
-    "name": "Orc Hero Card",
-    "nameTH": "การ์ด Orc Hero",
+    "name": "Orc Hero",
+    "nameTH": "Orc Hero",
     "type": "minion",
     "cost": 6,
     "atk": 5,
@@ -5341,8 +5339,8 @@
   "mvp_card_dark_lord": {
     "id": "mvp_card_dark_lord",
     "cardClass": "neutral",
-    "name": "Dark Lord Card",
-    "nameTH": "การ์ด Dark Lord",
+    "name": "Dark Lord",
+    "nameTH": "Dark Lord",
     "type": "minion",
     "cost": 7,
     "atk": 6,
@@ -5364,8 +5362,8 @@
   "mvp_card_baphomet": {
     "id": "mvp_card_baphomet",
     "cardClass": "neutral",
-    "name": "Baphomet Card",
-    "nameTH": "การ์ด Baphomet",
+    "name": "Baphomet",
+    "nameTH": "Baphomet",
     "type": "minion",
     "cost": 7,
     "atk": 7,
@@ -5385,8 +5383,8 @@
   "mvp_card_hibram": {
     "id": "mvp_card_hibram",
     "cardClass": "neutral",
-    "name": "Fallen Bishop Hibram Card",
-    "nameTH": "การ์ด Fallen Bishop Hibram",
+    "name": "Fallen Bishop Hibram",
+    "nameTH": "Fallen Bishop Hibram",
     "type": "minion",
     "cost": 7,
     "atk": 5,
@@ -5409,8 +5407,8 @@
   "mvp_card_ifrit": {
     "id": "mvp_card_ifrit",
     "cardClass": "neutral",
-    "name": "Ifrit Card",
-    "nameTH": "การ์ด Ifrit",
+    "name": "Ifrit",
+    "nameTH": "Ifrit",
     "type": "minion",
     "cost": 8,
     "atk": 8,
@@ -5433,8 +5431,8 @@
   "mvp_card_valkyrie": {
     "id": "mvp_card_valkyrie",
     "cardClass": "neutral",
-    "name": "Valkyrie Randgris Card",
-    "nameTH": "การ์ด Valkyrie Randgris",
+    "name": "Valkyrie Randgris",
+    "nameTH": "Valkyrie Randgris",
     "type": "minion",
     "cost": 8,
     "atk": 7,
@@ -5459,8 +5457,8 @@
   "mvp_card_beelzebub": {
     "id": "mvp_card_beelzebub",
     "cardClass": "neutral",
-    "name": "Beelzebub Card",
-    "nameTH": "การ์ด Beelzebub",
+    "name": "Beelzebub",
+    "nameTH": "Beelzebub",
     "type": "minion",
     "cost": 8,
     "atk": 6,
@@ -5485,8 +5483,8 @@
   "mvp_card_entweihen": {
     "id": "mvp_card_entweihen",
     "cardClass": "neutral",
-    "name": "Entweihen Crothen Card",
-    "nameTH": "การ์ด Entweihen Crothen",
+    "name": "Entweihen Crothen",
+    "nameTH": "Entweihen Crothen",
     "type": "minion",
     "cost": 8,
     "atk": 6,
@@ -5510,8 +5508,8 @@
   "mvp_card_naght": {
     "id": "mvp_card_naght",
     "cardClass": "neutral",
-    "name": "Naght Sieger Card",
-    "nameTH": "การ์ด Naght Sieger",
+    "name": "Naght Sieger",
+    "nameTH": "Naght Sieger",
     "type": "minion",
     "cost": 9,
     "atk": 8,

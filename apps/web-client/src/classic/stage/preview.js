@@ -119,6 +119,7 @@ export function mountPreview(X) {
     if (isHand && (V.COMPACT_ON || !deskMode())) return hidePreview(); // touch layouts: the giant Peek (peekAt) shows hand cards
     const side = c.d ? sideCards(c.d) : [];
     // a hovered hand card is already enlarged in place: never draw it twice
+    if (isHand && V.pvEl !== el) X.sfx && X.sfx.hover && X.sfx.hover();
     if (isHand && !side.length && !c.tips) return hidePreview();
     V.pvEl = el;
     if (V.COMPACT_ON) return showBigPreview(el, c, side);

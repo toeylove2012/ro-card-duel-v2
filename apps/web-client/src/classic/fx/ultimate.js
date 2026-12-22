@@ -17,6 +17,7 @@ float fb(vec2 p){ return N(p * 0.31).r * 0.62 + N(p * 0.83 + 0.37).g * 0.38; }
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 art(vec2 uv){ return texture2D(u_art, clamp(uv, 0.002, 0.998)).rgb; }
 vec3 soft(vec2 uv, float r){ return (art(uv) * 2.0 + art(uv + vec2(r, 0.0)) + art(uv - vec2(r, 0.0)) + art(uv + vec2(0.0, r)) + art(uv - vec2(0.0, r))) / 6.0; }
+vec3 crisp(vec2 uv, float k){ vec3 a = soft(uv, 0.0011); return clamp(a + (a - soft(uv, 0.006)) * k, 0.0, 1.0); }
 float lum(vec3 c){ return dot(c, vec3(0.3, 0.59, 0.11)); }
 float hot(vec3 c){ return smoothstep(0.26, 0.52, c.r - c.g) * smoothstep(0.42, 0.72, c.r); }   // the blade's fire and the eyes: the only colour left
 vec3 blood(vec3 c){ float l = lum(c); return mix(vec3(0.86, 0.02, 0.07), vec3(1.0, 0.62, 0.5), smoothstep(0.42, 0.8, l)) * (0.75 + l); }
@@ -26,7 +27,7 @@ const SCENES = {
   eyes: `uniform vec2 u_e0, u_e1; void main(){
     vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y * vec2(1.0, -1.0); float t = u_t;
     float z = mix(0.34, 0.27, t); vec2 c = (u_e0 + u_e1) * 0.5, uv = c + vec2(p.x * 0.75, p.y) * z * rot(0.05 - 0.05 * t);
-    vec3 a = soft(uv, 0.004); float l = lum(a), g = fb(p * 1.6 + 2.0);
+    vec3 a = crisp(uv, 0.35); float l = lum(a), g = fb(p * 1.6 + 2.0);
     vec3 col = vec3(smoothstep(0.16, 0.62, l + (g - 0.5) * 0.18)) * 0.30 * vec3(0.92, 0.96, 1.05);
     float open = smoothstep(0.08, 0.42, t), h = hot(a) * smoothstep(0.13, 0.04, abs(uv.y - c.y)); col = mix(col, blood(a) * 1.35, h * open);
     for (int i = 0; i < 2; i++) { vec2 e = i == 0 ? u_e0 : u_e1; vec2 d = (uv - e) / z; d.x /= 0.75; float f = exp(-abs(d.y) * 70.0) * exp(-abs(d.x) * 2.4) + 0.5 * exp(-dot(d, d) * 90.0); col += vec3(1.0, 0.06, 0.10) * f * open * (0.9 + 0.7 * smoothstep(0.38, 0.5, t) * smoothstep(0.75, 0.5, t)); }
@@ -40,7 +41,7 @@ const SCENES = {
     vec3 pap = vec3(0.86, 0.855, 0.84) - 0.30 * smoothstep(0.52, 0.86, fb(q * 0.8 + 1.7)) - 0.05 * g2;
     pap *= 1.0 - 0.30 * dot(p, p) / (a0 * a0) * 2.0;
     float z = mix(0.80, 0.70, 1.0 - exp(-t * 3.0)); vec2 uv = vec2(0.550, 0.44) + vec2(q.x * 0.75, q.y) * z + vec2(0.03 * t, 0.012 * t);
-    vec3 a = soft(uv, 0.0035); float l = lum(a), inside = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x) * smoothstep(0.0, 0.03, uv.y) * smoothstep(1.0, 0.97, uv.y);
+    vec3 a = crisp(uv, 0.9); float l = lum(a), inside = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x) * smoothstep(0.0, 0.03, uv.y) * smoothstep(1.0, 0.97, uv.y);
     vec2 fd = (uv - vec2(0.635, 0.52)) / vec2(0.30, 0.52); float body = smoothstep(1.02, 0.72, length(fd) + (g - 0.5) * 0.65) * inside;   // a torn, wet edge around the figure
     float k = smoothstep(0.13, 0.36, l + (g2 - 0.5) * 0.14); vec3 col = pap;
     col = mix(col, mix(vec3(0.035, 0.03, 0.04), pap * 0.93, k), body);
@@ -79,7 +80,7 @@ const SCENES = {
     vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y * vec2(1.0, -1.0); float t = u_t; vec2 d = p * rot(-0.13);
     float g = fb(p * 0.8 + vec2(t * 0.25, 0.0)); vec3 col = vec3(0.045, 0.045, 0.055) * smoothstep(0.35, 0.9, g);
     float op = smoothstep(0.16, 0.34, t) * smoothstep(0.80, 0.70, t), h = 0.105 * op; vec2 c = (u_e0 + u_e1) * 0.5 + vec2(0.0, 0.012);
-    vec2 uv = c + vec2((d.x + 0.10 - 0.16 * t) * 0.75, d.y) * 0.62; vec3 a = soft(uv, 0.004); float l = lum(a);
+    vec2 uv = c + vec2((d.x + 0.10 - 0.16 * t) * 0.75, d.y) * 0.62; vec3 a = crisp(uv, 0.6); float l = lum(a);
     vec3 st = vec3(0.60, 0.62, 0.66) + 0.24 * N(vec2(d.x * 0.06, d.y * 6.0)).g - 0.55 * smoothstep(0.36, 0.10, l) * smoothstep(0.75, 0.3, abs(d.x)) + 0.35 * smoothstep(0.12, 0.0, abs(d.x + 1.4 - 3.4 * t)); st = mix(st, blood(a) * 1.25, hot(a) * smoothstep(0.7, 0.4, abs(d.x)));
     st *= 0.62 + 0.5 * smoothstep(h, -h, d.y); col = mix(col, st, smoothstep(h, h - 0.004, abs(d.y)) * step(0.004, h));
     float run = smoothstep(0.0, 0.14, t) * 2.6 - 1.3; float ln = exp(-abs(abs(d.y) - h) * 520.0) + 0.30 * exp(-abs(abs(d.y) - h) * 60.0); col += vec3(1.0) * ln * step(d.x, run) * smoothstep(0.92, 0.84, t);

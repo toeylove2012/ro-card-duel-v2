@@ -5,7 +5,7 @@ import manifest from '@shared/assets-manifest.json';
 import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
 import { DECK_SIZE, maxCopies, cardAllowedIn as cardAllowed } from '@shared/deckRules.js';
 import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
-import { audioCtx, isMuted } from '../match/sound.js';
+import { audioCtx, isMuted, out, primeAudio, SFX } from '../match/sound.js';
 import { isTH, toggleLang, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
 import { elementOf } from '@engine/index.js';
@@ -362,13 +362,13 @@ export function mountMeta(box, screen, back) {
     const $ = (q) => wrap.querySelector(q);
     const pk = { opening: false, cards: [], dragging: false, overAltar: false, moved: false, sx: 0, sy: 0 };
     const sync = () => { const s = loadEcon(); $('#pkCountPill').textContent = s.packs; $('#pkStack').classList.toggle('empty', s.packs <= 0); $('#pkGoldVal').textContent = s.gold; $('#pkStats').textContent = `${T('Packs', 'ซอง')}: ${s.packs} · Dust: ${s.dust}`; };
-    const muted = isMuted;
+    const muted = isMuted; primeAudio();
     const tone = (freq, dur, type = 'sine', vol = 0.14, delay = 0) => {
       if (muted()) return;
       const AC = audioCtx(); if (!AC) return;
       try { const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
         o.type = type; o.frequency.setValueAtTime(freq, t); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03); } catch {}
+        o.connect(gn); gn.connect(out(AC)); o.start(t); o.stop(t + dur + 0.03); } catch {}
     };
     const riseSfx = () => { // charge: pitch climbs over the rune surge + cracks (~1s)
       if (muted()) return;
@@ -376,7 +376,7 @@ export function mountMeta(box, screen, back) {
       try { const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain();
         o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.98); o2.frequency.setValueAtTime(280, t); o2.frequency.exponentialRampToValueAtTime(1760, t + 0.98);
         gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09, t + 0.12); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.95); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
-        o.connect(gn); o2.connect(gn); gn.connect(AC.destination); o.start(t); o2.start(t); o.stop(t + 1.05); o2.stop(t + 1.05); } catch {}
+        o.connect(gn); o2.connect(gn); gn.connect(out(AC)); o.start(t); o2.start(t); o.stop(t + 1.05); o2.stop(t + 1.05); } catch {}
       [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.12, 'sine', 0.06, 0.1 + i * 0.12));
     };
     const boomSfx = () => { // the burst: filtered noise + low thump
@@ -385,11 +385,12 @@ export function mountMeta(box, screen, back) {
       try { const t = AC.currentTime, n = Math.floor(AC.sampleRate * 0.6), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
         const src = AC.createBufferSource(), lp = AC.createBiquadFilter(), gn = AC.createGain(); src.buffer = buf; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.55);
-        gn.gain.setValueAtTime(0.32, t); src.connect(lp); lp.connect(gn); gn.connect(AC.destination); src.start(t); } catch {}
+        gn.gain.setValueAtTime(0.32, t); src.connect(lp); lp.connect(gn); gn.connect(out(AC)); src.start(t); } catch {}
       tone(70, 0.55, 'sawtooth', 0.2); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.45, 'triangle', 0.13, 0.04 + i * 0.03));
     };
     const explodeSfx = () => { [[110, 0.35, 'sawtooth', 0.12, 0], [220, 0.3, 'triangle', 0.14, 0.08], [440, 0.25, 'sine', 0.12, 0.16], [70, 0.55, 'sawtooth', 0.22, 0.36], [523.25, 0.45, 'triangle', 0.16, 0.38], [659.25, 0.45, 'triangle', 0.14, 0.41], [783.99, 0.55, 'sine', 0.15, 0.44]].forEach((a) => tone(...a)); };
     const raritySfx = (rar, golden) => {
+      if (rar === 'legend') SFX.fanfare();
       if (rar === 'legend') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.75, 'triangle', 0.18, i * 0.07)); tone(261.63, 0.9, 'sawtooth', 0.11, 0.02); }
       else if (rar === 'epic') [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.48, 'triangle', 0.14, i * 0.06));
       else if (rar === 'rare') [392, 493.88, 587.33].forEach((f, i) => tone(f, 0.34, 'sine', 0.13, i * 0.05));
@@ -421,7 +422,7 @@ export function mountMeta(box, screen, back) {
       pk.opening = true; pk.cards = rolled;
       // 3 beats: 1) rune surge on the altar (0.45s) 2) the pack floats, shakes and cracks gold-purple (0.55s) 3) flash + shockwave, cards burst out
       const altar = $('#pkAltar'), sw = $('#pkShockwave'), fl = $('#pkFlash');
-      altar.classList.remove('drag-over'); altar.classList.add('placed', 'surge'); riseSfx();
+      altar.classList.remove('drag-over'); altar.classList.add('placed', 'surge'); riseSfx(); SFX.packRip();
       setTimeout(() => { altar.classList.remove('surge'); altar.classList.add('charging'); sparks(); }, 450);
       setTimeout(() => {
         altar.classList.remove('charging', 'placed'); altar.classList.add('hidden');

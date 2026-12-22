@@ -10,7 +10,7 @@ import { mountStage } from '../classic/stage.js';
 import { onLang } from '../classic/i18n.js';
 import { recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
 import { HEROES, L, asset, artOf, portrait, patchStore } from './shared.js';
-import { SFX, isMuted, isBgmOn, bgmPlay } from './sound.js';
+import { SFX, isMuted, isBgmOn, bgmPlay, primeAudio } from './sound.js';
 import { preloadImages, relatedIds } from './images.js';
 import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
@@ -62,7 +62,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
   { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
     S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
-  S.setMute(isMuted());
+  primeAudio(); S.setMute(isMuted());
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
 

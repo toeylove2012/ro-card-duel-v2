@@ -28,6 +28,7 @@ export function mountCorpses(X) {
     sfx.die();
     // Deathrattle / Last Breath minions get the purple rune + ring in their death puff
     const sn = fallbackPt && fallbackPt.id ? fallbackPt : V.snap0 && V.snap0[uid], dc = sn && cards[sn.id];
+    if (sn && sfx.voice) sfx.voice(sn.id, 'death');
     const hasDR = sn && 'dr' in sn ? sn.dr : !!(dc && dc.deathrattle); // live state (a Silenced minion lost it)
     if (!c) { if (p) VFX.deathPuff(p, hasDR); return pace(300); }
     corpses.delete(uid);

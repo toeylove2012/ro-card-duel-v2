@@ -160,7 +160,6 @@ export function thCardText(raw){
     [/Draw 1\b/gi, 'จั่ว 1 ใบ'],
     [/at random enemies/gi, 'ใส่ศัตรูแบบสุ่ม'],
     [/\(if Minion, also\b/gi, '(ถ้าเป็นมินเนี่ยน รับเพิ่ม'],
-    [/vs (?:<b>)?Big(?:<\/b>)?(?: targets)?/gi, 'ใส่<b>ตัวใหญ่</b>'],
     // 7. Standalone Keywords (with or without <b> tags)
     [/<b>Discover<\/b>/gi, '<b>ค้นพบ</b>'],
     [/<b>Taunt<\/b>/gi, '<b>ยั่วยุ</b>'], [/\bTaunt\b/g, 'ยั่วยุ'],

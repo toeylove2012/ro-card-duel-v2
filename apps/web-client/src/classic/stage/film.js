@@ -1,5 +1,6 @@
 // Plays a Titan's last skill as a film (fx/ultimate.js) over the whole screen: the board drains to grey, the film runs, and
 // `impact` resolves when the blast tears it open, so the damage is played on the real board underneath.
+import { warm } from '../hd.js';
 import { createUltimate, planUltimate, ZAN } from '../fx/ultimate.js';
 import { U } from './common.js';
 
@@ -41,14 +42,15 @@ export function mountFilm(X) {
     ov.querySelector('b').textContent = title; ov.querySelector('small').textContent = sub; ov.querySelector('.uf-skip').textContent = U('Tap to skip', 'แตะเพื่อข้าม');
     const canvas = ov.querySelector('canvas'), P = planUltimate({ targets: T, w, h }); rootEl.appendChild(ov); void ov.offsetWidth; ov.classList.add('on'); stage.classList.add('ink');
     let hit, end; const impact = new Promise((r) => { hit = r; }), done = new Promise((r) => { end = r; });
-    let film3 = null, t = 0, last = 0, stop = false, mean = 16, frames = 0, q = COARSE ? 1.15 : Math.min(1, 1100 / h); const fired = new Set();
+    let film3 = null, t = 0, last = 0, stop = false, mean = 16, frames = 0, q = COARSE ? 1.15 : Math.min(1, 1100 / h), slow = false; const Q_MAX = Math.max(q, Math.min(window.devicePixelRatio || 1, 1100 / h, 2.2)); const fired = new Set();
     const once = (k, at, fn) => { if (t >= at && !fired.has(k)) { fired.add(k); fn(); } };
     const S = (n, ...a) => { try { sfx[n] && sfx[n](...a); } catch {} };
     function close() { if (stop) return; stop = true; stage.classList.remove('ink'); rootEl.classList.remove('film-on'); hit(); ov.remove(); if (film3) film3.destroy(); end(); }
     function frame(now) {
       if (stop) return; requestAnimationFrame(frame);
       const dt = last ? Math.min(66, now - last) : 16; last = now; t += (dt / 1000) * V.SPEED; mean += (dt - mean) * 0.15;
-      if (++frames > 10 && mean > 25 && q > 0.42) { q = Math.max(0.42, q * 0.8); film3.setQuality(q); frames = 0; mean = 16; } // slower phone: fewer pixels, same film
+      if (frames > 14 && mean < 18.5 && q < Q_MAX && !slow) { q = Math.min(Q_MAX, q * 1.28); film3.setQuality(q); frames = 0; } // it runs freely: sharper
+      if (++frames > 10 && mean > 25 && q > 0.42) { slow = true; q = Math.max(0.42, q * 0.8); film3.setQuality(q); frames = 0; mean = 16; } // slower phone: fewer pixels, same film
       once('drain', 0, () => S('filmDrain'));
       once('eyes', P.eyes, () => { S('filmEyes'); rootEl.classList.add('film-on'); ov.classList.add('wide'); });
       once('ink', P.ink, () => S('filmInk')); once('name', P.ink + 0.16, () => ov.classList.add('named')); once('field', P.field - 0.04, () => { ov.classList.remove('named'); ov.classList.add('cut'); });
@@ -61,7 +63,7 @@ export function mountFilm(X) {
       film3.draw(t); if (t >= P.end) close();
     }
     (async () => {
-      const [art, pic, ...tp] = await Promise.all([loaded(cardArtImg(card)), loaded(cardArtImg(card)), ...T.map((x) => loaded(x.img))]);
+      const [art, pic, ...tp] = await Promise.all([warm(cardArtImg(card)).then((im) => im || loaded(cardArtImg(card))), loaded(cardArtImg(card)), ...T.map((x) => loaded(x.img))]);
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // let the grey start before the shaders compile
       try { film3 = art && createUltimate({ canvas, art, eyes: F.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
       if (!film3 || !ov.isConnected) { close(); return; }

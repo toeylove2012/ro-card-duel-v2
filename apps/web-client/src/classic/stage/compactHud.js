@@ -156,7 +156,7 @@ export function mountCompactHud(X) {
     if (!el) return peekIdx >= 0;
     const i = +el.dataset.hand; if (i === peekIdx && peekEl.classList.contains('on')) return true;
     const c = V.lastG.players[0].hand[i]; if (!c) return false;
-    peekIdx = i;
+    peekIdx = i; X.sfx && X.sfx.hover && X.sfx.hover();
     const vw = window.innerWidth, vh = window.innerHeight, hgt = 0.74 * vh, k = hgt / CARD_H, w = CARD_W * k, r = el.getBoundingClientRect();
     const pc = previewContent(V.lastG, el), side = pc && pc.d ? sideCards(pc.d) : [], ks = k * 0.6;
     peekEl.innerHTML = `<div class="pk-card" style="--pk:${k.toFixed(3)};width:${w.toFixed(0)}px;height:${hgt.toFixed(0)}px"><div class="${el.className.replace(/\b(selected|dragging)\b/g, '')}">${el.innerHTML}</div></div>` +

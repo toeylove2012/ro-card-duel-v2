@@ -666,7 +666,7 @@
       "path": "Taekwon → Star Glad → Star Emp",
       "tags": [
         "Windfury Combo",
-        "Giant Slayer"
+        "Kick Combo"
       ],
       "startQuest": "q_starglad",
       "deck": {
@@ -691,13 +691,13 @@
       "power": {
         "name": "Kick Stance",
         "cost": 2,
-        "text": "Deal 1 dmg (+2 vs Big targets).",
+        "text": "Deal 1 dmg. <b>Combo:</b> Deal 2.",
         "target": "any",
         "artKey": "taekwon",
         "effect": {
           "kind": "damage",
           "amount": 1,
-          "giantBonus": 2
+          "comboBonus": 1
         },
         "art": {
           "icon": "sun",
@@ -715,13 +715,13 @@
       "power": {
         "name": "Solar Warmth",
         "cost": 2,
-        "text": "Deal 2 dmg (+2 vs Big targets).",
+        "text": "Deal 2 dmg. <b>Combo:</b> Deal 3.",
         "target": "any",
         "artKey": "taekwon",
         "effect": {
           "kind": "damage",
           "amount": 2,
-          "giantBonus": 2
+          "comboBonus": 1
         },
         "art": {
           "icon": "flame",
@@ -738,13 +738,13 @@
       "power": {
         "name": "Falling Stars",
         "cost": 2,
-        "text": "Deal 3 dmg (+3 vs Big targets).",
+        "text": "Deal 3 dmg. <b>Combo:</b> Deal 4.",
         "target": "any",
         "artKey": "taekwon",
         "effect": {
           "kind": "damage",
           "amount": 3,
-          "giantBonus": 3
+          "comboBonus": 1
         },
         "art": {
           "icon": "nova",

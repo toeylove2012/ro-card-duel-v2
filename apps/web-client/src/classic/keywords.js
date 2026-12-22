@@ -23,7 +23,6 @@ const KW_EN = {
 Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and keywords from a minion.'], freeze: ['Freeze', 'A Frozen character skips its next attack.'],
   hero: ['Job Card', 'Play it to change job: new hero portrait and Hero Power. Not a spell.'],
   titan: ['Titan', 'Each turn, use one of its 3 skills (0 Mana, also on the turn it lands). It cannot attack until all 3 are used.'],
-  big: ['Big', 'A minion with 6 or more Health, or 5 or more Attack. Heroes are not Big.'],
   zeny: ['Zeny', 'Merchant money. It stays between turns (max 20) and pays for stronger effects.'],
   coins: ['Coins', 'Gunslinger ammo. They stay between turns (max 10) and pay for stronger effects.'],
   immune: ['Immune', 'Takes no damage.'] });
@@ -31,7 +30,6 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   silence: ['ใบ้ (Silence)', 'ลบข้อความ ความสามารถ บัฟ และคีย์เวิร์ดทั้งหมดของมินเนี่ยน'], freeze: ['แช่แข็ง (Freeze)', 'ตัวที่ถูกแช่แข็งจะข้ามการโจมตีครั้งถัดไป'],
   hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'],
   titan: ['ไททัน (Titan)', 'ใช้สกิลได้เทิร์นละ 1 สกิล จาก 3 สกิล (0 มานา ใช้ได้ตั้งแต่เทิร์นที่ลง) โจมตีไม่ได้จนกว่าจะใช้ครบทั้ง 3'],
-  big: ['ตัวใหญ่ (Big)', 'มินเนี่ยนที่มีเลือด 6 ขึ้นไป หรือพลังโจมตี 5 ขึ้นไป ไม่นับฮีโร่'],
   zeny: ['Zeny', 'เงินของพ่อค้า เก็บข้ามเทิร์นได้ (สูงสุด 20) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
   coins: ['Coins', 'กระสุนของกันสลิงเกอร์ เก็บข้ามเทิร์นได้ (สูงสุด 10) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
   immune: ['ไม่รับดาเมจ (Immune)', 'ไม่ได้รับความเสียหายใดๆ'] };
@@ -41,7 +39,7 @@ export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struc
 export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
   ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
   ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
-  ['Titan', 'titan'], ['Freezes', 'freeze'], ['Big', 'big'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
+  ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
   ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
 function effectKws(e, out) {
   if (!e || typeof e !== 'object') return;

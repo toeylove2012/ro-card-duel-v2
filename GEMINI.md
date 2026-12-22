@@ -16,6 +16,8 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - **Weapon Forge:** Hold-Drag interaction only. No click-to-forge or other input.
 - **Language:** UI defaults to English (`en`) with a 100% complete Thai (`th`) toggle. Every new UI string, card text, log line and banner needs both languages.
 
+- **No monster Size:** this game has no Small / Medium / Large (or "Big") rule, although Ragnarok Online has one. Never add it to cards, Hero Powers or damage.
+
 ## 2b. Card text and hand buffs
 - Cards print keyword NAMES only (`<b>Rush</b>`), never what they mean, and no flavor line (`flavor` / `flavorTH` fields show in Inspect). Definitions live in `classic/keywords.js` and show on hover, hold and Inspect.
 - Card text is shown through `classic/cardText.js`: `keepWords()` breaks lines between words (EN + TH) and `liveText()` puts Spell Damage into the printed numbers. Never add `<br>` or spaces by hand to fix a line break.
@@ -25,6 +27,13 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 ## 2c. Titans
 - A minion with `titan: [3 skills]` in `cards.json` uses one skill per turn (0 Mana, also on the turn it lands), each once; the one with `last: true` opens after the other two; it cannot attack until all three are used. Silence removes the skills and lets it attack.
 - `film: "samurai"` on the last skill plays the ink film (`classic/fx/ultimate.js`, `classic/stage/film.js`). A new film needs an entry in `FILMS` with the eye positions of that card's art. Keep full-screen flashes to one or two per film.
+
+## 2d. Sound
+- Recorded sounds live in `apps/web-client/public/assets/audio/` and are listed in `audio-manifest.json` (`sfx`, `weapons`: card id -> weapon sound, `voices`: hero or card id -> play / attack / death / emote). Swapping or adding a file needs no code change.
+- `match/samples.js` loads and plays them; `match/sound.js` decides which event uses which sound and falls back to its synth when a file is missing. All sound goes through `out(ac)` (one limiter).
+
+## 2e. Full-screen art
+- Art shown across the screen (cut-ins, films, result screen) must go through `classic/hd.js`. Source art under 512px gets a high-resolution version: `python3 tools/upscale_art.py in.webp assets/hd/<same name>.webp 3`, then add the file name to `HD` in `assets-manifest.json`. New full-screen art should be at least 1200px wide. A face that is not near the top of the picture needs an entry in `FACE`.
 
 ## 3. Single source of truth
 
