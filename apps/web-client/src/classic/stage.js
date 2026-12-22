@@ -550,7 +550,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // Enemy plays: a big readable card on the LEFT side for ~1.4s (size set by --rv-k / --rv-left, see syncReveal)
   function showReveal(d) {
     const r = $('#reveal');
-    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}">${cardInner(d, d.type === 'power' ? {} : { cost: d.cost })}</div>`;
+    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
     r.className = ''; void r.offsetWidth; r.className = 'show';
   }
 
@@ -563,7 +563,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   };
   function dlCard(d, faceUp) {
     const el = document.createElement('div'); el.className = 'dl-card';
-    el.innerHTML = (d ? `<div class="dl-face dl-front">${cardBox(d, { cost: d.cost })}</div>` : '') + '<div class="dl-face dl-backf back-face"></div>';
+    el.innerHTML = (d ? `<div class="dl-face dl-front">${cardBox(d, { cost: d.cost, syncArt: true })}</div>` : '') + '<div class="dl-face dl-backf back-face"></div>';
     if (!faceUp) el.classList.add('back-only');
     DLAY().appendChild(el); return el;
   }
@@ -576,10 +576,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (inHand) inHand.style.visibility = 'hidden';
     const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0);
     try {
-      await dlAnim(el, [{ transform: dlT(from, 0.42, 180), opacity: 0 }, { transform: dlT(from, 0.5, 180), opacity: 1, offset: 0.15 }, { transform: dlT(sp, sp.k, 0), opacity: 1 }], 560);
-      await pace(620);
+      await dlAnim(el, [{ transform: dlT(from, 0.42, 180), opacity: 0 }, { transform: dlT(from, 0.5, 180), opacity: 1, offset: 0.15 }, { transform: dlT(sp, sp.k, 0), opacity: 1 }], 360);
+      await pace(300); // read hold
       const tgt = inHand || $('#hand'), to = centerOf(tgt), tk = inHand ? Math.max(0.3, inHand.getBoundingClientRect().width / (CARD_W * SCALE)) : 0.5;
-      await dlAnim(el, [{ transform: dlT(sp, sp.k, 0) }, { transform: dlT({ x: (sp.x + to.x) / 2, y: Math.max(to.y, sp.y) - 40 }, (sp.k + tk) / 2, 0), offset: 0.5 }, { transform: dlT(to, tk, 0) }], 420, 'ease-in');
+      await dlAnim(el, [{ transform: dlT(sp, sp.k, 0) }, { transform: dlT({ x: (sp.x + to.x) / 2, y: Math.max(to.y, sp.y) - 40 }, (sp.k + tk) / 2, 0), offset: 0.5 }, { transform: dlT(to, tk, 0) }], 280, 'ease-in');
     } finally { el.remove(); if (inHand) inHand.style.visibility = ''; }
   }
   // the enemy's draw: a card back from its deck into its hand
@@ -590,13 +590,25 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // shuffled / added into a deck: pops up, then shrinks and arcs into the deck (+ gold pulse)
   async function animShuffle(side, id, count) {
     const sp = showSpot(side), d = id ? cards[id] : null, to = centerOf($('#deck-' + side)), els = [];
-    for (let i = 0; i < Math.min(3, count || 1); i++) els.push(dlCard(d, !!d));
+    // phones: 65 real px apart, desktop ~98 stage units
+    const n = Math.min(3, count || 1), gap = COMPACT_ON ? 65 / SCALE : 98, TILT = [-8, 0, 8];
+    for (let i = 0; i < n; i++) els.push(dlCard(d, !!d));
+    // a readable fan: ~98px apart (65 on phones), tilted -8 / 0 / +8 degrees
+    const spot = (i) => ({ x: sp.x + (i - (n - 1) / 2) * gap, y: sp.y + (n > 1 && i !== (n - 1) / 2 ? 8 : 0) });
+    const rot = (i) => (n === 1 ? 0 : n === 2 ? (i ? 6 : -6) : TILT[i]);
+    const k0 = d ? 1 : 0.8, ry = d ? 0 : 180;
+    const T = (p, k, r, y) => `${dlT(p, k, y)} rotate(${r}deg)`;
     try {
-      await Promise.all(els.map((el, i) => { const p = { x: sp.x + (i - (els.length - 1) / 2) * 34, y: sp.y }; return dlAnim(el, [{ transform: dlT(p, 0.3, d ? 0 : 180), opacity: 0 }, { transform: dlT(p, d ? 1 : 0.8, d ? 0 : 180), opacity: 1 }], 450); }));
-      if (d) await pace(380);
-      sfx.play && sfx.play();
-      await Promise.all(els.map((el, i) => { const p = { x: sp.x + (i - (els.length - 1) / 2) * 34, y: sp.y }; return dlAnim(el, [{ transform: dlT(p, d ? 1 : 0.8, d ? 0 : 180), opacity: 1 }, { transform: dlT({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, 180), opacity: 1, offset: 0.55 }, { transform: dlT(to, 0.25, 180), opacity: 0.2 }], 460, 'ease-in'); }));
-      deckPulse(side);
+      await Promise.all(els.map((el, i) => dlAnim(el, [{ transform: T(spot(i), 0.3, 0, ry), opacity: 0 }, { transform: T(spot(i), k0, rot(i), ry), opacity: 1 }], 380 + i * 60)));
+      if (d) await pace(340);
+      // one after another (~125ms apart) each card arcs into the deck, and the deck pulses as it lands
+      await Promise.all(els.map(async (el, i) => {
+        await pace(i * 125);
+        sfx.play && sfx.play();
+        const p = spot(i);
+        await dlAnim(el, [{ transform: T(p, k0, rot(i), ry), opacity: 1 }, { transform: T({ x: (p.x + to.x) / 2, y: Math.min(p.y, to.y) - 90 }, 0.5, rot(i) / 2, 180), opacity: 1, offset: 0.55 }, { transform: T(to, 0.25, 0, 180), opacity: 0 }], 420, 'cubic-bezier(.45,0,.6,1)');
+        deckPulse(side);
+      }));
     } finally { els.forEach((el) => el.remove()); }
   }
   // hand full: the card is shown, then burns away
@@ -644,7 +656,26 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn'].includes(evs[k].type)) k++; return k; };
     // how a spell's damage is shown: 'single' (projectile per hit), 'aoe' (one sweep over the hit sides, hits land together),
     // 'barrage' (random multi-hit like Final Loop: brisk ~140ms missiles)
-    let hitMode = 'single', hitLast = -1, aoeSides = null;
+    let hitMode = 'single', hitLast = -1, aoeSides = null, hitSrc = null;
+    // ONE classifier for every action that deals damage (spell, minion Battlecry / Arrival, Deathrattle, Secret, Hero Power):
+    // style + origin point + how its hits are shown. `stops` = event types that end this action's damage group.
+    const STOP_ACT = ['play', 'attack', 'power', 'turn'];
+    const styleOf = (d, fb = 'arcane') => { try { return (d && H.vfxStyleOf(d)) || fb; } catch { return fb; } };
+    function classifyHits(i, style, src, stops = STOP_ACT) {
+      let k = i + 1; while (k < evs.length && !stops.includes(evs[k].type)) k++;
+      const dmgs = []; hitLast = -1;
+      for (let j = i + 1; j < k; j++) if (evs[j].type === 'dmg') { dmgs.push(evs[j]); hitLast = j; }
+      if (!dmgs.length) { hitMode = 'single'; aoeSides = null; return false; }
+      const uniq = new Set(dmgs.map((x) => refKey(x.ref)));
+      hitMode = dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
+      aoeSides = hitMode === 'aoe' ? [...new Set(dmgs.map((x) => x.ref.side))] : null;
+      castStyle = style; hitSrc = src; return true;
+    }
+    // origin of a minion's Battlecry / Arrival: the minion itself once it is on the board (found via this action's summon event)
+    const minionSrc = (i, side) => () => {
+      const k = groupEnd(i); for (let j = i + 1; j < k; j++) if (evs[j].type === 'summon') { const el = $(`.minion[data-uid="${evs[j].uid}"]`); if (el) return centerOf(el); }
+      return heroPt(side);
+    };
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
@@ -665,12 +696,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
           const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
           VFX.castWindup(heroPt(e.side), style);
           await pace(420);
-          const k = groupEnd(i), grp = evs.slice(i + 1, k), dmgs = grp.filter((x) => x.type === 'dmg');
-          const keys = dmgs.map((x) => refKey(x.ref)), uniq = new Set(keys);
-          hitMode = dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
-          hitLast = -1; for (let j = i + 1; j < k; j++) if (evs[j].type === 'dmg') hitLast = j;
-          aoeSides = hitMode === 'aoe' ? [...new Set(dmgs.map((x) => x.ref.side))] : null;
-          if (!dmgs.length) {
+          const k = groupEnd(i), grp = evs.slice(i + 1, k);
+          const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side));
+          if (!hasDmg) {
             // a spell with no damage still lands visibly, in its own colour: Freeze / Silence / Poison show their own
             // burst on their status events; heals glow green; everything else (buffs, draws, summons) is a gold aura
             const tp = (e.target && ptOfRef(e.target)) || heroPt(e.side);
@@ -678,9 +706,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
               VFX.buffAura(tp, grp.some((x) => x.type === 'heal') || style === 'heal'); await pace(260);
             }
           }
-        } else await pace(d && d.type === 'minion' ? 450 : 480);
+        } else {
+          // minion Battlecry / Arrival or weapon: its damage comes from the minion (or hero) in the card's style
+          castStyle = null; hitSrc = null;
+          if (d && !hidden) classifyHits(i, styleOf(d, d.type === 'weapon' ? 'physical' : 'arcane'), d.type === 'minion' ? minionSrc(i, e.side) : () => heroPt(e.side));
+          await pace(d && d.type === 'minion' ? 450 : 480);
+        }
       } else if (e.type === 'power') {
-        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; acted = true;
+        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true;
         if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
@@ -688,7 +721,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (pp && e.target) { // aimed Hero Power: a styled bolt from the button to its target
           const tp = ptOfRef(e.target); let st = 'arcane'; try { st = H.vfxStyleOf(pw) || 'arcane'; } catch {}
           if (tp) await VFX.castProjectile(pp, tp, st);
-        }
+        } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
       } else if (e.type === 'attack') {
@@ -702,12 +735,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
         sfx.hit();
         if (lg) await pace(65); // hit-stop: hold the frame of impact so the blow has weight
-        lungeBack(aEl, lg); castStyle = null;
+        lungeBack(aEl, lg); castStyle = null; hitSrc = null;
       } else if (e.type === 'dmg') {
-        const tp = ptOfRef(e.ref), spellHit = !!(castStyle && castCard);
-        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle))); } }
-        else if (spellHit && hitMode === 'barrage' && tp) { VFX.castProjectile(heroPt(castSide), tp, castStyle); await pace(140); }
-        else if (spellHit && tp) await VFX.castProjectile(heroPt(castSide), tp, castStyle);
+        const tp = ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
+        if (spellHit) { const fs = S.fxStats || (S.fxStats = { aoe: 0, proj: 0 }); if (hitMode === 'aoe') { if (aoeSides) fs.aoe++; } else fs.proj++; } // counted for QA
+        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle))); } if (tp) VFX.hitSpark(tp, castStyle); }
+        else if (spellHit && hitMode === 'barrage' && tp) { VFX.castProjectile(from, tp, castStyle); await pace(140); VFX.hitSpark(tp, castStyle); }
+        else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle); VFX.hitSpark(tp, castStyle); }
         if (tp && !castStyle && e.amt >= 4 && VFX.critBurst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!');
         flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : ''); if (e.weak) floatText(e.ref, 'WEAK!', 'weak');
         triggerShake(Math.min(12, 4 + e.amt));
@@ -719,7 +753,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         // several draws in one effect start ~260ms apart so each can be read; the chain waits for the last one
         drawQ.push(e.side === 0 && e.id ? animDrawMine(e.id, e.uid) : animDrawFoe());
         const nx = evs[i + 1];
-        if (nx && nx.type === 'draw') await pace(260); else { await Promise.all(drawQ); drawQ.length = 0; }
+        if (nx && nx.type === 'draw') await pace(200); else { await Promise.all(drawQ); drawQ.length = 0; }
       } else if (e.type === 'shuffle') {
         await animShuffle(e.side, e.id, e.count);
       } else if (e.type === 'burn') {
@@ -766,12 +800,23 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
         await Promise.all(dying); // survivors hold still for the whole ~500ms dissolve...
         await releaseHold(); // ...then glide together once
+        // Deathrattle damage (not already part of the action that caused the death): flies from where the minion died
+        if (!(hitSrc && i < hitLast)) {
+          const firstDie = i - dying.length + 1;
+          for (let j = firstDie; j <= i; j++) {
+            const sn = snap[evs[j].uid], dc = sn && cards[sn.id];
+            if (dc && dc.deathrattle) { const at = { x: sn.x, y: sn.y }; if (classifyHits(i, styleOf(dc, 'shadow'), () => at, [...STOP_ACT, 'die'])) break; }
+          }
+        }
       } else if (e.type === 'secret') {
         acted = true; const d = cards[e.id];
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
         cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? cardTextOf(d).replace(/<[^>]+>/g, '') : '' });
         await showTrapReveal(e.side, e.id);
         stage.classList.remove('slowmo');
+        // the trap's own damage flies from its owner's hero (it ends at the next action, or at the next damage source)
+        castCard = d || null; castSide = e.side; castStyle = null; hitSrc = null;
+        if (d) classifyHits(i, styleOf(d, 'shadow'), () => heroPt(e.side), [...STOP_ACT, 'secret', 'summon']);
       } else if (e.type === 'questdone') {
         refresh(); sfx.quest && sfx.quest(); const d = cards[e.id];
         pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), card: d || null, title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
@@ -816,7 +861,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
     const mine = side === 0;
     $('#trBanner').innerHTML = (mine ? '&#10022; ' : '&#9888; ') + U('TRAP TRIGGERED!', 'กับดักทำงาน!') + `<small>${mine ? U('YOUR TRAP', 'กับดักของคุณ') : U('ENEMY TRAP', 'กับดักศัตรู')}</small>`;
-    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}">${cardInner(d)}</div>`;
+    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}">${cardInner(d, { syncArt: true })}</div>`;
     $('#trSub').textContent = cardTextOf(d).replace(/<[^>]+>/g, '');
     el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
     await pace(1200); el.className = mine ? 'is-player' : ''; await pace(200); $('#trCardWrap').innerHTML = '';

@@ -625,7 +625,14 @@ const VFX = (() => {
     addFlash('rgba(255,215,90,.26)', 0.2);
     triggerShake(6);
   }
-  return { legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  // crisp per-target impact for sweeps: a small flare + spark burst in the effect's colour
+  function hitSpark(pt, style='arcane'){
+    if (!pt || !Number.isFinite(pt.x)) return;
+    const pal = PAL[style] || PAL.arcane;
+    addFlare(pt.x, pt.y, 58, pal, {life:0.26, rays:6});
+    spawnParticles(pt.x, pt.y, 14, pal, {speed:240, life:0.38, size:3.2, gravity:120});
+  }
+  return { hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
 return VFX;
 }

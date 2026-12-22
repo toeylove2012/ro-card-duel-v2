@@ -297,13 +297,24 @@ const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 const store = () => loadUnifiedStore();
 const powerArtOf = (id) => asset(manifest.CARD_ARTS[(HEROES[id] && HEROES[id].power && HEROES[id].power.artKey) || ''] || manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
 // Warm the browser cache so arches, medallions, packs and hand cards are ready before they are shown.
+// The Image objects are KEPT (strong refs) and decoded, so Chromium keeps the decoded bitmaps warm: a card that
+// appears later paints its art on the first frame instead of a dark box.
+const imgCache = new Map(); // url -> Image
 const preloaded = new Set();
 function preloadImages(urls, timeoutMs = 1500) {
   const jobs = [...new Set(urls.filter(Boolean))].map((u) => new Promise((res) => {
-    if (preloaded.has(u)) return res(); const im = new Image(); im.decoding = 'async';
-    im.onload = im.onerror = () => { preloaded.add(u); res(); }; im.src = u;
+    if (preloaded.has(u) || imgCache.has(u)) return res();
+    const im = new Image(); im.decoding = 'async'; imgCache.set(u, im);
+    im.onload = () => { preloaded.add(u); im.decode ? im.decode().catch(() => {}).then(res) : res(); };
+    im.onerror = () => { imgCache.delete(u); res(); };
+    im.src = u;
   }));
   return Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, timeoutMs))]);
+}
+// every card id a card can bring into play (tokens, generated / related cards): any string field that names a card
+function relatedIds(d, cards, out = new Set()) {
+  const walk = (v) => { if (typeof v === 'string') { if (cards[v] && !out.has(v)) out.add(v); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk(d); return out;
 }
 const classImages = () => Object.keys(HEROES).filter((k) => HEROES[k].selectable).flatMap((k) => [portrait(k), powerArtOf(k)]);
 // Mobile: fullscreen + landscape lock on Android (needs a user gesture); iOS gets the rotate hint instead.
@@ -478,6 +489,13 @@ export function mountHub(root) {
     const cards = g.cards; // this match's card set (shared data + generated job cards)
     { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
     // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
+    // background (non-blocking): the enemy's deck and hand, plus every token / related card either deck can create
+    setTimeout(() => {
+      const ids = new Set(), both = [...g.players[0].hand, ...g.players[0].deck, ...g.players[1].hand, ...g.players[1].deck].map((c) => c.id);
+      for (const id of both) { ids.add(id); if (cards[id]) relatedIds(cards[id], cards, ids); }
+      for (const id of [...ids]) if (cards[id]) relatedIds(cards[id], cards, ids); // one more level (a token's own token)
+      preloadImages([...ids].map((id) => artOf(cards[id] || {})), 20000);
+    }, 400);
     preloadImages([asset(manifest.BOARDS.prontera), asset(manifest.BOARDS.endless_tower), asset(manifest.BOARDS.lugunica), portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
     goLandscape(); document.body.classList.add('in-duel');
     if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel

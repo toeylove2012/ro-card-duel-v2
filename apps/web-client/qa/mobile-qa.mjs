@@ -150,8 +150,36 @@ async function uxChecks(page, vp) {
     window.__trapCls = null; const iv = setInterval(() => { const c = document.querySelector('#trCardWrap .card'); if (c) { window.__trapCls = c.className; clearInterval(iv); } }, 30); });
   const trapCls = await page.evaluate(() => window.__trapCls);
   if (!/cls-/.test(trapCls || '')) fail(vp, 'feel', `trap reveal card has no class colour (${trapCls})`);
+  // ---- minion / secret / deathrattle damage has VFX too; snappy draw; fanned shuffle; sync-decoded reveals ----
+  const fx0 = await page.evaluate(() => Object.assign({ aoe: 0, proj: 0 }, window.__T.S.fxStats));
+  // Rem-style Arrival hitting all enemy minions -> one AoE sweep
+  await timed((u) => { const T = window.__T, g = T.g, d = g.cards.rz_rem; const m = { uid: g.uid++, id: 'rz_rem', side: 0, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 0, sick: true }; g.players[0].board.push(m);
+    T.g.events.push({ type: 'play', side: 0, id: 'rz_rem', target: null }, { type: 'summon', uid: m.uid }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
+  // single-target Battlecry -> a projectile from the minion
+  await timed((u) => { const T = window.__T, g = T.g, d = g.cards.rz_crusch; const m = { uid: g.uid++, id: 'rz_crusch', side: 0, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 0, sick: true }; g.players[0].board.push(m);
+    T.g.events.push({ type: 'play', side: 0, id: 'rz_crusch', target: { side: 1, kind: 'minion', uid: u } }, { type: 'summon', uid: m.uid }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e1);
+  // Secret trigger damage -> projectile from the trap owner's hero
+  await timed((u) => { const T = window.__T; T.g.events.push({ type: 'secret', side: 0, id: 'gs_mine_tr' }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e2);
+  const fx1 = await page.evaluate(() => Object.assign({ aoe: 0, proj: 0 }, window.__T.S.fxStats));
+  if (fx1.aoe - fx0.aoe < 1) fail(vp, 'minion fx', 'Rem hitting all enemy minions showed no AoE sweep');
+  if (fx1.proj - fx0.proj < 2) fail(vp, 'minion fx', `Battlecry / Secret damage fired ${fx1.proj - fx0.proj} projectile(s), expected 2`);
+  // draw: ~940ms per card at 1x
+  const drawMs = await timed(() => { const T = window.__T, P = T.g.players[0]; const c = { uid: T.g.uid++, id: 'rz_tok_wisp' }; P.hand.push(c); T.g.events.push({ type: 'draw', side: 0, id: c.id, uid: c.uid }); T.afterAction(); });
+  if (drawMs > 1350) fail(vp, 'draw', `one draw took ${drawMs}ms (target ~940ms)`);
+  // shuffle 3: a clear fan, and the cards enter the deck one by one
+  const shuf = await page.evaluate(async () => { const T = window.__T; T.g.events.push({ type: 'shuffle', side: 0, id: 'rz_tok_wisp', count: 3 }); T.afterAction();
+    let xs = null; const counts = [];
+    for (let k = 0; k < 120; k++) { const els = [...document.querySelectorAll('#drawLayer .dl-card')]; if (els.length === 3 && !xs && k > 10) xs = els.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }); const live = els.filter((e) => e.getAnimations().length && +getComputedStyle(e).opacity > 0.05).length; counts.push(live); if (k > 15 && !els.length) break; await new Promise((r) => setTimeout(r, 25)); }
+    return { xs, distinct: [...new Set(counts)].length }; });
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
+  const gapPx = shuf.xs ? Math.min(...shuf.xs.slice(1).map((x, i) => Math.abs(x - shuf.xs[i]))) : 0;
+  if (!shuf.xs || gapPx < 55) fail(vp, 'shuffle', `3 shuffled cards are not fanned (min gap ${gapPx.toFixed(0)}px on screen)`);
+  // reveal cards decode synchronously
+  const dec = await page.evaluate(() => { const T = window.__T; T.g.events.push({ type: 'play', side: 1, id: 'rz_tok_wisp', target: null }); T.afterAction(); return new Promise((r) => setTimeout(() => r((document.querySelector('#reveal img') || {}).decoding || 'none'), 200)); });
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
+  if (dec !== 'sync') fail(vp, 'art', `reveal image decoding = ${dec}`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
-  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, float stack ${fl.length}, stat bump, trap class ${String(trapCls).match(/cls-\S+/)}`);
+  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, minion fx +${fx1.aoe - fx0.aoe} AoE / +${fx1.proj - fx0.proj} bolts, draw ${drawMs}ms, shuffle fan ${gapPx.toFixed(0)}px, float stack ${fl.length}, stat bump, trap class ${String(trapCls).match(/cls-\S+/)}`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
   if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} ux: corpse in place (${samples.length} frames), History pair -3 + X (${pair && Math.round(pair.w)}px), hidden Secret '(?)', spell wind-up ${ms}ms`);
 }
