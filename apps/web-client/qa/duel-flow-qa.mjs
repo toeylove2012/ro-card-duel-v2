@@ -81,7 +81,7 @@ await page.evaluate(() => { __T.S.fxStats = { aoe: 0, proj: 0 }; Q.clear(); });
   check('Storm Gust freezes and shows the ice', r.ice); check('combat log keeps updating when full', r.len === 120 && r.moved, r); }
 
 // 6. the turn timer keeps running during Discover, is shown in the window, and picks for you when it runs out
-{ await page.evaluate(() => { Q.clear(); __T.st.left = 4; Q.play('ro_old_card_album'); }); await page.waitForSelector('[data-disc]', { timeout: 8000 }); await page.waitForTimeout(1300);
+{ await page.evaluate(() => { Q.clear(); __T.st.timer = true; __T.st.left = 4; Q.play('ro_old_card_album'); }); await page.waitForSelector('[data-disc]', { timeout: 8000 }); await page.waitForTimeout(1300);
   const shown = await page.evaluate(() => document.querySelector('#pendTimer')?.textContent || ''); check('timer shown inside Discover', /[0-4]/.test(shown), shown);
   const done = await page.waitForFunction(() => !__T.g.pending && __T.g.active === 1, null, { timeout: 12000 }).then(() => true, () => false); check('timer runs out during Discover: choice made, turn ends', done);
   await page.waitForFunction(() => __T.g.active === 0 && !__T.st.busy && !__T.st.pendingFx, null, { timeout: 60000 }); }

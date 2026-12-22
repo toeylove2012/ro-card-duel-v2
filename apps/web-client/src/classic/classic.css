@@ -169,7 +169,7 @@ button{font-family:inherit;cursor:pointer}
 .card.is-quest.playable{box-shadow:0 0 0 3px #ffd75e,0 0 24px 7px #ffb833cc,0 8px 16px #000c}
 
 #hand{position:absolute;left:220px;top:784px;width:960px;height:198px;z-index:20}
-#hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important;z-index:100!important}
+#hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* no persistent will-change on cards: with it Chrome keeps the 1x bitmap and the first hover zoom is blurry.
    Without it the layer re-rasterises at the hover scale when the lift transition ends. Only a dragged ghost keeps it. */
 #hand .card,#hand .card:hover{will-change:auto}
@@ -1510,7 +1510,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* === LIVE QA: hand fan left of the hero (full cards on screen), mulligan frames, image placeholders === */
 #hand{left:196px;top:690px;width:500px;height:200px}
-#hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important}
+#hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important}
 .c-art,.pw-face,.hero-frame,.m-body{background-color:#1d2540}
 .c-art img,.pw-face img,.hero-frame img{background:radial-gradient(circle at 50% 40%,#3a4a7a,#141a2c 70%)}
 #clsModal .mrow .card.mc{box-shadow:0 8px 18px #000c!important}
@@ -1522,11 +1522,11 @@ button{font-family:inherit;cursor:pointer}
 #hand{left:400px;top:680px;width:800px;height:200px;transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.85,.25,1)}
 #hand.docked{transform:translate(600px,34px) scale(.55);z-index:20;cursor:pointer}
 #hand.expanded{transform:none;z-index:70}
-#hand.docked .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 44px),0) scale(1.08) rotate(0deg)!important;z-index:100!important}
-#hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg)!important;z-index:100!important}
+#hand.docked .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 44px),0) scale(1.08) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
+#hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* === Desktop / large screens: hand at the bottom centre, ready to play (under the hero, clear of the Hero Power) === */
 #hand.desk{left:400px;top:788px;width:800px;height:200px;transform:scale(.55);transform-origin:50% 0;z-index:40}
-#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 30px),0) scale(2.05) rotate(0deg)!important;z-index:100!important}
+#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 30px),0) scale(2.05) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* deck stacks pulled in from the right edge (fully on screen) */
 /* the AI's played card sits clear of the Combat Log's right edge */
 #reveal{left:266px}
@@ -1608,7 +1608,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact #comboBadge{left:540px}
 /* compact: the opened hand zooms up so card text is readable on a phone (tap outside folds it back) */
 #clsRoot.compact #hand.expanded{z-index:70} /* size + position are set in real px by layoutCompactHand() */
-#clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg)!important}
+#clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important}
 /* === 21:9 battlefield boards (2100x900): the art runs 250 units past each side of the 1600x900 play area.
    16:9 trims the outer props; 19.5:9 - 21:9 phones show it edge to edge. Landmarks (stage units):
    hero alcoves centred x 800 at y 175 / 765, END TURN oval centred (1375, 455) — see qa/mobile-qa.mjs === */
@@ -1797,7 +1797,7 @@ button{font-family:inherit;cursor:pointer}
    Desktop hand: always open, ~120px cards fanned right of the Hero Power (hover = lift + enlarge);
    mana + Memory + Combo move to the bottom-left, clear of the hand. */
 #hand.desk{left:1006px;top:700px;width:494px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
-#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 10px),0) scale(1.9) rotate(0deg)!important;z-index:100!important}
+#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 10px),0) scale(1.9) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 #clsRoot:not(.compact) #mana-0{left:250px;top:834px}
 #clsRoot:not(.compact) #mem-0{right:auto;left:250px;top:788px}
 #clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
@@ -2096,3 +2096,56 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.film-on>#stage,#clsRoot.film-on>#stageBackdrop,#clsRoot.film-on>#hudLayer{content-visibility:hidden}
 /* Outcast ready: the card sits at the left or right end of the hand */
 #hand .card.out-on.playable,#handPeek .card.out-on.playable{box-shadow:0 0 0 3px #ffd23e,0 0 22px 8px #ff9a2eb8,0 8px 18px #000c}
+
+/* === BOARD JUICE: End Turn flip, Hero Power medallion, toys, burning rope, opening, mana preview === */
+#endTurn{background:none!important;border:0!important;box-shadow:none!important;perspective:520px;overflow:visible;padding:0!important}
+#endTurn .et-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.45,.05,.3,1.25)}#endTurn.foe .et-in{transform:rotateX(180deg)}
+#endTurn{font-size:18px!important}#clsRoot.compact #endTurn{font-size:27px!important}
+#endTurn .et-face{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;font:900 1em/1.05 'RO Card',Georgia,'Noto Sans Thai',serif;white-space:nowrap;transition:filter .2s}
+#endTurn .et-face.f{color:#3a2004;text-shadow:0 1px 0 #ffeeb4;background:linear-gradient(180deg,#ffeaa6 0%,#eec05a 42%,#b67c22 78%,#8d5a14 100%);border:3px solid #5c3a0e;box-shadow:inset 0 2px 0 #fff6d2,inset 0 -5px 8px #7a480c88,0 0 0 2px #e8c476,0 5px 0 2px #3a2208,0 9px 16px 2px #000b}
+#endTurn .et-face.b{transform:rotateX(180deg);color:#d9b98a;text-shadow:0 1px 2px #000;background:linear-gradient(180deg,#3b3f4c 0%,#23262f 45%,#14161c 100%);border:3px solid #0c0d11;box-shadow:inset 0 1px 0 #7a7f8e,inset 0 -5px 8px #0008,0 0 0 2px #7a5a30,0 5px 0 2px #14100a,0 9px 16px 2px #000b}
+#endTurn.wait .et-face.f{filter:saturate(.55) brightness(.82)}#endTurn:active:not(:disabled) .et-face.f{transform:translateY(4px)}
+#endTurn.nomoves .et-face.f{color:#04260c;text-shadow:0 1px 0 #d6ffd6;background:linear-gradient(180deg,#d2ffc4 0%,#62e06a 42%,#1f9a3c 78%,#0f6126 100%);border-color:#0b4a1c;box-shadow:inset 0 2px 0 #f0ffe8,inset 0 -5px 8px #0b521f88,0 0 0 2px #b9ffb0,0 5px 0 2px #08300f,0 0 26px 8px #45ff6a99}
+#endTurn.nomoves::after{border-radius:18px!important;inset:-7px!important;border-color:#7dff8c!important;box-shadow:0 0 26px #4dff72cc!important}
+#clsRoot.compact #endTurn .et-face,#hudEnd #endTurn .et-face{border-radius:16px}
+/* Hero Power: a two-sided medallion */
+.pw-flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.45,.05,.3,1.2)}.power{perspective:420px}.power.used .pw-flip{transform:rotateY(180deg)}
+.pw-face,.pw-back{backface-visibility:hidden;-webkit-backface-visibility:hidden}.power.used .pw-face{filter:none!important}
+.pw-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 38% 30%,#4a4038,#221d1c 58%,#0e0c0d);border:4px solid #7d5c33;box-shadow:0 6px 16px #000d,inset 0 0 0 2px #17120e,inset 0 0 0 4px #5d4324,inset 0 0 18px #000c}
+.pw-back svg{width:62%;fill:none;stroke:#8f6a3a;stroke-width:3;filter:drop-shadow(0 1.5px 0 #000)}.power.used .c-cost{opacity:0;transition:opacity .2s}.power .c-cost{transition:opacity .2s .35s}
+.power:not(.used) .pw-face::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 40%,#fff6cfcc 50%,transparent 60%) 130% 0/260% 100% no-repeat;animation:pwGleam .75s .4s ease-out both;pointer-events:none}
+@keyframes pwGleam{from{background-position:130% 0}to{background-position:-60% 0}}
+/* toys */
+#boardToys{position:absolute;inset:0;z-index:6;pointer-events:none}
+.toy{all:unset;position:absolute;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.toy img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 88%;filter:drop-shadow(0 8px 7px #0009) brightness(.94);transition:filter .3s}
+.toy-lantern img{transform-origin:50% 6%}.toy:hover img{filter:drop-shadow(0 8px 7px #0009) brightness(1.1)}
+.toy-lantern.lit img{filter:drop-shadow(0 0 22px #ffb548) drop-shadow(0 6px 6px #0008) brightness(1.3) saturate(1.25)}
+.toy-skull.lit img{animation:toySkull 1.6s ease-out}.toy-crystal.lit img{animation:toyCrystal 1.3s ease-out}.toy-poring.gone{visibility:hidden}
+@keyframes toySkull{0%,55%{filter:drop-shadow(0 0 26px #ff2a1c) brightness(1.45) saturate(1.5)}100%{filter:drop-shadow(0 8px 7px #0009) brightness(.94)}}
+@keyframes toyCrystal{0%,30%{filter:drop-shadow(0 0 28px #6fd0ff) brightness(1.7)}100%{filter:drop-shadow(0 8px 7px #0009) brightness(.94)}}
+#clsRoot.compact #boardToys,#stage.log-open .toy-lantern{display:none}
+/* the rope */
+#turnFuse{left:208px!important;right:auto!important;width:1184px!important;top:418px!important;height:64px!important}#ropeCv{display:block;width:1184px;height:64px}
+#turnTimerPill{min-width:26px;text-align:center;font:900 24px/1.3 'RO Card',Georgia,serif!important;background:#1a0c05e6!important;border-color:#ff9a3c!important;color:#ffd9a0!important}#turnTimerPill.urgent{color:#ffb4a0!important;border-color:#ff4a30!important}
+/* mana about to be spent */
+.gem.spend polygon{fill:#c9f7ff;stroke:#fff}.gem.spend{filter:drop-shadow(0 0 6px #6fe6ff);animation:gemSpend .6s ease-in-out infinite alternate}@keyframes gemSpend{to{scale:1.2;filter:drop-shadow(0 0 11px #8ff2ff)}}
+/* decks */
+.deck-tip{position:absolute;right:78%;top:50%;translate:0 -50%;padding:7px 13px;border-radius:9px;background:#0e121cf2;border:1px solid #c99d56;color:#f5ebd6;font:600 15px system-ui,'Noto Sans Thai',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:40;box-shadow:0 6px 18px #000b}.deck:hover .deck-tip{opacity:1}
+.deck.empty .deck-pile .stack{opacity:1!important;filter:none!important;background:linear-gradient(180deg,#1a0a0c,#0b0508)!important;border:4px solid #7d6a55;box-shadow:inset 0 0 26px #ff2a1c66,0 0 16px #ff2a1c44;animation:deckWarn 2.2s ease-in-out infinite}@keyframes deckWarn{50%{box-shadow:inset 0 0 38px #ff2a1caa,0 0 24px #ff2a1c77}}
+/* the opening */
+#matchIntro{position:absolute;inset:0;z-index:400;overflow:hidden;cursor:pointer;transition:opacity .18s}#matchIntro.out{opacity:0;pointer-events:none}
+.mi-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2c1f0eee 0%,#0d0a0cf5 55%,#050406 100%)}.mi-stage{position:absolute;inset:0}
+.mi-hero{position:absolute;top:50%;width:min(31vw,48vh);display:flex;flex-direction:column;align-items:center;gap:2.2vh}.mi-hero.l{right:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}.mi-hero.r{left:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}
+.mi-hero span{display:block;width:100%;aspect-ratio:.86;border-radius:50% 50% 14px 14px/42% 42% 10px 10px;overflow:hidden;border:5px solid #e8c476;box-shadow:0 0 0 4px #2a1806,0 0 40px #ffb54a66,0 20px 40px #000}.mi-hero.boss span{border-color:#e2503c;box-shadow:0 0 0 4px #2a0806,0 0 46px #ff3a2a88,0 20px 40px #000}
+.mi-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}.mi-hero b{font:900 clamp(18px,3.1vw,40px)/1.1 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffeec4;text-shadow:0 3px 5px #000;text-align:center;transition:opacity .12s}
+.mi-vs{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:3}.mi-vs i{display:grid;place-items:center;width:clamp(74px,11vw,140px);aspect-ratio:1;rotate:45deg;background:linear-gradient(135deg,#fff1ba,#c78b2c 45%,#6e4410);border:4px solid #2a1806;box-shadow:0 0 0 3px #e8c476,0 0 46px #ffb54a;font-size:0}
+.mi-vs i::after{content:'VS';rotate:-45deg;font:900 clamp(30px,5vw,64px)/1 'RO Card',Georgia,serif;color:#2a1405;text-shadow:0 2px 0 #ffe9a8}
+.mi-sparks{position:absolute;left:50%;top:48%}.mi-sparks i{position:absolute;width:26px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffd98a,#fff);opacity:0;transform:rotate(var(--a)) translateX(30px)}#matchIntro.hit .mi-sparks i{animation:miSpark .55s ease-out}@keyframes miSpark{0%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scaleX(.4)}}
+#matchIntro.away .mi-hero b{opacity:0}.mi-coin{position:absolute;left:50%;top:44%;width:clamp(96px,15vh,170px);aspect-ratio:1;opacity:0;transform:translate(-50%,40%)}.mi-coin img{width:100%;height:100%;filter:drop-shadow(0 12px 14px #000c)}.mi-stage{perspective:900px}
+.mi-first{position:absolute;left:50%;top:calc(44% + clamp(58px,10vh,112px));transform:translate(-50%,10px);opacity:0;text-align:center;transition:opacity .15s,transform .15s;padding:10px 30px;border-radius:12px;background:#0e121ce8;border:1px solid #c99d56;box-shadow:0 10px 30px #000b}#matchIntro.said .mi-first{opacity:1;transform:translate(-50%,0)}
+.mi-first b{display:block;font:900 clamp(20px,3.4vh,34px) 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffe08a}.mi-first small{font:600 clamp(13px,2vh,17px) system-ui,'Noto Sans Thai',sans-serif;color:#e4d6bb}
+.mi-skip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:14px;color:#cbbd9f;font:600 14px system-ui,'Noto Sans Thai',sans-serif;text-shadow:0 1px 3px #000}
+/* the Mulligan cards are dealt from the deck side */
+.mull-panel.deal .mrow>*{animation:mullDeal .42s cubic-bezier(.2,.85,.25,1) both}.mull-panel.deal .mrow>:nth-child(2){animation-delay:.07s}.mull-panel.deal .mrow>:nth-child(3){animation-delay:.14s}.mull-panel.deal .mrow>:nth-child(4){animation-delay:.21s}.mull-panel.deal .mrow>:nth-child(5){animation-delay:.28s}
+@keyframes mullDeal{from{opacity:0;transform:translate(520px,60px) rotate(26deg) scale(.55)}}
+@media (prefers-reduced-motion:reduce){#endTurn .et-in,.pw-flip{transition:none}.mull-panel.deal .mrow>*,.gem.spend,.power:not(.used) .pw-face::after,.toy.lit img{animation:none}}

@@ -71,3 +71,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2j. Menus
 - Every menu screen uses `ui/metaKit.js` (`topbar`, `toast`, `modal`, export / import modals), the icons of `ui/icons.js` (no emoji) and `ui/metaTheme.css` (obsidian + gold over `assets/ui/bg_*.webp`, class `meta-stage bg-…`). No `alert()`. Add `entering(box, sel)` so the fade plays when a screen opens, not on every redraw.
+
+## 2k. Board gimmicks
+- The turn timer (`TURN_SECONDS`) is opt-in in solo play: the clock button or the phone menu, saved in `localStorage ro_turn_timer_v1`, off by default; PvP always runs it. When it runs, the rules of section 1 still hold (no pause for Graveyard, Forge or Discover). The rope is `stage/rope.js`.
+- Opening: `stage/intro.js` (VS slam, coin, about 3 s, any click skips). While `st.intro` is true no modal opens and no timer runs, so tests wait for `#mullOk`.
+- `stage/boardToys.js`, `stage/cardTilt.js` and `ui/dustFx.js` are decoration only: they never touch the engine, never sit over a playable area and stop moving with reduced motion. Hover tilt uses skew + rotate, never `perspective()` (it blurs the enlarged card).

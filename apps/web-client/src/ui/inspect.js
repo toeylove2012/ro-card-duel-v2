@@ -4,6 +4,8 @@
 import { keepWords } from '../classic/cardText.js';
 import { cardKeywords, kwTip } from '../classic/keywords.js';
 import { skinOf } from '../classic/cardSkin.js';
+import { dustFx } from './dustFx.js';
+import { ensureMetaTheme } from './metaKit.js';
 import { previewFilm } from '../classic/stage/film.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import cards from '@shared/cards.json';
@@ -49,7 +51,7 @@ function ensureCss() {
 }
 
 export function openInspect(host, id, { onClose } = {}) {
-  ensureCss();
+  ensureCss(); ensureMetaTheme();
   document.getElementById('insOv')?.remove();
   const c = cards[id]; if (!c) return;
   const r = getCardRarity(c), cap = copyCap(id), dis = ARCANE_DUST.disenchant[r], craft = ARCANE_DUST.craft[r].normal;
@@ -121,12 +123,12 @@ export function openInspect(host, id, { onClose } = {}) {
     $('.ins-btn.create').onclick = () => {
       const st = loadEcon(); if (c.mvpDrop || ownedCount(st, id) >= cap || (st.dust || 0) < craft) return;
       undo.push(snap(st)); st.dust -= craft; addCardToCollection(st, id, false); saveEcon(st);
-      msg = L(`Created ${c.name} (-${craft} Dust)`, `สร้าง ${c.name} แล้ว (-${craft} Dust)`); flash('create'); render();
+      msg = L(`Created ${c.name} (-${craft} Dust)`, `สร้าง ${c.name} แล้ว (-${craft} Dust)`); SFX.buff(); dustFx('create', $('.ins-cardwrap')).then(() => { SFX.shieldUp && SFX.shieldUp(); if (ov.isConnected) { render(); flash('create'); } });
     };
     $('.ins-btn.dis').onclick = () => {
       const st = loadEcon(), en = st.collection[id]; if (!en || en.normal + en.golden <= (STARTER_COPIES[id] || 0)) return;
       undo.push(snap(st)); const g = en.normal > 0 ? (en.normal--, dis.normal) : (en.golden--, dis.golden); st.dust = (st.dust || 0) + g; saveEcon(st);
-      msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); flash('dis'); render();
+      msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); SFX.shatter(); flash('dis'); dustFx('dis', $('.ins-cardwrap'), $('.ins-dust')).then(() => { SFX.coin(); if (!ov.isConnected) return; render(); const d = ov.querySelector('.ins-dust'); if (d) d.classList.add('pulse'); });
     };
     const pb = $('.ins-peek'); if (pb) pb.onclick = (ev) => { ev.stopPropagation(); peek = goldNow ? 'normal' : 'gold'; render(); };
     const fb = $('.ins-film'); if (fb) primeAudio(); // the recorded sounds load while the card is being read

@@ -9,7 +9,7 @@ import { pickBoard } from '../classic/boardPick.js';
 import { mountStage } from '../classic/stage.js';
 import { onLang } from '../classic/i18n.js';
 import { recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
-import { HEROES, L, asset, artOf, portrait, patchStore } from './shared.js';
+import { HEROES, L, asset, artOf, esc, portrait, patchStore } from './shared.js';
 import { SFX, isMuted, isBgmOn, bgmPlay, primeAudio } from './sound.js';
 import { preloadImages, relatedIds } from './images.js';
 import { mountModals } from './modals.js';
@@ -34,7 +34,7 @@ function goLandscape() {
 export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav }) {
   const isBoss = !!HEROES[opp].boss;
   const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
-  const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
+  const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, intro: !opts.auto, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
   g.ai0 = st.auto;
   const cards = g.cards; // this match's card set (shared data + generated job cards)
   { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
@@ -62,6 +62,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
   { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
     S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
+  st.timer = S.timerOn() || !!opts.pvp; S.onTimer = (on) => { st.timer = on || !!opts.pvp; if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
@@ -95,5 +96,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   }
   M.turns.startTimer();
   render();
+  const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });
+  if (st.intro) S.playIntro({ me: hero(mine), foe: hero(opp), first: g.active }).then(() => { st.intro = false; st.dealt = 0; if (!st.gone) render(); });
   if (st.auto && !st.mull) M.turns.autoLoop();
 }

@@ -84,7 +84,7 @@ export function mountPlayback(X) {
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d);
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
+        if (e.side === 1 && d) { await telegraph(); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
         if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);
@@ -290,14 +290,19 @@ export function mountPlayback(X) {
       } else if (e.type === 'phase2') {
         refresh(); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        refresh(); act(null); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+        refresh(); act(null); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
     await releaseHold(); // never leave survivors pinned after the queue
     if (acted) await pace(260); // breathing room so each action can be read
   }
 
-  // ---------- location cutscene / trap reveal / turn fuse ----------
+  // the enemy is seen picking a card before it is shown
+  async function telegraph() {
+    const row = [...document.querySelectorAll('#enemyHand .back')]; if (!row.length) return; const b = row[Math.floor(Math.random() * row.length)];
+    b.animate([{ translate: '0 0', filter: 'none' }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.45 }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.8 }, { translate: '0 0', filter: 'none' }], { duration: 300 / X.V.SPEED, easing: 'ease-out' }); if (sfx.hover) sfx.hover(); await pace(240);
+  }
+  // ---------- location cutscene / trap reveal ----------
   const sx = sfx;
   async function playLocationCutscene(locId) {
     const el = $('#locCutscene'); if (!el) return;

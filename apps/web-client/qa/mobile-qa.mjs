@@ -58,6 +58,8 @@ const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max
 
 // ---- death in place, History pairs, hidden enemy Secret, spell wind-up, board keywords (needs window.__T) ----
 let expectMissing = false; // the broken-art test requests a missing file on purpose
+// the VS + coin opening runs first (about 3 s), then the Mulligan cards fly in: wait until they rest
+async function mullReady(page) { await page.waitForSelector('#mullOk', { timeout: 12000 }).catch(() => fail(page.viewportSize(), 'mulligan', 'the Mulligan never opened after the VS opening')); await page.waitForTimeout(900); }
 async function uxChecks(page, vp) {
   if (!(await page.evaluate(() => !!(window.__T && window.__T.afterAction && !window.__T.g.over)))) return;
   const errBefore = failures.length;
@@ -283,7 +285,7 @@ for (const vp of VIEWPORTS) {
   // active match
   await page.goto(URL); await page.waitForTimeout(700); await page.click('#bDuel'); await page.waitForTimeout(500);
   await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(300);
-  await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1800);
+  await page.evaluate(() => document.getElementById('hpPlay').click()); await mullReady(page);
   { await page.waitForSelector('#clsModal .mull-panel .card.mc', { timeout: 6000 }).catch(() => {});
     const m = await page.evaluate(() => { const c = document.querySelector('#clsModal .mull-panel .card.mc'), ok = document.getElementById('mullOk'); return c && { h: c.getBoundingClientRect().height, ok: ok.getBoundingClientRect().height, in: [...document.querySelectorAll('#clsModal .mull-panel .card.mc'), ok].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }) }; });
     if (!m) fail(vp, 'mulligan', 'no Mulligan cards');
@@ -554,7 +556,7 @@ if (process.env.QA_DESKTOP !== '0') {
     if (!(await page.evaluate(() => [...document.querySelectorAll('.hb-deckrow')].some((r) => /Starter Magician/.test(r.textContent) && r.querySelector('.hb-starter'))))) fail(vp, 'starter', 'My Decks list has no Starter badge on Starter Magician');
     await page.click('#hbBack'); await page.waitForTimeout(500); await page.click('#bDuel'); await page.waitForTimeout(500); }
   await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /Starter Swordsman/.test(d.textContent))?.click()); await page.waitForTimeout(300);
-  await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1800);
+  await page.evaluate(() => document.getElementById('hpPlay').click()); await mullReady(page);
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
   const d = await page.evaluate(() => { const h = document.getElementById('hand'), m = document.getElementById('mana-0'), hl = document.getElementById('hudLayer');
     const cs = [...h.querySelectorAll('.card')].map((c) => c.getBoundingClientRect()); const cx = cs.length ? (Math.min(...cs.map((r) => r.left)) + Math.max(...cs.map((r) => r.right))) / 2 : 0;
@@ -617,7 +619,7 @@ if (process.env.QA_TEXT !== '0') {
     await page.goto(URL); await page.evaluate((l) => localStorage.setItem('ro_duel_lang', l), lang); await page.reload(); await page.waitForTimeout(600);
     await page.click('#bDuel'); await page.waitForTimeout(500);
     await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(200);
-    await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1600);
+    await page.evaluate(() => document.getElementById('hpPlay').click()); await mullReady(page);
     await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(1600);
     const res = await page.evaluate(async () => {
       const T = window.__T; if (!T) return null; const P = T.g.players[0], ids = Object.keys(T.g.cards), out = [];
@@ -646,7 +648,7 @@ if (process.env.QA_BOARDS !== '0') {
       await page.goto(URL); await page.evaluate((k) => localStorage.setItem('ro_qa_board', k), key); await page.waitForTimeout(500);
       await page.click('#bDuel'); await page.waitForTimeout(500);
       await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(200);
-      await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForTimeout(1600);
+      await page.evaluate(() => document.getElementById('hpPlay').click()); await mullReady(page);
       await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(1600);
       const r = await page.evaluate(() => {
         const st = document.getElementById('stage'), s = st.getBoundingClientRect(), k = s.width / 1600, R = (e) => e.getBoundingClientRect();

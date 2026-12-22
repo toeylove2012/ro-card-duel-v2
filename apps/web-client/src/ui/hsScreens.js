@@ -8,6 +8,8 @@ import { elementOf } from '@engine/index.js';
 import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup.js';
 import { openInspect } from './inspect.js';
 import { ic } from './icons.js';
+import { SFX, primeAudio } from '../match/sound.js';
+import { startCardTilt } from '../classic/stage/cardTilt.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
 import { heroMastery } from './mastery.js';
 import {
@@ -110,7 +112,7 @@ export function mountPlayScreen(box, ctx) {
 // ctx: { onBack(), pickClass(cb), editDeckId? }
 // =====================================================================================
 export function mountCollectionBook(box, ctx) {
-  ensureCss();
+  ensureCss(); startCardTilt(); primeAudio();
   const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false };
   const PER = 8;
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.hb-screen')) render(); });
@@ -148,7 +150,7 @@ export function mountCollectionBook(box, ctx) {
       <section class="hb-book">
         <div class="hb-tabs">${T.map((k) => `<button type="button" class="hb-tab${k === st.tab ? ' on' : ''}" data-tab="${k}">${k === 'neutral' ? '' : `<img src="${portrait(k)}" alt="">`}<span>${esc(tabName(k))}</span>${newBy[k] ? `<i class="hb-tabnew">${newBy[k]}</i>` : ''}</button>`).join('')}</div>
         <div class="hb-page"><button id="hbPrev" class="hs-arrow side" ${B.prevOk ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button>
-          <div class="hb-cards">${B.cards}</div>
+          <div class="hb-cards${st.turn ? ` turn${st.turn < 0 ? ' back' : ''}` : ''}">${B.cards}</div>
           <button id="hbNext" class="hs-arrow side" ${B.nextOk ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button></div>
         <div class="hb-pageno">${B.pageno}</div>
         <div class="hb-filters"><div class="hb-mana">${['all', '0', '1', '2', '3', '4', '5', '6', '7'].map((v) => `<button type="button" class="hb-mgem${st.mana === v ? ' on' : ''}" data-mana="${v}">${v === 'all' ? L('ALL', 'ทั้งหมด') : v === '7' ? '7+' : v}</button>`).join('')}</div>
@@ -156,7 +158,7 @@ export function mountCollectionBook(box, ctx) {
           <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">${ic('craft')} ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">${ic('dust')} <b>${s.dust || 0}</b> <small>Arcane Dust</small></span></div>
       </section>
       <aside class="hb-side">${d ? editPanel(d) : decksPanel(s)}</aside></div>`;
-    fitCards(box); wire(B.ids);
+    st.turn = 0; fitCards(box); wire(B.ids);
   }
   // one page of the book; always PER slots so the grid keeps the same height on short pages
   function bookPage(s) {
@@ -179,6 +181,7 @@ export function mountCollectionBook(box, ctx) {
   }
   // paging runs across class tabs: past the last page of a class -> page 1 of the next class (and back)
   function turnPage(dir) {
+    st.turn = dir; SFX.page && SFX.page();
     const T = tabs(), pages = Math.max(1, Math.ceil(filtered(st.tab).length / PER)), ti = T.indexOf(st.tab);
     if (dir > 0) { if (st.page < pages - 1) st.page++; else if (ti < T.length - 1) { st.tab = T[ti + 1]; st.page = 0; } }
     else if (st.page > 0) st.page--; else if (ti > 0) { st.tab = T[ti - 1]; st.page = Math.max(0, Math.ceil(filtered(st.tab).length / PER) - 1); }
@@ -222,7 +225,7 @@ export function mountCollectionBook(box, ctx) {
   }
   function wire(pageIds) {
     const $ = (q) => box.querySelector(q);
-    box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.tab = el.dataset.tab; st.page = 0; render(); }));
+    box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.turn = tabs().indexOf(el.dataset.tab) < tabs().indexOf(st.tab) ? -1 : 1; SFX.page && SFX.page(); st.tab = el.dataset.tab; st.page = 0; render(); }));
     box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; render(); }));
     $('#hbPrev').onclick = () => turnPage(-1); $('#hbNext').onclick = () => turnPage(1);
     const sb = $('#hbSearch'); sb.oninput = () => {

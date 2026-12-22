@@ -68,7 +68,7 @@ export function mountTurns(M) {
   function endPlayerTurn() { st.forge = null; clearTimer(); st.left = TURN_SECONDS; enemyTurn(); }
   // the countdown inside an open choice (the top bar is behind it)
   function showTime() {
-    const c = S.$('#pendTimer'); if (!c) return;
+    const c = S.$('#pendTimer'); if (!c) return; if (!st.timer) { c.textContent = ''; return; }
     c.textContent = `\u23F1 ${st.left}`; c.classList.toggle('low', st.left <= 10);
   }
   // Turn timer (GAME_RULES.TURN_SECONDS). It keeps running during Discover / Predict / job choices, the Forge and the
@@ -77,7 +77,7 @@ export function mountTurns(M) {
     clearInterval(window.__roTimer);
     window.__roTimer = setInterval(() => {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
-      if (g.active !== 0 || st.busy || st.mull) return;
+      if (!st.timer || g.active !== 0 || st.busy || st.mull || st.intro) return; // solo play is untimed unless the player switches the timer on
       st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left); showTime();
       if (st.left > 0) return;
       M.input.cancel(); resolveOpenChoices();

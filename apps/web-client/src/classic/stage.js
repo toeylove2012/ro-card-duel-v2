@@ -14,6 +14,10 @@ import { mountHistory } from './stage/history.js';
 import { mountCorpses } from './stage/corpses.js';
 import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
+import { mountBoardToys } from './stage/boardToys.js';
+import { startCardTilt } from './stage/cardTilt.js';
+import { mountRope } from './stage/rope.js';
+import { mountIntro } from './stage/intro.js';
 import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
 import { mountFpsMeter } from './stage/fpsMeter.js';
@@ -73,9 +77,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
   // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
-  let BOARD = '';
+  let BOARD = '', toysPart = null;
   function setBoard(key) {
-    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD) return; BOARD = k;
+    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD) return; BOARD = k; if (toysPart) toysPart.setToys(k);
     const url = `url("${asset(manifest.BOARDS ? manifest.BOARDS[k] : '/assets/board_prontera.webp')}")`;
     stage.dataset.board = k; $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
@@ -269,8 +273,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');
     if (o === 0 && st.powerHold) cls.push('holding');
     if (el.classList.contains('upgraded')) cls.push('upgraded');
+    if (P.powerUsed && !el.classList.contains('used') && el.firstChild) sfx.powerFlip && sfx.powerFlip();
     setClass(el, cls.join(' '));
-    setHTML(el, `<div class="pw-face"><img src="${cardArtImg(pw)}" alt=""></div>${H.costGem(pw.cost)}<div class="pw-name">${pw.name}</div>`);
+    setHTML(el, `<div class="pw-flip"><div class="pw-face"><img src="${cardArtImg(pw)}" alt=""></div><div class="pw-back" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M40 9l9 22 22 9-22 9-9 22-9-22-22-9 22-9z"/><circle cx="40" cy="40" r="7"/></svg></div></div>${H.costGem(pw.cost)}<div class="pw-name">${pw.name}</div>`);
   }
   function renderBoard(g, st, o, active) {
     const P = g.players[o];
@@ -377,10 +382,24 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (memLast[o] !== null && memLast[o] !== P.memory) { el.classList.remove('pulse', 'gain', 'spend'); void el.offsetWidth; el.classList.add('pulse', P.memory > memLast[o] ? 'gain' : 'spend'); }
     memLast[o] = P.memory;
   }
+  // the crystals a hovered or dragged card (or the Hero Power) is about to spend, on the desktop bar; phones have their own tray
+  let spendN = 0;
+  const setSpend = (n) => { if (spendN === n) return; spendN = n; if (V.lastG) renderMana(V.lastG, 0); };
+  function spendOf(t) {
+    const g = V.lastG, h = t && t.closest && t.closest('#hand .card.playable'), p = t && t.closest && t.closest('#power-0.usable'); if (!g || V.COMPACT_ON) return 0;
+    if (h) { const c = g.players[0].hand[+h.dataset.hand]; return c ? E.effectiveCost(g, 0, c) : 0; } return p ? E.heroPower(g, 0).cost : 0;
+  }
+  stage.addEventListener('pointerover', (e) => { if (!e.buttons) setSpend(spendOf(e.target)); }); stage.addEventListener('pointerleave', () => setSpend(0)); window.addEventListener('pointerup', dropSpend); // while a card is dragged its crystals keep glowing
+  function dropSpend() { setSpend(0); }
+  // start of a turn: the refilled crystals light up one after another, the new one pops in
+  function manaCascade(o) {
+    const g = V.lastG, bar = $('#mana-' + o + ' .gems'); if (!g || !bar) return; const P = g.players[o], k = 1 / V.SPEED;
+    [...bar.children].slice(0, P.maxMana).forEach((e, i) => e.animate(i === P.maxMana - 1 ? [{ scale: '0', opacity: 0 }, { scale: '1.6', opacity: 1, offset: 0.6 }, { scale: '1', opacity: 1 }] : [{ opacity: 0.25, scale: '.8' }, { opacity: 1, scale: '1.22', offset: 0.5 }, { opacity: 1, scale: '1' }], { duration: (i === P.maxMana - 1 ? 420 : 260) * k, delay: i * 35 * k, fill: 'backwards', easing: 'ease-out' }));
+  }
   function renderMana(g, o) {
     renderMemory(g, o);
     const P = g.players[o], on = g.active === o ? P.overloaded || 0 : 0, next = P.overload || 0; let s = '';
-    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i >= P.maxMana - on && i < P.maxMana ? 'overloaded' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
+    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i >= P.maxMana - on && i < P.maxMana ? 'overloaded' : i < P.maxMana ? 'empty' : 'locked', sp = o === 0 && spendN && i < P.mana && i >= P.mana - spendN; s += `<svg class="gem ${k}${sp ? ' spend' : ''}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
     setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>${next ? `<div class="ovl" title="${U(`Overload: ${next} Mana locked next turn`, `โอเวอร์โหลด: เทิร์นหน้าล็อกมานา ${next}`)}">🔒${next}</div>` : ''}`);
     if (o === 0) renderHudMana(P);
   }
@@ -398,7 +417,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderDeck(g, o) {
     const n = g.players[o].deck.length, thick = n ? Math.max(3, Math.min(36, Math.round(n * 1.15))) : 0, el = $('#deck-' + o); // the pile gets thinner card by card
     el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
-    setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div>`);
+    setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div><div class="deck-tip">${n ? `${U('Deck', 'เด็ค')}: <b>${n}</b> &middot; ${U('Hand', 'มือ')}: <b>${g.players[o].hand.length}/10</b>` : U(`Empty: the next draw deals ${g.players[o].fatigue + 1} damage`, `เด็คหมด: จั่วครั้งต่อไปรับดาเมจ ${g.players[o].fatigue + 1}`)}</div>`);
   }
   let lastEnv = '';
   function activeLoc(g, o) { const b = g.players[o].board; for (let i = b.length - 1; i >= 0; i--) if (b[i].isLocation && b[i].hp > 0 && LOCS[b[i].id]) return b[i].id; return null; }
@@ -440,10 +459,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     applyHold();
     V.lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
-    const et = $('#endTurn'); et.disabled = !active; et.textContent = g.over ? U('GAME OVER', 'จบเกม') : g.active === 0 ? U('END TURN', 'จบเทิร์น') : U('ENEMY TURN', 'เทิร์นศัตรู');
+    const et = $('#endTurn'); et.disabled = !active; { const mine = g.active === 0 || g.over; setHTML(et, `<span class="et-in"><span class="et-face f">${g.over ? U('GAME OVER', 'จบเกม') : U('END TURN', 'จบเทิร์น')}</span><span class="et-face b">${U('ENEMY TURN', 'เทิร์นศัตรู')}</span></span>`); et.classList.toggle('foe', !mine); et.classList.toggle('wait', mine && !active); }
     et.classList.toggle('nomoves', active && !playerHasMoves(g));
     $('#board-0').classList.toggle('dropzone', false);
-    $('#turnInfo').innerHTML = `${g.turn ? `${U('Turn', 'เทิร์น')} ${Math.ceil(g.turn / 2)} &middot; ${g.active === 0 ? U('Your Move', 'ตาของคุณ') : g.players[1].name + U(' thinking…', ' กำลังคิด…')}` : ''}<span id="timerPill">${g.active === 0 && !g.over ? '&#9201; ' + st.left : ''}</span>`;
+    $('#turnInfo').innerHTML = `${g.turn ? `${U('Turn', 'เทิร์น')} ${Math.ceil(g.turn / 2)} &middot; ${g.active === 0 ? U('Your Move', 'ตาของคุณ') : g.players[1].name + U(' thinking…', ' กำลังคิด…')}` : ''}<span id="timerPill">${g.active === 0 && !g.over && st.timer ? '&#9201; ' + st.left : ''}</span>`;
     const ab = $('#autoBtn'); if (ab) { ab.classList.toggle('on', !!st.auto); ab.classList.toggle('active', !!st.auto); }
   }
 
@@ -507,14 +526,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const fpsBtn = $('#fpsBtn'), syncFps = () => { fpsBtn.classList.toggle('fast', fps.isOn()); fpsBtn.title = U('Show FPS', 'แสดง FPS'); };
   syncFps(); fpsBtn.onclick = () => { fps.toggle(); syncFps(); };
   const syncSpeed = () => { spdBtn.textContent = V.SPEED + 'x'; spdBtn.title = U('Game speed (1x / 2x)', 'ความเร็วเกม (1x / 2x)'); spdBtn.classList.toggle('fast', V.SPEED === 2); };
+  { const tb = $('#timerBtn'), syncT = () => { tb.classList.toggle('fast', S.timerOn()); tb.title = S.timerOn() ? U('Turn timer: on', 'จับเวลาเทิร์น: เปิด') : U('Turn timer: off', 'จับเวลาเทิร์น: ปิด'); tb.setAttribute('aria-pressed', String(S.timerOn())); }; let on = false; try { on = localStorage.getItem('ro_turn_timer_v1') === '1'; } catch {} S.timerOn = () => on; S.syncTimer = syncT; syncT();
+    tb.onclick = () => { on = !on; try { localStorage.setItem('ro_turn_timer_v1', on ? '1' : '0'); } catch {} syncT(); S.onTimer && S.onTimer(on); }; }
   syncSpeed(); spdBtn.onclick = () => { V.SPEED = V.SPEED === 2 ? 1 : 2; try { localStorage.setItem('ro_duel_speed_v2', String(V.SPEED)); } catch {} syncSpeed(); };
 
-  function fuse(left, warn = 15) {
-    const f = $('#turnFuse'), bar = $('#tfBar'), pill = $('#turnTimerPill');
-    if (left === null || left > warn) { f.className = ''; pill.className = ''; return; }
-    const sec = Math.ceil(left), urgent = sec <= 5;
-    f.className = urgent ? 'on urgent' : 'on'; bar.style.width = Math.max(0, (left / warn) * 100) + '%'; pill.className = urgent ? 'on urgent' : 'on'; pill.innerHTML = `&#9203; ${sec}s`;
-  }
+  let fuse = () => {}; // the burning rope (stage/rope.js)
 
   // ---------- arrow while targeting (stage coords, 1600x900) ----------
   const arrow = {
@@ -616,6 +632,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
+  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); fuse = mountRope(X); startCardTilt();
+  const playIntro = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
@@ -630,6 +648,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogSheet, layoutCompactHand, peekAt, peekOff, destroyHud } = compactHudPart;
 
   // ---------- teardown ----------
-  function destroy() { window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  function destroy() { fuse(null); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
+  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n) => fuse(n), playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

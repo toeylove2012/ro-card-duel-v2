@@ -260,6 +260,15 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   function turnFlare(mine) { const pal = mine ? 'gold' : 'blood', y = 430; add(K.glow, 800, y, { w: 760, h: 90, pal, life: 0.9, add: 1, alpha: 0.42, env: [0.15, 0.4] }); add(K.streak, 800, y, { w: 40, h: 5, grow: 20, growY: 1, pal, life: 0.55, add: 1, env: [0.05, 0.4] }); times(16, () => add(K.star, 800 + rnd(-420, 420), y + rnd(-46, 46), { w: rnd(6, 16), pal, life: rnd(0.4, 1), add: 0.9, vx: rnd(-60, 60), vy: rnd(-40, 10), env: [0.2, 0.5], vrot: 2 })); }
   const realmShift = (id, split) => { base.realmShift(id, split); const pal = { loc_prontera: 'holy', loc_geffen: 'arcane', loc_morroc: 'fire', loc_payon: 'heal', loc_juperos: 'ice' }[id] || 'arcane'; blade(800, 452, 1500, pal, 0); sigil(800, 452, 330, pal, 1, { vrot: 0.4 }); };
 
-  const api = { blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
+  // the board's toys
+  function toy(kind, p) {
+    if (!ok(p)) return; const { x, y } = p;
+    if (kind === 'firefly') times(9, () => { let t = rnd(0, 6); const sx = rnd(-1, 1) * 46; add(K.star, x + rnd(-30, 30), y + rnd(-26, 26), { w: rnd(6, 10), pal: 'gold', life: rnd(1.8, 3), add: 0.8, env: [0.15, 0.6], follow: (q, dt) => { t += dt; q.x += (sx + Math.cos(t * 3) * 40) * dt; q.y += (-34 + Math.sin(t * 2.3) * 30) * dt; } }); });
+    else if (kind === 'bubble') { glow(x, y, 80, 'red', 0.2); times(20, () => { const a = rnd(0, TAU), v = rnd(60, 260); add(K.bubble, x, y, { w: rnd(8, 22), pal: 'blood', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, drag: 0.93, grav: -50, life: rnd(0.8, 1.7), env: [0.05, 0.75] }); }); stars(x, y, 10, 'blood', { r: 30 }); }
+    else if (kind === 'ember') { light(x, y, 260, 'red', 0.7, 0.4); times(18, () => add(K.star, x + rnd(-34, 34), y + rnd(-20, 24), { w: rnd(4, 9), pal: 'fire', vx: rnd(-40, 40), vy: rnd(-150, -50), life: rnd(0.8, 1.7), add: 0.8, env: [0.05, 0.5] })); }
+    else { light(x, y, 280, 'ice', 0.6, 0.5); crystals(x, y, 9, 'frost', { speed: 220 }); stars(x, y, 16, 'ice', { r: 54 }); add(K.ring, x, y, { w: 40, grow: 2.6, q: 0.08, pal: 'ice', life: 0.45, add: 0.6 }); }
+  }
+
+  const api = { toy, blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
   return api;
 }
