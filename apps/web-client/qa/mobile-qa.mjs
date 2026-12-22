@@ -452,12 +452,13 @@ for (const vp of VIEWPORTS) {
     if (!after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'} (want: peek stays, hand open)`); }
   // drag UP from the expanded hand = play the card onto the board
   { const before = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
-    const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); for (let fx = 0.15; fx < 0.95; fx += 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.6, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return { x, y }; } return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }); // a spot of the card no neighbour covers
+    const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); for (let fx = 0.15; fx < 0.95; fx += 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.6, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return { x, y, uid: e.dataset.uid }; } return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, uid: e.dataset.uid }; }); // a spot of the card no neighbour covers
     if (c) {
       const brd = await boxOf(page, '#board-0');
       await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x, c.y - 70, { steps: 6 }); await page.mouse.move(brd.x + brd.w / 2, brd.y + brd.h / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1800);
       const n = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
-      if (n !== before - 1) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards) ` + JSON.stringify(await page.evaluate(() => window.__T && { fx: window.__T.st.pendingFx, act: window.__T.g.active, busy: window.__T.st.busy, mode: window.__T.st.mode && window.__T.st.mode.type })));
+      const left = await page.evaluate((u) => !document.querySelector(`#hand .card[data-uid="${u}"]`), c.uid); // this very card (its Arrival may draw another one)
+      if (!left) fail(vp, 'match', `drag-up from the expanded hand did not play the card (${before} -> ${n} cards) ` + JSON.stringify(await page.evaluate(() => window.__T && { fx: window.__T.st.pendingFx, act: window.__T.g.active, busy: window.__T.st.busy, mode: window.__T.st.mode && window.__T.st.mode.type })));
       await page.evaluate(() => { const b = document.querySelector('#clsModal button, #clsModal [data-disc]'); if (b) b.click(); }); await page.waitForTimeout(400);
     } }
   await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(500);
@@ -592,8 +593,8 @@ if (process.env.QA_DESKTOP !== '0') {
   // hover a hand card: its notes sit beside the lifted card, never over your minion lane
   if (await page.evaluate(() => !!window.__T)) {
     await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E, P = g.players[0]; P.mana = 10; P.maxMana = 10;
-      for (let k = 0; k < 3; k++) { const i = P.hand.findIndex((c, j) => g.cards[c.id].type === 'minion' && E.canPlay(g, 0, j) && !E.needsTarget(g, 0, j)); if (i < 0) break; E.playCard(g, 0, i, null); }
-      g.events.length = 0; P.hand.push({ uid: 99904, id: 'rz_felt' }); T.render(); });
+      for (let k = 0; k < 3; k++) { const i = P.hand.findIndex((c, j) => g.cards[c.id].type === 'minion' && E.canPlay(g, 0, j) && !E.needsTarget(g, 0, j)); if (i < 0) break; E.playCard(g, 0, i, null); while (g.pending) E.resolvePending(g, E.aiPendingChoice(g)); }
+      g.events.length = 0; P.hand.length = Math.min(P.hand.length, 8); P.hand.push({ uid: 99904, id: 'rz_felt' }); T.render(); });
     await page.waitForTimeout(600);
     const fc = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); const r = e.getBoundingClientRect(); for (let fx = 0.85; fx > 0.1; fx -= 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.4, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return [x, y]; } return [r.left + r.width / 2, r.top + r.height * 0.4]; });
     await page.mouse.move(5, 5); await page.waitForTimeout(100); await page.mouse.move(fc[0], fc[1], { steps: 8 }); await page.waitForTimeout(600);
