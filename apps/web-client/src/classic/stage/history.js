@@ -11,8 +11,9 @@ export function mountHistory(X) {
   const HISTORY = [];
   const HKIND_ICO = { attack: '&#9876;', weapon: '&#128481;', secret: '?', secret_trigger: '&#9889;', power: '&#9733;', location: '&#127963;', spell: '&#10022;', minion: '&#10022;' };
   function pushHistory(h) { HISTORY.unshift(h); if (HISTORY.length > 8) HISTORY.pop(); renderHistory(); return h; }
+  const tiles = new WeakMap(); // entry -> { html, el }: a hit changes one tile, the other seven (two full cards each) stay as they are
   function renderHistory() {
-    $('#historyBar').innerHTML = HISTORY.map((h) => {
+    const bar = $('#historyBar'), els = HISTORY.map((h) => {
       const rows = [h.detail, h.dmg ? `<span class="h-pop-dmg">${U('Total damage', 'ดาเมจรวม')}: ${h.dmg}</span>` : '', h.heal ? `<span class="h-pop-heal">${U('Healed', 'ฟื้นฟู')}: ${h.heal}</span>` : '',
         h.kills && h.kills.length ? `&#9760; ${U('Destroyed', 'ทำลาย')}: <b>${h.kills.join(', ')}</b>` : ''].filter(Boolean);
       let card = h.card ? `<div class="h-card">${cardBox(h.card, h.card.type === 'power' ? {} : { cost: h.card.cost })}</div>` : '';
@@ -22,9 +23,12 @@ export function mountHistory(X) {
         const marks = (h.tgtDmg ? `<b class="h-dmg">-${h.tgtDmg}</b>` : '') + (h.tgtHeal ? `<b class="h-dmg heal">+${h.tgtHeal}</b>` : '') + (h.tgtKilled ? '<i class="h-x"></i>' : '');
         card = `<div class="h-pair"><div class="h-card pair">${actor}</div><div class="h-arrow">&#10148;</div><div class="h-card pair tgt">${tgt}${marks}</div></div>`;
       }
-      return `<div class="h-tile ${h.owner === 1 ? 'foe' : ''}${h.kind === 'secret_trigger' ? ' secret-trig' : ''}"><div class="h-img"><img src="${h.img}" alt=""></div><div class="h-ico">${HKIND_ICO[h.kind] || '&#10022;'}</div>` +
+      const html = `<div class="h-tile ${h.owner === 1 ? 'foe' : ''}${h.kind === 'secret_trigger' ? ' secret-trig' : ''}"><div class="h-img"><img src="${h.img}" alt=""></div><div class="h-ico">${HKIND_ICO[h.kind] || '&#10022;'}</div>` +
         `<div class="h-pop${card ? ' has-card' : ''}${h.tgt ? ' has-pair' : ''}">${card}<div class="h-info"><div class="h-pop-title"><span>${h.title}</span><span>${h.owner === 0 ? U('YOU', 'คุณ') : U('FOE', 'ศัตรู')}</span></div>${rows.map((r) => `<div class="h-pop-row">${r}</div>`).join('')}</div></div></div>`;
-    }).join('');
+      const t = tiles.get(h); if (t && t.html === html) return t.el;
+      const box = document.createElement('template'); box.innerHTML = html; const el = box.content.firstElementChild; tiles.set(h, { html, el }); return el;
+    });
+    if (els.length !== bar.children.length || els.some((e, i) => bar.children[i] !== e)) bar.replaceChildren(...els);
   }
   const refLabel = (g, ref, snap) => {
     if (!ref) return '';

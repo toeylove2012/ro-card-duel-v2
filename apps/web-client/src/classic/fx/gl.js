@@ -150,7 +150,9 @@ export function createGL(canvas) {
     const idx = new Uint16Array(MAX_QUADS * 6); for (let i = 0; i < MAX_QUADS; i++) idx.set([0, 1, 2, 2, 1, 3].map((v) => v + i * 4), i * 6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; });
-    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); resize(); return true;
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); resize();
+    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); gl.clear(gl.COLOR_BUFFER_BIT); // an empty first draw: drivers finish compiling here, not on the first spell
+    return true;
   }
   function resize() { const f = BASE * quality, w = Math.round(1600 * f), h = Math.round(900 * f); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } if (gl) gl.viewport(0, 0, w, h); }
   const onLost = (e) => { e.preventDefault(); lost = true; parts.length = 0; emitters.splice(0).forEach((x) => x.done()); }, onBack = () => { try { lost = !init(); } catch { lost = true; } };
@@ -189,10 +191,10 @@ export function createGL(canvas) {
       data[o++] = p.x + X * c - Y * s; data[o++] = p.y + (X * s + Y * c) * sq; data[o++] = ux; data[o++] = uy; data[o++] = p.k; data[o++] = u; data[o++] = p.seed; data[o++] = q; data[o++] = al; data[o++] = p.add; data[o++] = p.pi; }
     n++;
   }
-  let dirty = false;
+  let dirty = false, grown = false;
   function draw() {
     if (!good || lost) return;
-    if (!parts.length) { if (dirty) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } return; }
+    if (!parts.length) { if (dirty) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } if (grown) { grown = false; resize(); } return; }
     n = 0; const L = [[], [], [], []]; for (const p of parts) if (p.t >= 0) L[p.layer].push(p);
     for (const p of L[0]) quad(p, 0);
     for (let pass = 0; pass < 3; pass++) for (const p of L[1]) if (p.k === 0 || pass === 1) quad(p, pass);
@@ -204,8 +206,8 @@ export function createGL(canvas) {
   // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up
   function adapt(frameMs) {
     if (frameMs > 27) { fast = 0; if (++slow > 7 && quality > 0.4) { quality = Math.max(0.4, quality * 0.8); slow = 0; resize(); } }
-    else if (frameMs < 18) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; resize(); } } else fast = 0;
+    else if (frameMs < 18) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
   function destroy() { parts.length = 0; emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { ok: () => good && !lost, add, run, after, step, draw, adapt, busy: () => parts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  return { ok: () => good && !lost, add, run, after, step, draw, adapt, busy: () => parts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

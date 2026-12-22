@@ -32,7 +32,7 @@ export function mountCompactHud(X) {
   elemPop.addEventListener('click', (e) => { e.stopPropagation(); setElemPop(false); });
   const peekEl = document.createElement('div'); peekEl.id = 'handPeek'; peekEl.setAttribute('aria-hidden', 'true'); rootEl.appendChild(peekEl);
   const H$ = (sel) => hudLayer.querySelector(sel);
-  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['__update', 'Check for updates', 'ตรวจหาอัปเดต'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
+  const MENU_ITEMS = [['muteBtn', 'Sound', 'เสียงเอฟเฟกต์'], ['bgmBtn', 'Music', 'เพลง'], ['fsBtn', 'Fullscreen', 'เต็มจอ'], ['langBtn', 'Language', 'ภาษา'], ['elemWrap', 'Element chart', 'ผังธาตุ'], ['fpsBtn', 'Show FPS', 'แสดง FPS'], ['__log', 'Combat log (text)', 'บันทึกการต่อสู้ (ข้อความ)'], ['__update', 'Check for updates', 'ตรวจหาอัปเดต'], ['homeBtn', 'Main menu', 'เมนูหลัก']];
   for (const [id, en, th] of MENU_ITEMS) {
     const row = document.createElement('div'); row.className = 'hud-row'; row.dataset.for = id;
     const slot = id === '__log' ? '<button id="hudLogBtn" class="icon-btn" type="button" aria-label="Combat log">&#128220;</button>' : id === '__update' ? '<button id="hudUpdBtn" class="icon-btn" type="button" aria-label="Check for updates">&#10227;</button>' : '';

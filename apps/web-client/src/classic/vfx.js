@@ -11,11 +11,14 @@ const VFX = (() => {
   const ctx = cv.getContext('2d');
   const W = 1600, H = 900, MAX_PARTICLES = 260;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)); // was referenced but never defined: every particle frame threw
-  let particles = [], rings = [], slashes = [], bolts = [], pillars = [], shards = [], projList = [], runes = [], flares = [], ambient = [];
+  let particles = [], rings = [], slashes = [], bolts = [], pillars = [], shards = [], projList = [], runes = [], flares = [];
   let screenFlash = {a:0, color:'#fff'};
   let rafId = 0, lastT = 0, freezeUntil = 0;
   // ---- ground decals: their own canvas UNDER the minions (#vfxDecal), source-over, linger ~1.6s then fade ----
   const dcv = $('#vfxDecal'), dctx = dcv ? dcv.getContext('2d') : null;
+  // phones draw the two 2D layers smaller, like the GPU layer: soft light looks the same and costs a third of the pixels
+  const RES = (() => { try { return matchMedia('(pointer: coarse)').matches ? 0.6 : 1; } catch { return 1; } })();
+  if (RES !== 1) for (const [c, x] of [[cv, ctx], [dcv, dctx]]) if (x) { c.width = W * RES; c.height = H * RES; x.scale(RES, RES); }
   let decals = [];
   // ---- stage dim: a soft vignette (source-over) under the additive effects so they pop ----
   let dim = { a: 0, peak: 0, t: 0, inT: 0.3, hold: 0.5, outT: 0.6, on: false };
@@ -35,25 +38,6 @@ const VFX = (() => {
     }).catch(() => {}); } catch {}
   }
   const sprite = (name) => SPRITES[name] || null;
-  // ---- ?fps=1 profiling overlay ----
-  const FPS_ON = (() => { try { return new URLSearchParams(location.search).get('fps') === '1'; } catch { return false; } })();
-  let fpsEl = null, fpsFrames = 0, fpsT0 = 0, fpsCost = 0, fpsShown = '';
-  if (FPS_ON) { fpsEl = document.createElement('div'); fpsEl.id = 'fpsMeter'; fpsEl.textContent = 'VFX idle'; document.body.appendChild(fpsEl); }
-  let envPalTop = null, envPalBot = null;
-  function setEnvThemes(topCols, botCols){ envPalTop = topCols; envPalBot = botCols; }
-
-  for (let i=0; i<32; i++){
-    ambient.push({
-      x: Math.random()*W, y: Math.random()*H,
-      vx: (Math.random()-0.5)*16, vy: -9 - Math.random()*18,
-      r: 1.3 + Math.random()*2.5,
-      a: 0.16 + Math.random()*0.34,
-      color: Math.random()<0.65 ? '#ffcf70' : '#70ccff',
-      phase: Math.random()*Math.PI*2,
-      kind: i%4===0 ? 'star' : 'dot'
-    });
-  }
-
   const PAL = {
     fire:     {core:'#fffbe0', mid:'#ff9a2e', edge:'#e63210', glow:'rgba(255,110,30,.22)'},
     ice:      {core:'#ffffff', mid:'#8ce4ff', edge:'#1f88f0', glow:'rgba(90,210,255,.22)'},
@@ -473,18 +457,24 @@ const VFX = (() => {
   // a div, not the canvas: on phones the board art runs past the 1600 px stage and has to go dark there too
   let shadeEl = null, shadeAt = 0;
   function shade(a){ if (a === shadeAt) return; shadeAt = a; shadeEl = shadeEl || $('#stageShade'); if (shadeEl) shadeEl.style.opacity = Math.min(0.8, a * 1.35).toFixed(3); }
-  const busy = () => (G && G.busy()) || particles.length || rings.length || slashes.length || bolts.length || pillars.length || shards.length || projList.length || runes.length || flares.length || decals.length || dim.on || screenFlash.a > 0.005 || performance.now() < freezeUntil;
+  // what the 2D canvas still draws (most effects live on the GPU layer): with nothing here it is neither cleared nor blended
+  const flat = () => particles.length || rings.length || slashes.length || bolts.length || pillars.length || shards.length || projList.length || runes.length || flares.length || screenFlash.a > 0.005;
+  const busy = () => (G && G.busy()) || flat() || decals.length || dim.on || performance.now() < freezeUntil;
+  // three stage-sized transparent canvases cost blending on every frame of the game, so each is only there while it shows something
+  const show = (el, on) => { if (el && el._shown !== on) { el._shown = on; el.style.display = on ? '' : 'none'; } };
+  let cost = 0, flatDirty = false;
   function step(now){
     const t0 = performance.now();
     try {
     const dt = now < freezeUntil ? 0 : Math.min(0.05, (now - (lastT||now))/1000) * speed();
     if (G && lastT) G.adapt(now - lastT);
     lastT = now;
-    if (G) { G.step(dt); G.draw(); }
-    stepDecals(dt);
-    ctx.clearRect(0, 0, W, H);
+    if (G) { show(cvGL, G.busy()); G.step(dt); G.draw(); }
+    show(dcv, decals.length > 0); stepDecals(dt); stepDim(dt);
+    const on2d = flat(); show(cv, on2d);
+    if (on2d || flatDirty) ctx.clearRect(0, 0, W, H);
+    flatDirty = on2d; if (!on2d) return;
     ctx.save();
-    stepDim(dt);              // source-over: the dark body first...
     ctx.globalCompositeOperation = 'lighter'; // ...then bright energy (flashes, sparks, runes, rings) adds on top
 
     // 1. Subtle screen flash bloom
@@ -493,20 +483,6 @@ const VFX = (() => {
       ctx.fillStyle = screenFlash.color;
       ctx.fillRect(0, 0, W, H);
       screenFlash.a *= Math.pow(0.84, dt*60);
-    }
-
-    // 2. Dynamic ambient motes (themed per board half!)
-    for (const m of ambient){
-      m.x += m.vx*dt + Math.sin(now*0.0012 + m.phase)*7*dt; m.y += m.vy*dt;
-      if (m.y < -10){ m.y = H+10; m.x = Math.random()*W; }
-      if (m.x < -10) m.x = W+10; if (m.x > W+10) m.x = -10;
-      const ep = m.y < H*0.5 ? envPalTop : envPalBot;
-      const col = ep ? ep[(m.phase > Math.PI ? 1 : 0)] : m.color;
-      const al = (ep ? m.a * 1.55 : m.a) * (0.62 + 0.38*Math.sin(now*0.0032 + m.phase));
-      ctx.globalAlpha = al; ctx.fillStyle = col;
-      const rr = ep ? m.r*1.3 : m.r;
-      if (m.kind==='star') drawStar(m.x, m.y, rr*1.35, now*0.001 + m.phase);
-      else { ctx.beginPath(); ctx.arc(m.x, m.y, rr, 0, Math.PI*2); ctx.fill(); }
     }
 
     // 3. Rotating RO Magic Circles (Runes)
@@ -696,15 +672,15 @@ const VFX = (() => {
     ctx.restore();
     } catch(err){ try{ ctx.restore(); }catch(e){} }
     finally {
-      if (FPS_ON){ fpsFrames++; fpsCost += performance.now() - t0; if (now - fpsT0 >= 500){ const n = fpsFrames || 1;
-        fpsShown = `FPS ${(fpsFrames*1000/(now - fpsT0 || 1)).toFixed(0)}  ${(fpsCost/n).toFixed(2)}ms/frame\nparticles ${particles.length}  decals ${decals.length}  fx ${rings.length+flares.length+runes.length+slashes.length+projList.length}`;
-        fpsEl.textContent = fpsShown; fpsFrames = 0; fpsCost = 0; fpsT0 = now; } }
-      // idle sleep: nothing left to animate -> stop the loop (the last frame stays drawn); start() wakes it
+      cost = performance.now() - t0;
+      // idle sleep: nothing left to animate -> stop the loop and take the canvases off the screen; start() wakes it
       if (busy()) rafId = requestAnimationFrame(step);
-      else { rafId = 0; lastT = 0; if (fpsEl) fpsEl.textContent = 'VFX idle (0 fps)\nparticles 0  decals 0'; }
+      else { rafId = 0; lastT = 0; cost = 0; hideAll(); }
     }
   }
-  function start(){ if (!rafId) { lastT = 0; fpsT0 = performance.now(); rafId = requestAnimationFrame(step); } }
+  function start(){ if (!rafId) { lastT = 0; rafId = requestAnimationFrame(step); } }
+  const hideAll = () => { show(cvGL, false); show(cv, false); show(dcv, false); };
+  hideAll();
   loadSpriteManifest(); // optional sprite textures (flare, smoke, decal_scorch / frost / crack / poison)
   function freeze(ms=52){ freezeUntil = performance.now() + ms; }
   function lifesteal(from, to){
@@ -767,9 +743,9 @@ const VFX = (() => {
     addFlare(pt.x, pt.y, 58, pal, {life:0.26, rays:6});
     spawnParticles(pt.x, pt.y, 14, pal, {speed:240, life:0.38, size:3.2, gravity:120});
   }
-  const stats = () => ({ idle: !rafId, particles: particles.length, decals: decals.length, dim: dim.a, sprites: Object.keys(SPRITES).filter((k) => SPRITES[k]).length, gpu: !!(G && G.ok()), quads: G ? G.count() : 0, quality: G ? G.quality() : 0 });
+  const stats = () => ({ idle: !rafId, particles: particles.length, decals: decals.length, dim: dim.a, sprites: Object.keys(SPRITES).filter((k) => SPRITES[k]).length, gpu: !!(G && G.ok()), quads: G ? G.count() : 0, quality: G ? G.quality() : 0, level: G ? G.level() : 1, cost });
   function destroy(){ if (rafId) cancelAnimationFrame(rafId); rafId = 0; if (G) G.destroy(); } // browsers allow only a few live WebGL contexts
-  return { destroy, stats, addDecal, stageDim, loadSprite, hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  return { destroy, stats, addDecal, stageDim, loadSprite, hitSpark, legendSlam, castWindup, start, freeze, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
 if (!G) return VFX;
 const fx = createRecipes({ G, base: VFX, shake: triggerShake, camera, SFX, centerOf, $ });

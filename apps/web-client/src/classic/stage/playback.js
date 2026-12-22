@@ -68,7 +68,7 @@ export function mountPlayback(X) {
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
     let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
     for (let i = 0; i < evs.length; i++) {
-      const e = evs[i];
+      const e = evs[i]; V.doing = [e.type, e.id && cards[e.id] ? cards[e.id].name : '']; // read by the FPS meter
       if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides } = outer); outer = null; }
       if (!['dmg', 'poison'].includes(e.type)) swing = null;
       if (e.type === 'play') {
@@ -226,7 +226,7 @@ export function mountPlayback(X) {
         refresh(); // if a 'dmg' refresh already dropped it, the survivors have been pinned since then
         const dying = [killCorpse(e.uid, snap[e.uid])];
         while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
-        await Promise.all(dying); // survivors hold still for the whole ~500ms dissolve...
+        await Promise.all(dying); // survivors hold still until the last piece and the last smoke are gone...
         // ...then glide together once. A Last Breath that summons fills the gap instead: the row stays put until it lands
         const next = evs.slice(i + 1).find((x) => x.type !== 'deathrattle');
         if (!(next && next.type === 'summon' && next.dr !== undefined)) await releaseHold();

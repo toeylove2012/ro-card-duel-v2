@@ -17,7 +17,7 @@ export function mountCorpses(X) {
       $('#corpseLayer').appendChild(c); corpses.set(uid, c);
       // an attacker that dies was caught at the end of its lunge: it falls back to its own slot first and dies there
       const own = c.getBoundingClientRect(), dx = (now.left + now.right - own.left - own.right) / 2 / V.SCALE, dy = (now.top + now.bottom - own.top - own.bottom) / 2 / V.SCALE;
-      if (Math.hypot(dx, dy) > 3) { c.style.zIndex = '5'; c.home = c.animate([{ translate: `${dx}px ${dy}px`, scale: String((k * now.width) / own.width) }, { translate: '0px 0px', scale: String(k) }], { duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.6,.4,1)' }).finished.catch(() => {}); }
+      if (Math.hypot(dx, dy) > 3) { c.style.zIndex = '5'; c.home = c.animate([{ translate: `${dx}px ${dy}px`, scale: String((k * now.width) / own.width) }, { translate: '0px 0px', scale: String(k) }], { fill: 'backwards', duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.6,.4,1)' }).finished.catch(() => {}); }
     }
   }
   V.killStyle = new Map(); // uid -> element of the last hit it took
@@ -34,12 +34,12 @@ export function mountCorpses(X) {
     // in place (no tilt, no bounce): the killing element eats the portrait while cracks spread, then it breaks into pieces
     const by = V.killStyle.get(uid) || null; V.killStyle.delete(uid); const [mid, end] = LOOK[by] || LOOK.stone;
     const crack = document.createElement('i'); crack.className = 'corpse-crack'; c.appendChild(crack);
-    const T = 500 / V.SPEED, hold = T * 0.62;
+    const hold = 250 / V.SPEED;
     crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(34% at 50% 45%)', offset: 0.35 }, { opacity: 1, clipPath: 'circle(80% at 50% 45%)' }], { duration: hold, easing: 'ease-out', fill: 'forwards' });
     const an = c.animate([{ filter: 'none' }, { filter: 'brightness(2.2) saturate(.3)', offset: 0.16 }, { filter: mid, offset: 0.55 }, { filter: end }], { duration: hold, easing: 'ease-in', fill: 'forwards' });
     await an.finished.catch(() => {});
     if (p) VFX.deathPuff(p, hasDR, by);
-    shatter(c, end, by); c.remove(); await pace(500 * 0.38);
+    shatter(c, end, by); c.remove(); await pace(BREAK_MS * 0.92); // the pieces have faded: now the row may close
   }
   // how a portrait looks once the element that killed it has taken it: [halfway, at the moment it breaks]
   const LOOK = {
@@ -56,12 +56,13 @@ export function mountCorpses(X) {
     rim.forEach((a, i) => { const n = (i + 1) % rim.length, b = rim[n], p1 = at(i), p2 = at(n); out.push([p1, a, b, p2]); if (i % 3 === 0) { const m = (i + 2) % rim.length, q = (i + 3) % rim.length; out.push([hub, p1, p2, at(m), at(q)]); } });
     return out.map((pts) => ({ clip: `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')})`, x: pts.reduce((t, q) => t + q[0], 0) / pts.length - 50, y: pts.reduce((t, q) => t + q[1], 0) / pts.length - 44 }));
   })();
+  const BREAK_MS = 400; // from the break to the last piece gone; VFX.deathPuff ends with it, and only then do the neighbours move
   let flying = 0; // clones on screen: many deaths at once use fewer pieces each
   function shatter(c, filter, by) {
     const box = document.createElement('div'); box.className = 'shatter'; box.style.cssText = c.style.cssText; box.style.filter = filter; box.style.animation = 'none';
     const few = V.COMPACT_ON || flying > 24, list = few ? PIECES.filter((_, i) => i % 2 === 0) : PIECES, body = c.cloneNode(true);
     body.querySelectorAll('.m-wind,.badge,.m-icons,.corpse-crack').forEach((e) => e.remove()); body.className = c.className.replace('corpse', 'piece'); body.removeAttribute('data-uid'); body.removeAttribute('data-kind');
-    const heavy = by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push = by === 'ice' || !by ? 1.25 : 1, dur = (few ? 520 : 640) / V.SPEED;
+    const heavy = by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push = by === 'ice' || !by ? 1.25 : 1, dur = BREAK_MS / V.SPEED;
     for (const q of list) {
       const e = body.cloneNode(true), a = Math.atan2(q.y, q.x) + (Math.random() - 0.5) * 0.5, v = (70 + Math.random() * 80) * push, dx = Math.cos(a) * v, dy = Math.sin(a) * v * 0.7 - 34, r = (Math.random() - 0.5) * 190, k = 0.5 + Math.random() * 0.25;
       e.style.cssText = `position:absolute;left:0;top:0;width:100%;height:100%;margin:0;transform:none;translate:none;rotate:none;scale:none;transition:none;animation:none;clip-path:${q.clip};transform-origin:${q.x + 50}% ${q.y + 44}%`;
@@ -104,7 +105,8 @@ export function mountCorpses(X) {
       const s = slotOf(el), dx = w.x - s.x, dy = w.y - s.y;
       if (!release && w.sx === s.x && w.sy === s.y) continue; // same slot: a glide already on its way just goes on
       stopGlide(el); if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      const a = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 380 / V.SPEED, easing: 'cubic-bezier(.45,.05,.3,1)' });
+      // fill backwards: on a busy frame the browser may start the clock a moment later, and the minion would flash at its new slot
+      const a = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 380 / V.SPEED, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'backwards' });
       glides.set(el, a); out.push(a.finished.catch(() => {}));
     }
     return Promise.all(out);

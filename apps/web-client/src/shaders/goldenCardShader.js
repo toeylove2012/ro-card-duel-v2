@@ -264,11 +264,15 @@ function drawTarget(T, now) {
   if (!T.drawn) { T.drawn = true; T.cv.classList.add('on'); }
 }
 
+let prev = 0, yielded = 0;
+const anyVisible = () => { for (const T of targets) if (T.visible) return true; return false; };
 function tick(now) {
   raf = 0;
-  if (!glState || document.hidden || !targets.size) return;
+  if (!glState || document.hidden || !anyVisible()) { prev = 0; return; } // nothing on screen: the observer / scan wakes the loop again
   raf = requestAnimationFrame(tick);
-  if (now - last < FRAME_MS) return;
+  const late = prev && now - prev > 24; prev = now;
+  if (now - last < FRAME_MS || (late && ++yielded < 6)) return; // the game itself is dropping frames: living art waits its turn
+  yielded = 0;
   last = now;
   let n = 0;
   for (const T of targets) {

@@ -140,7 +140,9 @@ button{font-family:inherit;cursor:pointer}
 /* Hero Power preview card */
 .card.is-power{border-color:#e8c27a;background:linear-gradient(165deg,#523614,#1f1409)}
 .card.is-power .c-art{border-radius:50%;left:26px;right:26px;top:7px;height:84px;border:2.5px solid #f0cb78}
-.card.is-legend::after,.card.is-quest::after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(115deg,transparent 25%,#fff6c826 48%,#fff6c808 55%,transparent 75%);background-size:220% 100%;animation:foilSheen 3.6s linear infinite;pointer-events:none}
+.card.is-legend::after,.card.is-quest::after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(115deg,transparent 25%,#fff6c826 48%,#fff6c808 55%,transparent 75%);background-size:220% 100%;background-position:40% 0;pointer-events:none}
+/* the sheen sweeps only on the card being looked at: a moving gradient repaints its card every frame */
+.card.is-legend:hover::after,.card.is-quest:hover::after,#preview .card.is-legend::after,#preview .card.is-quest::after{animation:foilSheen 3.6s linear infinite}
 @keyframes foilSheen{0%{background-position:200% 0}100%{background-position:-120% 0}}
 .c-art{position:absolute;left:8px;right:8px;top:9px;height:84px;border-radius:50% 50% 10px 10px/56% 56% 10px 10px;overflow:hidden;box-shadow:inset 0 0 0 2px #0009,inset 0 0 16px #0009,0 2px 6px #0009;background:#18120c}
 .c-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -261,7 +263,8 @@ button{font-family:inherit;cursor:pointer}
 #arrowLayer{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:150;visibility:hidden;opacity:0;contain:strict}
 #arrowLayer.on{visibility:visible;opacity:1}
 #arrowGlow{fill:none;stroke:#ff6a3d55;stroke-width:22;stroke-linecap:round}
-#arrowPath{fill:none;stroke:#ffbd82;stroke-width:11;stroke-linecap:round;stroke-dasharray:2 22;animation:dash .45s linear infinite}
+#arrowPath{fill:none;stroke:#ffbd82;stroke-width:11;stroke-linecap:round;stroke-dasharray:2 22}
+#arrowLayer.on #arrowPath{animation:dash .45s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-24}}
 #arrowTip{fill:none;stroke:#ff6a3d;stroke-width:5}
 #arrowTip.valid{stroke:#6dff6a;stroke-width:7}
@@ -498,6 +501,7 @@ button{font-family:inherit;cursor:pointer}
 .h-tile .h-ico{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;background:#182032;border:1.5px solid #ffd97a;color:#fff;font:900 10px/17px system-ui,'Noto Sans Thai',sans-serif;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.7)}
 .h-pop{position:absolute;left:58px;top:50%;transform:translateY(-50%) scale(.94);min-width:210px;max-width:260px;padding:10px 12px;border-radius:12px;background:rgba(12,16,28,.96);border:1.5px solid rgba(255,216,120,.72);box-shadow:0 10px 28px rgba(0,0,0,.85);color:#f4ebd4;font:600 12px/1.45 system-ui,'Noto Sans Thai',sans-serif;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;z-index:40}
 .h-tile:hover .h-pop,.h-tile.open .h-pop{opacity:1;transform:translateY(-50%) scale(1)}
+.h-tile:not(:hover):not(.open) .h-pop{display:none} /* closed pop-ups hold full cards: not laid out until they open */
 .h-pop-title{font:800 13px/1.25 system-ui,'Noto Sans Thai',sans-serif;color:#ffe08a;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .h-pop-row{display:flex;align-items:center;gap:8px;margin-top:4px;color:#dce8ff;font-size:11.5px}
 .h-pop-dmg{color:#ff7b7b;font-weight:900}
@@ -946,7 +950,8 @@ button{font-family:inherit;cursor:pointer}
 .tf-track{position:relative;width:100%;height:100%;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(125,211,252,.45);box-shadow:0 0 14px rgba(56,189,248,.4)}
 .tf-bar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#fde047,#f97316);box-shadow:0 0 14px rgba(251,191,36,.85);position:relative;transition:width .18s linear}
 #turnFuse.urgent .tf-bar{background:linear-gradient(90deg,#f97316,#ef4444,#fef08a);box-shadow:0 0 18px rgba(239,68,68,.95)}
-.tf-spark{position:absolute;right:-8px;top:50%;width:18px;height:18px;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,#ffffff 0%,#fde047 45%,#f97316 75%,transparent 100%);box-shadow:0 0 18px #fde047,0 0 28px #38bdf8;animation:tfPulse .35s ease-in-out infinite alternate}
+.tf-spark{position:absolute;right:-8px;top:50%;width:18px;height:18px;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,#ffffff 0%,#fde047 45%,#f97316 75%,transparent 100%);box-shadow:0 0 18px #fde047,0 0 28px #38bdf8}
+#turnFuse.on .tf-spark{animation:tfPulse .35s ease-in-out infinite alternate}
 @keyframes tfPulse{0%{transform:translateY(-50%) scale(.88)}100%{transform:translateY(-50%) scale(1.28)}}
 #turnTimerPill{position:absolute;left:1446px;top:388px;z-index:63;padding:3px 11px;border-radius:999px;background:rgba(15,23,42,.92);border:1.5px solid #38bdf8;color:#e0f2fe;font-weight:900;font-size:12px;letter-spacing:.4px;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 #turnTimerPill.on{opacity:1}
@@ -1887,7 +1892,8 @@ button{font-family:inherit;cursor:pointer}
 /* persistent ground decals (scorch / frost / cracks): under the minions, shakes with the board */
 #vfxDecal{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:4}
 /* ?fps=1 profiling overlay */
-#fpsMeter{position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top,0px));z-index:9999;pointer-events:none;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#9dffb4;font:600 11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+#fpsMeter{position:fixed;left:calc(62px + env(safe-area-inset-left,0px));bottom:calc(44px + env(safe-area-inset-bottom,0px));z-index:9999;pointer-events:none;max-width:min(60vw,420px);padding:4px 10px;border-radius:8px;background:#000c;color:#c9d6e6;font:600 11px/1.35 system-ui,'Noto Sans Thai',sans-serif;contain:content}
+#fpsMeter b{display:block;color:#9dffb4;font-size:15px;font-variant-numeric:tabular-nums}#fpsMeter.low b{color:#ffb35c}#fpsMeter span{display:block}
 
 /* ---- damage number: heavy slanted figure in the element's colour over a sharp cut of ink; it grows with the damage ---- */
 .float.dmg{font:italic 900 58px/1 'Arial Black','Segoe UI Black',Impact,system-ui,'Noto Sans Thai',sans-serif;letter-spacing:-.04em;color:#fff;-webkit-text-stroke:7px #0b0710;paint-order:stroke fill;text-shadow:0 0 16px var(--dc),0 0 4px var(--dc);padding:0 10px;scale:var(--dk,1);animation-name:dmgUp}
@@ -1926,17 +1932,22 @@ button{font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.cutin .ci-art,.cutin .ci-lines,.cutin .ci-band,.cutin .ci-edge,.cutin .ci-txt{animation-name:ciInkT}@keyframes ciInkT{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
 /* ================= result screen ================= */
+#clsRoot.ended>#stage,#clsRoot.ended>#stageBackdrop,#clsRoot.ended>#hudLayer{content-visibility:hidden;visibility:hidden}
+#clsRoot.ended>#hudLayer *{visibility:hidden}
 #clsModal .overlay:has(.endscreen){background:none;backdrop-filter:none}
 .endscreen{--c1:#ffd56a;--c2:#ff9d2e;--c3:#fff6d8;position:absolute!important;inset:0;zoom:1!important;overflow:hidden;color:#fff;font-family:system-ui,'Noto Sans Thai',sans-serif}
 .endscreen.es-loss{--c1:#ff4a4a;--c2:#7a0d1c;--c3:#ffd9d4}.endscreen.es-draw{--c1:#9fc4ff;--c2:#3d5f9e;--c3:#eef4ff}
-.es-bg{position:absolute;inset:0;background:linear-gradient(105deg,#05060bf7 0 38%,#0a0c15e0 62%,#05060bd0);animation:esIn .35s both}
-.es-win .es-bg{background:linear-gradient(105deg,#07060af7 0 34%,#1c1206e8 62%,#3a2408c8)}.es-loss .es-bg{background:linear-gradient(105deg,#040406fa 0 36%,#0c080bf0 64%,#1d060af0)}
-.es-shafts{position:absolute;inset:-30% -10%;opacity:.55;background:repeating-linear-gradient(68deg,transparent 0 5vw,color-mix(in srgb,var(--c1) 26%,transparent) 5.4vw 6.6vw,transparent 7vw 13vw);-webkit-mask:linear-gradient(200deg,#000,transparent 62%);mask:linear-gradient(200deg,#000,transparent 62%);animation:esShafts 14s linear infinite,esIn .9s .25s both}
+.es-bg{position:absolute;inset:0;background:linear-gradient(105deg,#05060b 0 38%,#0a0c15 62%,#05060b);animation:esIn .35s both}
+.es-win .es-bg{background:linear-gradient(105deg,#07060a 0 34%,#1c1206 62%,#3a2408)}.es-loss .es-bg{background:linear-gradient(105deg,#040406 0 36%,#0c080b 64%,#1d060a)}
+/* light shafts: painted once, then only moved, by one period of the pattern; the veil over them does what a mask would */
+.es-shafts{position:absolute;inset:0;overflow:hidden;opacity:.55;animation:esIn .9s .25s both}
+.es-shafts i{position:absolute;inset:0 -30vw;background:repeating-linear-gradient(68deg,transparent 0 5vw,color-mix(in srgb,var(--c1) 26%,transparent) 5.4vw 6.6vw,transparent 7vw 13vw);animation:esShafts 14s linear infinite}
+.es-veil{position:absolute;inset:0;background:linear-gradient(200deg,transparent,#0a0806 62%)}
 .es-loss .es-shafts{opacity:.14}
 .es-hero{position:absolute;right:-3%;top:-4%;bottom:-4%;width:58%;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)}
 .es-win .es-hero{animation:esHero 1s cubic-bezier(.08,.85,.2,1) both}
 .es-art{position:absolute;inset:0;background:center 18%/cover no-repeat}
-.es-win .es-art{animation:esArt 1.1s cubic-bezier(.1,.8,.2,1) both,esDrift 9s 1.1s ease-in-out infinite alternate}
+.es-win .es-art{animation:esArt 1.1s cubic-bezier(.1,.8,.2,1) backwards,esDrift 9s 1.1s ease-in-out infinite alternate}
 .es-loss .es-art{filter:grayscale(1) brightness(.5) contrast(1.15);animation:esBreak 1s .45s cubic-bezier(.2,.9,.2,1) both,esLoss .45s both}
 .es-draw .es-art{filter:grayscale(.6) brightness(.7)}
 .es-p0{--bx:-2.4%;--by:-1.6%;--br:-1.2deg}.es-p1{--bx:1.4%;--by:-2.6%;--br:1deg}.es-p2{--bx:-3.4%;--by:1%;--br:-.6deg}.es-p3{--bx:2.8%;--by:.4%;--br:1.4deg}.es-p4{--bx:-1.8%;--by:4%;--br:1.2deg}.es-p5{--bx:2%;--by:3.4%;--br:-1.4deg}
@@ -1966,12 +1977,12 @@ button{font-family:inherit;cursor:pointer}
 .endscreen .btn.ghost{background:#ffffff1f;color:#fff}
 .endscreen .btn:hover{filter:brightness(1.15);translate:4px 0}
 .endscreen.still *{animation-duration:0s!important;animation-delay:0s!important}
-.endscreen.still .es-bits i{animation-duration:var(--t)!important;animation-delay:var(--d)!important}.endscreen.still .es-shafts{animation-duration:14s,0s!important}
+.endscreen.still .es-bits i{animation-duration:var(--t)!important;animation-delay:var(--d)!important}.endscreen.still .es-shafts i{animation-duration:14s!important}
 @keyframes esIn{from{opacity:0}}
-@keyframes esShafts{to{background-position:13vw 0}}
+@keyframes esShafts{to{transform:translateX(calc(13vw/.92718))}}
 @keyframes esHero{0%{transform:translateX(38%);opacity:0}35%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes esArt{0%{filter:brightness(5) saturate(0);transform:scale(1.28)}45%{filter:brightness(1.6) saturate(.8)}100%{filter:none;transform:scale(1.04)}}
-@keyframes esDrift{from{transform:scale(1.04)}to{transform:scale(1.09) translateX(-1%)}}
+@keyframes esDrift{from{scale:1.04;translate:0 0}to{scale:1.09;translate:-.6vw 0}} /* not `transform`: sharing it with esArt would keep both on the main thread */
 @keyframes esLoss{from{filter:brightness(3) grayscale(1)}}
 @keyframes esBreak{0%{transform:none}100%{transform:translate(var(--bx),var(--by)) rotate(var(--br))}}
 @keyframes esCutL{0%{transform:scaleX(0);opacity:1}40%{transform:none;opacity:1}100%{transform:none;opacity:.28}}

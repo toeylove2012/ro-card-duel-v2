@@ -88,6 +88,7 @@
   background:linear-gradient(115deg,transparent 0 44%,rgba(255,248,214,0) 46.5%,rgba(255,250,224,.95) 48%,rgba(255,231,150,.5) 49%,transparent 50.5%) -160% 0/260% 100% no-repeat!important;
   box-shadow:inset 0 0 0 1px #2a1802,inset 0 0 0 2.5px #f7d56b,inset 0 0 0 3.5px #6b4208,inset 0 3px 3px rgba(255,243,184,.75),inset 0 -4px 6px rgba(30,16,0,.75)!important;
   -webkit-mask:none;mask:none;animation:rfGoldSweepSharp 7.5s cubic-bezier(.5,0,.4,1) infinite}
+#hand .card.golden:not(:hover)::before{animation:none} /* a moving gradient repaints its card every frame */
 @keyframes rfGoldSweepSharp{0%,72%{background-position:-160% 0}100%{background-position:260% 0}}
 .card.golden::after,#hand .card.golden::after{content:none!important;animation:none!important;background:none!important}
 .card.golden .c-art{border:2.5px solid #f7d56b!important;box-shadow:0 0 0 1.5px #2a1802,0 0 0 3.5px #c88f22,0 0 0 5px #4a2c04,0 2px 8px rgba(0,0,0,.7),inset 0 0 10px rgba(0,0,0,.55)!important}

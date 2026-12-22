@@ -15,6 +15,7 @@ import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
 import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
+import { mountFpsMeter } from './stage/fpsMeter.js';
 
 const EXTRA_CSS = `
 #clsRoot{position:fixed;inset:0;z-index:9000;background:#06080e;overflow:hidden}
@@ -286,12 +287,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const k = V.landK(m), up = 46 + 26 * k, z = 1.3 + 0.16 * k, T = V.LAND_MS / 0.42, en = V.entryFor(m.id), body = el.querySelector('.m-body');
       if (en.kind !== 'drop') { // its own entrance (stage/entries.js); the light comes from VFX.enter in the same clock
         const f = entryFrames(en.kind, en.hit); el.style.zIndex = '20'; el.animate(f.frames, { duration: f.duration / V.SPEED, fill: 'backwards' }).finished.catch(() => {}).then(() => { el.style.zIndex = ''; });
-        if (body) body.animate([{ filter: 'brightness(4) saturate(0)' }, { filter: en.kind === 'burrow' ? 'brightness(.5)' : 'brightness(4) saturate(0)', offset: 0.55 }, { filter: 'none' }], { duration: (en.hit * 1.7) / V.SPEED, easing: 'ease-out' });
+        if (body) body.animate([{ filter: 'brightness(4) saturate(0)' }, { filter: en.kind === 'burrow' ? 'brightness(.5)' : 'brightness(4) saturate(0)', offset: 0.55 }, { filter: 'none' }], { fill: 'backwards', duration: (en.hit * 1.7) / V.SPEED, easing: 'ease-out' });
         return;
       }
       el.animate([{ transform: `translateY(${-up}px) scale(${z}) rotate(-3deg)`, opacity: 0, easing: 'ease-out' }, { transform: `translateY(${-up * 1.08}px) scale(${z * 1.02}) rotate(-2deg)`, opacity: 1, offset: 0.16, easing: 'cubic-bezier(.7,0,1,.5)' },
-        { transform: 'translateY(0) scale(1.05,.9)', opacity: 1, offset: 0.42, easing: 'ease-out' }, { transform: 'translateY(-5px) scale(.98,1.04)', offset: 0.58 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.76 }, { transform: 'none', opacity: 1 }], { duration: T / V.SPEED });
-      if (body) body.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: 0.3 }, { filter: 'brightness(1.9) saturate(.5)', offset: 0.55 }, { filter: 'none' }], { duration: 640 / V.SPEED, easing: 'ease-out' });
+        { transform: 'translateY(0) scale(1.05,.9)', opacity: 1, offset: 0.42, easing: 'ease-out' }, { transform: 'translateY(-5px) scale(.98,1.04)', offset: 0.58 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.76 }, { transform: 'none', opacity: 1 }], { fill: 'backwards', duration: T / V.SPEED });
+      if (body) body.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: 0.3 }, { filter: 'brightness(1.9) saturate(.5)', offset: 0.55 }, { filter: 'none' }], { fill: 'backwards', duration: 640 / V.SPEED, easing: 'ease-out' });
     });
   }
   // Hearthstone hand: the fan is laid out at full size in an 800px box at the bottom centre (expanded);
@@ -338,7 +339,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       el.title = memOn ? memTitle : '';
       el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
-    }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
+    }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
   }
   function renderEnemyHand(g) {
     const P = g.players[1], n = P.hand.length;
@@ -346,7 +347,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     reconcile($('#enemyHand'), P.hand, (c) => c.uid, () => { const el = document.createElement('div'); el.className = 'back back-face'; return el; }, (el, c, i) => {
       if (c.revealed && cards[c.id]) { setClass(el, 'back back-face revealed'); setHTML(el, `<img src="${cardArtImg(cards[c.id])}" alt=""><b>${cards[c.id].name}</b>`); el.title = cards[c.id].name; }
       const off = i - (n - 1) / 2; el.style.transform = `translate3d(${sx + i * step}px,${-off * off * 1.3}px,0) rotate(${-off * 3.8}deg)`; el.style.zIndex = String(i + 1);
-    }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 360, easing: 'ease-out' }));
+    }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
     $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
   const memLast = [null, null];
@@ -396,10 +397,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderEnv(g) {
     const layer = $('#envLayer'), top = activeLoc(g, 1), bot = activeLoc(g, 0), sig = `${top || ''}|${bot || ''}`;
     if (sig === lastEnv) return; lastEnv = sig;
-    if (!top && !bot) { layer.classList.remove('on', 'full', 'split'); $('#envTop').classList.remove('on'); $('#envBot').classList.remove('on'); VFX.setEnvThemes(null, null); return; }
+    if (!top && !bot) { layer.classList.remove('on', 'full', 'split'); $('#envTop').classList.remove('on'); $('#envBot').classList.remove('on'); return; }
     layer.classList.add('on');
-    if (top && bot) { layer.classList.remove('full'); layer.classList.add('split'); applyEnvHalf($('#envTop'), top); applyEnvHalf($('#envBot'), bot); VFX.setEnvThemes(LOCS[top].motes, LOCS[bot].motes); VFX.realmShift(bot, true); }
-    else { const solo = bot || top; layer.classList.remove('split'); layer.classList.add('full'); $('#envTop').classList.remove('on'); applyEnvHalf($('#envBot'), solo); VFX.setEnvThemes(LOCS[solo].motes, LOCS[solo].motes); VFX.realmShift(solo, false); }
+    if (top && bot) { layer.classList.remove('full'); layer.classList.add('split'); applyEnvHalf($('#envTop'), top); applyEnvHalf($('#envBot'), bot); VFX.realmShift(bot, true); }
+    else { const solo = bot || top; layer.classList.remove('split'); layer.classList.add('full'); $('#envTop').classList.remove('on'); applyEnvHalf($('#envBot'), solo); VFX.realmShift(solo, false); }
   }
   const combatLogPart = mountCombatLog(X); Object.assign(X, combatLogPart);
   const { setLogToggleLabel, renderLog } = combatLogPart;
@@ -468,7 +469,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     try {
       if (!lg) return;
       // starts exactly where lunge() ended (same translate + scale), so the return has no pop
-      const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.1,.3,1)' });
+      const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { fill: 'backwards', duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.1,.3,1)' });
       lg.an.cancel(); await back.finished.catch(() => {});
     } finally { aEl.style.zIndex = ''; } // reset even if the node was re-rendered or the animation interrupted
   }
@@ -482,6 +483,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   V.SPEED = 1; try { V.SPEED = localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1; } catch {}
   const pace = (ms) => sleep(ms / V.SPEED);
   const spdBtn = $('#speedBtn');
+  // frame meter: what the board was doing when a frame came late is the name of the event being played
+  const fps = mountFpsMeter({ parent: rootEl, U, info: () => { const s = VFX.stats(); return { parts: s.quads + s.particles, quality: s.level }; }, now: () => (rootEl.classList.contains('ended') ? ['result'] : S.animating ? V.doing || ['play'] : V.COMPACT_ON && V.handOpen ? ['hand'] : ['idle']) });
+  const fpsBtn = $('#fpsBtn'), syncFps = () => { fpsBtn.classList.toggle('fast', fps.isOn()); fpsBtn.title = U('Show FPS', 'แสดง FPS'); };
+  syncFps(); fpsBtn.onclick = () => { fps.toggle(); syncFps(); };
   const syncSpeed = () => { spdBtn.textContent = V.SPEED + 'x'; spdBtn.title = U('Game speed (1x / 2x)', 'ความเร็วเกม (1x / 2x)'); spdBtn.classList.toggle('fast', V.SPEED === 2); };
   syncSpeed(); spdBtn.onclick = () => { V.SPEED = V.SPEED === 2 ? 1 : 2; try { localStorage.setItem('ro_duel_speed_v2', String(V.SPEED)); } catch {} syncSpeed(); };
 
@@ -555,7 +560,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- modal ----------
   const cardEl = (id, extra = '', o = {}) => { const d = cards[id]; return `<div class="card mc is-${d.type} cls-${H.cardClassOf(d)} ${H.rarityOf(d) === 'legend' ? 'is-legend' : ''}" ${extra}>${cardInner(d, o)}</div>`; };
-  const setModal = (html) => { const m = $('#clsModal'); if (m._h !== html) { m.innerHTML = html ? `<div class="overlay">${html}</div>` : ''; m._h = html; } };
+  let endT = 0;
+  const setModal = (html) => {
+    const m = $('#clsModal'); if (m._h === html) return;
+    m.innerHTML = html ? `<div class="overlay">${html}</div>` : ''; m._h = html;
+    // the result screen is opaque: once it has faded in, the board behind it stops being drawn at all
+    const end = !!html && html.includes('class="endscreen'); clearTimeout(endT);
+    if (end) endT = setTimeout(() => rootEl.classList.add('ended'), 420); else rootEl.classList.remove('ended');
+  };
 
   // topbar
   const lb = $('#langBtn'); const syncLb = () => { lb.textContent = isTH() ? 'ไทย' : 'EN'; }; syncLb(); lb.onclick = () => { toggleLang(); syncLb(); };
@@ -594,6 +606,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogSheet, layoutCompactHand, peekAt, peekOff, destroyHud } = compactHudPart;
 
   // ---------- teardown ----------
-  function destroy() { window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); clearTimeout(V.ifT); rootEl.remove(); styleEl.remove(); }
+  function destroy() { window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }
