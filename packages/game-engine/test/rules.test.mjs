@@ -121,3 +121,9 @@ test('cards and powers that say Freeze do Freeze; follow-up arrows deal the prin
   g = setup(); m = put(g, 1, { hp: 30 }); play(g, 'ar_fas', ref(m)); assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
   g = setup(); play(g, 'sig_unlimit'); assert.equal(g.players[1].hp, 27);
 });
+test('a Deathrattle summons where its minion stood, in order, also when neighbours die together', () => {
+  const g = setup(), ids = () => g.players[1].board.map((m) => m.id === 'tok_poring' ? 'P' : m.name);
+  const row = [['A', 5], ['x', 1, 2], ['B', 5], ['y', 1, 1], ['z', 1, 1]].map(([name, hp, n]) => put(g, 1, { name, hp, dr: n ? { kind: 'summon', token: 'tok_poring', n } : null }));
+  play(g, 'mg_fire_ball'); assert.deepEqual(ids(), ['A', 'P', 'P', 'B', 'P', 'P']); assert.equal(row.length, 5);
+  const uids = g.players[1].board.map((m) => m.uid); assert.ok(uids[1] < uids[2], 'left to right');
+});

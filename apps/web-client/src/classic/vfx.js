@@ -323,7 +323,7 @@ const VFX = (() => {
       start(); projList.push(item);
     });
   }
-  async function castAoE(side, style='arcane'){
+  async function castAoE(side, style='arcane', power=1){ // power: how hard the board shakes (small sweeps barely move it)
     const boardEl = $('#board-'+side);
     const center = boardEl ? centerOf(boardEl) : {x:800, y:side===1?270:445};
     const pal = PAL[style] || PAL.arcane;
@@ -344,7 +344,7 @@ const VFX = (() => {
       addRing(center.x, center.y, 580, '#ff8a2e', {lw:10, life:0.6, rx:1.0, ry:0.24});
       addRing(center.x, center.y, 420, '#fff2b0', {lw:5, life:0.42, rx:1.0, ry:0.24});
       addFlash(pal.glow, 0.28);
-      triggerShake(11);
+      triggerShake(11 * power);
     } else if (style === 'ice'){
       SFX.ice();
       for (let i=0; i<7; i++){
@@ -371,7 +371,7 @@ const VFX = (() => {
       }
       addRing(center.x, center.y, 560, pal.mid, {lw:7, life:0.48, rx:1.0, ry:0.22});
       addFlash(pal.glow, 0.20);
-      triggerShake(8);
+      triggerShake(8 * power);
       await sleep(140);
     } else if (style === 'holy'){
       for (let i=0; i<5; i++){
@@ -393,7 +393,7 @@ const VFX = (() => {
       }
       addRing(center.x, center.y, 580, pal.mid, {lw:8, life:0.55, rx:1.0, ry:0.24});
       addFlash(PAL.lightning.glow, 0.26);
-      triggerShake(9);
+      triggerShake(9 * power);
       await sleep(150);
     }
   }

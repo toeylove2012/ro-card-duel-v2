@@ -64,7 +64,7 @@ export function summonN(g, side, token, n, at) {
   const p = g.players[side];
   for (let i = 0; i < n; i++) {
     if (p.board.length >= MAX_BOARD) { note(g, 'The board is full.'); break; }
-    enterBoard(g, side, makeMinion(g, token, side), at);
+    enterBoard(g, side, makeMinion(g, token, side), at == null ? at : at + i);
   }
 }
 // Attack reductions stop at 1, but never raise a 0-Attack minion
@@ -77,21 +77,35 @@ export function sweepDeaths(g) {
   for (let guard = 60; guard > 0; guard--) {
     const dead = [];
     for (const s of [g.active, foe(g.active)]) {
-      const p = g.players[s], gone = p.board.filter((m) => m.hp <= 0); if (!gone.length) continue;
-      p.board = p.board.filter((m) => m.hp > 0); gone.forEach((m) => dead.push({ m, s }));
+      const p = g.players[s], row = p.board, gone = row.filter((m) => m.hp <= 0); if (!gone.length) continue;
+      p.board = row.filter((m) => m.hp > 0); gone.forEach((m) => dead.push({ m, s, row }));
     }
     if (!dead.length) return;
     for (const { m, s } of dead) emit(g, 'die', { uid: m.uid, side: s });
     for (const { m, s } of dead) if (!m.isLocation) { g.players[s].graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
-    for (const { m, s } of dead) if (m.dr && !m.isLocation) runDeathrattle(g, m, s);
+    const born = new Map(); // dead uid -> what its Deathrattle summoned
+    for (const { m, s, row } of dead) {
+      if (!m.dr || m.isLocation) continue;
+      const from = g.events.length; runDeathrattle(g, m, s, slotAfterDeath(g.players[s].board, row, m, born));
+      born.set(m.uid, g.events.slice(from).filter((e) => e.type === 'summon' && e.side === s).map((e) => e.uid));
+    }
   }
 }
-function runDeathrattle(g, m, s) {
+// Hearthstone: a Deathrattle summons where its minion stood, i.e. right after the nearest left neighbour of the old row that
+// is still there (or after what that neighbour's own Deathrattle summoned)
+function slotAfterDeath(board, row, m, born) {
+  for (let j = row.indexOf(m) - 1; j >= 0; j--) {
+    const ids = [row[j].uid, ...(born.get(row[j].uid) || [])];
+    for (let k = board.length - 1; k >= 0; k--) if (ids.includes(board[k].uid)) return k + 1;
+  }
+  return 0;
+}
+function runDeathrattle(g, m, s, at) {
   const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
   emit(g, 'deathrattle', { uid: m.uid, side: s, id: m.id });
   const from = g.events.length;
   try {
-    if (d.kind === 'summon') summonN(g, s, d.token, d.n || 1);
+    if (d.kind === 'summon') summonN(g, s, d.token, d.n || 1, at);
     else if (d.kind === 'randomEnemyDamage') { const t = pick(g, enemyCands(g, s)); if (t) dealDamage(g, t, d.amount, s, {}); }
     else if (d.kind === 'aoeAll') [...liveMinions(g, foe(s)).map(MR), R(foe(s))].forEach((r) => dealDamage(g, r, d.amount, s, {}));
     else runEffect(g, d, s, null, m, false, false);

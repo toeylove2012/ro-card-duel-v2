@@ -8,7 +8,7 @@ import { U, LOCS } from './common.js';
 export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
     cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack,
-    minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, releaseHold, renderEnv, renderHistory, sameRef,
+    minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
     showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
   // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
@@ -31,7 +31,8 @@ export function mountPlayback(X) {
     c.style.cssText = `position:absolute;left:${x - 58}px;top:${at.y - 73}px;width:116px;height:146px;margin:0;flex:none;transform:none;translate:none;rotate:none;scale:${k};transition:none;animation:none`;
     $('#corpseLayer').appendChild(c); corpses.set(e.uid, c); return c;
   }
-  async function playEvents2(g, evs, snap, refresh) {
+  async function playEvents2(g, evs, snap, draw) {
+    const refresh = () => reflow(draw); // whatever a render does to the rows, minions glide to their slots
     let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; V.snap0 = snap;
     let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
     // the events one action produced: up to the next play / attack / power / turn
@@ -61,10 +62,12 @@ export function mountPlayback(X) {
       return heroPt(side);
     };
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
+    let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
     let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
       if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides } = outer); outer = null; }
+      if (!['dmg', 'poison'].includes(e.type)) swing = null;
       if (e.type === 'play') {
         // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
@@ -120,27 +123,29 @@ export function mountPlayback(X) {
         cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, tgt: tgtOf(g, e.to, snap), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
         { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
           lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
-        const lg = await lunge(aEl, tEl);
+        const home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl);
         const tp = tEl ? centerOf(tEl) : null;
         if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
         sfx.hit();
         if (lg) await pace(65); // hit-stop: hold the frame of impact so the blow has weight
-        lungeBack(aEl, lg); castStyle = null; hitSrc = null;
+        lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home };
       } else if (e.type === 'dmg') {
-        const tp = ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
+        // the attacker is still over its target: its own damage shows at its slot
+        const tp = swing && swing.at && sameRef(e.ref, swing.ref) ? swing.at : ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
         if (spellHit) { const fs = S.fxStats || (S.fxStats = { aoe: 0, proj: 0 }); if (hitMode === 'aoe') { if (aoeSides) fs.aoe++; } else fs.proj++; } // counted for QA
-        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle))); } if (tp) VFX.hitSpark(tp, castStyle); }
+        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25))); } if (tp) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { VFX.castProjectile(from, tp, castStyle); await pace(140); VFX.hitSpark(tp, castStyle); }
         else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle); VFX.hitSpark(tp, castStyle); }
         const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
         if (burst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!', V.SPEED);
-        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : '');
-        if (e.weak && !burst) floatText(e.ref, 'WEAK!', 'weak'); // one WEAK! label: the burst already says it
+        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : '', tp);
+        if (e.weak && !burst) floatText(e.ref, 'WEAK!', 'weak', tp); // one WEAK! label: the burst already says it
         if (tp) lsFrom = tp;
-        triggerShake(Math.min(12, 4 + e.amt));
+        if (e.amt >= 5 && !(spellHit && hitMode === 'aoe')) triggerShake(Math.min(10, 2 + e.amt)); // only heavy blows shake the board (a sweep has its own shake)
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
-        shown(e); if (e.hp !== undefined && corpses.has(e.ref.uid)) { const b = corpses.get(e.ref.uid).querySelector('.badge.hp'); if (b) b.outerHTML = H.badge('hp', Math.max(0, e.hp), 'damaged'); }
-        refresh();
+        shown(e); refresh();
+        if (e.hp !== undefined && corpses.has(e.ref.uid)) { const b = corpses.get(e.ref.uid).querySelector('.badge.hp'); if (b) b.outerHTML = H.badge('hp', Math.max(0, e.hp), 'damaged'); }
+        if (swing && e.dr === undefined && evs[i + 1] && ['dmg', 'poison'].includes(evs[i + 1].type) && evs[i + 1].dr === undefined) continue;
         // an AoE lands together (tiny stagger) and a barrage keeps its missile cadence; both breathe once after the last hit
         await pace(spellHit && hitMode !== 'single' && i !== hitLast ? (hitMode === 'aoe' ? 45 : 0) : 380);
       } else if (e.type === 'draw') {
@@ -159,13 +164,14 @@ export function mountPlayback(X) {
       } else if (e.type === 'silence') {
         const p = ptOfRef(e.ref); if (p) VFX.silenceWave(p); await pace(160);
       } else if (e.type === 'poison') {
-        const p = ptOfRef(e.ref) || (snap[e.ref.uid] || null); if (p) { VFX.poisonBurst(p); await pace(180); }
+        const p = ptOfRef(e.ref) || (snap[e.ref.uid] || null); if (p) { VFX.poisonBurst(p); if (!swing) await pace(180); }
       } else if (e.type === 'coin') {
         const p = e.side === 0 && $('#res-0') && $('#res-0').offsetParent ? centerOf($('#res-0')) : heroPt(e.side); VFX.coinBurst(p); sfx.coin && sfx.coin();
       } else if (e.type === 'exile') {
         const c = corpses.get(e.uid), p = c ? centerOf(c) : snap[e.uid];
         if (p) VFX.silenceWave(p);
         if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1 }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, offset: 0.3 }, { filter: 'hue-rotate(260deg) saturate(1.4) brightness(.7) blur(3px)', opacity: 0 }], { duration: 500 / V.SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); } // in place, like a death: no spin, no jump
+        if (!evs[i + 1] || !['die', 'exile', 'deathrattle'].includes(evs[i + 1].type)) await releaseHold();
       } else if (e.type === 'memory') {
         const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
       } else if (e.type === 'predict') {
@@ -184,13 +190,21 @@ export function mountPlayback(X) {
         if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
         if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } shown(e); refresh(); await pace(280);
       } else if (e.type === 'summon') {
-        pendingSummons.delete(e.uid); await releaseHold(); refresh();
-        const m = (E.findMinion(g, e.uid) || {}).m, c = cards[m ? m.id : e.id], el = $(`.minion[data-uid="${e.uid}"]`) || (m ? null : phantomMinion(e));
-        if (el) { snap[e.uid] = Object.assign(centerOf(el), { id: m ? m.id : e.id, dr: !!(m ? m.dr : c && c.deathrattle) }); VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); }
-        sfx.play();
-        const played = !!(evs[i - 1] && evs[i - 1].type === 'play');
-        if (el && c && H.rarityOf(c) === 'legend') { await pace(150); VFX.legendSlam(centerOf(el)); if (S.fxStats) S.fxStats.legend = (S.fxStats.legend || 0) + 1; else S.fxStats = { aoe: 0, proj: 0, legend: 1 }; await pace(330); } // heavier Legendary landing
-        else await pace(played ? 420 : 320);
+        // minions summoned one after another by an effect (several tokens, neighbouring Last Breaths) land together, so the
+        // row opens up once instead of shuffling back and forth; a minion you play lands alone, then its Arrival happens
+        const played = !!(evs[i - 1] && evs[i - 1].type === 'play'), wave = [e];
+        for (let k = i + 1; !played && k < evs.length && ['summon', 'deathrattle'].includes(evs[k].type); k++) if (evs[k].type === 'summon') { wave.push(evs[k]); i = k; }
+        for (const x of wave) pendingSummons.delete(x.uid);
+        reflow(draw, true); // the row opens a gap while the new minions land in it
+        sfx.play(); let legend = null;
+        for (const x of wave) {
+          const m = (E.findMinion(g, x.uid) || {}).m, c = cards[m ? m.id : x.id], el = $(`.minion[data-uid="${x.uid}"]`) || (m ? null : phantomMinion(x));
+          if (!el) continue;
+          snap[x.uid] = Object.assign(centerOf(el), { id: m ? m.id : x.id, dr: !!(m ? m.dr : c && c.deathrattle) }); VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0');
+          if (c && H.rarityOf(c) === 'legend') legend = el;
+        }
+        if (legend) { await pace(150); VFX.legendSlam(centerOf(legend)); S.fxStats = S.fxStats || { aoe: 0, proj: 0 }; S.fxStats.legend = (S.fxStats.legend || 0) + 1; await pace(330); } // heavier Legendary landing
+        else await pace(played ? 420 : 380);
       } else if (e.type === 'die') {
         const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === e.uid) cur.tgtKilled = true; renderHistory(); }
         // several deaths in one resolution dissolve together; the survivors glide once, after the last one
@@ -198,7 +212,9 @@ export function mountPlayback(X) {
         const dying = [killCorpse(e.uid, snap[e.uid])];
         while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
         await Promise.all(dying); // survivors hold still for the whole ~500ms dissolve...
-        await releaseHold(); // ...then glide together once
+        // ...then glide together once. A Last Breath that summons fills the gap instead: the row stays put until it lands
+        const next = evs.slice(i + 1).find((x) => x.type !== 'deathrattle');
+        if (!(next && next.type === 'summon' && next.dr !== undefined)) await releaseHold();
       } else if (e.type === 'deathrattle') { // its damage flies from where the minion died
         const sn = snap[e.uid], dc = cards[e.id];
         if (sn && dc && evs[i + 1] && evs[i + 1].dr === e.uid) {

@@ -118,6 +118,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     ice: '<svg viewBox="0 0 100 120" preserveAspectRatio="none"><path d="M10 34l12-20 10 22 14-30 10 28 14-24 10 26 12-14v40l-10 12 8 16-14 4-6 14-12-8-14 10-8-14-16 4 2-16-14-8 8-14z" fill="#dff7ff" fill-opacity=".38" stroke="#bdf3ff" stroke-width="2"/></svg>',
     silence: '<svg viewBox="0 0 100 100"><g stroke="#ff3a3a" stroke-width="11" stroke-linecap="round" opacity=".82"><path d="M18 18L82 82"/><path d="M82 18L18 82"/></g><g fill="none" stroke="#ffb0b0" stroke-width="3" stroke-dasharray="7 5" opacity=".7"><path d="M8 30C30 42 70 42 92 30"/><path d="M8 70C30 58 70 58 92 70"/></g></svg>'
   };
+  // Windfury: translucent white / grey wind swirling around the frame (three wisps turning at their own speed)
+  const WIND = (cls = '') => `<div class="m-wind${cls}" title="${U('Windfury', 'ตีเบิ้ล')}"><i></i><i></i><i></i></div>`;
+  // one clock for all wind: a re-rendered minion goes on from the same angle instead of starting over
+  const windPhase = (el) => { const w = el.querySelector('.m-wind'); if (w && !w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000).toFixed(2)}s`); };
   function minionInner(g, m) {
     const d = cards[m.id];
     if (m.isLocation) {
@@ -136,7 +140,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.windfury && !m.silenced ? `<div class="m-wind" title="${U('Windfury', 'ตีเบิ้ล')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
+      (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
       (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
@@ -187,7 +191,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const act = P.secrets.slice(0, 5), pts = L[act.length] || L[5];
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
-    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
+    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    windPhase(el);
   }
   function renderWeapon(g, st, o, active) {
     const P = g.players[o], el = $('#weapon-' + o), w = P.weapon;
@@ -240,7 +246,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (st.mode && st.mode.type === 'attack' && st.mode.from.uid === m.uid) cls.push('selected');
         if (isT(st, { side: o, kind: 'minion', uid: m.uid })) cls.push('targetable');
       }
-      setClass(el, cls.join(' ')); setHTML(el, minionInner(g, m));
+      setClass(el, cls.join(' ')); setHTML(el, minionInner(g, m)); windPhase(el);
       // stat bump: a changed Attack / Health badge pops so buffs and debuffs read at a glance
       if (!m.isLocation) {
         for (const [k, v] of [['atk', m.atk], ['hp', Math.max(0, hpOf(m))]]) {
@@ -393,8 +399,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
   const refKey = (r) => (r.kind === 'hero' ? 'h' + r.side : 'm' + r.uid);
-  function floatText(ref, text, cls) {
-    const p = ptOfRef(ref); if (!p) return;
+  function floatText(ref, text, cls, at) {
+    const p = at || ptOfRef(ref); if (!p) return;
     const k = refKey(ref), now = performance.now(), st = floatStack.get(k);
     const n = st && now - st.t < 700 / V.SPEED ? st.n + 1 : 0; floatStack.set(k, { n, t: now });
     const life = 1150 / V.SPEED;
