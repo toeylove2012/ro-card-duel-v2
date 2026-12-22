@@ -30,7 +30,7 @@ export function draw(g, side, silent) {
   const card = p.deck.pop();
   if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); emit(g, 'burn', { side, id: card.id }); return null; } // burned cards are shown to both players
   p.hand.push(card);
-  if (!silent) emit(g, 'draw', side === 0 ? { side, id: card.id, uid: card.uid } : { side }); // the enemy's card stays hidden
+  if (!silent) emit(g, 'draw', side === 0 || g.human1 ? { side, id: card.id, uid: card.uid } : { side }); // the AI's card stays hidden (with two humans the server hides it per player)
   return card;
 }
 export function startTurn(g, side) {

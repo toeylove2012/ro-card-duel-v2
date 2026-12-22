@@ -4,9 +4,14 @@ compatibility_date = "2026-01-01"
 
 [durable_objects]
 bindings = [
-  { name = "MATCH_ROOM", class_name = "MatchRoom" }
+  { name = "MATCH_ROOM", class_name = "MatchRoom" },
+  { name = "VAULT", class_name = "PlayerVault" }
 ]
 
 [[migrations]]
 tag = "v1"
 new_classes = ["MatchRoom"]
+
+[[migrations]]
+tag = "v2"
+new_classes = ["PlayerVault"]

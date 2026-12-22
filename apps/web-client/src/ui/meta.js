@@ -3,6 +3,7 @@ import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
 import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
+import { DECK_SIZE, maxCopies, cardAllowedIn as cardAllowed } from '@shared/deckRules.js';
 import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
 import { audioCtx, isMuted } from '../match/sound.js';
 import { isTH, toggleLang, onLang } from '../classic/i18n.js';
@@ -234,15 +235,13 @@ export function formatReward(r) {
   return lines.join('\n');
 }
 
-const rarityOfDeck = (d) => getCardRarity(d); // SSOT (economy.js)
-const allowedInDeck = (heroKey, c) => { const k = c.cardClass || 'neutral'; return k === heroKey || k === 'neutral'; };
 
 // ---------- Multi-deck storage: s.deckList = [{ id, name, classId, cards: { cardId: n } }] ----------
-export const MAX_DECKS = 18, DECKS_PER_PAGE = 9, DECK_SIZE = 30;
+export { DECK_SIZE, maxCopies };
+export const MAX_DECKS = 18, DECKS_PER_PAGE = 9;
 export const deckCount = (d) => Object.values((d && d.cards) || {}).reduce((a, b) => a + b, 0);
 export const deckIds = (d) => Object.entries(d.cards).flatMap(([id, n]) => Array(n).fill(id));
-export const maxCopies = (c) => (rarityOfDeck(c) === 'legend' ? 1 : 2);
-export const cardAllowedIn = (classId, id) => { const c = cards[id]; return !!c && !c.token && c.type !== 'quest' && !id.startsWith('tok_') && !id.startsWith('sig_') && allowedInDeck(classId, c); };
+export const cardAllowedIn = (classId, id) => cardAllowed(classId, id, cards);
 const newDeckId = () => 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 // Migrates old saves (one deck per class in s.decks) and guarantees at least one playable deck. Old data is kept.
 export function ensureDecks(s) {

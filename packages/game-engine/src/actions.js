@@ -37,9 +37,9 @@ function playCardInner(g, side, idx, target, pos) {
   const combo = p.played > 0;
   const memUp = memoryActive(g, side, c); // decided before paying, so the badge in hand always matches what happens
   p.mana -= effectiveCost(g, side, inst); p.hand.splice(idx, 1); p.played++;
-  note(g, c.isSecret && side === 1 ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
+  note(g, c.isSecret && (side === 1 || g.human1) ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
   // an enemy Secret stays hidden in the event stream too (the UI shows 'Set a Secret (?)' until it triggers)
-  emit(g, 'play', c.isSecret && side === 1 ? { side, id: null, hidden: true } : { side, id: inst.id, target: useTarget || null });
+  emit(g, 'play', c.isSecret && side === 1 && !g.human1 ? { side, id: null, hidden: true } : { side, id: inst.id, target: useTarget || null });
   if (memUp) spendMemory(g, side, c.memory);
   const prevUp = g.rzUp; g.rzUp = memUp;
   try { return playResolve(g, side, p, inst, c, useTarget, combo, pos); } finally { g.rzUp = prevUp; }
@@ -188,6 +188,7 @@ export function activateLocation(g, side, uid, target) {
 export const locationTargetSpec = (g, m) => g.cards[m.id].locTarget || null;
 export function resolvePending(g, choice) {
   const pd = g.pending; if (!pd) return false;
+  if (pd.type === 'discover' && !pd.choices.includes(choice)) return false; // only one of the offered cards
   const p = g.players[pd.side]; g.pending = null;
   if (pd.type === 'discover') {
     if (p.hand.length < MAX_HAND && g.cards[choice]) { const inst = mk(g, choice); if (pd.discount) { inst.tmpCostMod = -pd.discount; inst.tmpCostTurn = g.turn; } p.hand.push(inst); }

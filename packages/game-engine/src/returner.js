@@ -140,7 +140,7 @@ const RETURNER_EFFECTS = {
   roswaal({ g, side }) { draw(g, foe(side)); draw(g, side); draw(g, side); gainMemory(g, side, 1); },
   puck({ g, side, p, up, tm }) {
     if (tm) setFrozen(g, tm.m);
-    if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) (() => { const c = p.deck.splice(i, 1)[0]; p.hand.push(c); emit(g, 'draw', side === 0 ? { side, id: c.id, uid: c.uid } : { side }); })(); }
+    if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) (() => { const c = p.deck.splice(i, 1)[0]; p.hand.push(c); emit(g, 'draw', side === 0 || g.human1 ? { side, id: c.id, uid: c.uid } : { side }); })(); }
   },
   cor_leonis({ g, side, up, tm, buff }) { heal(g, R(side), 5, side); if (up && tm && tm.side === side) { buff(tm.m, 2, 2); tm.m.lifesteal = true; } },
   crossroads({ g, side, p }) {
