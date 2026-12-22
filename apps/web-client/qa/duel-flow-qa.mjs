@@ -1,5 +1,5 @@
 // Duel flow QA with REAL plays (Playwright): cards are played through the engine, never by injecting fake UI events.
-// Needs a test bundle that exposes window.__T = { g, st, render, E, S, afterAction } (see qa/README or mobile-qa.mjs).
+// Needs a test bundle whose src/match/match.js render() also sets window.__T = { g, st, render, E, S, afterAction: M.afterAction }.
 //   QA_URL=http://localhost:8811/index.html PLAYWRIGHT=/path/to/playwright/index.mjs node apps/web-client/qa/duel-flow-qa.mjs
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium, URL = process.env.QA_URL || 'http://localhost:8811/index.html';

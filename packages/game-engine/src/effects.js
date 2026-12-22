@@ -54,7 +54,7 @@ const EFFECTS = {
     const pool = shuffle(g, discoverPool(g, side, e.pool || 'minion').slice());
     const choices = pool.slice(0, 3);
     if (!choices.length) return;
-    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover' });
+    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover', ...(e.title ? {} : { titleTH: 'ค้นพบ' }) });
     else if (p.hand.length < MAX_HAND) p.hand.push(mk(g, pick(g, choices)));
   },
   bragi({ g, e, side, p }) {

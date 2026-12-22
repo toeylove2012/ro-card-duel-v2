@@ -1689,6 +1689,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .mull-panel .card.mc,#clsRoot.compact .predict-panel .card.mc{zoom:var(--mk,1)}
 #clsRoot.compact .mull-panel .mrow:has(> :nth-child(5)) .card.mc{zoom:calc(var(--mk,1) * .8)}
 #clsRoot.compact .predict-panel .pred-slot small{font-size:calc(11px * var(--inv,2))}
+#clsRoot.compact #clsModal .modal-timer{font-size:calc(13px * var(--inv,2));min-height:0;line-height:1.2;margin:0}
 #clsRoot.compact #mullOk{min-height:calc(46px * var(--inv,2));padding:0 calc(22px * var(--inv,2));font-size:calc(15px * var(--inv,2));border-radius:calc(23px * var(--inv,2))}
 
 /* phones: big inspect preview for minions / Hero Powers / quests (real px, see showBigPreview) */

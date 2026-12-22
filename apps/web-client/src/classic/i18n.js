@@ -33,6 +33,10 @@ export const toggleLang = () => setLang(LANG === 'th' ? 'en' : 'th');
 
 // [English, Thai] pairs for UI text that has no L() / U() of its own.
 const PAIRS = [
+  // static duel HTML (stageHtml.js)
+  ['View Enemy Graveyard', 'ดูสุสานของศัตรู'], ['View Your Graveyard', 'ดูสุสานของคุณ'], ['Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'], ['Mute / unmute', 'ปิด / เปิดเสียง'],
+  ['Toggle Fantasy BGM', 'เปิด / ปิดเพลง'], ['Fullscreen', 'เต็มจอ'], ['Switch Language (English / ไทย)', 'เปลี่ยนภาษา (English / ไทย)'], ['Change Class', 'กลับเมนูหลัก'], ['Click to skip »', 'แตะเพื่อข้าม »'],
+  ['Toggle Auto-Play (Bot plays your turns for bug testing)', 'เปิด / ปิด AUTO (บอทเล่นแทนคุณ)'], ['Gold', 'ทอง'],
   ['Your Graveyard (', 'สุสานของคุณ ('], ['Choose Class', 'เลือกคลาส'], ['(bot plays until it loses)', '(บอทเล่นแทนจนกว่าจะแพ้)'], ['Challenge', 'ท้าสู้'],
   ['MVP (hard)', 'MVP (โหด)'], ['click to switch', 'คลิกเพื่อสลับ'],
   ['v2 beta — Duel · MVP Tower · Shop · Packs · Collection/Dust · Deck Builder · Daily Quests', 'v2 เบต้า — ดวล · MVP Tower · ร้านค้า · ซอง · คลัง/Dust · เด็คบิลเดอร์ · เควสต์รายวัน'],
