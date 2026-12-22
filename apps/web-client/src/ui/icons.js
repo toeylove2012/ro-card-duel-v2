@@ -1,5 +1,6 @@
 // One set of line icons for the menus (drawn for this game). ic(name) returns inline SVG that takes the text colour.
 const P = {
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/><circle cx="12" cy="12" r="6.300"/>', music: '<path d="M9 17.500V5l10-2v12.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>', clock: '<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>',
   sword: '<path d="M20 4l-9.5 9.5M20 4h-4.5L8 11.5l4.5 4.5L20 8.5z"/><path d="M6.5 12.5l5 5M8.5 15.5L4 20M4 4l6 6M4 4v4l4 4M20 20l-4.5-4.5M17.5 12.5l-5 5"/>',
   tower: '<path d="M7 21V9L5 7V3h3v2h2.5V3h3v2H16V3h3v4l-2 2v12z"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4M12 9.5v3"/>',
   shield: '<path d="M12 3l8 2.5V11c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10V5.5z"/><path d="M12 7v9.5M8 11h8"/>',

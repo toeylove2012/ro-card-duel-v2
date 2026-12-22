@@ -1,6 +1,6 @@
 // One duel: creates the engine game and the stage, and connects turns, input, Forge and modals.
 //   M (match context) = { g, st, S, E, cards, opts, mine, opp, nav } + the parts below; parts call each other through M.
-import * as E from '@engine/index.js';
+import * as ENGINE from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
 import CARD_DB from '@shared/cards.json';
 import questsData from '@shared/quests.json';
@@ -16,6 +16,7 @@ import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
 import { mountInput } from './input.js';
 import { mountTurns } from './turns.js';
+import { setupTutorial, tutorialRules, mountCoach } from './tutorial.js';
 
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 // Mobile: fullscreen + landscape lock on Android (needs a user gesture); iOS gets the rotate hint instead.
@@ -32,12 +33,12 @@ function goLandscape() {
 // box: the menu container (hidden during the duel) · deck: card ids / golden copies · mastery: { golden } of this class
 // nav: { hub, again, nextFloor(auto) } — where the result screen's buttons go
 export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav }) {
-  const isBoss = !!HEROES[opp].boss;
+  const isBoss = !!HEROES[opp].boss, coachT = opts.tutorial ? { id: '', foeDone: false } : null, E = coachT ? tutorialRules(ENGINE, coachT) : ENGINE;
   const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
   const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, intro: !opts.auto, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
-  g.ai0 = st.auto;
+  g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
-  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
+  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length) st.mull = { marked: new Set() }; }
   // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
   // background (non-blocking): the enemy's deck and hand, plus every token / related card either deck can create
   setTimeout(() => {
@@ -62,7 +63,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
   { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
     S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
-  st.timer = S.timerOn() || !!opts.pvp; S.onTimer = (on) => { st.timer = on || !!opts.pvp; if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
+  st.timer = !coachT && (S.timerOn() || !!opts.pvp); S.onTimer = (on) => { st.timer = !coachT && (on || !!opts.pvp); if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
@@ -70,7 +71,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const M = { g, st, S, E, cards, opts, mine, opp, isBoss, nav, render, leave };
   M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
   const offLang = onLang(() => { render(); });
-  function leave(fn) { offLang(); st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  function leave(fn) { offLang(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;
@@ -80,12 +81,14 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     if (g.over && !st.presented && !st.pendingFx) { st.presented = true; presentResult(); } // shown only after the last hit has played
   }
   function saveResult() {
+    if (coachT) return tutorialSeen(); // a lesson: no gold, no stats
     const won = g.winner === 0, practice = isBoss && !opts.towerRun;
     patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; if (!practice) { s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } } });
     st.reward = recordMatchEconomy(won, opp, isBoss, { practice });
     if (opts.towerRun) { if (won) towerRunWon(); else endTowerRun(); }
     st.mvpDrop = st.reward.mvpCard || null; // the drop scene plays before the result screen
   }
+  function tutorialSeen() { patchStore((s) => { s.tutorialDone = true; }); }
   function presentResult() {
     if (g.winner === 0) SFX.win(); else SFX.lose();
     if (st.mvpDrop) M.modals.showMvpDrop(st.mvpDrop);
@@ -94,6 +97,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
       if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
     }
   }
+  if (coachT) M.coach = mountCoach(M, coachT, { onSkip: () => { tutorialSeen(); leave(nav.hub); } });
   M.turns.startTimer();
   render();
   const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });

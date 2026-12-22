@@ -77,6 +77,7 @@ export function mountInput(M) {
     if (st.titan) { st.titan = null; return render(); } // a tap anywhere else closes the skill window
     if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
     if (c('#graveX')) { st.grave = false; return render(); }
+    if (c('#tutPlay')) return M.leave(M.nav.play);
     if (c('#again')) return M.leave(M.nav.again);
     if (c('#runNext')) return M.leave(() => M.nav.nextFloor(st.auto));
     if (c('#menu') || c('#homeBtn')) {
@@ -90,8 +91,8 @@ export function mountInput(M) {
     if (c('#muteBtn')) return S.setMute(toggleMuted());
     if (c('#bgmBtn')) return S.setBgm(toggleBgm());
     if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
-    if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) M.turns.autoLoop(); return; }
-    if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); SFX.endTurn(); M.turns.endPlayerTurn(); } return; }
+    if (c('#autoBtn')) { if (M.coach) return; st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) M.turns.autoLoop(); return; }
+    if (c('#endTurn')) { if (M.coach && !M.coach.canEnd()) return M.coach.nudge(); if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); SFX.endTurn(); M.turns.endPlayerTurn(); } return; }
     if (c('#power-0')) return usePowerClick();
     if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
     if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }

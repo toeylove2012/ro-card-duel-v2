@@ -9,7 +9,7 @@ export { GAME_RULES } from './rules.js';
 export { UNSUPPORTED, runEffect } from './effects.js';
 export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, spellBonus } from './state.js';
 export { createGame, draw, startTurn, endTurn, mulligan } from './turns.js';
-export { dealDamage, heal, silenceMinion, resolveDeaths } from './combat.js';
+export { dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
 export { trackQuest } from './quests.js';
 export { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, locationTargetSpec, resolvePending, titanSkills, titanBound, titanReady, useTitan, isOutcast } from './actions.js';

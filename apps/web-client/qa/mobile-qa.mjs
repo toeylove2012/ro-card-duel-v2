@@ -57,6 +57,7 @@ const boxOf = (page, s) => page.evaluate((s) => { const e = document.querySelect
 const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
 
 // ---- death in place, History pairs, hidden enemy Secret, spell wind-up, board keywords (needs window.__T) ----
+const returning = (p) => p.addInitScript(() => { try { localStorage.setItem('ro_qa_no_tutorial', '1'); } catch {} }); // no welcome window on the fresh saves used here
 let expectMissing = false; // the broken-art test requests a missing file on purpose
 // the VS + coin opening runs first (about 3 s), then the Mulligan cards fly in: wait until they rest
 async function mullReady(page) { await page.waitForSelector('#mullOk', { timeout: 12000 }).catch(() => fail(page.viewportSize(), 'mulligan', 'the Mulligan never opened after the VS opening')); await page.waitForTimeout(900); }
@@ -231,7 +232,7 @@ for (const vp of VIEWPORTS) {
   const ctx = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   // phones run in Thai by default (longest labels); QA_LANG=en for English
   await ctx.addInitScript((lang) => { try { localStorage.setItem('ro_duel_lang', lang); } catch {} }, process.env.QA_LANG || 'th');
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); await returning(page);
   page.on('pageerror', (e) => fail(vp, 'page', 'JS error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !expectMissing && !/fonts\.g|ERR_FAILED/.test(m.text())) fail(vp, 'console', m.text()); });
   page.on('response', (r) => { if (r.status() >= 400 && !/fonts\.g|__missing_art__/.test(r.url())) fail(vp, 'http', `${r.status()} ${r.url()}`); });
@@ -306,7 +307,7 @@ for (const vp of VIEWPORTS) {
   { const m1 = await boxOf(page, '#mana-1'), mem = await boxOf(page, '#mem-1'); if (mem && mem.w && intersects(m1, { ...mem, y: mem.y - 4, h: mem.h + 8 })) fail(vp, 'match', 'Memory badge touches the enemy mana bar'); }
   // full-bleed: no black pillarbox bars at the left / right screen edges
   { const shot = await page.screenshot({ type: 'png' });
-    const probe = await b.newPage();
+    const probe = await b.newPage(); await returning(probe);
     const dark = await probe.evaluate(async (src) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const col = (cx) => { const d = x.getImageData(cx, 0, 1, im.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
       return { left: col(2), right: col(im.width - 3) }; }, 'data:image/png;base64,' + shot.toString('base64'));
@@ -524,7 +525,7 @@ for (const vp of VIEWPORTS) {
 // ---- desktop 1280x720: battlefield layout untouched, Choose Your Deck = 3x3 horizontal banner book ----
 if (process.env.QA_DESKTOP !== '0') {
   const vp = { width: 1280, height: 720 };
-  const ctx = await b.newContext({ viewport: vp }); const page = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: vp }); const page = await ctx.newPage(); await returning(page);
   page.on('pageerror', (e) => fail(vp, 'page', 'JS error: ' + e.message));
   await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   await page.goto(URL); await page.waitForTimeout(700); await page.click('#bDuel'); await page.waitForTimeout(600);
@@ -614,7 +615,7 @@ if (process.env.QA_DESKTOP !== '0') {
 if (process.env.QA_TEXT !== '0') {
   const vp = { width: 1280, height: 720 };
   for (const lang of ['en', 'th']) {
-    const page = await b.newPage({ viewport: vp });
+    const page = await b.newPage({ viewport: vp }); await returning(page);
     await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     await page.goto(URL); await page.evaluate((l) => localStorage.setItem('ro_duel_lang', l), lang); await page.reload(); await page.waitForTimeout(600);
     await page.click('#bDuel'); await page.waitForTimeout(500);
@@ -642,7 +643,7 @@ if (process.env.QA_BOARDS !== '0') {
     const phone = vp.height <= 520;
     const ctx = await b.newContext(phone ? { viewport: vp, isMobile: true, hasTouch: true } : { viewport: vp });
     for (const key of ['prontera', 'endless_tower', 'lugunica']) {
-      const page = await ctx.newPage();
+      const page = await ctx.newPage(); await returning(page);
       page.on('pageerror', (e) => fail(vp, 'board ' + key, 'JS error: ' + e.message));
       await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
       await page.goto(URL); await page.evaluate((k) => localStorage.setItem('ro_qa_board', k), key); await page.waitForTimeout(500);

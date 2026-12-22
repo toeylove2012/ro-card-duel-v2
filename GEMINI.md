@@ -81,3 +81,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `stage/ambient.js`: one small canvas of air per board (sunlit dust, petals and embers, arcane sparks and mist), 30 fps at most. It halves, then stops, on a slow device, stops after 45 s without input or in a hidden tab, and never runs with reduced motion. `S.airState()` tells why. Add a board = add an entry to `AIR`.
 - Clickable scenery: `SPOTS` in `stage/boardToys.js` (stage coordinates of the painting), its burst in `recipes.js` `toy()`, its sound in `TOY` of `match/sound.js`. Hidden on phones, where a stray tap is likely.
 - Pack reveal: `ui/packFx.js`. Legendary and Golden cards charge, then burst; "Reveal All" plays them one by one after the ordinary cards.
+
+## 2m. First duel and Settings
+- `match/tutorial.js`: a scripted two-turn fight (Swordsman against Archer) offered in a welcome window on a save nobody has played on. The rules are the real engine; `tutorialRules` only limits which move may come next. It gives no gold and no stats. `tutorialDone` is in the v2 save; replay it from Settings (gear on the main menu).
+- Each step is one short title and one short line (EN + TH). A new step = an entry in `STEPS` plus where to point in `aimOf`.
+- Browser tests on fresh saves set `localStorage ro_qa_no_tutorial`; `qa/tutorial-qa.mjs` plays the lesson itself.

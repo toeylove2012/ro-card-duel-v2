@@ -3,7 +3,7 @@
 //   QA_URL=http://localhost:8811/index.html PLAYWRIGHT=/path/to/playwright/index.mjs node apps/web-client/qa/duel-flow-qa.mjs
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium, URL = process.env.QA_URL || 'http://localhost:8811/index.html';
-const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); await page.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1'));
 const failures = [], notes = [], errors = [];
 const check = (name, ok, info = '') => { (ok ? notes : failures).push(`${name}${info === '' ? '' : ` — ${typeof info === 'string' ? info : JSON.stringify(info)}`}`); };
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|fonts\.g/.test(m.text())) errors.push(m.text()); });

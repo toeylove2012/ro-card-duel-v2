@@ -9,12 +9,13 @@ import { mountTowerScreen } from './tower.js';
 import { canInstall, promptInstall, onInstallChange, checkForUpdate } from '../pwa.js';
 import { versionLabel } from '../version.js';
 import { heroMastery, PREVIEW } from './mastery.js';
-import { HEROES, L, asset, portrait, esc } from '../match/shared.js';
-import { isMuted, toggleMuted } from '../match/sound.js';
+import { HEROES, L, asset, portrait, esc, patchStore } from '../match/shared.js';
+import { isMuted, toggleMuted, isBgmOn, toggleBgm, bgmPlay } from '../match/sound.js';
 import { preloadImages } from '../match/images.js';
 import { startMatch as openMatch } from '../match/match.js';
+import { TUTORIAL } from '../match/tutorial.js';
 import { ic } from './icons.js';
-import { ensureMetaTheme, entering, pill, toast, topbar, wireTopbar } from './metaKit.js';
+import { ensureMetaTheme, entering, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
 
 const clsName = (h) => (h && h.className ? L(h.className, h.classNameTH || h.className) : (h && h.name) || ''); // e.g. Returner (hero: Subaru Natsuki)
 
@@ -132,6 +133,9 @@ function goldenFromIds(ids) {
 }
 const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {}; let n = 0; for (const id of ids) { c[id] = (c[id] || 0) + 1; if (c[id] <= ((col[id] && col[id].golden) || 0)) n++; } return n; };
 
+// a save nobody has played on yet (ro_qa_no_tutorial: the browser tests start from fresh saves all the time)
+let WELCOMED = false;
+const isNewSave = (s) => { try { if (localStorage.getItem('ro_qa_no_tutorial')) return false; } catch {} return !s.tutorialDone && !(s.stats && s.stats.games) && !s.packsOpened && !Object.keys(s.etCleared || {}).length; };
 let RUN_RECOVERED = false;
 let offInstall = null; // Install-pill subscription (one per page)
 export function mountHub(root) {
@@ -158,7 +162,7 @@ export function mountHub(root) {
     // 3 modes on the monolith, 4 screens on the dock under it, resources + sound + language in the corner
     box.innerHTML = `<div class="hwb meta-stage bg-hub${entering(box, '.hwb')}"><div class="meta-embers" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
       <div class="hwb-corner"><button id="bInstall" class="hwb-pill install" type="button" ${canInstall() ? '' : 'hidden'}>${ic('install')}<span>${L('Install', 'ติดตั้งแอป')}</span></button>${pill('gold', `${s.gold} G`, 'Gold', 'hwb-res')}${pill('dust', s.dust || 0, 'Arcane Dust', 'hwb-res dust')}
-        <button id="bMute" class="hwb-pill icon" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="bLang" class="hwb-pill" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button></div>
+        <button id="bMute" class="hwb-pill icon" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="bLang" class="hwb-pill" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button><button id="bSet" class="hwb-pill icon" type="button" aria-label="${L('Settings', 'ตั้งค่า')}">${ic('gear')}</button></div>
       <div class="hwb-box"><div class="hwb-title"><span>RO CARD DUEL</span></div>
         ${mode('bDuel', 'sword', L('RO Duel', 'ดวลการ์ด RO'), L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI'))}
         ${mode('bTower', 'tower', L('Endless Tower', 'หอคอยไร้สิ้นสุด'), L('Climb 23 MVP bosses · Weekly Run', 'ไต่ 23 บอส MVP · ลงได้สัปดาห์ละครั้ง'))}
@@ -177,6 +181,24 @@ export function mountHub(root) {
     box.querySelector('#bJournal').onclick = () => mountMeta(box, 'journal', hub);
     box.querySelector('#bPacks').onclick = () => mountMeta(box, 'packs', hub);
     box.querySelector('#bCol').onclick = () => collectionBook();
+    box.querySelector('#bSet').onclick = () => settings();
+    if (!WELCOMED && isNewSave(s)) { WELCOMED = true; welcome(); }
+  }
+  // ---------- first duel ----------
+  const tutorial = () => startMatch(TUTORIAL.mine, TUTORIAL.foe, { tutorial: true });
+  function welcome() {
+    let go = false; const m = modal({ title: L('Welcome to RO Card Duel', 'ยินดีต้อนรับสู่ RO Card Duel'), onClose: () => { if (!go) { patchStore((x) => { x.tutorialDone = true; }); toast(L('You can play the tutorial any time in Settings', 'เล่นบทเรียนได้ทุกเมื่อในเมนูตั้งค่า')); } },
+      body: `<div class="wl-art" aria-hidden="true"><img src="${portrait(TUTORIAL.mine)}" alt=""><i>VS</i><img src="${portrait(TUTORIAL.foe)}" alt=""></div><p>${L('Win your first duel in about a minute. We will show you each move.', 'ชนะดวลแรกในราว 1 นาที เราจะชี้ให้ดูทีละตา')}</p>
+        <div class="mm-row wl-row"><button class="mt-btn" data-lang type="button">${ic('globe')}<span>${isTH() ? 'EN' : 'ไทย'}</span></button><button class="mt-btn" data-skip type="button">${L('Skip', 'ข้าม')}</button><button class="mt-btn gold" data-go type="button">${ic('sword')}<span>${L('Start', 'เริ่มเลย')}</span></button></div>` });
+    m.el.querySelector('[data-go]').onclick = () => { go = true; m.close(); tutorial(); }; m.el.querySelector('[data-skip]').onclick = () => m.close(); m.el.querySelector('[data-lang]').onclick = () => { go = true; m.close(); toggleLang(); welcome(); };
+  }
+  function settings() {
+    const timer = () => { try { return localStorage.getItem('ro_turn_timer_v1') === '1'; } catch { return false; } }, row = (id, icon, name, on) => `<button class="st-row" data-set="${id}" type="button" ${on == null ? '' : `role="switch" aria-checked="${on}"`}>${ic(icon)}<span>${name}</span>${on == null ? '<em class="st-go" aria-hidden="true"></em>' : `<em class="st-sw${on ? ' on' : ''}" aria-hidden="true"></em>`}</button>`;
+    const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}`;
+    const m = modal({ title: L('Settings', 'ตั้งค่า'), body: `<div class="st-list">${body()}</div>`, onClose: () => { if (box.isConnected && box.querySelector('#bDuel')) hub(); } }), list = m.el.querySelector('.st-list');
+    list.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set;
+      if (k === 'tut') { m.close(); return tutorial(); } if (k === 'lang') { m.close(); toggleLang(); return settings(); }
+      if (k === 'snd') toggleMuted(); else if (k === 'bgm') { toggleBgm(); bgmPlay(false); } else { try { localStorage.setItem('ro_turn_timer_v1', timer() ? '0' : '1'); } catch {} } list.innerHTML = body(); list.querySelector(`[data-set="${k}"]`).focus(); };
   }
 
   // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.
@@ -267,6 +289,6 @@ export function mountHub(root) {
 
   function startMatch(mine, opp, opts = {}) {
     openMatch({ box, mine, opp, opts, diff: DIFF, deck: opts.deckIds ? goldenFromIds(opts.deckIds) : goldenDeck(mine), mastery: masteryOf((store().classWins || {})[mine] || 0),
-      nav: { hub, again: () => startMatch(mine, opp, opts), nextFloor: (auto) => runMatch(auto) } });
+      nav: { hub, play: () => playScreen('duel'), again: () => startMatch(mine, opp, opts), nextFloor: (auto) => runMatch(auto) } });
   }
 }
