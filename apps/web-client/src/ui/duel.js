@@ -568,7 +568,7 @@ export function mountHub(root) {
         <div class="md-name">${esc(d.name)}<span class="md-gem">${L('LEGENDARY', 'ระดับตำนาน')}</span></div>
         <div class="md-saved">&#10004; ${st.reward && st.reward.mvpDust ? L(`Already owned (max 1): +${st.reward.mvpDust} Arcane Dust`, `มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${st.reward.mvpDust} Arcane Dust`) : L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว')}</div>
         <button id="mdCollect" class="md-collect">${L('Collect', 'เก็บเข้าคอลเลกชัน')}</button>`;
-      S.$('#stage').appendChild(ov);
+      S.$('#stage').parentElement.appendChild(ov); // viewport-level (outside the scaled stage): edge to edge on 21:9
       mvpDropSfx();
       ov.querySelector('#mdCollect').onclick = () => {
         ov.classList.add('out'); setTimeout(() => ov.remove(), 380);

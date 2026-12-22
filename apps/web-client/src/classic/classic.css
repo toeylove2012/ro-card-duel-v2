@@ -1827,3 +1827,16 @@ button{font-family:inherit;cursor:pointer}
   animation:mWindSpin 3.6s linear infinite reverse;filter:blur(2px);opacity:.8}
 @keyframes mWindSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.m-wind::before,.m-wind::after{animation:none}}
+
+/* ---- full-screen layers are viewport-level siblings of #stage (edge to edge on 21:9 phones and 16:9 desktops).
+   The layer itself covers 100vw x 100dvh; its content keeps the stage design size via zoom: var(--sc). ---- */
+#clsRoot > #trapReveal,#clsRoot > #locCutscene,#clsRoot > .overlay,#clsRoot > #clsModal > .overlay{position:fixed;inset:0;width:100vw;height:100dvh;box-sizing:border-box}
+#clsRoot > #locCutscene{z-index:10}
+#clsRoot > #trapReveal{z-index:11;padding-left:calc(var(--stage-left,0px) + 330px * var(--sc,1))}
+#clsRoot > .overlay,#clsRoot > #clsModal > .overlay{z-index:12}
+#clsRoot > .overlay > *,#clsRoot > #clsModal > .overlay > *,#clsRoot > #trapReveal > *{zoom:var(--sc,1)}
+#clsRoot > #locCutscene > .lc-sigil,#clsRoot > #locCutscene > .lc-wave,#clsRoot > #locCutscene > .lc-typo,#clsRoot > #locCutscene > .lc-skip{zoom:var(--sc,1)}
+#clsRoot > #locCutscene > .lc-cutin{height:calc(330px * var(--sc,1))}
+#clsRoot > #locCutscene .lc-cutin-bg{inset:calc(-44px * var(--sc,1))}
+#clsRoot > #mvpDrop{position:fixed;inset:0;width:100vw;height:100dvh;z-index:13}
+#clsRoot > #mvpDrop > .md-banner,#clsRoot > #mvpDrop > .md-card-wrap,#clsRoot > #mvpDrop > .md-name,#clsRoot > #mvpDrop > .md-saved,#clsRoot > #mvpDrop > .md-collect{zoom:var(--sc,1)}

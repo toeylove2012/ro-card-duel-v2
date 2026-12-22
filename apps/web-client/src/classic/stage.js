@@ -48,6 +48,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const rootEl = document.createElement('div'); rootEl.id = 'clsRoot';
   rootEl.innerHTML = `<div id="stageBackdrop" aria-hidden="true"></div><div id="stage">${STAGE_INNER}</div>`; parent.appendChild(rootEl);
   const $ = (s) => rootEl.querySelector(s);
+  // full-screen layers live OUTSIDE the scaled 1600x900 #stage, as viewport-level siblings: on 21:9 phones the stage
+  // is letterboxed by its transform, and anything inside it stopped at the 16:9 box. Their content is zoomed by --sc.
+  for (const sel of ['#trapReveal', '#locCutscene', '#refineModal', '#clsModal']) { const el = rootEl.querySelector('#stage ' + sel); if (el) rootEl.appendChild(el); }
   const stage = $('#stage');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let SCALE = 1, LEFT = 0, TOP = 0;
@@ -59,10 +62,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     // trim its outer props and 19.5:9 - 21:9 phones show it edge to edge with no vertical crop and no side bars
     SCALE = Math.min(W / 1600, Hh / 900); LEFT = (W - 1600 * SCALE) / 2; TOP = (Hh - 900 * SCALE) / 2;
     stage.style.transform = `scale(${SCALE})`; stage.style.left = LEFT + 'px'; stage.style.top = TOP + 'px';
-    stage.style.setProperty('--inv', String(1 / SCALE)); // stage units per screen px (phone badges are designed in screen px)
+    rootEl.style.setProperty('--sc', String(SCALE)); rootEl.style.setProperty('--stage-left', LEFT + 'px'); // viewport overlays scale their content with this
+    rootEl.style.setProperty('--inv', String(1 / SCALE)); // stage units per screen px (phone badges are designed in screen px)
     // phones: stats stay readable — minion / weapon badges >= 30px, hero Health >= 36px on screen (used by compact CSS)
-    stage.style.setProperty('--bk', String(Math.max(1, 30 / (38 * SCALE)))); stage.style.setProperty('--hbk', String(Math.max(1, 36 / (56 * SCALE))));
-    stage.style.setProperty('--et-k', String(Math.max(1, 46 / (60 * SCALE)))); // END TURN stays >= 46px tall on phones
+    rootEl.style.setProperty('--bk', String(Math.max(1, 30 / (38 * SCALE)))); rootEl.style.setProperty('--hbk', String(Math.max(1, 36 / (56 * SCALE))));
+    rootEl.style.setProperty('--et-k', String(Math.max(1, 46 / (60 * SCALE)))); // END TURN stays >= 46px tall on phones
   }
   fit(); window.addEventListener('resize', fit);
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
@@ -411,7 +415,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- FX playback ----------
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
-  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id }); } return m; }
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr }); } return m; }
   // floating combat text: texts on the same unit within ~0.7s stack upward (28px each) so '-4' and 'WEAK!' never collide;
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
@@ -473,11 +477,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       $('#corpseLayer').appendChild(c); corpses.set(uid, c);
     }
   }
+  let snap0 = null; // the snapshot of the event chain being played (set by playEvents2)
   async function killCorpse(uid, fallbackPt) {
     const c = corpses.get(uid);
     const p = c ? centerOf(c) : fallbackPt;
     sfx.die();
-    if (!c) { if (p) VFX.deathPuff(p, false); return pace(300); }
+    // Deathrattle / Last Breath minions get the purple rune + ring in their death puff
+    const sn = fallbackPt && fallbackPt.id ? fallbackPt : snap0 && snap0[uid], dc = sn && cards[sn.id];
+    const hasDR = sn && 'dr' in sn ? sn.dr : !!(dc && dc.deathrattle); // live state (a Silenced minion lost it)
+    if (!c) { if (p) VFX.deathPuff(p, hasDR); return pace(300); }
     corpses.delete(uid);
     // in place (no tilt, no bounce): a white crack flash, the crack lines spread, then the card dissolves to ash
     const crack = document.createElement('i'); crack.className = 'corpse-crack'; c.appendChild(crack);
@@ -485,7 +493,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(30% at 50% 45%)', offset: 0.25 }, { opacity: 1, clipPath: 'circle(75% at 50% 45%)' }], { duration: dur * 0.55, easing: 'ease-out', fill: 'forwards' });
     const an = c.animate([{ filter: 'none', opacity: 1 }, { filter: 'brightness(1.9) saturate(.35)', opacity: 1, offset: 0.16 }, { filter: 'grayscale(1) brightness(.85)', opacity: 1, offset: 0.5 },
       { filter: 'grayscale(1) brightness(.5) blur(3px)', opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
-    if (p) setTimeout(() => VFX.deathPuff(p, false), dur * 0.5); // shards burst as it dissolves
+    if (p) setTimeout(() => VFX.deathPuff(p, hasDR), dur * 0.5); // shards burst as it dissolves
     await an.finished.catch(() => {}); c.remove();
   }
   // FLIP hold: from the first render that drops a dead minion (often the 'dmg' refresh, before 'die' runs) the survivors
@@ -651,7 +659,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     finally { S.animating = false; clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   async function playEvents2(g, evs, snap, refresh) {
-    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = [];
+    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; snap0 = snap;
+    let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
     // the events one action produced: up to the next play / attack / power / turn
     const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn'].includes(evs[k].type)) k++; return k; };
     // how a spell's damage is shown: 'single' (projectile per hit), 'aoe' (one sweep over the hit sides, hits land together),
@@ -683,6 +692,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
         const d = hidden ? HIDDEN_SECRET : cards[e.id]; castSide = e.side; castCard = d; acted = true; hitMode = 'single'; aoeSides = null;
+        lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell';
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
@@ -713,7 +723,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
           await pace(d && d.type === 'minion' ? 450 : 480);
         }
       } else if (e.type === 'power') {
-        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true;
+        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
         if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
@@ -730,6 +740,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         const tEl = elOfRef(e.to);
         const aName = refLabel(g, e.from, snap), aId = e.from.kind === 'minion' ? ((E.findMinion(g, e.from.uid) || {}).m || {}).id || (snap[e.from.uid] || {}).id : null;
         cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, tgt: tgtOf(g, e.to, snap), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
+        { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
+          lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
         const lg = await lunge(aEl, tEl);
         const tp = tEl ? centerOf(tEl) : null;
         if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
@@ -742,8 +754,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle))); } if (tp) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { VFX.castProjectile(from, tp, castStyle); await pace(140); VFX.hitSpark(tp, castStyle); }
         else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle); VFX.hitSpark(tp, castStyle); }
-        if (tp && !castStyle && e.amt >= 4 && VFX.critBurst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!');
-        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : ''); if (e.weak) floatText(e.ref, 'WEAK!', 'weak');
+        const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
+        if (burst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!', SPEED);
+        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : '');
+        if (e.weak && !burst) floatText(e.ref, 'WEAK!', 'weak'); // one WEAK! label: the burst already says it
+        if (tp) lsFrom = tp;
         triggerShake(Math.min(12, 4 + e.amt));
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
         refresh();
@@ -784,7 +799,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'heal') {
-        const tp = ptOfRef(e.ref); if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
+        const tp = ptOfRef(e.ref);
+        // Lifesteal: the pink bolt flies from the damaged target to the healed hero
+        if (lsOn && lsFrom && tp && e.ref.kind === 'hero') { VFX.lifesteal(lsFrom, tp); await pace(260); lsFrom = null; }
+        if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
         if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } refresh(); await pace(280);
       } else if (e.type === 'summon') {
         await releaseHold(); refresh();
@@ -809,7 +827,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
           }
         }
       } else if (e.type === 'secret') {
-        acted = true; const d = cards[e.id];
+        acted = true; const d = cards[e.id]; lsOn = false;
         stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
         cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? cardTextOf(d).replace(/<[^>]+>/g, '') : '' });
         await showTrapReveal(e.side, e.id);
@@ -1229,15 +1247,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     // desktop: ~2.1x card beside the History rail; phones: ~62% of the screen height, just right of the rail
     const k = COMPACT_ON ? (0.62 * window.innerHeight) / (CARD_H * SCALE) : 2.1;
     const left = COMPACT_ON ? Math.max(6, (62 - LEFT) / SCALE) : 84; // just right of the History rail
-    stage.style.setProperty('--rv-k', k.toFixed(3)); stage.style.setProperty('--rv-left', left.toFixed(0) + 'px');
-    stage.style.setProperty('--mk', (COMPACT_ON ? Math.min((0.55 * window.innerHeight) / (CARD_H * SCALE), 1500 / 4 / CARD_W) : 1).toFixed(3)); // Mulligan / Predict cards ~55% of the screen
+    rootEl.style.setProperty('--rv-k', k.toFixed(3)); rootEl.style.setProperty('--rv-left', left.toFixed(0) + 'px');
+    rootEl.style.setProperty('--mk', (COMPACT_ON ? Math.min((0.55 * window.innerHeight) / (CARD_H * SCALE), 1500 / 4 / CARD_W) : 1).toFixed(3)); // Mulligan / Predict cards ~55% of the screen
     rootEl.style.setProperty('--hk', (COMPACT_ON ? (0.56 * window.innerHeight) / CARD_H : 1.5).toFixed(3)); // History pop card size
   }
   function applyCompact() {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const want = window.innerHeight <= 520 || (coarse && SCALE < 0.75);
     // counter-scale factors (used by CSS): Hero Power >= 54px visually, graveyard/HUD sizes are in real px
-    stage.style.setProperty('--pw-k', String(Math.max(1, 56 / (86 * SCALE))));
+    rootEl.style.setProperty('--pw-k', String(Math.max(1, 56 / (86 * SCALE))));
     if (want === COMPACT) { syncReveal(); if (COMPACT) { layoutCompactHand(); if (lastG) renderHand(lastG, lastSt || {}, lastActive); } return; }
     COMPACT = want; COMPACT_ON = want; rootEl.classList.toggle('compact', want); setMenu(false); setLogSheet(false); peekOff();
     if (want) {

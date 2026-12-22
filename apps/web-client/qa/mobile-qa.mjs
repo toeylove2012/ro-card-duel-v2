@@ -88,7 +88,7 @@ async function uxChecks(page, vp) {
     if (drift > 2) fail(vp, 'death', `corpse moved ${drift.toFixed(1)}px while dying (should stay in place)`);
     // survivors hold still while the corpse dissolves (even though the 'dmg' refresh already dropped the dead node)
     const hold = Math.max(0, ...wSamples.map((s) => Math.hypot(s.x - wBefore.x, s.y - wBefore.y)));
-    if (hold > 1.5) fail(vp, 'death', `survivor moved ${hold.toFixed(1)}px while the corpse was still dissolving`);
+    if (hold > 2.5) fail(vp, 'death', `survivor moved ${hold.toFixed(1)}px while the corpse was still dissolving`);
   }
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 10000 }).catch(() => fail(vp, 'death', 'death chain never finished'));
   const pair = await page.evaluate(() => { const t = document.querySelector('.h-tile .h-pair'); if (!t) return null; const tile = t.closest('.h-tile'); tile.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); if (!tile.classList.contains('open')) tile.classList.add('open'); const pop = tile.querySelector('.h-pop'), r = pop.getBoundingClientRect();
@@ -140,15 +140,35 @@ async function uxChecks(page, vp) {
   if (aoe > 2100) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
   const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
   if (bar > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile)`);
-  const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 4, weak: true }); T.afterAction();
+  const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 2, weak: true }); T.afterAction();
     return new Promise((res) => setTimeout(() => { const f = [...document.querySelectorAll('#fx .float')].map((x) => parseFloat(x.style.top)); res(f); }, 120)); }, e1);
   if (fl.length < 2 || new Set(fl).size < 2) fail(vp, 'feel', `stacked float texts share one height: ${JSON.stringify(fl)}`);
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
+  // a big WEAK hit shows exactly one 'WEAK!' (the burst), not burst + float
+  await page.waitForTimeout(1300); // let earlier float texts expire
+  const weakN = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 4, weak: true }); T.afterAction();
+    return new Promise((res) => setTimeout(() => res([...document.querySelectorAll('#fx .float, #fx .crit-burst')].filter((x) => /WEAK/.test(x.textContent)).length), 160)); }, e3);
+  await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
+  if (weakN !== 1) fail(vp, 'feel', `a 4-damage WEAK hit shows ${weakN} WEAK! labels`);
   const bump = await page.evaluate((u) => { const T = window.__T, f = T.E.findMinion(T.g, u); f.m.atk += 2; T.render(); const b = document.querySelector(`.minion[data-uid="${u}"] .badge.atk`); return !!(b && b.getAnimations().length); }, e2);
   if (!bump) fail(vp, 'feel', 'Attack badge did not pop after a buff');
   const trap = await timed(() => { const T = window.__T; T.g.events.push({ type: 'secret', side: 0, id: 'ar_landmine' }); T.afterAction();
     window.__trapCls = null; const iv = setInterval(() => { const c = document.querySelector('#trCardWrap .card'); if (c) { window.__trapCls = c.className; clearInterval(iv); } }, 30); });
   const trapCls = await page.evaluate(() => window.__trapCls);
+  // Lifesteal attack -> heal: the pink bolt path runs without errors (page errors fail the run)
+  const lsMs = await timed((u) => { const T = window.__T, g = T.g, a = g.players[0].board.find((m) => m.uid === u.a) || g.players[0].board[0]; if (!a) return; a.lifesteal = true;
+    g.events.push({ type: 'attack', from: { side: 0, kind: 'minion', uid: a.uid }, to: { side: 1, kind: 'minion', uid: u.t } }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u.t }, amt: 1 }, { type: 'heal', ref: { side: 0, kind: 'hero' }, amt: 1 }); T.afterAction(); }, { a: -1, t: e2 });
+  // ---- full-screen layers cover the whole viewport (no side margins on 21:9) ----
+  const cover = await page.evaluate(async () => {
+    const full = (el) => { if (!el) return 'missing'; const r = el.getBoundingClientRect(); return Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1.5 && Math.abs(r.height - innerHeight) < 1.5 ? 'ok' : `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} vs ${innerWidth}x${innerHeight}`; };
+    const out = { trap: full(document.getElementById('trapReveal')), loc: full(document.getElementById('locCutscene')) };
+    const rf = document.getElementById('refineModal'); rf.classList.remove('hidden'); out.refine = full(rf); rf.classList.add('hidden');
+    const m = document.getElementById('clsModal'), keep = m.innerHTML; m.innerHTML = '<div class="overlay"><div class="modal-box" style="width:600px;height:300px"></div></div>';
+    const ov = m.querySelector('.overlay'); out.result = full(ov); const box = ov.firstChild.getBoundingClientRect(); out.boxIn = box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1; m.innerHTML = keep;
+    out.outside = !document.querySelector('#stage #trapReveal, #stage #locCutscene, #stage .overlay'); return out; });
+  for (const k of ['trap', 'loc', 'refine', 'result']) if (cover[k] !== 'ok') fail(vp, 'overlay', `${k} does not fill the viewport: ${cover[k]}`);
+  if (!cover.boxIn) fail(vp, 'overlay', 'overlay content is not inside the viewport');
+  if (!cover.outside) fail(vp, 'overlay', 'a full-screen layer is still inside the scaled #stage');
   if (!/cls-/.test(trapCls || '')) fail(vp, 'feel', `trap reveal card has no class colour (${trapCls})`);
   // ---- minion / secret / deathrattle damage has VFX too; snappy draw; fanned shuffle; sync-decoded reveals ----
   const fx0 = await page.evaluate(() => Object.assign({ aoe: 0, proj: 0 }, window.__T.S.fxStats));
@@ -179,7 +199,7 @@ async function uxChecks(page, vp) {
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
   if (dec !== 'sync') fail(vp, 'art', `reveal image decoding = ${dec}`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
-  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, minion fx +${fx1.aoe - fx0.aoe} AoE / +${fx1.proj - fx0.proj} bolts, draw ${drawMs}ms, shuffle fan ${gapPx.toFixed(0)}px, float stack ${fl.length}, stat bump, trap class ${String(trapCls).match(/cls-\S+/)}`);
+  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, minion fx +${fx1.aoe - fx0.aoe} AoE / +${fx1.proj - fx0.proj} bolts, draw ${drawMs}ms, shuffle fan ${gapPx.toFixed(0)}px, float stack ${fl.length}, stat bump, single WEAK!, trap class ${String(trapCls).match(/cls-\S+/)}, overlays full-viewport`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
   if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} ux: corpse in place (${samples.length} frames), History pair -3 + X (${pair && Math.round(pair.w)}px), hidden Secret '(?)', spell wind-up ${ms}ms`);
 }

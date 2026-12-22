@@ -589,7 +589,7 @@ const VFX = (() => {
     addRing(to.x, to.y, 68, '#ff6a98', {life:0.42, lw:4});
     addFlare(to.x, to.y, 52, lsPal, {life:0.34, rays:6});
   }
-  function critBurst(pt, label='CRITICAL!'){
+  function critBurst(pt, label='CRITICAL!', speed=1){
     if (!pt) return;
     addFlare(pt.x, pt.y, 92, PAL.fire, {life:0.38, rays:8});
     addRing(pt.x, pt.y, 86, '#ff6824', {life:0.36, lw:5});
@@ -601,12 +601,17 @@ const VFX = (() => {
     el.style.top = (pt.y - 26) + 'px';
     const fxEl = document.getElementById('fx');
     if (fxEl) fxEl.appendChild(el);
-    setTimeout(()=>el.remove(), 1080);
+    if (speed !== 1) { const d = parseFloat(getComputedStyle(el).animationDuration) || 1.05; el.style.animationDuration = (d / speed) + 's'; }
+    setTimeout(()=>el.remove(), 1080 / speed); // 2x mode cleans up in half the time
   }
   function weaponBreak(pt){
     if (!pt) return;
-    addRing(pt.x, pt.y, 74, '#ffd27a', {dur:0.36, width:4});
-    spawnParticles(pt.x, pt.y, 20, ['#d8e6ff','#ffb84d','#ffffff'], {speedMin:80, speedMax:220, sizeMin:2.5, sizeMax:5, lifeMin:0.32, lifeMax:0.55});
+    // golden / steel shards (addRing takes {life, lw}; spawnParticles takes a {core, mid, edge} palette)
+    const shardPal = {core:'#ffffff', mid:'#ffd27a', edge:'#d8e6ff', glow:'rgba(255,210,122,.35)'};
+    addRing(pt.x, pt.y, 74, '#ffd27a', {life:0.36, lw:4});
+    addRing(pt.x, pt.y, 48, '#d8e6ff', {life:0.28, lw:2.5});
+    addFlare(pt.x, pt.y, 60, shardPal, {life:0.26, rays:6});
+    spawnParticles(pt.x, pt.y, 22, shardPal, {speed:200, size:4, life:0.5, gravity:260, shape:'spark'});
   }
   // spell wind-up: a two-ring rune gathers at the caster before the spell resolves
   function castWindup(pt, style='arcane'){
