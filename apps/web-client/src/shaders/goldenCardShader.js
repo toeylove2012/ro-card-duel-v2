@@ -12,7 +12,6 @@
 // The loop only draws frames that are on screen, stops when the tab is hidden, never runs with
 // prefers-reduced-motion, and if WebGL (or the texture) is unavailable the plain <img> simply stays.
 
-import { LIVING, LIVING_FRAGMENT_SHADER } from './livingArt.js';
 
 export const GOLDEN_VERTEX_SHADER = `
 attribute vec2 a_pos;
@@ -80,8 +79,7 @@ void main(){
 // Elements that get living art: golden cards (Inspect, packs, hand, collection), golden minions,
 // Golden Hero (board, class select, Choose Your Deck) and Golden Hero Power.
 export const GOLDEN_ART_SELECTOR = [
-  '.card.golden:not(.f2) .c-art > img',
-  '.card.golden .f2-art', // painted frames: motion of their own (livingArt.js)
+  '.card.golden .c-art > img:not([data-film])',
   '.minion.golden .m-body > img',
   '.hero.golden-hero .hero-frame > img',
   '.power.golden-power .pw-face > img',
@@ -124,8 +122,6 @@ function initGL() {
       return prog;
     };
     const prog = link(GOLDEN_CARD_FRAGMENT_SHADER);
-    // compiled when the first painted golden card shows up; a phone that cannot run it keeps the still picture
-    const living = () => { if (glState.live === undefined) { try { const p = link(LIVING_FRAGMENT_SHADER); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'u_tex'), 0); gl.uniform1i(gl.getUniformLocation(p, 'u_mask'), 1); glState.live = { p, time: gl.getUniformLocation(p, 'u_time') }; } catch (e) { console.warn('living art', e); glState.live = null; } gl.useProgram(prog); } return glState.live; };
     gl.useProgram(prog);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -137,7 +133,7 @@ function initGL() {
     ['u_tex', 'u_time', 'u_seed', 'u_scale', 'u_off', 'u_focus', 'u_round'].forEach((n) => { loc[n] = gl.getUniformLocation(prog, n); });
     gl.uniform1i(loc.u_tex, 0);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); teardown(true); });
-    glState = { gl, canvas, prog, loc, texCache: new Map(), bitmap: offscreen, living };
+    glState = { gl, canvas, prog, loc, texCache: new Map(), bitmap: offscreen };
   } catch {
     glFailed = true; glState = null;
   }
@@ -155,7 +151,7 @@ function uploadTexture(key, source, flipHere) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipHere);
   try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); }
   catch { gl.deleteTexture(tex); texCache.set(key, false); return; }   // tainted / decode error -> keep the <img>
-  if (texCache.size > 96) { const [k, old] = [...texCache.entries()].find(([k]) => !k.includes('/cards2/')) || texCache.entries().next().value; if (old) gl.deleteTexture(old); texCache.delete(k); }
+  if (texCache.size > 96) { const [k, old] = texCache.entries().next().value; if (old) gl.deleteTexture(old); texCache.delete(k); }
   texCache.set(key, tex);
 }
 
@@ -176,14 +172,6 @@ function textureFor(img) {
   }
   uploadTexture(key, img, true);
   return texCache.get(key);
-}
-
-// a living card's own pictures, loaded once
-const pics = new Map();
-function livingTextures(name) {
-  const L = LIVING[name], base = import.meta.env.BASE_URL; if (!L) return null;
-  const out = [L.tex, L.mask].map((f) => { let im = pics.get(f); if (!im) { im = new Image(); im.src = base + f; pics.set(f, im); } return textureFor(im); });
-  return out[0] && out[1] ? out : null;
 }
 
 // object-fit:cover + object-position -> texture crop for a W x H frame
@@ -225,7 +213,7 @@ function attach(img) {
   const ctx = bctx || cv.getContext('2d', { alpha: true });
   const holder = img.closest('[data-id],[data-card],[data-uid],.card,.minion,.hero,.power,.cs-arch,.hp-hero');
   const id = (holder && (holder.dataset.id || holder.dataset.card || holder.dataset.uid)) || img.getAttribute('src') || '';
-  const T = { img, cv, ctx, live: img.dataset.live || '', bitmap: !!bctx, seed: hashSeed(id), round: 0, posX: 0.5, posY: 0.5, visible: false, drawn: false };
+  const T = { img, cv, ctx, bitmap: !!bctx, seed: hashSeed(id), round: 0, posX: 0.5, posY: 0.5, visible: false, drawn: false };
   placeCanvas(T);
   targets.add(T); byImg.set(img, T);
   if (io) io.observe(cv); else T.visible = true;
@@ -235,11 +223,20 @@ function attach(img) {
 function detach(T) {
   targets.delete(T); byImg.delete(T.img);
   if (io) io.unobserve(T.cv);
-  T.cv.remove(); T.img.classList.remove('live-on');
+  T.cv.remove();
 }
 
+// golden cards that have a real animation (img[data-film]): a muted looping clip over the still picture while the card is in the page
+function films() {
+  document.querySelectorAll('.card.golden .c-art > img[data-film]').forEach((img) => {
+    if (img.nextElementSibling && img.nextElementSibling.tagName === 'VIDEO') return;
+    const v = document.createElement('video'); v.className = 'f2-film'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true;
+    for (const [ext, type] of [['webm', 'video/webm'], ['mp4', 'video/mp4']]) { const o = document.createElement('source'); o.src = `${img.dataset.film}.${ext}`; o.type = type; v.append(o); }
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true }); img.insertAdjacentElement('afterend', v); const p = v.play(); if (p && p.catch) p.catch(() => {});
+  });
+}
 function scan() {
-  scanQueued = false;
+  scanQueued = false; films();
   for (const T of targets) if (!T.img.isConnected || !T.img.matches(GOLDEN_ART_SELECTOR)) detach(T);
   document.querySelectorAll(GOLDEN_ART_SELECTOR).forEach(attach);
   if (targets.size && !raf) raf = requestAnimationFrame(tick);
@@ -254,8 +251,7 @@ function drawTarget(T, now) {
   let w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
   // keep >= 256x256 px of area: Chrome keeps smaller canvases on the CPU, which would force a GPU readback per frame
   const k = Math.min(MAX_PX / Math.max(w, h), Math.max(1, Math.sqrt(MIN_AREA / (w * h)))); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
-  const live = T.live ? glState.living() : null; if (T.live && !live) return;
-  const pair = live && livingTextures(T.live), tex = live ? pair && pair[0] : textureFor(T.img);
+  const tex = textureFor(T.img);
   if (!tex) return;
   if (T.bitmap) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } }
   else {
@@ -263,10 +259,6 @@ function drawTarget(T, now) {
     if (T.cv.width !== w || T.cv.height !== h) { T.cv.width = w; T.cv.height = h; }
   }
   gl.viewport(0, 0, w, h);
-  if (live) {
-    gl.useProgram(live.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pair[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pair[0]);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(live.time, (now / 1000) % 900); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.useProgram(glState.prog);
-  } else {
   gl.bindTexture(gl.TEXTURE_2D, tex);
   const [sx, sy, ox, oy] = coverCrop(T.img, w, h, T.posX, T.posY);
   gl.uniform2f(loc.u_scale, sx, sy);
@@ -276,14 +268,13 @@ function drawTarget(T, now) {
   gl.uniform2f(loc.u_focus, 0.5, T.round ? 0.52 : 0.58 - (T.posY < 0.4 ? 0.06 : 0));
   gl.uniform1f(loc.u_round, T.round);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
   if (T.bitmap) T.ctx.transferFromImageBitmap(canvas.transferToImageBitmap());   // zero-copy hand-off
   else {
     // viewport (0,0) is the bottom-left of the shared canvas -> copy that w x h block
     T.ctx.clearRect(0, 0, w, h);
     T.ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   }
-  if (!T.drawn) { T.drawn = true; T.cv.classList.add('on'); if (T.live) T.img.classList.add('live-on'); }
+  if (!T.drawn) { T.drawn = true; T.cv.classList.add('on'); }
 }
 
 let prev = 0, yielded = 0;

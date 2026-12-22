@@ -21,8 +21,10 @@ test('high-resolution art: every file listed in HD exists', () => {
   assert.deepEqual(man.HD.filter((f) => !fs.existsSync(new URL('apps/web-client/public/assets/hd/' + f, root))), []);
 });
 test('painted cards: every picture a skin names exists, and no two cards share a name with an MVP', () => {
-  const root = new URL('../../../apps/web-client/', import.meta.url), src = fs.readFileSync(new URL('src/classic/cardSkin.js', root), 'utf8'), live = fs.readFileSync(new URL('src/shaders/livingArt.js', root), 'utf8');
-  const files = [...src.matchAll(/(?:frame|gold|art): '(\w+)'/g)].map((m) => `assets/cards2/${m[1]}.webp`).concat([...live.matchAll(/(?:tex|mask): '([^']+)'/g)].map((m) => m[1]), ['assets/cards2/pips.webp', 'assets/cards2/pips_gold.webp', 'assets/fonts/bitter-card.woff']);
-  assert.ok(files.length >= 8); assert.deepEqual(files.filter((f) => !fs.existsSync(new URL('public/' + f, root))), []);
+  const root = new URL('../../../apps/web-client/', import.meta.url), src = fs.readFileSync(new URL('src/classic/cardSkin.js', root), 'utf8');
+  const classes = [...src.match(/const CLASSES = \[(.*?)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]); assert.deepEqual([...new Set(Object.values(CARDS).map((d) => d.cardClass || 'neutral'))].filter((k) => k !== 'neutral' && !classes.includes(k)), []);
+  const files = [...classes, 'neutral', 'mvp', 'golden'].map((k) => `assets/frames/frame_${k}.webp`).concat(['mana', 'atk', 'hp', 'dur'].map((k) => `assets/frames/badge_${k}.webp`), 'assets/fonts/bitter-card.woff',
+    [...src.matchAll(/still: '\/([^']+)', film: '\/([^']+)'/g)].flatMap((m) => [m[1], m[2] + '.webm', m[2] + '.mp4']));
+  assert.ok(files.length >= 20); assert.deepEqual(files.filter((f) => !fs.existsSync(new URL('public/' + f, root))), []);
   const mvp = Object.entries(CARDS).filter(([k]) => k.startsWith('mvp_card_')); assert.deepEqual(mvp.filter(([k, d]) => Object.entries(CARDS).some(([j, e]) => j !== k && e.name === d.name)).map(([k]) => k), []);
 });
