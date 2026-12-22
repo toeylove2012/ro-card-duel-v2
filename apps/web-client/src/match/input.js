@@ -129,15 +129,22 @@ export function mountInput(M) {
   let aimKey = '';
   function aim(cx, cy) {
     const m = st.mode; if (!m) return;
-    S.arrow.set(modeOrigin(m), stageXY(cx, cy));
+    S.arrow.set(modeOrigin(m), stageXY(cx, cy)); hintTargets(m);
     const ref = refUnder(cx, cy), ok = !!(ref && isT(ref));
     S.arrow.valid(ok);
     const key = ok ? `${m.type}|${ref.kind}${ref.side}${ref.uid || ''}` : '';
     if (key === aimKey) return; aimKey = key;
     const pv = ok ? E.previewAction(g, 0, modeAction(m, ref)) : { dies: [], weak: [] };
-    S.lethal(pv.dies); S.elemBadges(pv.weak);
+    S.lethal(pv.dies); S.elemBadges(pv.adv, m.type === 'attack' ? m.from : null); S.hpPreview(pv.hp);
   }
-  const clearAim = () => { aimKey = ''; S.arrow.set(null); S.lethal([]); S.elemBadges([]); };
+  // as soon as you start aiming, every target your element beats is marked, before you point at any of them
+  let hintMode = null;
+  function hintTargets(m) {
+    if (m === hintMode) return; hintMode = m; const out = [];
+    for (const side of [0, 1]) for (const ref of [{ side, kind: 'hero' }, ...g.players[side].board.map((x) => ({ side, kind: 'minion', uid: x.uid }))]) if (isT(ref) && E.previewAction(g, 0, modeAction(m, ref)).adv.some((a) => a.ref.kind === ref.kind && a.ref.side === ref.side && a.ref.uid === ref.uid)) out.push(ref);
+    S.elemHints(out);
+  }
+  const clearAim = () => { aimKey = ''; hintMode = null; S.arrow.set(null); S.lethal([]); S.elemBadges([]); S.elemHints([]); S.hpPreview([]); };
 
   // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
   S.root.addEventListener('pointerdown', (ev) => {

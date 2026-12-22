@@ -1,5 +1,6 @@
 // Everything shown on top of the board: Mulligan, Discover / Predict / job path, Graveyard, result screen, MVP card drop.
 import { HEROES, L, esc, portrait } from './shared.js';
+import { endingHTML } from './ending.js';
 import { mvpDropSfx } from './sound.js';
 import { isTH } from '../classic/i18n.js';
 import { formatReward, formatCountdown, towerRunInfo } from '../ui/meta.js';
@@ -24,7 +25,10 @@ export function mountModals(M) {
       if (st.pendingFx) return ''; // the defeated hero's burst plays first
       const won = g.winner === 0;
       if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
-      return `<div class="panel"><div class="modal-title">${won ? L('🏆 Victory!', '🏆 ชนะ!') : g.winner === -1 ? L('Draw', 'เสมอ') : L('💀 Defeat', '💀 แพ้')}</div><div class="modal-sub">${esc(formatReward(st.reward)).replace(/\n/g, '<br>')}</div>${opts.towerRun ? runOverHTML(won) : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button></div>`;
+      st.endAt = st.endAt || Date.now(); // the entrance plays once; later re-renders (language, countdown) draw the finished screen
+      const who = (k) => ({ name: HEROES[g.players[k].heroId].name, img: portrait(g.players[k].heroId) }), P = who(0);
+      return endingHTML({ won: g.winner === -1 ? null : won, still: Date.now() - st.endAt > 2600, hero: P, foe: who(1), turn: Math.ceil(g.turn / 2), lines: formatReward(st.reward).split('\n').filter(Boolean), extra: opts.towerRun ? runOverHTML(won) : '',
+        actions: `${opts.towerRun ? '' : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button>` });
     }
     const pd = g.pending; if (!pd) return '';
     if (pd.type === 'predict') {

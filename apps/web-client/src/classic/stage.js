@@ -11,6 +11,7 @@ import { mountCombatLog } from './stage/combatLog.js';
 import { mountPreview } from './stage/preview.js';
 import { mountHistory } from './stage/history.js';
 import { mountCorpses } from './stage/corpses.js';
+import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
 import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
@@ -85,7 +86,29 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const S = {};
   const X = { E, cards, heroes, quests, asset, manifest, sfx, S, V, $, rootEl, stage }; // the stage context every part receives
   let MASTERY = { golden: false };
-  const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf });
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+  // camera punch-in towards a point (separate `scale` property, so it never fights the shake's transform)
+  const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm()) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
+  const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
+  // impact frame: for one beat the board turns to stark black and white while the effect keeps its colour (heavy blows only)
+  function impactFrame(p, ms = 85) {
+    if (calm() || !p) return; const s = $('#shaker'); s.classList.add('impact-frame'); VFX.freeze((ms * 0.7) / V.SPEED); VFX.speedLines && VFX.speedLines(p);
+    clearTimeout(V.ifT); V.ifT = setTimeout(() => s.classList.remove('impact-frame'), ms / V.SPEED);
+  }
+  // a struck unit is knocked back from where the blow came, bends, and settles; a sweep only squeezes it in place
+  function recoil(ref, from, amt = 1) {
+    const e = elOfRef(ref); if (!e || !e.animate) return; const p = centerOf(e), f = Math.min(1, 0.35 + amt * 0.09); let dx = 0, dy = 0;
+    if (from) { const l = Math.hypot(p.x - from.x, p.y - from.y) || 1; dx = ((p.x - from.x) / l) * 20 * f; dy = ((p.y - from.y) / l) * 20 * f; }
+    const r = (dx / 20) * 5, z = from ? 0.96 : 1 - 0.09 * f;
+    e.animate([{ transform: 'translate(0,0)', filter: 'brightness(2.6) saturate(0)' }, { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${z})`, filter: 'brightness(1.8) saturate(.5)', offset: 0.18 }, { transform: `translate(${-dx * 0.22}px,${-dy * 0.22}px) rotate(${-r * 0.35}deg) scale(1.02)`, filter: 'none', offset: 0.58 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 360 / V.SPEED, easing: 'ease-out' });
+  }
+  // cut-in: a slanted band with the character's art crosses the screen before a Legendary (or a Job Change) takes the field
+  async function cutIn({ img, name, sub = '', color = '#ffd35a', foe = false }) {
+    const el = document.createElement('div'); el.className = 'cutin' + (foe ? ' foe' : ''); el.style.setProperty('--ci', color); el.style.setProperty('--cd', 980 / V.SPEED + 'ms');
+    el.innerHTML = '<div class="ci-ink"></div><div class="ci-band"><div class="ci-art"></div><div class="ci-lines"></div><div class="ci-shade"></div></div><div class="ci-edge a"></div><div class="ci-edge b"></div><div class="ci-txt"><small></small><b></b></div>';
+    el.querySelector('.ci-art').style.backgroundImage = `url("${img}")`; el.querySelector('b').textContent = name; el.querySelector('small').textContent = sub;
+    rootEl.appendChild(el); sfx.cutin && sfx.cutin(); await sleep(980 / V.SPEED); el.remove();
+  }
   VFX.start(); S.VFX = VFX; // (QA reads VFX.stats())
 
   // ---------- reconcile helpers ----------
@@ -255,10 +278,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
           el.dataset['p' + k] = v;
         }
       }
-    }, (el) => el.animate([ // summon slam: drops in big from above, lands hard, tiny squash
-      { transform: 'translateY(-18px) scale(1.38)', opacity: 0 }, { opacity: 1, offset: 0.3 },
-      { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.72, easing: 'ease-out' }, { transform: 'translateY(0) scale(.965,1.025)', offset: 0.86 }, { transform: 'translateY(0) scale(1)', opacity: 1 }],
-      { duration: 300 / V.SPEED, easing: 'cubic-bezier(.55,0,.9,.45)' }));
+    }, (el, m) => { // drops in from above as a shape of light, hits the board, bends, and its art fades in (LAND_MS = the moment of impact)
+      const k = V.landK(m), up = 46 + 26 * k, z = 1.3 + 0.16 * k, T = V.LAND_MS / 0.42, en = V.entryFor(m.id), body = el.querySelector('.m-body');
+      if (en.kind !== 'drop') { // its own entrance (stage/entries.js); the light comes from VFX.enter in the same clock
+        const f = entryFrames(en.kind, en.hit); el.style.zIndex = '20'; el.animate(f.frames, { duration: f.duration / V.SPEED, fill: 'backwards' }).finished.catch(() => {}).then(() => { el.style.zIndex = ''; });
+        if (body) body.animate([{ filter: 'brightness(4) saturate(0)' }, { filter: en.kind === 'burrow' ? 'brightness(.5)' : 'brightness(4) saturate(0)', offset: 0.55 }, { filter: 'none' }], { duration: (en.hit * 1.7) / V.SPEED, easing: 'ease-out' });
+        return;
+      }
+      el.animate([{ transform: `translateY(${-up}px) scale(${z}) rotate(-3deg)`, opacity: 0, easing: 'ease-out' }, { transform: `translateY(${-up * 1.08}px) scale(${z * 1.02}) rotate(-2deg)`, opacity: 1, offset: 0.16, easing: 'cubic-bezier(.7,0,1,.5)' },
+        { transform: 'translateY(0) scale(1.05,.9)', opacity: 1, offset: 0.42, easing: 'ease-out' }, { transform: 'translateY(-5px) scale(.98,1.04)', offset: 0.58 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.76 }, { transform: 'none', opacity: 1 }], { duration: T / V.SPEED });
+      if (body) body.animate([{ filter: 'brightness(5) saturate(0)' }, { filter: 'brightness(5) saturate(0)', offset: 0.3 }, { filter: 'brightness(1.9) saturate(.5)', offset: 0.55 }, { filter: 'none' }], { duration: 640 / V.SPEED, easing: 'ease-out' });
+    });
   }
   // Hearthstone hand: the fan is laid out at full size in an 800px box at the bottom centre (expanded);
   // docked, the same box is shrunk into the bottom-right corner (CSS transform on #hand)
@@ -399,12 +429,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
   const refKey = (r) => (r.kind === 'hero' ? 'h' + r.side : 'm' + r.uid);
-  function floatText(ref, text, cls, at) {
+  function floatText(ref, text, cls, at, amt = 0, col = '#ffcf7a') {
     const p = at || ptOfRef(ref); if (!p) return;
     const k = refKey(ref), now = performance.now(), st = floatStack.get(k);
     const n = st && now - st.t < 700 / V.SPEED ? st.n + 1 : 0; floatStack.set(k, { n, t: now });
     const life = 1150 / V.SPEED;
     const f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text;
+    if (amt) { f.classList.add('dmg'); f.style.setProperty('--dk', String(Math.min(1.6, 0.66 + amt * 0.085))); f.style.setProperty('--dc', col); f.style.setProperty('--dr', `${Math.round(Math.random() * 16 - 24)}deg`); }
     f.style.left = p.x + 'px'; f.style.top = (p.y - n * 28) + 'px'; f.style.animationDuration = life + 'ms';
     $('#fx').appendChild(f); setTimeout(() => f.remove(), life + 60);
   }
@@ -415,10 +446,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
   }
   const LUNGE_END_SCALE = 1.16;
-  async function lunge(aEl, tEl) {
+  async function lunge(aEl, tEl, power = 2) {
     if (!aEl || !tEl || !aEl.animate) return null;
     const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50';
-    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${-dx * 0.1}px,${-dy * 0.1}px,0) scale(1.08)`, offset: 0.28 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE})` }], { duration: 220 / V.SPEED, easing: 'cubic-bezier(.55,0,.92,.4)', fill: 'forwards' });
+    // lifts off the board, draws back, holds for a breath, then strikes in a few frames (heavier attackers draw back further)
+    const l = Math.hypot(dx, dy) || 1, bk = 26 + 7 * Math.min(8, power), bx = (-dx / l) * bk, by = (-dy / l) * bk, tilt = Math.max(-9, Math.min(9, dx / 40)), T = 250 + 14 * Math.min(8, power);
+    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
   async function lungeBack(aEl, lg) {
@@ -426,7 +459,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     try {
       if (!lg) return;
       // starts exactly where lunge() ended (same translate + scale), so the return has no pop
-      const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 190 / V.SPEED, easing: 'ease-out' });
+      const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.1,.3,1)' });
       lg.an.cancel(); await back.finished.catch(() => {});
     } finally { aEl.style.zIndex = ''; } // reset even if the node was re-rendered or the animation interrupted
   }
@@ -434,6 +467,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const heroPt = (side) => ptOfRef({ side, kind: 'hero' }) || { x: 800, y: side === 0 ? 700 : 150 };
 
   // ---------- pacing (UI only: the engine has already resolved everything instantly) ----------
+  V.LAND_MS = 200; // from the start of a landing to the moment it hits the board
+  V.entryFor = (id) => entryOf(cards[id], !!cards[id] && H.rarityOf(cards[id]) === 'legend', cards[id] && E.elementOf(cards[id]));
+  V.landK = (m) => { const d = cards[m && m.id] || {}; return Math.min(2, 0.55 + (d.cost || 0) * 0.16); }; // how heavy a landing is
   V.SPEED = 1; try { V.SPEED = localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1; } catch {}
   const pace = (ms) => sleep(ms / V.SPEED);
   const spdBtn = $('#speedBtn');
@@ -470,12 +506,31 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
 
   // ---------- element advantage badges while aiming (multiplier comes from the engine's dealDamage) ----------
+  // says WHO beats WHOM and what it does to the damage: green on what you hit harder, red on your own unit when it is hit harder back
+  const elemName = (k) => (isTH() ? ELEM_LABEL_TH[k] || H.ELEM_META[k].label : H.ELEM_META[k].label);
   let elemKey = '';
-  function elemBadges(refs) {
-    const list = (refs || []).filter(Boolean), key = list.map((r) => r.kind + r.side + (r.uid || '')).join(',');
+  function elemBadges(list, from = null) {
+    list = (list || []).filter((a) => a && a.ref); const key = list.map((a) => refKey(a.ref) + a.amt).join(',');
     if (key === elemKey) return; elemKey = key;
-    $('#elemBadgeLayer').innerHTML = list.map((r) => { const e = elOfRef(r); if (!e) return ''; const rc = rectOfEl(e);
-      return `<div class="elem-adv ${r.side === 0 ? 'mine' : 'foe'}" style="left:${rc.r - 18}px;top:${rc.t + 16}px" title="${U('Element advantage: +50% damage (at least +1)', 'ได้เปรียบธาตุ: ดาเมจ +50% (อย่างน้อย +1)')}">&#9650; x1.5</div>`; }).join('');
+    $('#elemBadgeLayer').innerHTML = list.map((a) => {
+      const e = elOfRef(a.ref); if (!e) return ''; const rc = rectOfEl(e), back = !!(from && refKey(from) === refKey(a.ref)), left = rc.r > 1130, m = (k) => `<span class="ea-el e-${k}">${H.ELEM_META[k].icon}<b>${elemName(k)}</b></span>`;
+      return `<div class="elem-adv ${back ? 'mine' : 'foe'}${left ? ' left' : ''}" style="left:${left ? rc.l - 6 : rc.r + 6}px;top:${(rc.t + rc.b) / 2}px"><div class="ea-top">${back ? U('ELEMENT DISADVANTAGE', 'แพ้ธาตุ!') : U('ELEMENT ADVANTAGE', 'ชนะธาตุ!')}</div>` +
+        `<div class="ea-row">${m(a.ae)}<i>${U('beats', 'ชนะ')}</i>${m(a.te)}</div><div class="ea-dmg"><s>${a.base}</s><u></u><strong>${a.amt}</strong><em>${a.base === 1 ? '+1' : '&times;1.5'}</em></div><small>${back ? U('damage you take back', 'ดาเมจที่โดนสวน') : U('damage you deal', 'ดาเมจที่ทำได้')}</small></div>`;
+    }).join('');
+  }
+  // Health after the hit: the number on the badge blinks between now and then (red = loses, green = gains)
+  let hpMarks = [];
+  function hpPreview(list) {
+    for (const b of hpMarks) { b.classList.remove('pv', 'pv-up'); b.removeAttribute('data-pv'); } hpMarks = [];
+    for (const { ref, hp, armor } of list || []) {
+      const root = ref.kind === 'hero' ? $(`#hero-${ref.side}`) : elOfRef(ref); if (!root) continue;
+      for (const [k, v] of [['hp', hp], ['armor', armor]]) { const b = root.querySelector(`.badge.${k}`), n = b && +b.querySelector('b').textContent; if (!b || n === v) continue; b.dataset.pv = v; b.classList.add('pv'); b.classList.toggle('pv-up', v > n); hpMarks.push(b); }
+    }
+  }
+  let hintKey = '';
+  function elemHints(refs) { // small marks on every target your element beats
+    const key = refs.map(refKey).join(','); if (key === hintKey) return; hintKey = key;
+    $('#elemHintLayer').innerHTML = refs.map((r) => { const e = elOfRef(r); if (!e) return ''; const rc = rectOfEl(e); return `<div class="elem-hint" style="left:${(rc.l + rc.r) / 2}px;top:${rc.t + 2}px">&#9650; &times;1.5</div>`; }).join('');
   }
   const rectOfEl = (el) => { const r = el.getBoundingClientRect(), a = stagePt(r.left, r.top), b = stagePt(r.right, r.bottom); return { l: a.x, t: a.y, r: b.x, b: b.y }; };
   // element chart in the top bar
@@ -515,7 +570,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HAND_DOCK_W, HAND_OPEN_W, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, heroPt, lunge, lungeBack, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
@@ -530,6 +585,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogSheet, layoutCompactHand, peekAt, peekOff, destroyHud } = compactHudPart;
 
   // ---------- teardown ----------
-  function destroy() { window.removeEventListener('resize', fit); offLang(); destroyHud(); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  function destroy() { window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); clearTimeout(V.ifT); rootEl.remove(); styleEl.remove(); }
+  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

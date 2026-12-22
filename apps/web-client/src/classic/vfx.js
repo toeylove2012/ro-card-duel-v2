@@ -1,5 +1,11 @@
-// Ported from the Classic build: canvas VFX engine (particles, slashes, projectiles, AoE, bursts).
-export function createVFX({ $, SFX, triggerShake, sleep, centerOf }) {
+// Effects of the duel. Two layers: the GPU layer (fx/gl.js + fx/recipes.js) draws every spell, blow, landing and death; this
+// file is the 2D canvas underneath it: ground decals, stage dim, drifting motes, and the complete older set of effects that
+// takes over by itself when WebGL is not available.
+import { createGL } from './fx/gl.js';
+import { createRecipes } from './fx/recipes.js';
+
+export function createVFX({ $, SFX, triggerShake, sleep, centerOf, camera = () => {}, speed = () => 1 }) {
+  const cvGL = $('#vfxGL'), G = cvGL ? createGL(cvGL) : null;
 const VFX = (() => {
   const cv = $('#vfxCanvas');
   const ctx = cv.getContext('2d');
@@ -451,7 +457,7 @@ const VFX = (() => {
   }
   // ---- stage dim (Hearthstone-style contrast for big moments) ----
   function stageDim(peak=0.24, hold=0.5, inT=0.3, outT=0.6){
-    start(); peak = clamp(peak, 0.1, 0.32);
+    start(); peak = clamp(peak, 0.1, 0.6);
     if (dim.on && dim.a > 0.01) { dim.peak = Math.max(dim.peak, peak); dim.t = Math.min(dim.t, dim.inT); dim.hold = Math.max(dim.hold, hold); return; }
     dim = { a: 0, peak, t: 0, inT, hold, outT, on: true };
   }
@@ -461,17 +467,20 @@ const VFX = (() => {
     if (dim.t < dim.inT) dim.a = dim.peak * e(dim.t/dim.inT);
     else if (dim.t < dim.inT + dim.hold) dim.a = dim.peak;
     else if (dim.t < dim.inT + dim.hold + dim.outT) dim.a = dim.peak * (1 - e((dim.t - dim.inT - dim.hold)/dim.outT));
-    else { dim.a = 0; dim.on = false; return; }
-    const g = ctx.createRadialGradient(W/2, H/2, H*0.18, W/2, H/2, W*0.62);
-    g.addColorStop(0, `rgba(4,6,12,${(dim.a*0.55).toFixed(3)})`); g.addColorStop(1, `rgba(4,6,12,${Math.min(0.42, dim.a*1.5).toFixed(3)})`);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    else { dim.a = 0; dim.on = false; shade(0); return; }
+    shade(dim.a);
   }
-  const busy = () => particles.length || rings.length || slashes.length || bolts.length || pillars.length || shards.length || projList.length || runes.length || flares.length || decals.length || dim.on || screenFlash.a > 0.005 || performance.now() < freezeUntil;
+  // a div, not the canvas: on phones the board art runs past the 1600 px stage and has to go dark there too
+  let shadeEl = null, shadeAt = 0;
+  function shade(a){ if (a === shadeAt) return; shadeAt = a; shadeEl = shadeEl || $('#stageShade'); if (shadeEl) shadeEl.style.opacity = Math.min(0.8, a * 1.35).toFixed(3); }
+  const busy = () => (G && G.busy()) || particles.length || rings.length || slashes.length || bolts.length || pillars.length || shards.length || projList.length || runes.length || flares.length || decals.length || dim.on || screenFlash.a > 0.005 || performance.now() < freezeUntil;
   function step(now){
     const t0 = performance.now();
     try {
-    const dt = now < freezeUntil ? 0 : Math.min(0.05, (now - (lastT||now))/1000);
+    const dt = now < freezeUntil ? 0 : Math.min(0.05, (now - (lastT||now))/1000) * speed();
+    if (G && lastT) G.adapt(now - lastT);
     lastT = now;
+    if (G) { G.step(dt); G.draw(); }
     stepDecals(dt);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
@@ -706,14 +715,16 @@ const VFX = (() => {
     addRing(to.x, to.y, 68, '#ff6a98', {life:0.42, lw:4});
     addFlare(to.x, to.y, 52, lsPal, {life:0.34, rays:6});
   }
-  function critBurst(pt, label='CRITICAL!', speed=1){
+  function critBurst(pt, label='CRITICAL!', speed=1, labelOnly=false){
     if (!pt) return;
     addDecal(pt.x, pt.y + 30, 'crack', 64);
+    if (!labelOnly){
     addFlare(pt.x, pt.y, 92, PAL.fire, {life:0.38, rays:8});
     addRing(pt.x, pt.y, 86, '#ff6824', {life:0.36, lw:5});
     spawnParticles(pt.x, pt.y, 22, PAL.fire, {speed:220, size:4.8, life:0.42, shape:'spark'});
+    }
     const el = document.createElement('div');
-    el.className = 'crit-burst';
+    el.className = 'crit-burst' + (label.length > 12 ? ' long' : '');
     el.textContent = label;
     el.style.left = pt.x + 'px';
     el.style.top = (pt.y - 26) + 'px';
@@ -756,8 +767,15 @@ const VFX = (() => {
     addFlare(pt.x, pt.y, 58, pal, {life:0.26, rays:6});
     spawnParticles(pt.x, pt.y, 14, pal, {speed:240, life:0.38, size:3.2, gravity:120});
   }
-  const stats = () => ({ idle: !rafId, particles: particles.length, decals: decals.length, dim: dim.a, sprites: Object.keys(SPRITES).filter((k) => SPRITES[k]).length });
-  return { stats, addDecal, stageDim, loadSprite, hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  const stats = () => ({ idle: !rafId, particles: particles.length, decals: decals.length, dim: dim.a, sprites: Object.keys(SPRITES).filter((k) => SPRITES[k]).length, gpu: !!(G && G.ok()), quads: G ? G.count() : 0, quality: G ? G.quality() : 0 });
+  function destroy(){ if (rafId) cancelAnimationFrame(rafId); rafId = 0; if (G) G.destroy(); } // browsers allow only a few live WebGL contexts
+  return { destroy, stats, addDecal, stageDim, loadSprite, hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
-return VFX;
+if (!G) return VFX;
+const fx = createRecipes({ G, base: VFX, shake: triggerShake, camera, SFX, centerOf, $ });
+// what the 2D set does for effects that only exist on the GPU
+const OLD = { land: (p) => VFX.summonPop(p), enter: (k, p, o = {}) => { setTimeout(() => (o.big === false ? VFX.summonPop(p) : VFX.legendSlam(p)), (o.hit || 0) * 1000 / speed()); }, impact: (p, s) => VFX.hitSpark(p, s), heroDefeat: (p) => VFX.legendSlam(p), turnFlare: () => {}, speedLines: () => {}, camera };
+const out = { ...VFX, gl: G };
+for (const k of Object.keys(fx)) out[k] = (...a) => (G.ok() ? fx[k] : VFX[k] || OLD[k] || (() => {}))(...a);
+return out;
 }

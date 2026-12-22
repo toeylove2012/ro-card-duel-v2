@@ -139,7 +139,7 @@ async function uxChecks(page, vp) {
   const aoe = await timed((u) => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_el_minya', target: null }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
   if (aoe > 2100) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
   const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
-  if (bar > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile)`);
+  if (bar - 980 > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
   const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 2, weak: true }); T.afterAction();
     return new Promise((res) => setTimeout(() => { const f = [...document.querySelectorAll('#fx .float')].map((x) => parseFloat(x.style.top)); res(f); }, 120)); }, e1);
   if (fl.length < 2 || new Set(fl).size < 2) fail(vp, 'feel', `stacked float texts share one height: ${JSON.stringify(fl)}`);
@@ -147,7 +147,7 @@ async function uxChecks(page, vp) {
   // a big WEAK hit shows exactly one 'WEAK!' (the burst), not burst + float
   await page.waitForTimeout(1300); // let earlier float texts expire
   const weakN = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 4, weak: true }); T.afterAction();
-    return new Promise((res) => setTimeout(() => res([...document.querySelectorAll('#fx .float, #fx .crit-burst')].filter((x) => /WEAK/.test(x.textContent)).length), 160)); }, e3);
+    return new Promise((res) => setTimeout(() => res([...document.querySelectorAll('#fx .float, #fx .crit-burst')].filter((x) => /WEAK|แพ้ธาตุ/.test(x.textContent)).length), 160)); }, e3);
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
   if (weakN !== 1) fail(vp, 'feel', `a 4-damage WEAK hit shows ${weakN} WEAK! labels`);
   const bump = await page.evaluate((u) => { const T = window.__T, f = T.E.findMinion(T.g, u); f.m.atk += 2; T.render(); const b = document.querySelector(`.minion[data-uid="${u}"] .badge.atk`); return !!(b && b.getAnimations().length); }, e2);

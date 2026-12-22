@@ -1,0 +1,211 @@
+// GPU effect layer: one WebGL canvas over the board, one uber-shader, thousands of textured particles.
+// What makes the effects look painted instead of glowing dots:
+//   - shapes have BODY: flames, smoke and dust are opaque, cut out of baked noise, and erode into ragged pieces as they die;
+//   - flames are drawn in three passes (dark rim, body, hot core), so many puffs merge into ONE mass with an outline;
+//   - every particle picks how much it covers (alpha) and how much it only adds light (add), in a single premultiplied blend.
+// Positions are stage units (1600 x 900). If WebGL is missing or the context is lost, ok() is false and callers use the 2D effects.
+const VERT = `
+attribute vec2 a_pos; attribute vec2 a_uv; attribute vec4 a_m; attribute vec3 a_c;
+uniform vec3 u_pal[48];
+varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
+void main(){
+  v_uv = a_uv; v_m = a_m; v_a = a_c.xy; int i = int(a_c.z + 0.5) * 3;
+  v_core = u_pal[i]; v_mid = u_pal[i + 1]; v_edge = u_pal[i + 2];
+  gl_Position = vec4(a_pos.x / 800.0 - 1.0, 1.0 - a_pos.y / 450.0, 0.0, 1.0);
+}`;
+const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
+uniform sampler2D u_n;
+vec4 N(vec2 p){ return texture2D(u_n, p); }
+float h1(float x){ return fract(sin(x * 91.345) * 47453.5453); }
+void main(){
+  float k = v_m.x, u = v_m.y, s = v_m.z, q = v_m.w; vec2 p = v_uv; float d = length(p); vec3 col = v_mid; float a = 0.0;
+  if (k < 0.5) {                                    // 0 FLAME (q = pass: 0 rim, 1 body, 2 core)
+    if (d > 1.0) discard;
+    vec2 np = p * 0.24 + vec2(s * 7.31, s * 3.17);
+    float n = N(np + vec2(0.0, u * 0.22)).r * 0.62 + N(np * 2.0 - vec2(0.0, u * 0.35)).g * 0.38;
+    float v = (1.0 - d) * 1.3 + (n - 0.5) * 1.5, e = 0.14 + u * 0.95 + q * 0.13 + step(1.5, q) * 0.17;
+    a = smoothstep(e, e + 0.06, v);
+    col = q < 0.5 ? v_edge : q < 1.5 ? mix(v_edge, v_mid, smoothstep(e, e + 0.22, v)) : mix(v_mid, v_core, smoothstep(e, e + 0.28, v));
+  } else if (k < 1.5) {                             // 1 SMOKE / DUST: soft, lit from above
+    if (d > 1.0) discard;
+    vec2 np = p * 0.24 + vec2(s * 5.1, s * 2.7);
+    float n = N(np + vec2(u * 0.05, u * 0.1)).r * 0.6 + N(np * 2.2).g * 0.4;
+    float v = (1.0 - d) * 1.25 + (n - 0.5) * 1.25;
+    a = smoothstep(0.1 + u * 0.5, 0.62 + u * 0.5, v);
+    col = mix(v_edge, v_mid, smoothstep(0.25, 0.75, n - p.y * 0.35)); col = mix(col, v_core, smoothstep(0.62, 1.0, n - p.y * 0.45));
+  } else if (k < 2.5) {                             // 2 GLOW
+    a = max(0.0, 1.0 - d); a *= a; col = mix(v_mid, v_core, a * a);
+  } else if (k < 3.5) {                             // 3 STREAK (head at +x)
+    float t = p.x * 0.5 + 0.5; float w = 0.12 + 0.88 * smoothstep(0.0, 0.8, t) * smoothstep(1.02, 0.86, t);
+    a = smoothstep(w, w * 0.2, abs(p.y)) * smoothstep(0.0, 0.55, t); col = mix(v_mid, v_core, smoothstep(0.45, 0.95, t));
+  } else if (k < 4.5) {                             // 4 SHOCK RING (q = thickness)
+    if (d > 1.0) discard;
+    float n = N(p * 0.42 + s).r * 0.55 + N(p * 1.1 - s).g * 0.45;
+    float r = d + (n - 0.5) * 0.16, b = 1.0 - abs(r - 0.82) / q;
+    a = smoothstep(0.0, 0.5, b) * smoothstep(u * 1.1 - 0.12, u * 1.1 + 0.1, n + 0.12); col = mix(v_edge, v_mid, smoothstep(0.05, 0.45, b)); col = mix(col, v_core, smoothstep(0.6, 1.0, b));
+  } else if (k < 5.5) {                             // 5 MAGMA / ENERGY BALL (rolling sphere with a cracked crust)
+    if (d > 1.0) discard;
+    float z = sqrt(1.0 - d * d); vec2 sp = p / (0.55 + z) * 0.34 + vec2(s, s * 1.7 + u * 1.6);
+    float c = N(sp).b, m = N(sp * 1.7 + 0.31).r;
+    float cr = smoothstep(0.34, 0.06, c); col = mix(v_edge * 0.42, v_edge, m); col = mix(col, v_mid, smoothstep(0.1, 0.7, cr)); col = mix(col, v_core, smoothstep(0.6, 1.0, cr)); col = mix(col, v_mid, smoothstep(0.62, 1.0, d) * 0.85);
+    a = smoothstep(1.0, 0.94, d);
+  } else if (k < 6.5) {                             // 6 CRYSTAL SHARD
+    float e = abs(p.x) * (1.25 + 0.5 * p.y) + abs(p.y) * 0.98; if (e > 1.0) discard;
+    float f = step(0.0, p.x + 0.12 * sin(s * 9.0)); col = mix(v_mid, v_core, 0.25 + 0.6 * f - 0.25 * p.y); col = mix(col, v_edge, (1.0 - f) * 0.45 * smoothstep(-0.2, 1.0, p.y));
+    col = mix(col, v_core, smoothstep(0.86, 1.0, e)); a = 0.94;
+  } else if (k < 7.5) {                             // 7 SLASH (crescent that sweeps; q = thickness)
+    float x = p.x, yc = -0.42 * (1.0 - x * x) + 0.2, th = q * pow(max(0.0, 1.0 - x * x), 0.7) + 0.004, dy = (p.y - yc) / th;
+    float n = N(vec2(x * 0.22 + s, p.y * 1.3 + s)).r, head = u * 4.2 - 1.2;
+    float b = 1.0 - abs(dy); a = smoothstep(0.0, 0.35, b) * smoothstep(head, head - 0.12, x) * smoothstep(u * 1.7 - 0.95, u * 1.7 - 0.75, x * 0.35 + n * 1.0);
+    col = mix(v_edge, v_mid, smoothstep(0.0, 0.4, b)); col = mix(col, v_core, smoothstep(0.35, 0.8, b + dy * 0.2));
+  } else if (k < 8.5) {                             // 8 RUNE CIRCLE (q = sides)
+    if (d > 1.0) discard;
+    float an = atan(p.y, p.x), rv = smoothstep(0.0, 0.05, u * 3.6 - (an + 3.1416) / 6.2832);
+    float l = smoothstep(0.022, 0.004, abs(d - 0.965)) + smoothstep(0.016, 0.003, abs(d - 0.77)) + 0.7 * smoothstep(0.014, 0.003, abs(d - 0.40));
+    float sa = 6.2832 / q, pa = mod(an + sa * 0.5, sa) - sa * 0.5, poly = d * cos(pa) / cos(sa * 0.5); l += 0.85 * smoothstep(0.02, 0.004, abs(poly - 0.76));
+    float pb = mod(an, sa) - sa * 0.5, poly2 = d * cos(pb) / cos(sa * 0.5); l += 0.6 * smoothstep(0.02, 0.004, abs(poly2 - 0.76));
+    float cell = an * 28.0 / 6.2832, ci = floor(cell); vec2 g = vec2(fract(cell), (d - 0.80) / 0.13);   // glyph band: 28 little marks
+    if (g.y > 0.0 && g.y < 1.0) { vec2 gi = floor(g * vec2(4.0, 5.0)); l += step(0.52, h1(ci * 3.1 + gi.x * 1.7 + gi.y * 5.3 + 2.0)) * step(0.18, g.x) * step(g.x, 0.82) * 0.8; }
+    float gl = max(0.0, 1.0 - d) * 0.22 + smoothstep(0.09, 0.0, abs(d - 0.965)) * 0.35;
+    a = min(1.0, l + gl) * rv; col = mix(mix(v_edge, v_mid, min(1.0, l * 1.4)), v_core, min(1.0, l) * 0.4);
+  } else if (k < 9.5) {                             // 9 LIGHT PILLAR (y = +1 is the ground)
+    float x = abs(p.x), n = N(vec2(p.x * 0.25 + s, p.y * 0.16 + u * 0.9)).r * 0.6 + N(vec2(p.x * 0.7 - s, p.y * 0.10 + u * 1.5)).g * 0.4;
+    a = pow(max(0.0, 1.0 - x), 1.4) * (0.35 + n * 1.1) * smoothstep(-1.0, -0.1, p.y) * smoothstep(1.0, 0.86, p.y); col = mix(v_mid, v_core, smoothstep(0.55, 0.0, x) * 0.9);
+  } else if (k < 10.5) {                            // 10 BOLT SEGMENT
+    float y = abs(p.y), c = smoothstep(0.2, 0.05, y), m = smoothstep(0.42, 0.2, y); a = min(1.0, m + pow(1.0 - y, 2.6) * 0.55) * smoothstep(1.0, 0.92, abs(p.x)); col = mix(mix(v_edge, v_mid, m * 0.55), v_core, c);
+  } else if (k < 11.5) {                            // 11 SPARKLE (4 points)
+    float x = abs(p.x * p.y); a = clamp((1.0 - d) * (1.0 - d) / (1.0 + x * 130.0) * 2.4, 0.0, 1.0); col = mix(v_mid, v_core, a);
+  } else if (k < 12.5) {                            // 12 ROCK CHUNK
+    float an = atan(p.y, p.x) / 6.2832 * 6.0 + 6.0, i = floor(an), f = fract(an), r = mix(0.62 + 0.36 * h1(i + s * 40.0), 0.62 + 0.36 * h1(mod(i - 5.0, 6.0) + 6.0 + s * 40.0), f);
+    if (d > r) discard; float sh = h1(i * 2.0 + s * 17.0); col = mix(v_edge, v_mid, sh * 0.8 + 0.15 - p.y * 0.25); col = mix(col, v_core, smoothstep(0.7, 1.0, sh) * 0.5); a = smoothstep(r, r - 0.07, d);
+  } else if (k < 13.5) {                            // 13 BUBBLE
+    if (d > 1.0) discard; float rm = smoothstep(0.62, 0.95, d) * smoothstep(1.0, 0.95, d); a = 0.28 + rm * 0.72; col = mix(v_edge, v_mid, rm); float hl = smoothstep(0.24, 0.12, length(p - vec2(-0.35, -0.4))); col = mix(col, v_core, hl); a = max(a, hl);
+  } else if (k > 15.5) {                            // 16 CHEVRON (points to -y)
+    float y = p.y + abs(p.x) * 0.75 - 0.1; a = smoothstep(0.3, 0.2, abs(y)) * smoothstep(1.0, 0.92, abs(p.x)); col = mix(v_mid, v_core, smoothstep(0.1, -0.25, y));
+  } else if (k > 14.5) {                            // 15 SIGIL: open polygon frames with cut corners (q = sides), no circles
+    float sa = 6.2832 / q, an = atan(p.x, -p.y), pa = mod(an + sa * 0.5, sa) - sa * 0.5, e = d * cos(pa) / cos(sa * 0.5), e2 = d * cos(mod(an, sa) - sa * 0.5) / cos(sa * 0.5);
+    float pc = abs(mod(an, sa) - sa * 0.5) / (sa * 0.5), open = 0.3 + 0.7 * smoothstep(0.0, 0.45, u * 3.0);
+    float l = smoothstep(0.03, 0.012, abs(e * cos(sa * 0.5) - 0.62)) * step(1.0 - open, pc) + smoothstep(0.018, 0.006, abs(e * cos(sa * 0.5) - 0.55)) * step(pc, 0.62);
+    l += smoothstep(0.02, 0.008, abs(e2 * cos(sa * 0.5) - 0.40)) * step(0.22, 1.0 - pc) * 0.9;
+    float sp = smoothstep(0.05, 0.0, abs(sin(pa)) * d * (1.0 + d * 2.0)) * smoothstep(0.62, 0.72, d) * smoothstep(1.0, 0.8, d); l += sp;   // a blade out of every corner
+    a = min(1.0, l + max(0.0, 0.6 - e) * 0.10); col = mix(mix(v_edge, v_mid, min(1.0, l * 1.4)), v_core, min(1.0, l) * 0.55);
+  } else {                                          // 14 FEATHER / LEAF / PETAL
+    float w = 0.42 * sqrt(max(0.0, 1.0 - p.x * p.x)) * (0.75 + 0.25 * p.x); if (abs(p.y) > w) discard;
+    col = mix(v_mid, v_core, smoothstep(w, 0.0, abs(p.y)) * 0.8 + 0.1 * sin(p.x * 26.0 + abs(p.y) * 30.0)); a = 0.95;
+  }
+  a *= v_a.x; if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a * (1.0 - v_a.y));
+}`;
+export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16 };
+// name -> [core, mid, edge]
+const PALETTES = {
+  fire: ['#fffcd6', '#ffc62a', '#ee4a08'], ice: ['#ffffff', '#86dcff', '#1f74e0'], lightning: ['#ffffff', '#8cc4ff', '#3a48ff'], holy: ['#fffef2', '#ffe481', '#f2a21c'],
+  heal: ['#f6fff0', '#93ff9c', '#1db457'], poison: ['#f0ffba', '#93e42c', '#2c7a10'], shadow: ['#f6d2ff', '#a044f4', '#2b0a52'], arrow: ['#ffffff', '#dcf8ac', '#4eac38'],
+  bullet: ['#fffce4', '#ffb640', '#e8461a'], physical: ['#ffffff', '#ffe3a4', '#da8a38'], arcane: ['#ffffff', '#cb9eff', '#6a34ea'], dust: ['#f3e6c9', '#dbc194', '#a78353'],
+  smoke: ['#7d746e', '#443c38', '#191513'], stone: ['#c4beb7', '#77716a', '#332e2a'], blood: ['#ffd6e4', '#ff4f88', '#8c0f3a'], gold: ['#fff9e4', '#ffc84a', '#c26a14']
+};
+const PI = {}; Object.keys(PALETTES).forEach((k, i) => { PI[k] = i; });
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+// Tileable noise, baked once: R soft fbm, G finer fbm, B cell cracks, A white noise
+function bakeNoise(n = 128) {
+  let sd = 7; const rnd = () => { sd = (Math.imul(sd, 1103515245) + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  const grid = (g) => { const v = Float32Array.from({ length: g * g }, rnd); return (x, y) => { const fx = x * g, fy = y * g, i = Math.floor(fx), j = Math.floor(fy); let a = fx - i, b = fy - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const at = (p, r) => v[((r + g) % g) * g + ((p + g) % g)]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
+  const fbm = (base) => { const o = [grid(base), grid(base * 2), grid(base * 4), grid(base * 8)]; return (x, y) => o[0](x, y) * 0.5 + o[1](x, y) * 0.27 + o[2](x, y) * 0.15 + o[3](x, y) * 0.08; };
+  const A = fbm(4), B = fbm(7), cells = Array.from({ length: 26 }, () => [rnd(), rnd()]), px = new Uint8Array(n * n * 4), R = new Float32Array(n * n), G = new Float32Array(n * n);
+  let lo = [1, 1], hi = [0, 0]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; R[i] = A(x / n, y / n); G[i] = B(x / n, y / n); lo = [Math.min(lo[0], R[i]), Math.min(lo[1], G[i])]; hi = [Math.max(hi[0], R[i]), Math.max(hi[1], G[i])]; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x; let f1 = 9, f2 = 9;
+    for (const [cx, cy] of cells) { let dx = Math.abs(x / n - cx), dy = Math.abs(y / n - cy); if (dx > 0.5) dx = 1 - dx; if (dy > 0.5) dy = 1 - dy; const d = dx * dx + dy * dy; if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+    px[i * 4] = (255 * (R[i] - lo[0])) / (hi[0] - lo[0]); px[i * 4 + 1] = (255 * (G[i] - lo[1])) / (hi[1] - lo[1]); px[i * 4 + 2] = Math.min(255, (Math.sqrt(f2) - Math.sqrt(f1)) * 2200); px[i * 4 + 3] = rnd() * 255;
+  }
+  return px;
+}
+
+const FLOATS = 11, MAX_QUADS = 2600;
+export function createGL(canvas) {
+  let gl = null, prog = null, buf = null, lost = false, U = {};
+  const parts = []; // { k, x, y, w, h, vx, vy, ... } see add()
+  const emitters = [];
+  const data = new Float32Array(MAX_QUADS * 4 * FLOATS);
+  let quality = 1, slow = 0, fast = 0; // resolution factor, adapted to the device while effects run
+  const BASE = (() => { try { return matchMedia('(pointer: coarse)').matches ? 0.62 : 1; } catch { return 1; } })();
+  function init() {
+    gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('fx shader: ' + gl.getShaderInfoLog(o)); return o; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    ['a_pos', 'a_uv', 'a_m', 'a_c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(prog));
+    gl.useProgram(prog); U = { pal: gl.getUniformLocation(prog, 'u_pal'), n: gl.getUniformLocation(prog, 'u_n') };
+    gl.uniform3fv(U.pal, new Float32Array(Object.values(PALETTES).flat().flatMap(hex))); gl.uniform1i(U.n, 0);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, bakeNoise(128));
+    for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    const idx = new Uint16Array(MAX_QUADS * 6); for (let i = 0; i < MAX_QUADS; i++) idx.set([0, 1, 2, 2, 1, 3].map((v) => v + i * 4), i * 6);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; });
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); resize(); return true;
+  }
+  function resize() { const f = BASE * quality, w = Math.round(1600 * f), h = Math.round(900 * f); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } if (gl) gl.viewport(0, 0, w, h); }
+  const onLost = (e) => { e.preventDefault(); lost = true; parts.length = 0; emitters.splice(0).forEach((x) => x.done()); }, onBack = () => { try { lost = !init(); } catch { lost = true; } };
+  canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack);
+  let good = false; try { good = init(); } catch (e) { console.warn(e); good = false; }
+
+  // One particle. w / h: half size · grow: size factor reached at death · env: [fade-in end, fade-out start] of its life ·
+  // layer 0 dust & smoke behind, 1 flames, 2 solids, 3 light · follow(p, dt): custom motion
+  function add(k, x, y, o = {}) {
+    if (!good || lost || parts.length > 1500) return null;
+    const p = { k, x, y, vx: 0, vy: 0, w: 20, h: 0, grow: 1, rot: 0, vrot: 0, life: 0.6, t: 0, pal: 'fire', alpha: 1, add: 0, grav: 0, drag: 1, env: null, layer: 3, seed: Math.random(), q: 0, face: false, ...o };
+    if (!p.h) p.h = p.w; p.pi = PI[p.pal] ?? 0; if (p.delay) p.t = -p.delay; parts.push(p); return p;
+  }
+  // calls fn(progress 0..1, dt) every frame for `dur` seconds; resolves when it ends
+  const run = (dur, fn, delay = 0) => new Promise((done) => { emitters.push({ t: -delay, dur, fn, done }); });
+  const after = (sec, fn) => run(0.0001, () => {}, sec).then(fn);
+
+  const TICK = 0.0155; // emitters fire at most ~60 times per second, so 120 Hz screens get the same amount of particles
+  function step(dt) {
+    for (let i = emitters.length - 1; i >= 0; i--) { const e = emitters[i]; e.t += dt; if (e.t < 0) continue; const u = Math.min(1, e.t / e.dur); e.acc = (e.acc || 0) + dt; if (u < 1 && e.n && e.acc < TICK) continue; e.n = 1; const d = e.acc; e.acc = 0; try { e.fn(u, d); } catch (err) { console.error('fx', err); } if (u >= 1) { emitters.splice(emitters.indexOf(e), 1); e.done(); } }
+    let j = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]; p.t += dt; if (p.t >= p.life) continue;
+      if (p.t > 0) { if (p.follow) p.follow(p, dt); if (p.drag !== 1) { const f = Math.pow(p.drag, dt * 60); p.vx *= f; p.vy *= f; } p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -0.34; p.vx *= 0.6; p.vrot *= 0.5; } }
+      parts[j++] = p;
+    }
+    parts.length = j;
+  }
+  let n = 0;
+  function quad(p, pass) {
+    if (n >= MAX_QUADS) return;
+    const u = p.t / p.life, e = p.env, al = p.alpha * (e ? Math.min(1, e[0] > 0 ? u / e[0] : 1) * Math.min(1, e[1] < 1 ? (1 - u) / (1 - e[1]) : 1) : 1); if (al <= 0) return;
+    const g = 1 + (p.grow - 1) * (1 - (1 - u) * (1 - u)), w = p.w * g, h = p.h * (p.growY != null ? 1 + (p.growY - 1) * (1 - (1 - u) * (1 - u)) : g), r = p.face ? Math.atan2(p.vy, p.vx) : p.rot, c = Math.cos(r), s = Math.sin(r), sq = p.squash || 1;
+    const q = p.k === 0 ? pass : p.q; let o = n * 4 * FLOATS;
+    for (let v = 0; v < 4; v++) { const ux = v & 1 ? 1 : -1, uy = v & 2 ? 1 : -1, X = ux * w, Y = uy * h;
+      data[o++] = p.x + X * c - Y * s; data[o++] = p.y + (X * s + Y * c) * sq; data[o++] = ux; data[o++] = uy; data[o++] = p.k; data[o++] = u; data[o++] = p.seed; data[o++] = q; data[o++] = al; data[o++] = p.add; data[o++] = p.pi; }
+    n++;
+  }
+  let dirty = false;
+  function draw() {
+    if (!good || lost) return;
+    if (!parts.length) { if (dirty) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } return; }
+    n = 0; const L = [[], [], [], []]; for (const p of parts) if (p.t >= 0) L[p.layer].push(p);
+    for (const p of L[0]) quad(p, 0);
+    for (let pass = 0; pass < 3; pass++) for (const p of L[1]) if (p.k === 0 || pass === 1) quad(p, pass);
+    for (const p of L[2]) quad(p, 0);
+    for (let pass = 0; pass < 3; pass++) for (const p of L[3]) if (p.k === 0) quad(p, pass);
+    for (const p of L[3]) if (p.k !== 0) quad(p, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 4 * FLOATS)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); dirty = true;
+  }
+  // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up
+  function adapt(frameMs) {
+    if (frameMs > 27) { fast = 0; if (++slow > 7 && quality > 0.4) { quality = Math.max(0.4, quality * 0.8); slow = 0; resize(); } }
+    else if (frameMs < 18) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; resize(); } } else fast = 0;
+  }
+  function destroy() { parts.length = 0; emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
+  return { ok: () => good && !lost, add, run, after, step, draw, adapt, busy: () => parts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+}

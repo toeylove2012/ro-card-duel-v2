@@ -55,7 +55,7 @@ await page.evaluate(() => { __T.S.fxStats = { aoe: 0, proj: 0 }; Q.clear(); });
 
 // 4. Mine Trap: the minion is seen landing before the trap kills it
 { const r = await page.evaluate(async () => { const { g } = __T; Q.clear(); g.players[1].secrets = [{ uid: g.uid++, id: 'ar_blast_m' }]; Q.play('tk_sprint'); let seen = false; const t0 = performance.now();
-    while (__T.st.pendingFx && performance.now() - t0 < 15000) { if (document.querySelector('#corpseLayer .minion')) seen = true; await new Promise((f) => setTimeout(f, 15)); } return { seen, board: g.players[0].board.length, left: document.querySelectorAll('#corpseLayer .minion').length }; });
+    while (__T.st.pendingFx && performance.now() - t0 < 15000) { if (document.querySelector('#corpseLayer .corpse')) seen = true; await new Promise((f) => setTimeout(f, 15)); } return { seen, board: g.players[0].board.length, left: document.querySelectorAll('#corpseLayer .corpse').length }; });
   check('minion killed by a trap on arrival is still shown', r.seen && r.board === 0 && r.left === 0, r); }
 
 // 4b. rows move the Hearthstone way: the dead dissolve in their own slot, the others hold, then glide once; nobody jumps

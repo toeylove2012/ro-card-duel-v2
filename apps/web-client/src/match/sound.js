@@ -80,10 +80,48 @@ export function mvpDropSfx() {
   [523.25, 659.25, 783.99, 1046.5].forEach((f) => partial(ac, t + 1.55, f, 1.4, 0.045, 'triangle'));
   partial(ac, t + 1.55, 261.63, 1.4, 0.05, 'sawtooth');
 }
+// ---- spell and combat sounds: every element has its own material (synthesised; silent when muted) ----
+let noiseBuf = null;
+function noise(ac, t, dur, { f = 1000, to = f, q = 0.8, vol = 0.2, type = 'lowpass', attack = 0.005 } = {}) { // one shared noise buffer, shaped by a moving filter
+  if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const c = noiseBuf.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q;
+  b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(b); b.connect(g); g.connect(ac.destination); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+const thump = (ac, t, vol, f = 120, dur = 0.28) => partial(ac, t, f, dur, vol, 'sine', -f * 0.65);
+const chime = (ac, t, fs, vol, gap = 0.04, dur = 0.7) => fs.forEach((f, i) => { partial(ac, t + i * gap, f, dur, vol, 'sine'); partial(ac, t + i * gap, f * 2.76, dur * 0.4, vol * 0.25, 'sine'); });
+const VOICE = {
+  cast: { fire: (a, t) => noise(a, t, 0.42, { f: 240, to: 1500, vol: 0.13, attack: 0.3 }), ice: (a, t) => { noise(a, t, 0.4, { f: 2600, to: 7000, vol: 0.05, type: 'highpass', attack: 0.3 }); chime(a, t + 0.08, [1568, 2093], 0.02); }, lightning: (a, t) => { for (let i = 0; i < 5; i++) noise(a, t + i * 0.075, 0.05, { f: 3800, vol: 0.05, type: 'bandpass', q: 2 }); },
+    holy: (a, t) => chime(a, t, [523, 659, 784], 0.03, 0.09), heal: (a, t) => chime(a, t, [587, 740, 880], 0.03, 0.08), poison: (a, t) => { for (let i = 0; i < 4; i++) partial(a, t + i * 0.09, 210 + i * 55, 0.1, 0.05, 'sine', 160); }, shadow: (a, t) => { partial(a, t, 82, 0.5, 0.09, 'sawtooth', 50); noise(a, t, 0.45, { f: 900, to: 200, vol: 0.09, attack: 0.25 }); },
+    other: (a, t) => { partial(a, t, 330, 0.4, 0.035, 'triangle', 330); noise(a, t, 0.36, { f: 700, to: 2400, vol: 0.04, type: 'bandpass', attack: 0.24 }); } },
+  throw: { fire: (a, t) => noise(a, t, 0.36, { f: 1900, to: 420, vol: 0.2, attack: 0.08 }), lightning: (a, t) => { noise(a, t, 0.22, { f: 6200, to: 900, vol: 0.24, type: 'bandpass', q: 0.6, attack: 0.002 }); partial(a, t, 1300, 0.12, 0.05, 'sawtooth', -1100); }, bullet: (a, t) => { noise(a, t, 0.12, { f: 3400, to: 500, vol: 0.3, attack: 0.001 }); thump(a, t, 0.16, 180, 0.1); }, arrow: (a, t) => { noise(a, t, 0.16, { f: 4200, to: 1500, vol: 0.09, type: 'bandpass', q: 1.6, attack: 0.02 }); partial(a, t, 420, 0.08, 0.05, 'triangle', -200); }, other: (a, t) => noise(a, t, 0.3, { f: 2600, to: 700, vol: 0.09, type: 'bandpass', attack: 0.06 }) },
+  impact: { fire: (a, t, k) => { noise(a, t, 0.6, { f: 1500, to: 90, vol: 0.34 * k }); thump(a, t, 0.24 * k, 105, 0.4); noise(a, t + 0.08, 0.7, { f: 3000, to: 900, vol: 0.05, type: 'highpass', attack: 0.05 }); }, ice: (a, t, k) => { noise(a, t, 0.26, { f: 5200, vol: 0.13 * k, type: 'highpass' }); chime(a, t, [2093, 2637, 3136, 3951], 0.028 * k, 0.028, 0.5); thump(a, t, 0.09 * k, 170, 0.14); },
+    lightning: (a, t, k) => { noise(a, t, 0.4, { f: 4600, to: 160, vol: 0.32 * k, attack: 0.001 }); thump(a, t, 0.18 * k, 90, 0.34); }, holy: (a, t, k) => { chime(a, t, [784, 1047, 1319, 1568], 0.05 * k, 0.035, 1); thump(a, t, 0.11 * k, 130, 0.3); }, heal: (a, t, k) => chime(a, t, [659, 880, 1109, 1319], 0.04 * k, 0.06, 0.9), poison: (a, t, k) => { noise(a, t, 0.3, { f: 900, to: 240, vol: 0.2 * k }); for (let i = 0; i < 5; i++) partial(a, t + 0.05 + i * 0.06, 180 + Math.random() * 240, 0.08, 0.05, 'sine', 190); },
+    shadow: (a, t, k) => { noise(a, t, 0.45, { f: 2400, to: 130, vol: 0.22 * k, type: 'bandpass', q: 0.8 }); partial(a, t, 98, 0.5, 0.13 * k, 'sawtooth', -50); }, arrow: (a, t, k) => { noise(a, t, 0.09, { f: 2200, vol: 0.2 * k }); thump(a, t, 0.13 * k, 200, 0.1); }, bullet: (a, t, k) => { noise(a, t, 0.16, { f: 3800, to: 500, vol: 0.2 * k }); partial(a, t, 2300, 0.14, 0.03, 'triangle', -900); }, other: (a, t, k) => { noise(a, t, 0.24, { f: 1700, to: 200, vol: 0.22 * k }); thump(a, t, 0.17 * k, 120, 0.24); } }
+};
+let lastVoice = 0, voices = 0;
+function voice(fn) { // at most a handful of sounds in the same instant (a sweep hits seven units at once)
+  const ac = acx(); if (!ac) return; const now = ac.currentTime; if (now - lastVoice > 0.06) { voices = 0; lastVoice = now; } if (++voices > 5) return; try { fn(ac, now + 0.005); } catch {}
+}
+const spoken = (kind) => (style, k = 1) => voice((ac, t) => (VOICE[kind][style] || VOICE[kind].other)(ac, t, Math.min(1.5, k)));
+const COMBAT = {
+  cast: spoken('cast'), throw: spoken('throw'), impact: spoken('impact'),
+  aoe: (style, p = 1) => { VOICE_AOE(style, p); },
+  blow: (k = 1) => voice((a, t) => { noise(a, t, 0.13, { f: 2600, to: 320, vol: 0.24 * Math.min(1.5, k) }); thump(a, t, 0.24 * Math.min(1.4, k), 150, 0.2); partial(a, t, 1500, 0.1, 0.025, 'triangle', -700); }),
+  land: (k = 1) => voice((a, t) => { thump(a, t, Math.min(0.34, 0.13 * k), 105, 0.24 + 0.05 * k); noise(a, t, 0.22 + 0.06 * k, { f: 620, to: 130, vol: Math.min(0.3, 0.12 * k) }); }),
+  charge: () => voice((a, t) => { partial(a, t, 260, 0.4, 0.03, 'triangle', 640); noise(a, t, 0.38, { f: 900, to: 5200, vol: 0.035, type: 'bandpass', attack: 0.3 }); }),
+  shatter: () => voice((a, t) => { noise(a, t, 0.34, { f: 4200, vol: 0.16, type: 'highpass' }); chime(a, t, [2349, 3136, 3729, 2794], 0.03, 0.03, 0.4); thump(a, t, 0.1, 190, 0.12); }),
+  crumble: () => voice((a, t) => { noise(a, t, 0.5, { f: 1100, to: 120, vol: 0.2 }); for (let i = 0; i < 5; i++) noise(a, t + 0.05 + i * 0.05, 0.05, { f: 700 + Math.random() * 900, vol: 0.09, type: 'bandpass', q: 2 }); }),
+  mend: () => voice((a, t) => chime(a, t, [659, 880, 1319], 0.035, 0.07, 0.8)), buff: () => voice((a, t) => chime(a, t, [523, 784, 1047], 0.03, 0.05, 0.5))
+};
+function VOICE_AOE(style, p) { voice((a, t) => { noise(a, t, 0.8, { f: 500, to: 1700, vol: 0.12, attack: 0.35 }); (VOICE.impact[style] || VOICE.impact.other)(a, t + 0.42, 0.7 + 0.5 * p); thump(a, t + 0.42, 0.2 + 0.1 * p, 80, 0.55); }); }
 export const SFX = {
-  play: () => tone(440, 0.12, 'triangle'), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
-  die: () => tone(180, 0.25, 'square', 0.04, -120), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.07), i * 130)),
-  lose: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sawtooth', 0.05), i * 160)), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03),
+  ...COMBAT,
+  play: () => voice((a, t) => noise(a, t, 0.16, { f: 1500, to: 4200, vol: 0.07, type: 'bandpass', attack: 0.05 })), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
+  die: () => COMBAT.crumble(), cutin: () => voice((a, t) => { noise(a, t, 0.3, { f: 700, to: 6500, vol: 0.14, type: 'bandpass', attack: 0.12 }); thump(a, t + 0.12, 0.26, 85, 0.5); chime(a, t + 0.14, [1175, 1760, 2349], 0.03, 0.02, 0.9); }), win: () => voice((a, t) => { thump(a, t, 0.34, 90, 0.7); noise(a, t, 0.7, { f: 900, to: 6000, vol: 0.12, type: 'bandpass', attack: 0.25 });
+    [[392, 0.1], [523.25, 0.28], [659.25, 0.46], [783.99, 0.64]].forEach(([f, d]) => { partial(a, t + d, f, 0.5, 0.07, 'triangle'); partial(a, t + d, f / 2, 0.5, 0.04, 'sawtooth'); }); thump(a, t + 0.86, 0.3, 80, 0.8);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => { partial(a, t + 0.86, f, 1.9, 0.05, 'triangle'); partial(a, t + 0.86, f * 2, 1.2, 0.014, 'sine'); }); chime(a, t + 1.0, [2093, 2637, 3136], 0.02, 0.09, 1.2); }),
+  lose: () => voice((a, t) => { thump(a, t, 0.36, 74, 1.1); noise(a, t, 1.4, { f: 700, to: 90, vol: 0.2 }); [[311.1, 0.15], [261.6, 0.5], [207.7, 0.85], [130.8, 1.2]].forEach(([f, d]) => { partial(a, t + d, f, 1.1, 0.06, 'triangle'); partial(a, t + d, f / 2, 1.2, 0.05, 'sine'); }); for (let i = 0; i < 6; i++) noise(a, t + 0.2 + i * 0.07, 0.08, { f: 2200 + Math.random() * 2500, vol: 0.06, type: 'bandpass', q: 3 }); }), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03),
   ultInhale: () => { tone(140, 0.6, 'sine', 0.06, 340); [293.7, 440, 587.3].forEach((f, i) => setTimeout(() => tone(f, 1.2, 'triangle', 0.03), 350 + i * 70)); }, ultBoom: () => { tone(132, 0.9, 'sine', 0.12, -96); tone(66, 1.0, 'triangle', 0.1, -32); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.8, 'triangle', 0.04), 40 + i * 45)); }, trapTrigger: () => { tone(190, 0.12, 'sawtooth', 0.07, 480); tone(1180, 0.4, 'triangle', 0.06); },
   refine: (ok) => refineSfx(ok),
   coin: () => tone(1200, 0.1, 'square', 0.04), fire: () => tone(220, 0.25, 'sawtooth', 0.05, 200), ice: () => tone(1000, 0.2, 'triangle', 0.05, -500), lightning: () => tone(300, 0.15, 'square', 0.05, 600), silence: () => tone(200, 0.2, 'sine', 0.04, -100), quest: () => tone(784, 0.2, 'triangle', 0.05, 200)

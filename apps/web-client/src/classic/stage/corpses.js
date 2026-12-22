@@ -20,6 +20,7 @@ export function mountCorpses(X) {
       if (Math.hypot(dx, dy) > 3) { c.style.zIndex = '5'; c.home = c.animate([{ translate: `${dx}px ${dy}px`, scale: String((k * now.width) / own.width) }, { translate: '0px 0px', scale: String(k) }], { duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.6,.4,1)' }).finished.catch(() => {}); }
     }
   }
+  V.killStyle = new Map(); // uid -> element of the last hit it took
   V.snap0 = null; // the snapshot of the event chain being played (set by playEvents2)
   async function killCorpse(uid, fallbackPt) {
     const c = corpses.get(uid); if (c && c.home) await c.home;
@@ -30,20 +31,51 @@ export function mountCorpses(X) {
     const hasDR = sn && 'dr' in sn ? sn.dr : !!(dc && dc.deathrattle); // live state (a Silenced minion lost it)
     if (!c) { if (p) VFX.deathPuff(p, hasDR); return pace(300); }
     corpses.delete(uid);
-    // in place (no tilt, no bounce): a white crack flash, the crack lines spread, then the card dissolves to ash
+    // in place (no tilt, no bounce): the killing element eats the portrait while cracks spread, then it breaks into pieces
+    const by = V.killStyle.get(uid) || null; V.killStyle.delete(uid); const [mid, end] = LOOK[by] || LOOK.stone;
     const crack = document.createElement('i'); crack.className = 'corpse-crack'; c.appendChild(crack);
-    const dur = 500 / V.SPEED;
-    crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(30% at 50% 45%)', offset: 0.25 }, { opacity: 1, clipPath: 'circle(75% at 50% 45%)' }], { duration: dur * 0.55, easing: 'ease-out', fill: 'forwards' });
-    const an = c.animate([{ filter: 'none', opacity: 1 }, { filter: 'brightness(1.9) saturate(.35)', opacity: 1, offset: 0.16 }, { filter: 'grayscale(1) brightness(.85)', opacity: 1, offset: 0.5 },
-      { filter: 'grayscale(1) brightness(.5) blur(3px)', opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
-    if (p) setTimeout(() => VFX.deathPuff(p, hasDR), dur * 0.5); // shards burst as it dissolves
-    await an.finished.catch(() => {}); c.remove();
+    const T = 500 / V.SPEED, hold = T * 0.62;
+    crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(34% at 50% 45%)', offset: 0.35 }, { opacity: 1, clipPath: 'circle(80% at 50% 45%)' }], { duration: hold, easing: 'ease-out', fill: 'forwards' });
+    const an = c.animate([{ filter: 'none' }, { filter: 'brightness(2.2) saturate(.3)', offset: 0.16 }, { filter: mid, offset: 0.55 }, { filter: end }], { duration: hold, easing: 'ease-in', fill: 'forwards' });
+    await an.finished.catch(() => {});
+    if (p) VFX.deathPuff(p, hasDR, by);
+    shatter(c, end, by); c.remove(); await pace(500 * 0.38);
+  }
+  // how a portrait looks once the element that killed it has taken it: [halfway, at the moment it breaks]
+  const LOOK = {
+    fire: ['sepia(1) saturate(6) hue-rotate(-18deg) brightness(.95)', 'grayscale(1) brightness(.2) contrast(1.5)'], bullet: ['sepia(1) saturate(4) brightness(.9)', 'grayscale(1) brightness(.26) contrast(1.4)'],
+    ice: ['grayscale(1) sepia(1) hue-rotate(165deg) saturate(3) brightness(1.2)', 'grayscale(1) sepia(1) hue-rotate(165deg) saturate(3.4) brightness(1.55)'],
+    lightning: ['grayscale(1) brightness(2.6) contrast(1.4)', 'grayscale(1) brightness(.34) contrast(1.7)'], poison: ['sepia(1) hue-rotate(48deg) saturate(4) brightness(.9)', 'sepia(1) hue-rotate(58deg) saturate(5) brightness(.5)'],
+    shadow: ['sepia(1) hue-rotate(225deg) saturate(4) brightness(.8)', 'sepia(1) hue-rotate(225deg) saturate(5) brightness(.28)'], holy: ['brightness(2.2) sepia(.6)', 'brightness(3) sepia(.7)'],
+    stone: ['grayscale(.7) brightness(.95)', 'grayscale(1) brightness(.62) contrast(1.15)']
+  };
+  // the pieces: wedges around an off-centre crack, each cut once across. Every piece is a clipped copy of the portrait
+  const PIECES = (() => {
+    const hub = [50, 44], rim = [[-6, -6], [34, -8], [74, -8], [108, 18], [108, 62], [84, 108], [44, 108], [-8, 96], [-8, 42]], cut = [0.52, 0.6, 0.46, 0.58, 0.5, 0.62, 0.48, 0.56, 0.5], out = [];
+    const at = (i) => rim[i].map((v, k) => hub[k] + (v - hub[k]) * cut[i]);
+    rim.forEach((a, i) => { const n = (i + 1) % rim.length, b = rim[n], p1 = at(i), p2 = at(n); out.push([p1, a, b, p2]); if (i % 3 === 0) { const m = (i + 2) % rim.length, q = (i + 3) % rim.length; out.push([hub, p1, p2, at(m), at(q)]); } });
+    return out.map((pts) => ({ clip: `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')})`, x: pts.reduce((t, q) => t + q[0], 0) / pts.length - 50, y: pts.reduce((t, q) => t + q[1], 0) / pts.length - 44 }));
+  })();
+  let flying = 0; // clones on screen: many deaths at once use fewer pieces each
+  function shatter(c, filter, by) {
+    const box = document.createElement('div'); box.className = 'shatter'; box.style.cssText = c.style.cssText; box.style.filter = filter; box.style.animation = 'none';
+    const few = V.COMPACT_ON || flying > 24, list = few ? PIECES.filter((_, i) => i % 2 === 0) : PIECES, body = c.cloneNode(true);
+    body.querySelectorAll('.m-wind,.badge,.m-icons,.corpse-crack').forEach((e) => e.remove()); body.className = c.className.replace('corpse', 'piece'); body.removeAttribute('data-uid'); body.removeAttribute('data-kind');
+    const heavy = by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push = by === 'ice' || !by ? 1.25 : 1, dur = (few ? 520 : 640) / V.SPEED;
+    for (const q of list) {
+      const e = body.cloneNode(true), a = Math.atan2(q.y, q.x) + (Math.random() - 0.5) * 0.5, v = (70 + Math.random() * 80) * push, dx = Math.cos(a) * v, dy = Math.sin(a) * v * 0.7 - 34, r = (Math.random() - 0.5) * 190, k = 0.5 + Math.random() * 0.25;
+      e.style.cssText = `position:absolute;left:0;top:0;width:100%;height:100%;margin:0;transform:none;translate:none;rotate:none;scale:none;transition:none;animation:none;clip-path:${q.clip};transform-origin:${q.x + 50}% ${q.y + 44}%`;
+      box.appendChild(e); const f = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: `translate(${dx * (1 - (1 - t) ** 2)}px,${dy * (1 - (1 - t) ** 2) + heavy * 0.42 * t * t}px) rotate(${r * t}deg) scale(${1 - (1 - k) * t})`, opacity: t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4 }));
+      e.animate(f, { duration: dur, easing: 'linear', fill: 'forwards' });
+    }
+    flying += list.length; $('#corpseLayer').appendChild(box); setTimeout(() => { box.remove(); flying -= list.length; }, dur);
   }
   // ---------- row layout: hold, then glide ----------
   // Positions are layout positions inside the row (offsetLeft) plus the current translate, so a screen shake, a lunge or a
   // hover never leaks into them.
   const minions = () => stage.querySelectorAll('#board-0 .minion, #board-1 .minion');
   const slotOf = (el) => ({ x: el.offsetLeft, y: el.offsetTop });
+  const slotPt = (el) => ({ x: el.parentElement.offsetLeft + el.offsetLeft + el.offsetWidth / 2, y: el.parentElement.offsetTop + el.offsetTop + el.offsetHeight / 2 }); // centre of a unit's slot, whatever it is doing right now
   const glides = new WeakMap(); // element -> its running glide
   const stopGlide = (el) => { const a = glides.get(el); if (a) { glides.delete(el); a.cancel(); } };
   let pins = null; // Map uid -> { x, y } while deaths are playing: everybody else stays exactly there
@@ -80,5 +112,5 @@ export function mountCorpses(X) {
   const releaseHold = () => (pins ? reflow(() => {}, true) : Promise.resolve());
   function clearCorpses() { for (const c of corpses.values()) c.remove(); corpses.clear(); pins = null; for (const el of minions()) el.style.translate = ''; }
 
-  return { corpses, ghostDeparted, killCorpse, applyHold, reflow, releaseHold, clearCorpses };
+  return { slotPt, corpses, ghostDeparted, killCorpse, applyHold, reflow, releaseHold, clearCorpses };
 }

@@ -3,7 +3,7 @@ import { isTH } from './i18n_data.js';
 // Static card/board drawing helpers copied from the Classic build.
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
-  const n = (d.name||'').toLowerCase(), ic = d.art ? d.art.icon : '';
+  const n = (d.name||'').toLowerCase(), ic = d.art ? d.art.icon : '', el = { fire: 'fire', water: 'ice', wind: 'lightning', holy: 'holy', shadow: 'shadow' }[d.elem]; // el: when neither name nor icon says it, its element does
   if (ic==='frost' || ic==='wave' || /cold|ice|storm gust|watery|snare|sandman/.test(n)) return 'ice';
   if (ic==='bolt' || /lightning|jupitel|vermilion|soul|mystical/.test(n)) return 'lightning';
   if (ic==='flame' || /fire|meteor|magnum|dragon|warm|solar|crimson/.test(n)) return 'fire';
@@ -13,7 +13,7 @@ export function vfxStyleOf(d){
   if (ic==='tonic' || /venom|poison/.test(n)) return 'poison';
   if (ic==='shuriken' || ic==='dagger' || /shadow|sonic|grimtooth|rolling|kunai|shuriken|kagerou|petal|clone/.test(n)) return 'shadow';
   if (ic==='blade' || ic==='lance' || ic==='hammer' || /bash|spear|cart|mammon|kick|stance/.test(n)) return 'physical';
-  return 'arcane';
+  return el || 'arcane';
 }
 export const ICONS = {
   beast:(L,D)=>`<path d="M18 28 L34 12 L44 30 L56 30 L66 12 L82 28 L78 56 L62 80 L50 88 L38 80 L22 56Z" fill="${L}"/>`,

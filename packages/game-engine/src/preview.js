@@ -28,17 +28,26 @@ function previewDead(c, ref) {
   if (f) return f.m.hp <= 0;
   return !c.players.some((p) => p.hand.some((h) => h.uid === ref.uid)); // bounced back to hand is not a death
 }
+// 'health/armor' of a unit; dead = 0; null when it left the board alive (returned to a hand)
+function healthOf(c, ref) {
+  if (ref.kind === 'hero') { const p = c.players[ref.side]; return `${Math.max(0, p.hp)}/${p.armor}`; }
+  const f = findMinion(c, ref.uid); if (f) return `${Math.max(0, f.m.hp)}/0`;
+  return previewDead(c, ref) ? '0/0' : null;
+}
 // Which of {target, attacker} would die if `action` happened now. Uses the real rules (spell damage,
 // element bonus, armor, divine shield, poison, counter...). Random outcomes must die in every sampled run.
 // action: { type: 'attack', from, target } | { type: 'power', target } | { type: 'play', hand, target } | { type: 'loc', uid, target }
 export function previewLethal(g, side, action) { return previewAction(g, side, action).dies; }
-// dies: refs that die in every sampled run; weak: refs that take element-advantage damage (dealDamage's +50%, min +1)
+// dies: refs that die in every sampled run; weak: refs that take element-advantage damage (dealDamage's +50%, min +1);
+// adv: the same refs with the reason { ref, ae, te, base, amt } (ae beats te; damage before and after the bonus, summed over its hits)
+// hp: { ref, hp, armor } for every unit on the board whose Health or Armor will change, only when every sampled run agrees (0 = dies)
 export function previewAction(g, side, action) {
-  const none = { dies: [], weak: [] };
+  const none = { dies: [], weak: [], adv: [], hp: [] };
   if (!action || !action.target) return none;
   const watch = [action.target];
   if (action.type === 'attack' && action.from) watch.push(action.from);
-  const runs = [], weak = [];
+  const units = []; for (const p of g.players) { units.push({ side: p.side, kind: 'hero' }); for (const m of p.board) if (!m.isLocation) units.push({ side: p.side, kind: 'minion', uid: m.uid }); }
+  const after = [], runs = [], weak = [], adv = [];
   for (const seed of [11, 977, 40503]) {
     try {
       const c = previewCopy(g, side, seed);
@@ -48,11 +57,15 @@ export function previewAction(g, side, action) {
       else if (action.type === 'play') ok = playCard(c, side, action.hand, action.target);
       else if (action.type === 'loc') ok = activateLocation(c, side, action.uid, action.target);
       if (ok === false) return none;
-      runs.push(watch.map((r) => previewDead(c, r)));
-      if (seed === 11) for (const ev of c.events) if (ev.type === 'dmg' && ev.weak && !weak.some((w) => sameRef(w, ev.ref))) weak.push(ev.ref);
+      runs.push(watch.map((r) => previewDead(c, r))); after.push(units.map((r) => healthOf(c, r)));
+      if (seed === 11) for (const ev of c.events) if (ev.type === 'dmg' && ev.weak) {
+        const seen = adv.find((w) => sameRef(w.ref, ev.ref)); if (seen) { seen.base += ev.adv.base; seen.amt += ev.amt; continue; }
+        weak.push(ev.ref); adv.push({ ref: ev.ref, ...ev.adv, amt: ev.amt });
+      }
     } catch { return none; }
   }
-  return { dies: watch.filter((r, i) => runs.every((run) => run[i])), weak };
+  return { dies: watch.filter((r, i) => runs.every((run) => run[i])), weak, adv,
+    hp: units.map((ref, i) => ({ ref, now: healthOf(g, ref), then: after.map((a) => a[i]) })).filter(({ now, then }) => then[0] && then[0] !== now && then.every((t) => t === then[0])).map(({ ref, then }) => { const [hp, armor] = then[0].split('/').map(Number); return { ref, hp, armor }; }) };
 }
 // Damage an effect would deal right now (spell damage included); null if it does not deal damage.
 export function effectDamagePreview(g, side, e, isSpell) {

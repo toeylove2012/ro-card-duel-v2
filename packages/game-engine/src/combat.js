@@ -9,19 +9,19 @@ import { MAX_BOARD, elementOf, emit, note, pick, foe, R, MR, makeMinion, findMin
 function heroElem(g, side) { return g.heroes[g.players[side].heroId].elem || null; }
 export function dealDamage(g, ref, amt, srcSide, opts = {}) {
   if (amt <= 0) return 0;
-  let weak = false;
+  let weak = false, adv = null; // adv: why the hit is bigger { ae beats te, damage before the bonus }
   const ae = opts.elem || null;
   if (ae && ELEMENT_ADVANTAGE[ae]) {
     let te = null;
     if (ref.kind === 'hero') te = heroElem(g, ref.side); else { const f = findMinion(g, ref.uid); if (f) te = elementOf(g.cards[f.m.id]); }
-    if (te && ELEMENT_ADVANTAGE[ae] === te) { amt = Math.max(amt + 1, Math.ceil(amt * 1.5)); weak = true; }
+    if (te && ELEMENT_ADVANTAGE[ae] === te) { adv = { ae, te, base: amt }; amt = Math.max(amt + 1, Math.ceil(amt * 1.5)); weak = true; }
   }
   let dealt = 0, targetSide; // events carry Health / Armor before (hp0, armor0) and after the hit, so the UI can show each hit land
   if (ref.kind === 'hero') {
     targetSide = ref.side; const p = g.players[ref.side], hp0 = p.hp, armor0 = p.armor; let rem = amt;
     if (p.armor > 0) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
     p.hp -= rem; dealt = amt;
-    emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor });
+    emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor, ...(adv && { adv }) });
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;
@@ -30,7 +30,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     const hp = m.hp;
     if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
     if (opts.freeze && m.hp > 0) setFrozen(g, m);
-    dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp });
+    dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp, ...(adv && { adv }) });
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
   if (dealt > 0 && srcSide !== null && srcSide !== undefined && targetSide !== srcSide) trackQuest(g, srcSide, 'damage_dealt', dealt);

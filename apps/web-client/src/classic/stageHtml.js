@@ -6,6 +6,7 @@ export const STAGE_INNER = `  <div id="shaker">
       <div id="envSeam"></div>
     </div>
     <div id="arenaGlow"></div>
+    <div id="stageShade" aria-hidden="true"></div>
     <canvas id="vfxDecal" width="1600" height="900" aria-hidden="true"></canvas>
 
     <div id="enemyHand"></div>
@@ -60,6 +61,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <div id="logPanel"><button id="logToggle">&#9662; Combat Log</button><ol id="log"></ol></div>
   </div>
 
+  <canvas id="vfxGL" width="1600" height="900" aria-hidden="true"></canvas>
   <canvas id="vfxCanvas" width="1600" height="900"></canvas>
   <svg id="arrowLayer" viewBox="0 0 1600 900">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ff6a3d"/></marker></defs>
@@ -68,6 +70,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <circle id="arrowTip" r="20" cx="-100" cy="-100"/>
   </svg>
   <div id="skullLayer" aria-hidden="true"></div>
+  <div id="elemHintLayer" aria-hidden="true"></div>
   <div id="elemBadgeLayer" aria-hidden="true"></div>
   <div id="fx"></div>
   <div id="drawLayer"></div>

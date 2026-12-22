@@ -127,3 +127,26 @@ test('a Deathrattle summons where its minion stood, in order, also when neighbou
   play(g, 'mg_fire_ball'); assert.deepEqual(ids(), ['A', 'P', 'P', 'B', 'P', 'P']); assert.equal(row.length, 5);
   const uids = g.players[1].board.map((m) => m.uid); assert.ok(uids[1] < uids[2], 'left to right');
 });
+test('the aim preview explains the element bonus on both sides, and matches the real hit', () => {
+  const by = (el) => Object.keys(CARDS).find((k) => CARDS[k].type === 'minion' && E.elementOf(CARDS[k]) === el && !CARDS[k].counter);
+  const g = setup(), fire = put(g, 0, { atk: 4, hp: 20 }, by('fire')), wind = put(g, 1, { atk: 3, hp: 20 }, by('wind')), water = put(g, 1, { atk: 3, hp: 20 }, by('water'));
+  const look = (t) => E.previewAction(g, 0, { type: 'attack', from: ref(fire), target: ref(t) }).adv;
+  assert.deepEqual(look(wind), [{ ref: ref(wind), ae: 'fire', te: 'wind', base: 4, amt: 6 }], 'fire beats wind');
+  assert.deepEqual(look(water), [{ ref: ref(fire), ae: 'water', te: 'fire', base: 3, amt: 5 }], 'water strikes back harder');
+  swing(g, fire, ref(wind)); assert.equal(wind.hp, 14); assert.equal(fire.hp, 17);
+});
+test('the aim preview shows the Health everyone will have, and stays silent about random results', () => {
+  const g = setup(), a = put(g, 0, { atk: 6, hp: 5 }), t = put(g, 1, { atk: 2, hp: 9 }), other = put(g, 1, { hp: 4 });
+  const see = (action) => E.previewAction(g, 0, action).hp.map((x) => [x.ref.uid || 'hero' + x.ref.side, x.hp, x.armor]);
+  assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0], [t.uid, 3, 0]]);
+  a.atk = 20; assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0], [t.uid, 0, 0]], 'a kill reads 0');
+  a.atk = 6; g.players[1].armor = 4; assert.deepEqual(see({ type: 'attack', from: ref(a), target: hero(1) }), [['hero1', 28, 0]], 'Armor first');
+  t.shield = true; assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0]], 'Divine Shield: no change');
+  assert.equal(t.hp, 9); assert.equal(other.hp, 4);
+});
+test('every Legendary minion has its own entrance', async () => {
+  const { entryOf, entryFrames } = await import('../../../apps/web-client/src/classic/stage/entries.js');
+  const kinds = new Set();
+  for (const d of Object.values(CARDS)) { if (d.type !== 'minion') continue; const legend = d.rarity === 'legend', e = entryOf(d, legend, E.elementOf(d)); if (legend) { assert.ok(e.big && e.kind !== 'drop', d.id); kinds.add(e.kind); } if (e.kind !== 'drop') assert.ok(entryFrames(e.kind, e.hit).frames.length >= 3, d.id); }
+  assert.ok(kinds.size >= 8, [...kinds].join());
+});
