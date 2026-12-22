@@ -71,6 +71,7 @@ export function makeMinion(g, id, side) {
     cleave: !!d.cleave, counter: d.counter || 0, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
     spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker,
     frozen: false, frozenTurn: 0, attackedTurn: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
+    ...(d.titan ? { titan: true, titanUsed: 0, titanTurn: -1 } : {}), // three skills, one per turn; titanUsed = bits of the skills already used
     golden: !!g.goldCtx // cosmetic: set while a golden card (or golden minion's Last Breath) resolves
   };
 }

@@ -17,9 +17,14 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - **Language:** UI defaults to English (`en`) with a 100% complete Thai (`th`) toggle. Every new UI string, card text, log line and banner needs both languages.
 
 ## 2b. Card text and hand buffs
+- Cards print keyword NAMES only (`<b>Rush</b>`), never what they mean, and no flavor line (`flavor` / `flavorTH` fields show in Inspect). Definitions live in `classic/keywords.js` and show on hover, hold and Inspect.
 - Card text is shown through `classic/cardText.js`: `keepWords()` breaks lines between words (EN + TH) and `liveText()` puts Spell Damage into the printed numbers. Never add `<br>` or spaces by hand to fix a line break.
 - A new damage spell kind that uses `sd` also gets a line in `SPELL_NUMBERS` (`game-engine/src/preview.js`). `test/live-cards.test.mjs` checks every card.
 - Hand buffs: `{ "kind": "buffHand", "atk": 1, "hp": 1, "type": "minion" | "weapon", "tribe": "...", "n": 1 }` (no `n` = every matching card). Works in spells, Arrival, Last Breath, Hero Powers and Locations.
+
+## 2c. Titans
+- A minion with `titan: [3 skills]` in `cards.json` uses one skill per turn (0 Mana, also on the turn it lands), each once; the one with `last: true` opens after the other two; it cannot attack until all three are used. Silence removes the skills and lets it attack.
+- `film: "samurai"` on the last skill plays the ink film (`classic/fx/ultimate.js`, `classic/stage/film.js`). A new film needs an entry in `FILMS` with the eye positions of that card's art. Keep full-screen flashes to one or two per film.
 
 ## 3. Single source of truth
 

@@ -106,8 +106,30 @@ export function usePower(g, side, target) {
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
+// ---------- Titans ----------
+// A Titan has three skills. It uses one per turn (0 Mana, also on the turn it lands) and each only once; the last one (`last: true`)
+// opens when the other two are spent. Until all three are used it cannot attack. Silence takes the skills and lifts the ban.
+export const TITAN_ALL = 7;
+export const titanSkills = (g, m) => (m && m.titan && g.cards[m.id].titan) || null;
+export const titanBound = (m) => !!(m && m.titan && m.titanUsed !== TITAN_ALL);
+export function titanReady(g, m, k = null) { // can it use skill k (or any skill) right now?
+  const list = titanSkills(g, m); if (!list || m.hp <= 0 || g.over || g.pending || g.active !== m.side || m.titanTurn === g.turn) return false;
+  const free = (i) => !(m.titanUsed & (1 << i)) && (!list[i].last || list.every((s, j) => j === i || m.titanUsed & (1 << j)));
+  return k === null ? list.some((_, i) => free(i)) : !!list[k] && free(k);
+}
+export function useTitan(g, side, uid, k) {
+  const f = findMinion(g, uid); if (!f || f.side !== side || !Number.isInteger(k) || !titanReady(g, f.m, k)) return false;
+  const m = f.m, d = g.cards[m.id], s = d.titan[k];
+  m.titanUsed |= 1 << k; m.titanTurn = g.turn; m.stealth = false;
+  note(g, `${m.name} uses ${s.name}.`);
+  emit(g, 'titan', { side, uid, id: m.id, k, last: !!s.last });
+  const prevGold = g.goldCtx; g.goldCtx = !!m.golden;
+  try { runEffect(g, s.effect, side, s.self ? MR(m) : null, MR(m), false, false, undefined, d.elem); } finally { g.goldCtx = prevGold; }
+  resolveDeaths(g); resolveQuests(g);
+  return true;
+}
 export function minionCanAttack(g, m) {
-  if (!m || m.isLocation || m.hp <= 0 || m.frozen || m.attacks <= 0 || m.atk <= 0) return false;
+  if (!m || m.isLocation || m.hp <= 0 || m.frozen || m.attacks <= 0 || m.atk <= 0 || titanBound(m)) return false;
   if (g.over || g.pending || g.active !== m.side) return false;
   if (!m.sick || m.charge) return true;
   if (m.rush) return attackTargets(g, m.side).some((t) => t.kind === 'minion');

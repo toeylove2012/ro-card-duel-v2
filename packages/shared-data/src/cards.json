@@ -241,13 +241,14 @@
     "hp": 1,
     "token": true,
     "artKey": "art_baphomet_true",
-    "text": "<i>Baphomet Slave (Labyrinth Forest).</i>",
+    "text": "",
     "art": {
       "icon": "hornskull",
       "c1": "#ff7a98",
       "c2": "#3a0818"
     },
-    "tribe": "Demon"
+    "tribe": "Demon",
+    "flavor": "Baphomet Slave (Labyrinth Forest)."
   },
   "tok_bigfoot": {
     "name": "Bigfoot",
@@ -258,13 +259,14 @@
     "taunt": true,
     "token": true,
     "artKey": "art_bigfoot_savage",
-    "text": "<b>Taunt</b>. <i>Eddga Slave (Payon Forest).</i>",
+    "text": "<b>Taunt</b>.",
     "art": {
       "icon": "beast",
       "c1": "#d89860",
       "c2": "#4a240a"
     },
-    "tribe": "Brute"
+    "tribe": "Brute",
+    "flavor": "Eddga Slave (Payon Forest)."
   },
   "tok_valk_slave": {
     "name": "Valkyrie",
@@ -275,13 +277,14 @@
     "shield": true,
     "token": true,
     "artKey": "sig_valkyrie",
-    "text": "<b>Divine Shield</b>. <i>Randgris Slave (Odin Shrine).</i>",
+    "text": "<b>Divine Shield</b>.",
     "art": {
       "icon": "crown",
       "c1": "#fff3b0",
       "c2": "#6a4a08"
     },
-    "tribe": "Angel"
+    "tribe": "Angel",
+    "flavor": "Randgris Slave (Odin Shrine)."
   },
   "tok_dark_illusion": {
     "name": "Dark Illusion",
@@ -292,12 +295,13 @@
     "stealth": true,
     "token": true,
     "artKey": "art_dark_lord",
-    "text": "<b>Stealth</b>. <i>Dark Lord Slave (Glast Heim).</i>",
+    "text": "<b>Stealth</b>.",
     "art": {
       "icon": "hornskull",
       "c1": "#c878ff",
       "c2": "#260638"
-    }
+    },
+    "flavor": "Dark Lord Slave (Glast Heim)."
   },
   "tok_nine_tail": {
     "name": "Nine Tail",
@@ -308,13 +312,14 @@
     "charge": true,
     "token": true,
     "artKey": "art_nine_tail",
-    "text": "<b>Charge</b>. <i>Moonlight Slave (Payon Cave).</i>",
+    "text": "<b>Charge</b>.",
     "art": {
       "icon": "flame",
       "c1": "#ffbe60",
       "c2": "#5a1a06"
     },
-    "tribe": "Brute"
+    "tribe": "Brute",
+    "flavor": "Moonlight Slave (Payon Cave)."
   },
   "q_knight": {
     "name": "Trial of the Knight",
@@ -682,7 +687,7 @@
       "draw": 1
     },
     "text": "Destroy enemy Locations, give all friendly minions <b>Divine Shield</b> &amp; gain <b>3 Armor</b>.",
-    "textTH": "ทำลายพื้นที่ของศัตรู มินเนี่ยนฝั่งเราทุกตัวได้<b>โล่ศักดิ์สิทธิ์</b> และรับ<b>เกราะ 3</b>",
+    "textTH": "ทำลายสถานที่ของศัตรู มินเนี่ยนฝั่งเราทุกตัวได้<b>โล่ศักดิ์สิทธิ์</b> และรับ<b>เกราะ 3</b>",
     "art": {
       "icon": "sunshield",
       "c1": "#98e0ff",
@@ -1418,7 +1423,7 @@
       "kind": "locJuperos"
     },
     "text": "<b>Location (3):</b> Gain <b>+2 Zeny/+2 Coins</b> &amp; deal <b>2 dmg</b> to a random enemy.",
-    "textTH": "<b>พื้นที่ (3):</b> รับ <b>+2 Zeny</b> และ <b>+2 Coins</b> ทำดาเมจ <b>2</b> ใส่ศัตรูแบบสุ่ม",
+    "textTH": "<b>สถานที่ (3):</b> รับ <b>+2 Zeny</b> และ <b>+2 Coins</b> ทำดาเมจ <b>2</b> ใส่ศัตรูแบบสุ่ม",
     "art": {
       "icon": "nova",
       "c1": "#ffb068",
@@ -1434,14 +1439,16 @@
     "atk": 2,
     "hp": 1,
     "rush": true,
-    "text": "<b>Rush</b>. <i>Swift knight mount.</i>",
+    "text": "<b>Rush</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "beast",
       "c1": "#f09a58",
       "c2": "#4a1808"
     },
-    "tribe": "Brute"
+    "tribe": "Brute",
+    "flavor": "Swift knight mount.",
+    "flavorTH": "พาหนะอัศวินสุดไว"
   },
   "sw_iron_guard": {
     "id": "sw_iron_guard",
@@ -1598,7 +1605,7 @@
     "hp": 3,
     "counter": 2,
     "tribe": "Undead",
-    "text": "<b>Counter 2</b> (deals 2 dmg back when hit).",
+    "text": "<b>Counter 2</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "lance",
@@ -1656,7 +1663,7 @@
     "atk": 3,
     "hp": 4,
     "cleave": true,
-    "text": "<b>Cleave</b> (also damages adjacent minions).",
+    "text": "<b>Cleave</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "lance",
@@ -2019,7 +2026,7 @@
     "atk": 1,
     "hp": 2,
     "poison": true,
-    "text": "<b>Poisonous</b> (destroys any minion it damages).",
+    "text": "<b>Poisonous</b>.",
     "cardClass": "thief",
     "art": {
       "icon": "dagger",
@@ -2037,7 +2044,7 @@
     "atk": 2,
     "hp": 2,
     "stealth": true,
-    "text": "<b>Stealth</b> (untargetable until it attacks).",
+    "text": "<b>Stealth</b>.",
     "cardClass": "thief",
     "art": {
       "icon": "sprite",
@@ -2322,14 +2329,16 @@
     "cost": 1,
     "atk": 2,
     "hp": 1,
-    "text": "<i>Keen marksman.</i>",
+    "text": "",
     "cardClass": "archer",
     "art": {
       "icon": "bow",
       "c1": "#8ee078",
       "c2": "#143d16"
     },
-    "tribe": "Demon"
+    "tribe": "Demon",
+    "flavor": "Keen marksman.",
+    "flavorTH": "พลซุ่มยิงตาเหยี่ยว"
   },
   "ar_ankle": {
     "id": "ar_ankle",
@@ -3610,7 +3619,7 @@
     "atk": 1,
     "hp": 2,
     "windfury": true,
-    "text": "<b>Windfury</b> (attacks twice per turn).",
+    "text": "<b>Windfury</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sun",
@@ -3651,7 +3660,7 @@
       "amount": 2,
       "giantBonus": 3
     },
-    "text": "Deal 2 dmg (+3 vs <b>Big</b> minions with 5+ HP).",
+    "text": "Deal 2 dmg (+3 vs <b>Big</b>).",
     "cardClass": "taekwon",
     "art": {
       "icon": "wave",
@@ -3776,7 +3785,7 @@
       "giantBonus": 3,
       "target": "any"
     },
-    "text": "<b>Arrival:</b> 2 dmg (+3 vs <b>Big</b> 5+ HP / 20+ Hero).",
+    "text": "<b>Arrival:</b> 2 dmg (+3 vs <b>Big</b>).",
     "cardClass": "taekwon",
     "art": {
       "icon": "flame",
@@ -3856,7 +3865,7 @@
       "amount": 4,
       "giantBonus": 4
     },
-    "text": "Deal 4 dmg (+4 vs <b>Big</b> targets: 5+ HP or 20+ Hero).",
+    "text": "Deal 4 dmg (+4 vs <b>Big</b>).",
     "cardClass": "taekwon",
     "art": {
       "icon": "sun",
@@ -4977,7 +4986,7 @@
       "armor": 4
     },
     "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy enemy Locations. <b>Divine Shield</b> your minions. +4 Armor.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลายพื้นที่ของศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลายสถานที่ของศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
   },
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",
@@ -5003,7 +5012,7 @@
       "noRefresh": true
     },
     "text": "<b>Windfury</b>. <b>Arrival:</b> Your Spells cost <b>(2) less</b> this turn. Draw a card.",
-    "textTH": "<b>ตีสองครั้ง</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>2</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
+    "textTH": "<b>ตีเบิ้ล</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>2</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_maya": {
     "id": "mvp_card_maya",
@@ -5052,7 +5061,7 @@
       "hp": 0
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2 Attack</b>.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
+    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
   },
   "mvp_card_moonlight": {
     "id": "mvp_card_moonlight",
@@ -5077,7 +5086,7 @@
       "n": 1
     },
     "text": "<b>Rush</b>. <b>Windfury</b>. <b>Arrival:</b> Draw a card.",
-    "textTH": "<b>พุ่งชน</b> <b>ตีสองครั้ง</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
+    "textTH": "<b>จู่โจมไว</b> <b>ตีเบิ้ล</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
   },
   "mvp_card_white_lady": {
     "id": "mvp_card_white_lady",
@@ -5134,23 +5143,55 @@
     "name": "Incantation Samurai Card",
     "nameTH": "การ์ด Samurai Specter",
     "type": "minion",
-    "cost": 6,
-    "atk": 7,
-    "hp": 4,
+    "cost": 7,
+    "atk": 5,
+    "hp": 8,
     "tribe": "Demi-Human",
     "rarity": "legend",
-    "rush": true,
     "mvpDrop": true,
     "mvpBossKey": "boss_samurai",
     "mvpFloor": "40F",
     "artKey": "art_boss_samurai",
     "elem": "shadow",
-    "battlecry": {
-      "kind": "shatterArmor",
-      "amount": 3
-    },
-    "text": "<b>Rush</b>. <b>Arrival:</b> Destroy the enemy Hero's Armor, then deal <b>3 damage</b> to it.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ทำลายเกราะทั้งหมดของฮีโร่ศัตรู แล้วทำ <b>3 ดาเมจ</b> ใส่ฮีโร่ศัตรู"
+    "titan": [
+      {
+        "name": "Break Armor",
+        "icon": "armor",
+        "effect": {
+          "kind": "shatterArmor",
+          "amount": 3
+        },
+        "text": "Destroy the enemy Hero's <b>Armor</b>, then deal <b>3 damage</b> to it.",
+        "textTH": "ทำลาย<b>เกราะ</b>ทั้งหมดของฮีโร่ศัตรู แล้วทำ <b>3 ดาเมจ</b>"
+      },
+      {
+        "name": "Two-Hand Quicken",
+        "icon": "quicken",
+        "self": true,
+        "effect": {
+          "kind": "buff",
+          "atk": 0,
+          "hp": 0,
+          "grantWindfuryAlways": true
+        },
+        "text": "Gain <b>Windfury</b>.",
+        "textTH": "ได้รับ<b>ตีเบิ้ล</b>"
+      },
+      {
+        "name": "Hell's Judgement",
+        "icon": "judgement",
+        "last": true,
+        "film": "samurai",
+        "effect": {
+          "kind": "aoeAll",
+          "amount": 4
+        },
+        "text": "Deal <b>4 damage</b> to ALL enemies.",
+        "textTH": "ทำ <b>4 ดาเมจ</b> ใส่ศัตรูทั้งหมด"
+      }
+    ],
+    "text": "<b>Titan</b>.",
+    "textTH": "<b>ไททัน</b>"
   },
   "mvp_card_osiris": {
     "id": "mvp_card_osiris",
@@ -5224,7 +5265,7 @@
       "amount": 2
     },
     "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions and <b>Freeze</b> them.",
-    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b>"
+    "textTH": "<b>พลังเวท +2</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b>"
   },
   "mvp_card_doppel": {
     "id": "mvp_card_doppel",
@@ -5245,7 +5286,7 @@
     "artKey": "art_boss_doppel",
     "elem": "shadow",
     "text": "<b>Rush</b>. <b>Windfury</b>.",
-    "textTH": "<b>พุ่งชน</b> <b>ตีสองครั้ง</b>"
+    "textTH": "<b>จู่โจมไว</b> <b>ตีเบิ้ล</b>"
   },
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
@@ -5270,7 +5311,7 @@
       "hp": 1
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2/+1</b>.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
+    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
   },
   "mvp_card_orc_hero": {
     "id": "mvp_card_orc_hero",
@@ -5338,8 +5379,8 @@
     "mvpFloor": "75F-B",
     "artKey": "art_boss_baphomet",
     "elem": "shadow",
-    "text": "<b>Rush</b>. <b>Cleave</b> (attacks also hit minions next to the target).",
-    "textTH": "<b>พุ่งชน</b> <b>ฟันกวาด</b> (โจมตีโดนมินเนี่ยนข้างเป้าหมายด้วย)"
+    "text": "<b>Rush</b>. <b>Cleave</b>.",
+    "textTH": "<b>จู่โจมไว</b> <b>ตีกระจาย</b>"
   },
   "mvp_card_hibram": {
     "id": "mvp_card_hibram",
@@ -5363,7 +5404,7 @@
       "amount": 2
     },
     "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
-    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "textTH": "<b>พลังเวท +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_ifrit": {
     "id": "mvp_card_ifrit",
@@ -5387,7 +5428,7 @@
       "amount": 3
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Deal <b>3 damage</b> to all enemy minions.",
-    "textTH": "<b>พุ่งชน</b> <b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_valkyrie": {
     "id": "mvp_card_valkyrie",
@@ -5439,7 +5480,7 @@
       "noRefresh": true
     },
     "text": "<b>Spell Damage +2</b>. <b>Arrival:</b> Your Spells cost <b>(3) less</b> this turn. Draw a card.",
-    "textTH": "<b>เวทแรง +2</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>3</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
+    "textTH": "<b>พลังเวท +2</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>3</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_entweihen": {
     "id": "mvp_card_entweihen",
@@ -5464,7 +5505,7 @@
       "hits": 4
     },
     "text": "<b>Spell Damage +3</b>. <b>Arrival:</b> Deal <b>2 damage</b> to a random enemy <b>4</b> times.",
-    "textTH": "<b>เวทแรง +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่ศัตรูแบบสุ่ม <b>4 ครั้ง</b>"
+    "textTH": "<b>พลังเวท +3</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่ศัตรูแบบสุ่ม <b>4 ครั้ง</b>"
   },
   "mvp_card_naght": {
     "id": "mvp_card_naght",
@@ -5489,7 +5530,7 @@
       "amount": 4
     },
     "text": "<b>Rush</b>. <b>Lifesteal</b>. <b>Arrival:</b> Deal <b>4 damage</b> to all enemy minions.",
-    "textTH": "<b>พุ่งชน</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "textTH": "<b>จู่โจมไว</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "rz_appa": {
     "id": "rz_appa",

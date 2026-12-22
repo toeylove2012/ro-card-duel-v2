@@ -55,6 +55,7 @@ export function submit(m, side, a) {
     case 'power': return E.usePower(g, side, target) ? '' : 'cannot use the Hero Power';
     case 'attack': { const from = realRef(side, a.from); return from && from.side === side && target && E.attack(g, side, from, target) ? '' : 'cannot attack'; }
     case 'location': return Number.isInteger(a.uid) && E.activateLocation(g, side, a.uid, target) ? '' : 'cannot use that Location';
+    case 'titan': return Number.isInteger(a.uid) && E.useTitan(g, side, a.uid, a.k) ? '' : 'cannot use that skill';
     case 'refine': { const i = handIdx(); return i >= 0 && E.doRefine(g, side, i, a.enriched === true) ? '' : 'cannot refine that'; }
     case 'endTurn': E.endTurn(g); return '';
     default: return 'unknown action';

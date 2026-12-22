@@ -9,7 +9,7 @@ test('combat log: no English sentence is left in Thai', () => {
   const names = new Set(), lines = new Set(); let heroes = null;
   fuzz(150, { seed: 21, onGame: (g) => {
     heroes = g.heroes;
-    for (const c of Object.values(g.cards)) names.add(c.name);
+    for (const c of Object.values(g.cards)) { names.add(c.name); for (const k of c.titan || []) names.add(k.name); }
     for (const h of Object.values(g.heroes)) [h.name, h.power && h.power.name, h.p2Name, h.phase2Power && h.phase2Power.name].forEach((n) => names.add(n));
     const push = g.log.push.bind(g.log); g.log.forEach((l) => lines.add(l)); g.log.push = (l) => { lines.add(l); return push(l); };
   } });

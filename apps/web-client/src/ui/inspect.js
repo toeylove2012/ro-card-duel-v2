@@ -2,6 +2,9 @@
 // Unowned = spectral blue blueprint, owned = full colour + x1/x2. Parchment panel on the right
 // (lore, set, rarity, Obtain), crafting pedestal below the card (Disenchant | dust crystal | Create) with Undo.
 import { keepWords } from '../classic/cardText.js';
+import { cardKeywords, kwTip } from '../classic/keywords.js';
+import { previewFilm } from '../classic/stage/film.js';
+import { SFX } from '../match/sound.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
@@ -69,7 +72,8 @@ export function openInspect(host, id, { onClose } = {}) {
       : (s.dust || 0) < craft ? L('Not enough Arcane Dust', 'Arcane Dust ไม่พอ') : '';
     const disGain = e.normal > 0 ? dis.normal : e.golden > 0 ? dis.golden : dis.normal;
     const keepStarter = n <= (STARTER_COPIES[id] || 0); // Starter Original copies (like Hearthstone Basic) can't be disenchanted
-    const lore = RO_LOCATION_LORE[id] ? (isTH() ? RO_LOCATION_LORE[id].loreTh : RO_LOCATION_LORE[id].loreEn) : '';
+    const lore = RO_LOCATION_LORE[id] ? (isTH() ? RO_LOCATION_LORE[id].loreTh : RO_LOCATION_LORE[id].loreEn) : (isTH() && c.flavorTH) || c.flavor || '';
+    const kws = cardKeywords(c); if (c.type === 'location') kws.push('location'); if (c.type === 'weapon') kws.push('weapon');
     const setName = c.mvpDrop ? L('Endless Tower MVP', 'MVP หอคอยไร้สิ้นสุด') : STARTER_OF[id] ? L('Core · Starter', 'ชุดหลัก · เริ่มต้น') : L('Core', 'ชุดหลัก');
     const cls = (c.cardClass || 'neutral') === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[c.cardClass]?.name || c.cardClass;
     const z = zoom();
@@ -91,7 +95,11 @@ export function openInspect(host, id, { onClose } = {}) {
         </div>
         <aside class="ins-parch">
           <h3>${esc(c.name)}</h3>
+          ${c.titan && c.titan.some((k) => k.film) ? `<button type="button" class="ins-film">&#9654; ${L('Watch the final skill', 'ดูท่าใหญ่')}</button>` : ''}
           ${lore ? `<p class="ins-flavor">${esc(lore)}</p>` : ''}
+          <div class="ins-text">${keepWords(isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || '')}</div>
+          ${kws.length ? `<div class="ins-kw">${keepWords(kws.map((k) => kwTip(k)).join(''))}</div>` : ''}
+          ${c.titan ? `<ul class="ins-titan">${c.titan.map((k) => `<li class="${k.last ? 'last' : ''}"><b>${esc(k.name)}</b> ${keepWords(isTH() ? k.textTH : k.text)}</li>`).join('')}</ul>` : ''}
           <dl>
             <dt>${L('Type', 'ประเภท')}</dt><dd>${esc(typeLabel(c))}</dd>
             <dt>${L('Class', 'คลาส')}</dt><dd>${esc(cls)}</dd>
@@ -101,7 +109,6 @@ export function openInspect(host, id, { onClose } = {}) {
           </dl>
           <div class="ins-obtain${c.mvpDrop ? ' mvp' : ''}"><b>${L('Obtain:', 'แหล่งที่มา:')}</b> ${esc(obtainText(id))}</div>
           <div class="ins-rule">${L(`Collection limit: ${cap} ${cap > 1 ? 'copies' : 'copy'} (Legendary 1, others 2). Extra copies from packs turn into Arcane Dust.`, `เพดานคอลเลกชัน: ${cap} ใบ (Legendary 1 ใบ ใบอื่น 2 ใบ) ใบเกินจากซองจะกลายเป็น Arcane Dust อัตโนมัติ`)}</div>
-          <div class="ins-text">${keepWords(isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || '')}</div>
         </aside>
       </div>`;
     const $ = (q) => ov.querySelector(q);
@@ -118,6 +125,7 @@ export function openInspect(host, id, { onClose } = {}) {
       undo.push(snap(st)); const g = en.normal > 0 ? (en.normal--, dis.normal) : (en.golden--, dis.golden); st.dust = (st.dust || 0) + g; saveEcon(st);
       msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); flash('dis'); render();
     };
+    const fb = $('.ins-film'); if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: c, art: CM.cardArtImg(c), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
     const u = $('.ins-undo'); if (u) u.onclick = () => {
       const p = undo.pop(); if (!p) return; const st = loadEcon();
       if (p.entry) st.collection[id] = { ...p.entry }; else delete st.collection[id];
@@ -134,6 +142,8 @@ export function openInspect(host, id, { onClose } = {}) {
 const CSS = `
 .ins-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;font-family:Georgia,'Noto Sans Thai',serif;color:#3a2410}
 .ins-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,20,10,.55),rgba(4,3,2,.88));backdrop-filter:blur(9px) saturate(.8);-webkit-backdrop-filter:blur(9px) saturate(.8)}
+.ins-titan{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#4a2a14}.ins-titan li{padding:5px 9px;border-left:3px solid #a3182c;background:#a3182c14}.ins-titan li.last{border-color:#d9781a;background:#d9781a1f}
+.ins-film{display:block;margin:6px auto 10px;min-height:44px;padding:0 20px;border:0;border-left:4px solid #ff2a44;background:linear-gradient(100deg,#1a0a0e,#5a0d1c);color:#fff;font:800 15px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer}
 @media (pointer:coarse){.ins-bg{backdrop-filter:none!important;background:radial-gradient(ellipse at 50% 45%,rgba(24,16,8,.88),rgba(4,3,2,.96))}}
 .ins-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid #e8c476;background:radial-gradient(circle at 40% 35%,#7a5424,#2a1a08);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 0 0 3px #2a1708,0 4px 12px #000c}
 .ins-x:hover{filter:brightness(1.2)}
@@ -180,7 +190,8 @@ const CSS = `
 .ins-obtain{padding:8px 10px;border-radius:8px;background:rgba(122,84,38,.14);border:1.5px solid rgba(122,84,38,.4);font:600 14px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#2a1606}
 .ins-obtain b{color:#6e1606}.ins-obtain.mvp{background:rgba(255,170,40,.2);border-color:#c98a1a}
 .ins-rule{margin-top:10px;font:500 12px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#6a4a26}
-.ins-text{margin-top:10px;padding-top:10px;border-top:1px dashed #a07a46;font:500 13px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#3a2410}
+.ins-text:empty{display:none}.ins-kw{margin:8px 0 10px;display:grid;gap:4px;font:500 12.5px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#4a2a14}.ins-kw b{color:#6e1606}.ins-parch dl{border-top:1px dashed #a07a46;padding-top:8px}
+.ins-text{margin:0 0 8px;font:500 13px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#3a2410}
 .ins-text b{color:#6e1606}
 @media (max-aspect-ratio:5/4){.ins-main{flex-direction:column;overflow:auto;max-height:100vh;padding:60px 0 20px}.ins-parch{width:min(92vw,440px);max-height:none}}
 @media (max-height:520px){.ins-main{gap:14px}.ins-pedestal{padding:6px 8px;gap:6px}.ins-btn{min-width:84px;height:44px;font-size:12px}.ins-btn b{font-size:13px}.ins-dust b{font-size:16px}.ins-count{font-size:14px;padding:0 10px}

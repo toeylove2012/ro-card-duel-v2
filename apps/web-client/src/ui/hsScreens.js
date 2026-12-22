@@ -125,7 +125,7 @@ export function mountCollectionBook(box, ctx) {
     const q = st.q.trim().toLowerCase();
     return poolFor(tab).filter((id) => { const c = cards[id];
       if (st.mana !== 'all' && (st.mana === '7' ? c.cost < 7 : c.cost !== +st.mana)) return false;
-      if (q && !(`${c.name} ${String(c.text || '').replace(/<[^>]+>/g, '')} ${isTH() ? thCardText(c.text || '') : ''}`.toLowerCase().includes(q))) return false;
+      if (q && !(`${c.name} ${String(c.text || '').replace(/<[^>]+>/g, '')} ${isTH() ? `${c.nameTH || ''} ${String(c.textTH || thCardText(c.text || '')).replace(/<[^>]+>/g, '')}` : ''}`.toLowerCase().includes(q))) return false;
       return true; });
   }
   function cardHTML(id, s) {
@@ -219,7 +219,11 @@ export function mountCollectionBook(box, ctx) {
     box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.tab = el.dataset.tab; st.page = 0; render(); }));
     box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; render(); }));
     $('#hbPrev').onclick = () => turnPage(-1); $('#hbNext').onclick = () => turnPage(1);
-    const sb = $('#hbSearch'); sb.oninput = () => { st.q = sb.value; st.page = 0; refreshBook(); };
+    const sb = $('#hbSearch'); sb.oninput = () => {
+      st.q = sb.value; st.page = 0;
+      if (st.q.trim() && !filtered(st.tab).length) { const k = tabs().find((t) => filtered(t).length); if (k) { st.tab = k; box.querySelectorAll('.hb-tab').forEach((e) => { const on = e.dataset.tab === k; e.classList.toggle('on', on); if (on) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); } } // the card is in another class: go there
+      refreshBook();
+    };
     { const on = box.querySelector('.hb-tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } // tab strip scrolls to the open class
     $('#hbCraft').onclick = () => { st.craft = !st.craft; render(); };
     wireCards(); wireRest();

@@ -1,7 +1,7 @@
 // Hover / long-press preview: enlarged card, related cards, keyword help, live minion status.
 import * as H from '../helpers.js';
 import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from '../i18n.js';
-import { TH_KEYWORDS } from '../i18n_data.js';
+import { cardKeywords, kwTip } from '../keywords.js';
 import { keepWords, liveText } from '../cardText.js';
 import { U } from './common.js';
 
@@ -10,51 +10,6 @@ export function mountPreview(X) {
   const { E, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, handFace, stage, stagePt, V } = X;
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
-  const KW_EN = {
-    taunt: ['Taunt', 'Enemies must attack this minion first.'], shield: ['Divine Shield', 'Ignores the first damage taken.'],
-    charge: ['Charge', 'Can attack immediately on the turn played.'], battlecry: ['Arrival', 'Triggers when played from your hand.'],
-    deathrattle: ['Last Breath', 'Triggers when this minion dies.'], quest: ['RO Job Quest', 'Play to track your class trial and evolve mid-game!'],
-    cleave: ['Cleave', 'Also damages minions adjacent to the target when attacking.'], counter: ['Counter', 'Deals bonus retaliation damage when attacked.'],
-    poison: ['Poisonous', 'Destroys any minion it deals damage to.'], stealth: ['Stealth', 'Cannot be targeted by enemies until it attacks.'],
-    windfury: ['Windfury', 'Can attack TWICE each turn.'], combo: ['Combo', 'Triggers a stronger bonus if you played another card earlier this turn.'],
-    spellDmg: ['Spell Damage', 'Increases the damage of all your Spells.'], spellGrow: ['Spell Growth', 'Gains +1/+1 every time you cast a Spell.'],
-    frozen: ['Frozen', 'Skips its next attack.'], secret: ['Secret Trap', 'Hidden above your Hero until an enemy triggers it!'],
-    location: ['RO Location', 'Activate on your turn for 0 Mana (-1 Durability, 1-turn cooldown). Cannot be attacked.'],
-    rush: ['Rush', 'Can attack enemy minions immediately on the turn played (not Heroes).'], lifesteal: ['Lifesteal', 'Damage dealt also restores that much Health to your Hero.'],
-    weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
-    forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).'],
-    memory: ['Memory', 'Returner resource (0–5). Memory (X): if you have at least X Memory when you play the card, its upgraded effect happens and X Memory is spent.'],
-    predict: ['Predict', 'Predict X: look at the top X cards of your deck, put 1 on top and the rest on the bottom.'],
-    contract: ['Contract', 'A price you pay when the card is played (take damage, your opponent draws…) for a stronger effect.']
-  };
-  Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and keywords from a minion.'], freeze: ['Freeze', 'A Frozen character skips its next attack.'],
-    hero: ['Job Card', 'Play it to change job: new hero portrait and Hero Power. Not a spell.'] });
-  const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
-    silence: ['ใบ้ (Silence)', 'ลบข้อความ ความสามารถ บัฟ และคีย์เวิร์ดทั้งหมดของมินเนี่ยน'], freeze: ['แช่แข็ง (Freeze)', 'ตัวที่ถูกแช่แข็งจะข้ามการโจมตีครั้งถัดไป'],
-    hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'] };
-  const kwTip = (k, struck) => { const p = isTH() ? (KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k]) : KW_EN[k]; return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
-  // canonical keyword detection: never from translated text
-  const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
-    ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
-    ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
-    ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
-  function effectKws(e, out) {
-    if (!e || typeof e !== 'object') return;
-    if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');
-    if (e.kind === 'freezeEnemy' || e.kind === 'freezeAttackerAndArmor' || e.freeze) out.add('freeze');
-    if (e.kind === 'discover') out.add('discover');
-  }
-  function cardKeywords(d) {
-    const out = new Set(KW_KEYS.filter((k) => d[k]));
-    if (d.freezeAttacker) out.add('freeze');
-    if (d.memory || d.rzSpentReq) out.add('memory'); if (d.predict) out.add('predict'); if (d.contract) out.add('contract');
-    if (d.isSecret) out.add('secret'); if (d.type === 'quest') out.add('quest'); if (d.type === 'hero') out.add('hero');
-    [d.effect, d.battlecry, d.deathrattle, d.onEquip, d.secret && d.secret.effect].forEach((e) => effectKws(e, out));
-    const raw = String(d.text || '').replace(/<[^>]+>/g, ' ');
-    for (const [w, k] of TEXT_KW) if (new RegExp(`\\b${w}\\b`).test(raw)) out.add(k);
-    return [...out];
-  }
-  const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];
   // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
   const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow'];
   // one extractor for hand + board: printed keywords, then the minion's current state on top
@@ -86,16 +41,18 @@ export function mountPreview(X) {
   }
   const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? 'ธาตุ' + (ELEM_LABEL_TH[el] || m.label) : m.label + ' element'}</b></div>` : ''; };
   const previewContent = (g, el) => { const r = rawContent(g, el); if (r && r.tips) r.tips = keepWords(r.tips); return r; };
+  // a Titan's skills, on the board with what is spent, in hand as a list
+  const titanTips = (d, m) => (d.titan && !(m && m.silenced) ? kwTip('titan') + d.titan.map((s, k) => { const used = m && m.titanUsed & (1 << k); return `<div${used ? ' class="kw-struck"' : ''}><b>${s.last ? '◆ ' : '◇ '}${s.name}</b>${used ? ` (${U('used', 'ใช้แล้ว')})` : ''}: ${isTH() ? s.textTH : s.text}${s.last ? ` <small>${U('Opens after the other two.', 'ใช้ได้หลังใช้อีก 2 สกิลครบ')}</small>` : ''}</div>`; }).join('') : '');
   function rawContent(g, el) {
     const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge'), lgEl = el.closest('.log-card');
-    if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: elemTip(d) + cardKeywords(d).map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
+    if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: titanTips(d) + elemTip(d) + cardKeywords(d).filter((k) => k !== 'titan').map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
-      const kws = cardKeywords(d); if (d.type === 'weapon') kws.push('weapon', 'forge');
+      const kws = cardKeywords(d).filter((k) => k !== 'titan'); if (d.type === 'weapon') kws.push('weapon', 'forge');
       const cost = E.effectiveCost(g, 0, inst);
       const a = inst.atkBuff || 0, h = inst.hpBuff || 0, buff = d.type === 'minion' && (a || h) ? `<div class="pv-chips"><span class="chip ${a < 0 || h < 0 ? 'bad' : 'good'}">${U('Buffed in hand', 'บัฟบนมือ')} ${a < 0 ? '' : '+'}${a}/${h < 0 ? '' : '+'}${h}</span></div>` : '';
       const face = handFace(g, inst, d, cost), up = (face.nums || []).filter((x) => x.now !== x.base), sd = E.spellBonus(g, 0), sdTip = up.length && sd ? `<div><b>${U('Spell Damage', 'พลังเวท')} +${sd}</b> ${U('is already in the green numbers.', 'รวมอยู่ในตัวเลขสีเขียวแล้ว')}</div>` : '';
-      return { d, main: cardBox(d, face), tips: buff + sdTip + elemTip(d) + kws.map((k) => kwTip(k)).join('') };
+      return { d, main: cardBox(d, face), tips: buff + sdTip + titanTips(d) + elemTip(d) + kws.map((k) => kwTip(k)).join('') };
     }
     if (minEl) {
       const f = E.findMinion(g, +minEl.dataset.uid); if (!f) return null; const m = f.m, d = cards[m.id];
@@ -124,12 +81,12 @@ export function mountPreview(X) {
       if (m.hp < m.maxHp) chips.push(`<span class="chip bad">${U('Damaged', 'บาดเจ็บ')} ${Math.max(0, m.hp)}/${m.maxHp}</span>`);
       const strip = chips.length ? `<div class="pv-chips">${chips.join('')}</div>` : '';
       const live = minionKeywords(m, d);
-      let kwHtml = live.map((k) => kwTip(k)).join('');
+      let kwHtml = live.filter((k) => k !== 'titan').map((k) => kwTip(k)).join('');
       if (m.silenced) { // show what Silence removed (anything printed that is not live any more)
         const lost = cardKeywords(d).filter((k) => !['quest', 'hero', 'secret'].includes(k) && !live.includes(k));
         kwHtml = kwTip('silence') + kwHtml + `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? (d.textTH || thCardText(d.text || '')) : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
       }
-      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: strip + (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + info + elemTip(d) + kwHtml };
+      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: strip + (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + titanTips(d, m) + info + elemTip(d) + kwHtml };
     }
     if (pwEl) {
       const o = pwEl.id === 'power-1' ? 1 : 0, P = g.players[o], pw = E.heroPower(g, o);

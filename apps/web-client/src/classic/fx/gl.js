@@ -141,7 +141,7 @@ const PI = {}; Object.keys(PALETTES).forEach((k, i) => { PI[k] = i; });
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 // Tileable noise, baked once: R soft fbm, G finer fbm, B cell cracks, A white noise
-function bakeNoise(n = 128) {
+export function bakeNoise(n = 128) {
   let sd = 7; const rnd = () => { sd = (Math.imul(sd, 1103515245) + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
   const grid = (g) => { const v = Float32Array.from({ length: g * g }, rnd); return (x, y) => { const fx = x * g, fy = y * g, i = Math.floor(fx), j = Math.floor(fy); let a = fx - i, b = fy - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const at = (p, r) => v[((r + g) % g) * g + ((p + g) % g)]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
   const fbm = (base) => { const o = [grid(base), grid(base * 2), grid(base * 4), grid(base * 8)]; return (x, y) => o[0](x, y) * 0.5 + o[1](x, y) * 0.27 + o[2](x, y) * 0.15 + o[3](x, y) * 0.08; };

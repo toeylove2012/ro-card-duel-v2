@@ -1,0 +1,62 @@
+// Keyword names and definitions, one place. Cards print only the NAME; the definition is shown when the card is hovered, held
+// (hand / board / History) or opened (Inspect). A new keyword needs: an entry here (EN + TH) and a line in TEXT_KW.
+import { isTH } from './i18n.js';
+import { TH_KEYWORDS } from './i18n_data.js';
+
+const KW_EN = {
+  taunt: ['Taunt', 'Enemies must attack this minion first.'], shield: ['Divine Shield', 'Ignores the first damage taken.'],
+  charge: ['Charge', 'Can attack immediately on the turn played.'], battlecry: ['Arrival', 'Triggers when played from your hand.'],
+  deathrattle: ['Last Breath', 'Triggers when this minion dies.'], quest: ['RO Job Quest', 'Play to track your class trial and evolve mid-game!'],
+  cleave: ['Cleave', 'Also damages minions adjacent to the target when attacking.'], counter: ['Counter', 'Deals bonus retaliation damage when attacked.'],
+  poison: ['Poisonous', 'Destroys any minion it deals damage to.'], stealth: ['Stealth', 'Cannot be targeted by enemies until it attacks.'],
+  windfury: ['Windfury', 'Can attack TWICE each turn.'], combo: ['Combo', 'Triggers a stronger bonus if you played another card earlier this turn.'],
+  spellDmg: ['Spell Damage', 'Increases the damage of all your Spells.'], spellGrow: ['Spell Growth', 'Gains +1/+1 every time you cast a Spell.'],
+  frozen: ['Frozen', 'Skips its next attack.'], secret: ['Secret Trap', 'Hidden above your Hero until an enemy triggers it!'],
+  location: ['RO Location', 'Activate on your turn for 0 Mana (-1 Durability, 1-turn cooldown). Cannot be attacked.'],
+  rush: ['Rush', 'Can attack enemy minions immediately on the turn played (not Heroes).'], lifesteal: ['Lifesteal', 'Damage dealt also restores that much Health to your Hero.'],
+  weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
+  forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).'],
+  memory: ['Memory', 'Returner resource (0–5). Memory (X): if you have at least X Memory when you play the card, its upgraded effect happens and X Memory is spent.'],
+  predict: ['Predict', 'Predict X: look at the top X cards of your deck, put 1 on top and the rest on the bottom.'],
+  contract: ['Contract', 'A price you pay when the card is played (take damage, your opponent draws…) for a stronger effect.']
+};
+Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and keywords from a minion.'], freeze: ['Freeze', 'A Frozen character skips its next attack.'],
+  hero: ['Job Card', 'Play it to change job: new hero portrait and Hero Power. Not a spell.'],
+  titan: ['Titan', 'Each turn, use one of its 3 skills (0 Mana, also on the turn it lands). It cannot attack until all 3 are used.'],
+  big: ['Big', 'A minion with 6 or more Health, or 5 or more Attack. Heroes are not Big.'],
+  zeny: ['Zeny', 'Merchant money. It stays between turns (max 20) and pays for stronger effects.'],
+  coins: ['Coins', 'Gunslinger ammo. They stay between turns (max 10) and pay for stronger effects.'],
+  immune: ['Immune', 'Takes no damage.'] });
+const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
+  silence: ['ใบ้ (Silence)', 'ลบข้อความ ความสามารถ บัฟ และคีย์เวิร์ดทั้งหมดของมินเนี่ยน'], freeze: ['แช่แข็ง (Freeze)', 'ตัวที่ถูกแช่แข็งจะข้ามการโจมตีครั้งถัดไป'],
+  hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'],
+  titan: ['ไททัน (Titan)', 'ใช้สกิลได้เทิร์นละ 1 สกิล จาก 3 สกิล (0 มานา ใช้ได้ตั้งแต่เทิร์นที่ลง) โจมตีไม่ได้จนกว่าจะใช้ครบทั้ง 3'],
+  big: ['ตัวใหญ่ (Big)', 'มินเนี่ยนที่มีเลือด 6 ขึ้นไป หรือพลังโจมตี 5 ขึ้นไป ไม่นับฮีโร่'],
+  zeny: ['Zeny', 'เงินของพ่อค้า เก็บข้ามเทิร์นได้ (สูงสุด 20) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
+  coins: ['Coins', 'กระสุนของกันสลิงเกอร์ เก็บข้ามเทิร์นได้ (สูงสุด 10) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
+  immune: ['ไม่รับดาเมจ (Immune)', 'ไม่ได้รับความเสียหายใดๆ'] };
+export const kwOf = (k, th = isTH()) => (th ? KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k] : KW_EN[k]); // [name, definition]
+export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
+// canonical keyword detection: never from translated text
+export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
+  ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
+  ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
+  ['Titan', 'titan'], ['Freezes', 'freeze'], ['Big', 'big'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
+  ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
+function effectKws(e, out) {
+  if (!e || typeof e !== 'object') return;
+  if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');
+  if (e.kind === 'freezeEnemy' || e.kind === 'freezeAttackerAndArmor' || e.freeze) out.add('freeze');
+  if (e.kind === 'discover') out.add('discover');
+}
+export function cardKeywords(d) {
+  const out = new Set(KW_KEYS.filter((k) => d[k]));
+  if (d.freezeAttacker) out.add('freeze');
+  if (d.memory || d.rzSpentReq) out.add('memory'); if (d.predict) out.add('predict'); if (d.contract) out.add('contract');
+  if (d.isSecret) out.add('secret'); if (d.type === 'quest') out.add('quest'); if (d.type === 'hero') out.add('hero');
+  [d.effect, d.battlecry, d.deathrattle, d.onEquip, d.secret && d.secret.effect].forEach((e) => effectKws(e, out));
+  const raw = String(d.text || '').replace(/<[^>]+>/g, ' ');
+  for (const [w, k] of TEXT_KW) if (new RegExp(`\\b${w}\\b`).test(raw)) out.add(k);
+  return [...out];
+}
+const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];

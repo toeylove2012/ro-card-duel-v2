@@ -1,5 +1,5 @@
 // The two AIs: the classic scoring AI (opponent) and the look-ahead AI (AUTO, enemy Returner).
-import { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, resolvePending } from './actions.js';
+import { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, resolvePending, titanReady, useTitan } from './actions.js';
 import { previewCopy } from './preview.js';
 import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
@@ -10,10 +10,21 @@ import { endTurn } from './turns.js';
 const AI = {
   value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
 };
+// a Titan's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
+function titanStep(g, side) {
+  for (const m of g.players[side].board) {
+    if (!titanReady(g, m)) continue;
+    const list = g.cards[m.id].titan, ks = list.map((_, k) => k).filter((k) => titanReady(g, m, k)), armor = g.players[foe(side)].armor > 0;
+    const k = ks.find((i) => armor && list[i].effect.kind === 'shatterArmor') ?? ks.find((i) => list[i].self) ?? ks[0];
+    if (useTitan(g, side, m.uid, k)) return true;
+  }
+  return false;
+}
 export function autoStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
+  if (titanStep(g, side)) return true;
   const p = g.players[side];
   const ji = p.hand.findIndex((c, i) => g.cards[c.id].type === 'hero' && canPlay(g, side, i));
   if (ji >= 0 && playCard(g, side, ji, null)) return true;
@@ -251,6 +262,7 @@ export function aiStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
+  if (titanStep(g, side)) return true;
   // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the Returner (Memory/Predict/Contract)
   if (side === 0 || isReturner(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
@@ -285,6 +297,7 @@ function rzMinionValue(m, own) {
   if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
   if (m.hp <= 0) return 0;
   let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0);
+  if (m.titan && m.titanUsed !== 7) v += [0, 1, 2].reduce((s, k) => s + (m.titanUsed & (1 << k) ? 0 : k === 2 ? 7 : 2.5), 0); // skills still to come
   if (m.frozen) v *= own ? 0.85 : 0.7;
   return v;
 }

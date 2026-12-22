@@ -115,8 +115,21 @@ const COMBAT = {
   mend: () => voice((a, t) => chime(a, t, [659, 880, 1319], 0.035, 0.07, 0.8)), buff: () => voice((a, t) => chime(a, t, [523, 784, 1047], 0.03, 0.05, 0.5))
 };
 function VOICE_AOE(style, p) { voice((a, t) => { noise(a, t, 0.8, { f: 500, to: 1700, vol: 0.12, attack: 0.35 }); (VOICE.impact[style] || VOICE.impact.other)(a, t + 0.42, 0.7 + 0.5 * p); thump(a, t + 0.42, 0.2 + 0.1 * p, 80, 0.55); }); }
+// the Titan film: long quiet, short steel. Each has its own beat in stage/film.js
+const direct = (fn) => (...x) => { const ac = acx(); if (ac) try { fn(ac, ac.currentTime + 0.005, ...x); } catch {} };
+const steel = (a, t, f, vol, dur) => [1, 1.47, 2.09, 2.56, 3.38].forEach((k, i) => partial(a, t, f * k, dur / (1 + i * 0.45), vol / (1 + i * 0.7), 'sine', -f * k * 0.02));
+const FILM = {
+  filmDrain: direct((a, t) => { noise(a, t, 0.5, { f: 5200, to: 140, vol: 0.16 }); partial(a, t, 150, 0.6, 0.14, 'sine', -95); }),
+  filmEyes: direct((a, t) => { thump(a, t, 0.5, 58, 0.5); thump(a, t + 0.3, 0.36, 52, 0.5); partial(a, t, 41, 1.0, 0.10, 'sawtooth', 6); noise(a, t + 0.1, 0.62, { f: 900, to: 7200, vol: 0.045, type: 'bandpass', attack: 0.5 }); }),
+  filmInk: direct((a, t) => { noise(a, t, 0.32, { f: 3600, to: 300, vol: 0.26, attack: 0.01 }); thump(a, t + 0.12, 0.55, 72, 0.7); noise(a, t + 0.12, 0.10, { f: 1900, vol: 0.3 }); thump(a, t + 0.62, 0.3, 64, 0.5); }),
+  filmCut: direct((a, t, i) => { noise(a, t, 0.10, { f: 7800, to: 2400, vol: 0.26, type: 'highpass', attack: 0.002 }); noise(a, t, 0.16, { f: 1400, to: 260, vol: 0.20 }); steel(a, t, 1480 + (i % 4) * 210, 0.035, 0.34); thump(a, t, 0.24, 130, 0.12); }),
+  filmSheath: direct((a, t) => { noise(a, t + 0.05, 0.66, { f: 2600, to: 6400, vol: 0.035, type: 'bandpass', q: 5, attack: 0.3 }); steel(a, t + 0.02, 2350, 0.022, 0.8); }),
+  filmClick: direct((a, t) => { noise(a, t, 0.03, { f: 5200, vol: 0.34, type: 'bandpass', q: 1.5, attack: 0.001 }); steel(a, t, 2940, 0.05, 0.5); }),
+  filmSun: direct((a, t) => { noise(a, t, 0.32, { f: 180, to: 3400, vol: 0.22, attack: 0.28 }); partial(a, t, 82, 0.32, 0.16, 'sawtooth', 170); }),
+  filmBlast: direct((a, t) => { noise(a, t, 1.9, { f: 3400, to: 60, vol: 0.42, attack: 0.002 }); thump(a, t, 0.46, 92, 1.3); thump(a, t + 0.05, 0.45, 48, 1.8); noise(a, t + 0.2, 1.6, { f: 1200, to: 200, vol: 0.12, type: 'bandpass', attack: 0.2 }); for (let i = 0; i < 9; i++) noise(a, t + 0.3 + i * 0.11, 0.05, { f: 900 + Math.random() * 2600, vol: 0.05, type: 'bandpass', q: 3 }); })
+};
 export const SFX = {
-  ...COMBAT,
+  ...COMBAT, ...FILM,
   play: () => voice((a, t) => noise(a, t, 0.16, { f: 1500, to: 4200, vol: 0.07, type: 'bandpass', attack: 0.05 })), hit: () => tone(140, 0.14, 'sawtooth', 0.07, -60), heal: () => tone(660, 0.18, 'sine', 0.05, 220),
   die: () => COMBAT.crumble(), cutin: () => voice((a, t) => { noise(a, t, 0.3, { f: 700, to: 6500, vol: 0.14, type: 'bandpass', attack: 0.12 }); thump(a, t + 0.12, 0.26, 85, 0.5); chime(a, t + 0.14, [1175, 1760, 2349], 0.03, 0.02, 0.9); }), win: () => voice((a, t) => { thump(a, t, 0.34, 90, 0.7); noise(a, t, 0.7, { f: 900, to: 6000, vol: 0.12, type: 'bandpass', attack: 0.25 });
     [[392, 0.1], [523.25, 0.28], [659.25, 0.46], [783.99, 0.64]].forEach(([f, d]) => { partial(a, t + d, f, 0.5, 0.07, 'triangle'); partial(a, t + d, f / 2, 0.5, 0.04, 'sawtooth'); }); thump(a, t + 0.86, 0.3, 80, 0.8);

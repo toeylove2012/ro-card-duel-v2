@@ -9,7 +9,7 @@ export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
     cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, impactFrame, recoil, cutIn,
     minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
-    showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
+    playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
   const ICON = { fire: '\u{1F525}', water: '\u2744', wind: '\u26A1', holy: '\u2728', shadow: '\u263E' }; // same marks as H.ELEM_META
   const STYLE_COL = { fire: '#ff7a2a', ice: '#7fd8ff', lightning: '#a9b8ff', holy: '#ffe06a', heal: '#7dff9a', poison: '#a4f04a', shadow: '#b45cff', arrow: '#c8f08a', bullet: '#ffa94a', physical: '#ffcf7a', arcane: '#c08cff' };
@@ -38,13 +38,13 @@ export function mountPlayback(X) {
     let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; V.snap0 = snap;
     let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
     // the events one action produced: up to the next play / attack / power / turn
-    const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn'].includes(evs[k].type)) k++; return k; };
+    const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn', 'titan'].includes(evs[k].type)) k++; return k; };
     // how a spell's damage is shown: 'single' (projectile per hit), 'aoe' (one sweep over the hit sides, hits land together),
     // 'barrage' (random multi-hit like Final Loop: brisk ~140ms missiles)
     let hitMode = 'single', hitLast = -1, aoeSides = null, hitSrc = null;
     // ONE classifier for every action that deals damage (spell, minion Battlecry / Arrival, Deathrattle, Secret, Hero Power):
     // style + origin point + how its hits are shown. `stops` = event types that end this action's damage group.
-    const STOP_ACT = ['play', 'attack', 'power', 'turn'];
+    const STOP_ACT = ['play', 'attack', 'power', 'turn', 'titan'];
     const styleOf = (d, fb = 'arcane') => { try { return (d && H.vfxStyleOf(d)) || fb; } catch { return fb; } };
     function classifyHits(i, style, src, stops = STOP_ACT) {
       const ends = typeof stops === 'function' ? stops : (x) => stops.includes(x.type);
@@ -119,6 +119,17 @@ export function mountPlayback(X) {
         } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
+      } else if (e.type === 'titan') {
+        const d = cards[e.id], s = d.titan[e.k], from = { side: e.side, kind: 'minion', uid: e.uid }, src = () => ptOfRef(from) || heroPt(e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(d), card: d, title: s.name, detail: (isTH() ? s.textTH : s.text).replace(/<[^>]+>/g, '') });
+        const has = classifyHits(i, 'shadow', src), hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg') : [];
+        const film = s.film && has ? playFilm({ film: s.film, card: d, from, targets: hits.map((x) => ({ ref: x.ref, img: x.ref.kind === 'hero' ? portraitOf(g.players[x.ref.side].heroId) : artOfId((snap[x.ref.uid] || {}).id) })).sort((a, b) => (a.ref.kind === 'hero') - (b.ref.kind === 'hero')), title: s.name, sub: isTH() ? s.textTH.replace(/<[^>]+>/g, '') : s.text.replace(/<[^>]+>/g, '') }) : null;
+        if (film) { castStyle = 'fire'; if (hitMode === 'aoe') aoeSides = null; else hitMode = 'aoe'; await film.impact; } // the film was the wave: everyone is hit at once
+        else {
+          await cutIn({ img: cardArtImg(d), name: s.name, sub: d.name.replace(/ Card$/, ''), color: '#ff3048', foe: e.side === 1 }); refresh();
+          const p = src(); if (p && s.self) { VFX.speedLines && VFX.speedLines(p); VFX.buffAura(p, false); sfx.buff && sfx.buff(); await pace(420); }
+          else if (p && hits[0]) { const tp = ptOfRef(hits[0].ref); VFX.stageDim(0.3, 0.6); if (tp) { impactFrame(tp, 90); VFX.addSlash(tp.x, tp.y, 'shadow', null, true, 1.5); } await pace(160); }
+        }
       } else if (e.type === 'attack') {
         acted = true;
         const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);

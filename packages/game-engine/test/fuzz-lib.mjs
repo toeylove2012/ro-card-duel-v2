@@ -46,6 +46,7 @@ export function legalActions(g) {
   for (const m of p.board) {
     if (m.isLocation) { if (m.durability > 0 && m.cooldown === 0) { const spec = E.locationTargetSpec(g, m); if (!spec || E.validTargets(g, s, spec).length) each(spec, `location ${m.id}`, (t) => E.activateLocation(g, s, m.uid, t)); } } else if (E.minionCanAttack(g, m)) E.minionTargets(g, m).forEach((t) => acts.push([`attack ${m.id}`, () => E.attack(g, s, { side: s, kind: 'minion', uid: m.uid }, t)]));
   }
+  for (const m of p.board) for (let k = 0; k < 3; k++) if (E.titanReady(g, m, k)) acts.push([`titan ${m.id} ${k}`, () => E.useTitan(g, s, m.uid, k)]);
   if (E.canHeroAttack(g, s)) E.attackTargets(g, s).forEach((t) => acts.push(['hero attack', () => E.attack(g, s, { side: s, kind: 'hero' }, t)]));
   return acts;
 }

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/index.js';
 import { setLangRaw, thCardText, TH_KEYWORDS } from '../../../apps/web-client/src/classic/i18n_data.js';
+import { cardKeywords, kwOf, TEXT_KW } from '../../../apps/web-client/src/classic/keywords.js';
 import { liveText, keepWords, thaiWords, brokenPiece } from '../../../apps/web-client/src/classic/cardText.js';
 import { CARDS, HEROES, QUESTS, KAFRA_POOLS } from '../../shared-data/src/index.js';
 
@@ -79,4 +80,19 @@ test('card text: the Thai text has no half-translated English and no broken tags
     if (left.length || (t.match(/<b>/g) || []).length !== (t.match(/<\/b>/g) || []).length) bad.push(`${id}: ${t}`);
   }
   assert.deepEqual(bad, []);
+});
+
+// ---------- cards print keyword names only; the definition lives in classic/keywords.js ----------
+test('card text: no explanation or flavor line behind a keyword', () => {
+  const bad = Object.entries(CARDS).filter(([, d]) => [d.text, d.textTH].some((t) => /<i>|<\/b>\s*\((?!\d)/.test(t || ''))).map(([k, d]) => `${k}: ${d.text}`);
+  assert.deepEqual(bad, []);
+});
+test('keywords: every one has an EN and TH definition, and the Thai card uses the same name as its definition', () => {
+  const bad = [];
+  for (const [id, d] of Object.entries(CARDS)) {
+    for (const k of cardKeywords(d)) for (const th of [false, true]) { const p = kwOf(k, th); if (!p || !p[1]) bad.push(`${id}: ${k} has no ${th ? 'TH' : 'EN'} definition`); }
+    const raw = String(d.text || '').replace(/<[^>]+>/g, ' '), th = (setLangRaw('th'), d.textTH || thCardText(d.text || '')).replace(/<[^>]+>/g, '');
+    for (const [w, k] of TEXT_KW) if (k !== 'quest' && new RegExp(`\\b${w}\\b`).test(raw) && !th.toLowerCase().includes(kwOf(k, true)[0].replace(/ \(.*/, '').replace(/s$/, '').toLowerCase())) bad.push(`${id}: ${w} -> ${th}`);
+  }
+  setLangRaw('en'); assert.deepEqual(bad, []);
 });

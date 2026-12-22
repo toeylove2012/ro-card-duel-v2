@@ -3,6 +3,7 @@ import { HEROES, L, esc, portrait } from './shared.js';
 import { endingHTML } from './ending.js';
 import { mvpDropSfx } from './sound.js';
 import { isTH } from '../classic/i18n.js';
+import { keepWords } from '../classic/cardText.js';
 import { formatReward, formatCountdown, towerRunInfo } from '../ui/meta.js';
 
 export function mountModals(M) {
@@ -15,6 +16,20 @@ export function mountModals(M) {
     }
     const left = info.nextAt ? formatCountdown(info.nextAt - Date.now()) : '';
     return `<div class="modal-sub">${L(`Weekly Run over · ${r.wins || 0} floor${r.wins === 1 ? '' : 's'} cleared.${left ? ` Next run in ${left}.` : ''}`, `จบการลงหอคอยประจำสัปดาห์ · ผ่าน ${r.wins || 0} ชั้น${left ? ` ลงรอบใหม่ได้อีกใน ${left}` : ''}`)}</div>`;
+  }
+  // a Titan's three skills: spent ones are struck out, the last one is chained until the other two are used
+  const TITAN_ICO = {
+    armor: '<path d="M32 6l20 7v16c0 14-8 23-20 29C20 52 12 43 12 29V13z" fill="none" stroke-width="4"/><path d="M36 10l-9 17 9 5-8 22"  fill="none" stroke-width="4"/>',
+    quicken: '<path d="M8 54L46 16M40 10l14 14M18 54L52 22" fill="none" stroke-width="4"/><path d="M8 26h14M6 36h10" fill="none" stroke-width="3"/>',
+    judgement: '<circle cx="32" cy="32" r="13" stroke="none"/><path d="M32 4a28 28 0 1 1-20 8" fill="none" stroke-width="4"/><path d="M6 42L58 22" fill="none" stroke-width="3"/>'
+  };
+  function titanHTML(uid) {
+    const f = M.E.findMinion(g, uid), list = f && f.side === 0 && M.E.titanSkills(g, f.m); if (!list || g.active !== 0 || st.busy || st.pendingFx || g.over) return '';
+    const m = f.m, spentNow = m.titanTurn === g.turn;
+    return `<div class="titan-pick"><div class="tp-head"><b>${esc(L(m.name.replace(/ Card$/, ''), m.name.replace(/ Card$/, '')))}</b><small>${spentNow ? L('Already used a skill this turn', 'เทิร์นนี้ใช้สกิลไปแล้ว') : L('Choose one skill', 'เลือกใช้ 1 สกิล')}</small></div><div class="tp-row">${list.map((s, k) => {
+      const used = !!(m.titanUsed & (1 << k)), ready = M.E.titanReady(g, m, k), locked = !used && s.last && !list.every((x, j) => j === k || m.titanUsed & (1 << j));
+      return `<button type="button" class="tp-skill${s.last ? ' last' : ''}${used ? ' used' : ''}${locked ? ' locked' : ''}${ready ? ' ready' : ''}" data-titan="${k}"${ready ? '' : ' aria-disabled="true"'}><svg viewBox="0 0 64 64" aria-hidden="true">${TITAN_ICO[s.icon] || TITAN_ICO.judgement}</svg><b>${esc(s.name)}</b><span>${keepWords(L(s.text, s.textTH))}</span><i>${used ? L('Used', 'ใช้แล้ว') : locked ? L('Use the other two first', 'ใช้อีก 2 สกิลก่อน') : ''}</i></button>`;
+    }).join('')}</div></div>`;
   }
   function modalHTML() {
     const P0 = g.players[0];
@@ -30,6 +45,7 @@ export function mountModals(M) {
       return endingHTML({ won: g.winner === -1 ? null : won, still: Date.now() - st.endAt > 2600, hero: P, foe: who(1), turn: Math.ceil(g.turn / 2), lines: formatReward(st.reward).split('\n').filter(Boolean), extra: opts.towerRun ? runOverHTML(won) : '',
         actions: `${opts.towerRun ? '' : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button>` });
     }
+    if (st.titan) { const html = titanHTML(st.titan); if (html) return html; st.titan = null; }
     const pd = g.pending; if (!pd) return '';
     if (pd.type === 'predict') {
       const top = pd.uids.map((u) => P0.deck.find((c) => c.uid === u)).filter(Boolean), hk = pd.hook || {};

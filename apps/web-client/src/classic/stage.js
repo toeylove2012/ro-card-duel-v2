@@ -17,6 +17,7 @@ import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
 import { mountFpsMeter } from './stage/fpsMeter.js';
 import { setHTML } from './stage/patch.js';
+import { mountFilm } from './stage/film.js';
 
 const EXTRA_CSS = `
 #clsRoot{position:fixed;inset:0;z-index:9000;background:#06080e;overflow:hidden}
@@ -166,7 +167,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.dr) icons.push(`<i class="mi mi-dr" title="Last Breath">${MI.skull}</i>`);
     }
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
-    return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge +
+    const pips = m.titan ? `<div class="titan-pips">${d.titan.map((s, k) => `<i class="${m.titanUsed & (1 << k) ? 'used' : ''}${s.last ? ' last' : ''}"></i>`).join('')}</div>` : '';
+    return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge + pips +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
       (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
@@ -270,6 +272,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (st.mode && st.mode.type === 'loc' && st.mode.uid === m.uid) cls.push('selected');
       } else {
         if (m.taunt) cls.push('taunt'); if (m.stealth) cls.push('stealth');
+        if (cards[m.id].titan) cls.push('titan'); if (E.titanBound(m)) cls.push('titan-bound'); if (o === 0 && active && !st.mode && E.titanReady(g, m)) cls.push('titan-ready');
         if (o === 0 && active && !st.mode && E.minionCanAttack(g, m)) cls.push(m.sick && m.rush && !m.charge ? 'rush-ready' : 'ready');
         if (st.mode && st.mode.type === 'attack' && st.mode.from.uid === m.uid) cls.push('selected');
         if (isT(st, { side: o, kind: 'minion', uid: m.uid })) cls.push('targetable');
@@ -408,7 +411,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogToggleLabel, renderLog } = combatLogPart;
   function playerHasMoves(g) {
     const P = g.players[0];
-    return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
+    return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m) || E.titanReady(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
   V.lastG = null; V.lastSt = null; V.lastActive = false; let modeInit = false;
   let lastTurnSide = null;
@@ -606,6 +609,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
+  Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);
   const compactHudPart = mountCompactHud(X); Object.assign(X, compactHudPart);
   const { hidePreview } = previewPart;

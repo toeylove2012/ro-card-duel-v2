@@ -51,6 +51,7 @@ export function silenceMinion(g, ref) {
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
   if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
   Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
+  if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
 }
 // every minion that enters the board goes through here, so the UI always gets its 'summon' event

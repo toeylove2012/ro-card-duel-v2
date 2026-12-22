@@ -41,6 +41,7 @@ export function mountInput(M) {
           if (spec) { const ts = E.validTargets(g, 0, spec); if (ts.length) { st.mode = { type: 'loc', uid: f.m.uid, targets: ts }; return render(); } return; }
           E.activateLocation(g, 0, f.m.uid, null); return afterAction();
         }
+        if (E.titanBound(f.m)) { cancel(); st.titan = f.m.uid; return render(); } // pick one of its skills
         if (E.minionCanAttack(g, f.m)) { cancel(); st.mode = { type: 'attack', from: ref, targets: E.minionTargets(g, f.m) }; return render(); }
       }
     }
@@ -71,6 +72,8 @@ export function mountInput(M) {
     if (c('#rfEquipBtn')) { const f = st.forge; if (f && !f.busy) { const i = g.players[0].hand.indexOf(f.inst); if (i >= 0 && E.canPlay(g, 0, i)) { st.forge = null; E.playCard(g, 0, i, null); return afterAction(); } } return; }
     if (c('#rfCloseBtn')) return M.forge.closeForge();
     if (c('#refineModal')) return; // clicks inside the Forge window never fall through to the board
+    if ((el = c('[data-titan]'))) { const uid = st.titan, k = +el.dataset.titan, f = E.findMinion(g, uid); if (!f || !E.titanReady(g, f.m, k)) return; st.titan = null; S.setModal(''); E.useTitan(g, 0, uid, k); return afterAction(); }
+    if (st.titan) { st.titan = null; return render(); } // a tap anywhere else closes the skill window
     if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
     if (c('#graveX')) { st.grave = false; return render(); }
     if (c('#again')) return M.leave(M.nav.again);
@@ -105,6 +108,7 @@ export function mountInput(M) {
     if (st.gone) return window.removeEventListener('keydown', onKey);
     if (ev.key !== 'Escape') return;
     if (S.handOpen()) S.setHandOpen(false);
+    if (st.titan) { st.titan = null; render(); }
     if (st.mode && !st.aimHold) { cancel(); render(); }
   };
   window.addEventListener('keydown', onKey);

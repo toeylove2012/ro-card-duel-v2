@@ -33,7 +33,7 @@ export function typeLabel(d) {
   if (d.isSecret) return U('Secret', 'กับดักลับ');
   if (d.type === 'spell') return U('Spell', 'เวทมนตร์');
   if (d.type === 'weapon') return U('Weapon', 'อาวุธ');
-  if (d.type === 'location') return U('Location', 'พื้นที่');
+  if (d.type === 'location') return U('Location', 'สถานที่');
   if (d.type === 'hero') return U('Job Card', 'การ์ดอาชีพ');
   if (d.type === 'quest') return U('Job Quest', 'เควสต์อาชีพ');
   return '';
