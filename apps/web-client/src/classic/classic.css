@@ -263,11 +263,14 @@ button{font-family:inherit;cursor:pointer}
 @keyframes floatUp{0%{opacity:0;transform:translate3d(-50%,-25%,0) scale(.45)}16%{opacity:1;transform:translate3d(-50%,-52%,0) scale(1.24)}32%{transform:translate3d(-50%,-58%,0) scale(1)}100%{opacity:0;transform:translate3d(-50%,-155%,0) scale(.96)}}
 #arrowLayer{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:150;visibility:hidden;opacity:0;contain:strict}
 #arrowLayer.on{visibility:visible;opacity:1}
-#arrowGlow{fill:none;stroke:#ff6a3d55;stroke-width:22;stroke-linecap:round}
-#arrowPath{fill:none;stroke:#ffbd82;stroke-width:11;stroke-linecap:round;stroke-dasharray:2 22}
+/* Hearthstone's aiming arrow: a dark rim so it reads on any board, a solid red shaft, light bars running to the target, a big head */
+#arrowGlow{fill:none;stroke:#2b0602;stroke-width:28;stroke-linecap:round;opacity:.88}
+#arrowBody{fill:none;stroke:#d8260f;stroke-width:19;stroke-linecap:round}
+#arrowPath{fill:none;stroke:#ffb58a;stroke-width:11;stroke-dasharray:13 17}
+#arrowHead{fill:#ee3216;stroke:#2b0602;stroke-width:5;stroke-linejoin:round}
 #arrowLayer.on #arrowPath{animation:dash .45s linear infinite}
-@keyframes dash{to{stroke-dashoffset:-24}}
-#arrowTip{fill:none;stroke:#ff6a3d;stroke-width:5}
+@keyframes dash{to{stroke-dashoffset:-30}}
+#arrowTip{fill:none;stroke:none;stroke-width:5}
 #arrowTip.valid{stroke:#6dff6a;stroke-width:7}
 #banner{position:absolute;left:0;right:0;top:338px;height:112px;display:flex;align-items:center;justify-content:center;font:900 56px Georgia,'Noto Sans Thai',serif;letter-spacing:2px;color:#ffeab0;text-shadow:0 0 24px #ff9a2a,0 4px 10px #000;opacity:0;pointer-events:none;z-index:300;background:linear-gradient(90deg,transparent,#090604dc 22%,#090604dc 78%,transparent);border-top:2px solid #ffd35a55;border-bottom:2px solid #ffd35a55}
 #banner.foe{color:#ffc4b4;text-shadow:0 0 22px #ff3a2a,0 4px 10px #000;border-color:#ff5a3a55}

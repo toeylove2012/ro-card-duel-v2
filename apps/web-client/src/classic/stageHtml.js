@@ -65,10 +65,9 @@ export const STAGE_INNER = `  <div id="shaker">
   <canvas id="vfxGL" width="1600" height="900" aria-hidden="true"></canvas>
   <canvas id="vfxCanvas" width="1600" height="900"></canvas>
   <svg id="arrowLayer" viewBox="0 0 1600 900">
-    <defs><marker id="ah" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ff6a3d"/></marker></defs>
-    <path id="arrowGlow" d=""/>
-    <path id="arrowPath" d="" marker-end="url(#ah)"/>
-    <circle id="arrowTip" r="20" cx="-100" cy="-100"/>
+    <path id="arrowGlow" d=""/><path id="arrowBody" d=""/><path id="arrowPath" d=""/>
+    <circle id="arrowTip" r="46" cx="-100" cy="-100"/>
+    <path id="arrowHead" d="M0 0 L-52 -33 L-42 0 L-52 33 Z"/>
   </svg>
   <div id="skullLayer" aria-hidden="true"></div>
   <div id="elemHintLayer" aria-hidden="true"></div>

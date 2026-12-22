@@ -142,7 +142,7 @@ export function mountCompactHud(X) {
       const c = vw / 2 + f.cx * vh, half = (f.span * vh) / 2, pw = rx($('#power-0')); left = Math.max(c - half, pw ? pw.right + 6 : 0); right = Math.min(c + half, vw - 8);
       const col = rx(H$('#hudMana')); if (col) right = Math.min(right, col.left - 4);
     }
-    const tilt = open ? 16 : 20; // tilted corners of the end cards stick out this many card units
+    const tilt = open ? 19 : 20; // tilted corners of the end cards stick out this many card units
     V.HSPAN = Math.max(CARD_W, (right - left) / unit - 2 * tilt);
     h.style.setProperty('--hspan', V.HSPAN.toFixed(0) + 'px');
     const tx = (left + tilt * unit - V.LEFT) / V.SCALE - 400, ty = (topV - V.TOP) / V.SCALE - 680; // #hand sits at stage (400, 680)

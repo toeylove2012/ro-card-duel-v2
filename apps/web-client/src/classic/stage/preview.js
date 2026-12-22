@@ -155,7 +155,7 @@ export function mountPreview(X) {
   // One group: [main card][reward / token cards][keyword box]. Reward cards sit to the RIGHT of the main card;
   // the group flips (row-reverse) only when it would not fit inside the right edge.
   function showPreview(el) {
-    const g = V.lastG; if (!g || !el) return hidePreview();
+    const g = V.lastG; if (!g || !el || (V.lastSt && V.lastSt.mode)) return hidePreview(); // while aiming the target and its numbers stay clear
     const c = previewContent(g, el); if (!c) return hidePreview();
     const isHand = !!el.closest('#hand');
     if (isHand && !V.handOpen) return hidePreview(); // docked hand: tap/click opens the hand first

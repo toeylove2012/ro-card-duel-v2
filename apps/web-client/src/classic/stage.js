@@ -505,11 +505,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- arrow while targeting (stage coords, 1600x900) ----------
   const arrow = {
     set(from, to) {
-      const layer = $('#arrowLayer'), path = $('#arrowPath'), glow = $('#arrowGlow'), tip = $('#arrowTip');
-      if (!from || !to) { layer.classList.remove('on'); tip.classList.remove('valid'); path.setAttribute('d', ''); glow.setAttribute('d', ''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
-      const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 90, d = `M${from.x},${from.y} Q${mx},${my} ${to.x},${to.y}`;
-      path.setAttribute('d', d); glow.setAttribute('d', d); tip.setAttribute('cx', to.x); tip.setAttribute('cy', to.y);
-      layer.classList.add('on');
+      const layer = $('#arrowLayer'), tip = $('#arrowTip'), line = (d) => { for (const id of ['#arrowGlow', '#arrowBody', '#arrowPath']) $(id).setAttribute('d', d); };
+      if (!from || !to) { layer.classList.remove('on'); tip.classList.remove('valid'); line(''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
+      if (!layer.classList.contains('on')) { layer.classList.add('on'); X.hidePreview(); } // aiming: nothing may cover the target
+      // the shaft bows sideways and upwards, so it stays a curve even straight up, and always ends pointing at the target
+      const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, bend = Math.min(110, len * 0.2) * (dx < -1 ? 1 : -1), c = { x: (from.x + to.x) / 2 - (dy / len) * bend, y: (from.y + to.y) / 2 + (dx / len) * bend };
+      const ang = Math.atan2(to.y - c.y, to.x - c.x), cut = Math.min(44, len * 0.6); // the shaft stops inside the head
+      line(len < 30 ? '' : `M${from.x},${from.y} Q${c.x.toFixed(1)},${c.y.toFixed(1)} ${(to.x - Math.cos(ang) * cut).toFixed(1)},${(to.y - Math.sin(ang) * cut).toFixed(1)}`);
+      $('#arrowHead').setAttribute('transform', `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(1)}) scale(${V.COMPACT_ON ? 1.25 : 1})`);
+      tip.setAttribute('cx', to.x); tip.setAttribute('cy', to.y);
     },
     valid(v) { $('#arrowTip').classList.toggle('valid', !!v); }
   };
