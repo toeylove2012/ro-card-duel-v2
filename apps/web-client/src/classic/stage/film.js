@@ -71,7 +71,7 @@ export function mountFilm(X) {
     })();
     setTimeout(() => close(), 14000 / V.SPEED); // never leave the screen covered (a sleeping tab, a lost context)
     canvas.addEventListener('webglcontextlost', close);
-    ov.addEventListener('click', (e) => { e.stopPropagation(); if (film3 && t < P.blast) { t = P.blast; for (const k of ['ink', 'name', 'field', 'sheath', 'click', ...P.cuts.map((_, i) => 'c' + i)]) fired.add(k); ov.classList.remove('named'); ov.classList.add('cut'); } });
+    ov.addEventListener('click', (e) => { e.stopPropagation(); if (film3 && t < P.blast) { t = P.blast; for (const k of ['drain', 'eyes', 'ink', 'name', 'field', 'sheath', 'click', ...P.cuts.map((_, i) => 'c' + i)]) fired.add(k); rootEl.classList.add('film-on'); ov.classList.remove('named'); ov.classList.add('wide', 'cut'); } });
     return { impact, done, close };
   }
   return { playFilm };

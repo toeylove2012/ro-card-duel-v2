@@ -39,7 +39,7 @@ const SCENES = {
     float sw = exp(-t * 9.0); vec2 q = p * rot(0.10 - 0.05 * t + sw * 2.6 * exp(-length(p) * 1.4)); q *= 1.0 - 0.35 * sw;
     float g = fb(q * 1.5 + 5.0), g2 = fb(q * 4.0 + 9.0);
     vec3 pap = vec3(0.86, 0.855, 0.84) - 0.30 * smoothstep(0.52, 0.86, fb(q * 0.8 + 1.7)) - 0.05 * g2;
-    pap *= 1.0 - 0.30 * dot(p, p) / (a0 * a0) * 2.0;
+    pap *= 1.0 - 0.30 * dot(p, p) / (max(a0, 1.0) * max(a0, 1.0)) * 2.0;
     float z = mix(0.80, 0.70, 1.0 - exp(-t * 3.0)); vec2 uv = vec2(0.550, 0.44) + vec2(q.x * 0.75, q.y) * z + vec2(0.03 * t, 0.012 * t);
     vec3 a = crisp(uv, 0.9); float l = lum(a), inside = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x) * smoothstep(0.0, 0.03, uv.y) * smoothstep(1.0, 0.97, uv.y);
     vec2 fd = (uv - vec2(0.635, 0.52)) / vec2(0.30, 0.52); float body = smoothstep(1.02, 0.72, length(fd) + (g - 0.5) * 0.65) * inside;   // a torn, wet edge around the figure
@@ -70,7 +70,7 @@ const SCENES = {
       vec3 c = mix(vec3(1.0, 0.985, 0.97), vec3(0.04, 0.0, 0.01), hair * step(0.012, wd) * 0.85); float halo = exp(-max(0.0, abs(d.y) - wd) * (26.0 + 90.0 * (1.0 - fade))) * (0.25 + 0.75 * fade);
       c = mix(c, vec3(1.0, 0.72, 0.24), u_gold); vec3 hc = mix(vec3(0.95, 0.02, 0.08), vec3(1.0, 0.42, 0.02), u_gold);
       vec2 s = p - u_ln[i].xy; s = s * rot(u_ln[i].z); s.x *= 0.55; float an = atan(s.y, s.x), r = length(s), R = 0.17 * smoothstep(0.0, 0.10, t) * (0.35 + 1.25 * N(vec2(an * 0.955, sd)).g * N(vec2(an * 0.318, sd * 2.0)).r * 2.0);   // the splash
-      float ink = smoothstep(R, R * 0.86, r) * smoothstep(0.9, 0.35, t) * (1.0 - u_gold); float dr = step(0.80, N(s * 3.3 + sd).a) * 0.0;
+      float ink = smoothstep(R, R * 0.86, r) * smoothstep(0.9, 0.35, t) * (1.0 - u_gold);
       o = mix(o, vec4(0.03, 0.02, 0.03, 1.0), ink);
       o.rgb = mix(o.rgb, hc, halo * on * 0.9); o.a = max(o.a, halo * on * 0.85); o.rgb = mix(o.rgb, c, core * on); o.a = max(o.a, core * on);
     }

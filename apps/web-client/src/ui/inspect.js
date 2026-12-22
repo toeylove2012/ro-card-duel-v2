@@ -4,7 +4,7 @@
 import { keepWords } from '../classic/cardText.js';
 import { cardKeywords, kwTip } from '../classic/keywords.js';
 import { previewFilm } from '../classic/stage/film.js';
-import { SFX } from '../match/sound.js';
+import { SFX, primeAudio } from '../match/sound.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
@@ -125,7 +125,8 @@ export function openInspect(host, id, { onClose } = {}) {
       undo.push(snap(st)); const g = en.normal > 0 ? (en.normal--, dis.normal) : (en.golden--, dis.golden); st.dust = (st.dust || 0) + g; saveEcon(st);
       msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); flash('dis'); render();
     };
-    const fb = $('.ins-film'); if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: c, art: CM.cardArtImg(c), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
+    const fb = $('.ins-film'); if (fb) primeAudio(); // the recorded sounds load while the card is being read
+    if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; primeAudio(); const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: c, art: CM.cardArtImg(c), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
     const u = $('.ins-undo'); if (u) u.onclick = () => {
       const p = undo.pop(); if (!p) return; const st = loadEcon();
       if (p.entry) st.collection[id] = { ...p.entry }; else delete st.collection[id];
