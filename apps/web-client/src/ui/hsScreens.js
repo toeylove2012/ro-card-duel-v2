@@ -3,10 +3,12 @@ import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
 import { getCardRarity } from '@shared/economy.js';
-import { isTH, thCardText, toggleLang } from '../classic/i18n.js';
+import { isTH, thCardText } from '../classic/i18n.js';
 import { elementOf } from '@engine/index.js';
 import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup.js';
 import { openInspect } from './inspect.js';
+import { ic } from './icons.js';
+import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
 import { heroMastery } from './mastery.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount,
@@ -32,7 +34,7 @@ export function fitCards(root) { root.querySelectorAll('.rfx[data-fit]').forEach
 const STARTER = new Set(Object.values(HEROES).filter((h) => h.selectable).flatMap((h) => Object.keys(h.deck || {})));
 
 function ensureCss() {
-  ensureMetaCardCss();
+  ensureMetaCardCss(); ensureMetaTheme();
   if (document.getElementById('hs-css')) return;
   const st = document.createElement('style'); st.id = 'hs-css'; st.textContent = CSS; document.head.appendChild(st);
 }
@@ -41,7 +43,7 @@ function towerSummary(s) {
   const list = [...heroesData.MVP_BOSSES].sort((a, b) => (HEROES[a].etFloor || 0) - (HEROES[b].etFloor || 0));
   const done = s.etCleared || {}, cleared = list.filter((k) => done[k]).length, next = list.find((k) => !done[k]);
   const nb = next && HEROES[next];
-  return `<div class="hp-tower"><div class="hp-tw-row"><b>🗼 ${L('Cleared', 'ผ่านแล้ว')}</b><span>${cleared} / ${list.length}</span></div>
+  return `<div class="hp-tower"><div class="hp-tw-row"><b>${ic('tower')} ${L('Cleared', 'ผ่านแล้ว')}</b><span>${cleared} / ${list.length}</span></div>
     <div class="hp-tw-bar"><i style="width:${(100 * cleared) / list.length}%"></i></div>
     ${nb ? `<div class="hp-tw-next"><img src="${portrait(next)}" alt=""><div><small>${L('Next boss', 'บอสชั้นถัดไป')}</small><b>${esc(nb.etFloorLabel || nb.etFloor + 'F')} · ${esc(nb.name)}</b></div></div>` : `<div class="hp-tw-next done">★ ${L('All 23 MVPs cleared!', 'ปราบ MVP ครบทั้ง 23 ตัวแล้ว!')}</div>`}</div>`;
 }
@@ -66,39 +68,38 @@ export function mountPlayScreen(box, ctx) {
     const slot = (d) => { const n = deckCount(d), ok = n === DECK_SIZE;
       return `<button type="button" class="hp-deck${d.id === (sel && sel.id) ? ' sel' : ''}${ok ? '' : ' warn'}" data-deck="${d.id}" style="--cc:${classColor(d.classId)}">
         <span class="hp-banner"><img src="${portrait(d.classId)}" alt=""></span><span class="hp-dname">${esc(d.name)}</span>
-        <span class="hp-medal"><img src="${powerArt(d.classId)}" alt=""></span>${isStarterDeck(d) ? `<span class="hp-starter">${L('Starter', 'ต้นฉบับ')}</span>` : ''}${ok ? '' : `<span class="hp-warn" title="${L('Deck is not complete', 'เด็คยังไม่ครบ')}">!</span>`}<span class="hp-count">${n}/${DECK_SIZE}</span></button>`; };
+        <span class="hp-medal"><img src="${powerArt(d.classId)}" alt=""></span>${isStarterDeck(d) ? `<span class="hp-starter">${L('Starter', 'ต้นฉบับ')}</span>` : ''}${ok ? '' : `<span class="hp-warn" title="${L('Deck is not complete', 'เด็คยังไม่ครบ')}">!</span>`}<span class="hp-count">${n}/${DECK_SIZE}</span><span class="hp-edit" data-editdeck="${d.id}" role="button" title="${L('Edit deck', 'แก้ไขเด็ค')}">${ic('craft')}</span></button>`; };
     const empties = Math.max(0, DECKS_PER_PAGE - shown.length);
     const w = sel ? wins[sel.classId] || 0 : 0, m = mastery(w), h = sel && HEROES[sel.classId], ready = sel && deckCount(sel) === DECK_SIZE;
-    box.innerHTML = `<div class="hp-screen hs-wood">
-      <section class="hp-left"><div class="hs-titlebar"><h2>${L('Choose Your Deck', 'เลือกเด็คของคุณ')}</h2><span><button id="hpLang" class="hs-btn sm">🌐 ${isTH() ? 'ไทย' : 'EN'}</button></span></div>
+    box.innerHTML = `<div class="hp-screen hs-wood meta-stage bg-hub${entering(box, '.hp-screen')}">${topbar({ title: L('Choose Your Deck', 'เลือกเด็คของคุณ'), icon: 'sword', s: loadEcon(), back: 'hpBack', lang: 'hpLang' })}
+      <section class="hp-left">
         <div class="hp-grid">${shown.map(slot).join('')}${Array.from({ length: empties }, (_, i) => list.length < MAX_DECKS && i === 0 && ctx.newDeck ? `<button type="button" class="hp-deck empty new" data-newslot="1" aria-label="${L('New Deck', 'เด็คใหม่')}"><span class="hp-slotin"></span><span class="hp-plus">＋ ${L('New Deck', 'เด็คใหม่')}</span></button>` : '<div class="hp-deck empty" aria-hidden="true"><span class="hp-slotin"></span></div>').join('')}</div>
         <div class="hp-pager">${pages > 1 ? `<button id="hpPrev" class="hs-arrow" ${page ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button><span>${L('Page', 'หน้า')} ${page + 1} / ${pages}</span><button id="hpNext" class="hs-arrow" ${page < pages - 1 ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button>` : ''}</div>
-        <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">📚 ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">📜${loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
+        <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">${ic('book')} ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">${ic('quest')}${loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
       </section>
       <section class="hp-right">
-        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">⚔ ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">🗼 ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
+        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">${ic('sword')} ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">${ic('tower')} ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
         <div class="hp-mid">${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.className ? `${h.name} · ${L(h.className, h.classNameTH || h.className)}` : h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
-        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">🤖 AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}</div>
+        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">${ic('robot')} AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}</div>
         <button id="hpPlay" class="hp-play" ${ready ? '' : 'disabled'}>${L('Play', 'เล่น')}</button>
-        <div class="hp-rightfoot"><button id="hpBack" class="hs-btn">← ${L('Back', 'กลับ')}</button><span class="hs-gold">💰 ${loadEcon().gold} G</span></div>
       </section></div>`;
     box.querySelectorAll('.hp-deck[data-deck]').forEach((el) => {
       el.onclick = () => { selectDeck(el.dataset.deck); render(); };
       el.ondblclick = () => { selectDeck(el.dataset.deck); const d = loadDecks().deckList.find((x) => x.id === el.dataset.deck); if (d && deckCount(d) === DECK_SIZE) { setMetaRerender(null); ctx.onPlay(d, mode); } };
     });
+    box.querySelectorAll('[data-editdeck]').forEach((el) => (el.onclick = (e) => { e.stopPropagation(); setMetaRerender(null); selectDeck(el.dataset.editdeck); ctx.openCollection(el.dataset.editdeck); }));
     box.querySelectorAll('.hp-mode').forEach((el) => (el.onclick = () => { mode = el.dataset.mode; render(); }));
     box.querySelectorAll('[data-newslot]').forEach((el) => (el.onclick = () => { setMetaRerender(null); ctx.newDeck(mode); }));
     const pv = box.querySelector('#hpPrev'), nx = box.querySelector('#hpNext');
     if (pv) pv.onclick = () => { page--; render.moved = true; render(); };
     if (nx) nx.onclick = () => { page++; render.moved = true; render(); };
-    box.querySelector('#hpLang').onclick = () => toggleLang();
-    box.querySelector('#hpCollection').onclick = () => { setMetaRerender(null); ctx.openCollection(); };
+    wireTopbar(box, { back: 'hpBack', lang: 'hpLang', onBack: () => { setMetaRerender(null); ctx.onBack(); } });
+    box.querySelector('#hpCollection').onclick = () => { setMetaRerender(null); ctx.openCollection(null); };
     box.querySelector('#hpQuests').onclick = () => { setMetaRerender(null); ctx.openJournal(); };
-    box.querySelector('#hpBack').onclick = () => { setMetaRerender(null); ctx.onBack(); };
     const df = box.querySelector('#hpDiff'); if (df) df.onclick = () => { ctx.setDiff(ctx.getDiff() === 'mvp' ? 'normal' : 'mvp'); render(); };
     box.querySelector('#hpPlay').onclick = () => { if (!sel || deckCount(sel) !== DECK_SIZE) return; setMetaRerender(null); ctx.onPlay(sel, mode); };
   }
@@ -110,7 +111,7 @@ export function mountPlayScreen(box, ctx) {
 // =====================================================================================
 export function mountCollectionBook(box, ctx) {
   ensureCss();
-  const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false, io: '' };
+  const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false };
   const PER = 8;
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.hb-screen')) render(); });
   const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); fitCards(box); };
@@ -143,7 +144,7 @@ export function mountCollectionBook(box, ctx) {
     const B = bookPage(s);
     const newBy = {}; for (const id of Object.keys(s.newCards || {})) { const k = (cards[id] && (cards[id].cardClass || 'neutral')) || 'neutral'; newBy[k] = (newBy[k] || 0) + 1; }
     const d = editing();
-    box.innerHTML = `<div class="hb-screen hs-wood">
+    box.innerHTML = `<div class="hb-screen hs-wood meta-stage bg-collection${entering(box, '.hb-screen')}">${topbar({ title: d ? L('Deck Builder', 'จัดเด็ค') : L('My Collection', 'คลังการ์ดของฉัน'), icon: 'book', s, back: 'hbBack', lang: 'hbLang', show: ['gold', 'packs'] })}
       <section class="hb-book">
         <div class="hb-tabs">${T.map((k) => `<button type="button" class="hb-tab${k === st.tab ? ' on' : ''}" data-tab="${k}">${k === 'neutral' ? '' : `<img src="${portrait(k)}" alt="">`}<span>${esc(tabName(k))}</span>${newBy[k] ? `<i class="hb-tabnew">${newBy[k]}</i>` : ''}</button>`).join('')}</div>
         <div class="hb-page"><button id="hbPrev" class="hs-arrow side" ${B.prevOk ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button>
@@ -151,8 +152,8 @@ export function mountCollectionBook(box, ctx) {
           <button id="hbNext" class="hs-arrow side" ${B.nextOk ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button></div>
         <div class="hb-pageno">${B.pageno}</div>
         <div class="hb-filters"><div class="hb-mana">${['all', '0', '1', '2', '3', '4', '5', '6', '7'].map((v) => `<button type="button" class="hb-mgem${st.mana === v ? ' on' : ''}" data-mana="${v}">${v === 'all' ? L('ALL', 'ทั้งหมด') : v === '7' ? '7+' : v}</button>`).join('')}</div>
-          <input id="hbSearch" class="hb-search" type="search" placeholder="${L('Search', 'ค้นหา')}" value="${esc(st.q)}">
-          <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">⚒ ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">✨ ${s.dust || 0} <small>Arcane Dust</small></span></div>
+          <label class="hb-find">${ic('search')}<input id="hbSearch" class="hb-search" type="search" placeholder="${L('Search', 'ค้นหา')}" value="${esc(st.q)}"></label>
+          <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">${ic('craft')} ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">${ic('dust')} <b>${s.dust || 0}</b> <small>Arcane Dust</small></span></div>
       </section>
       <aside class="hb-side">${d ? editPanel(d) : decksPanel(s)}</aside></div>`;
     fitCards(box); wire(B.ids);
@@ -189,19 +190,24 @@ export function mountCollectionBook(box, ctx) {
       ${list.map((d) => { const n = deckCount(d); return `<button type="button" class="hb-deckrow" data-edit="${d.id}" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><span class="hb-dn">${esc(d.name)}${isStarterDeck(d) ? ` <i class="hb-starter">${L('Starter', 'ต้นฉบับ')}</i>` : ''}</span><span class="hb-dc${n === DECK_SIZE ? '' : ' warn'}">${n}/${DECK_SIZE}</span></button>`; }).join('')}
       ${list.length < MAX_DECKS ? `<button type="button" id="hbNew" class="hb-newdeck">＋ ${L('New Deck', 'เด็คใหม่')}</button>` : ''}
       ${Array.from({ length: Math.max(0, 3 - list.length) }, () => '<div class="hb-slot"></div>').join('')}</div>
-      <div class="hb-sidefoot"><span>${list.length}/${MAX_DECKS} ${L('Decks', 'เด็ค')}</span><span><button id="hbLang" class="hs-btn sm">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="hbBack" class="hs-btn">← ${L('Back', 'กลับ')}</button></span></div>`;
+      <div class="hb-sidefoot"><span>${list.length}/${MAX_DECKS} ${L('Decks', 'เด็ค')}</span></div>`;
   }
   const MSG = () => ({ full: L('Deck is full (30/30)', 'เด็คเต็ม 30/30 แล้ว'), legendMax: L('Only 1 copy of a Legendary', 'Legendary ใส่ได้ 1 ใบ'), copyMax: L('Max 2 copies per card', 'ใส่ได้ 2 ใบต่อการ์ด'),
     class: L('That card is not for this class', 'การ์ดนี้ใช้กับคลาสนี้ไม่ได้'), mvpLocked: L('MVP cards must drop from the Tower (0.01%) first', 'การ์ด MVP ต้องดรอปจากหอคอย (0.01%) ก่อน'),
-    exported: L('Deck code ready to copy', 'สร้างโค้ดเด็คแล้ว คัดลอกได้เลย'), imported: L('✔ Imported', '✔ นำเข้าแล้ว'), importFail: L('Import failed: invalid code, wrong class or not 30 cards', 'Import ไม่สำเร็จ: โค้ดผิด คนละคลาส หรือไม่ครบ 30 ใบ'),
+    importFail: L('Import failed: invalid code, wrong class or not 30 cards', 'Import ไม่สำเร็จ: โค้ดผิด คนละคลาส หรือไม่ครบ 30 ใบ'),
     filled: L('Auto-filled', 'เติมการ์ดให้ครบแล้ว'), starter: L('Starter Original loaded (30/30)', 'โหลดเด็คต้นฉบับแล้ว (30/30)') });
+  // cards per Mana cost, 0 to 7+
+  function curve(rows) {
+    const n = Array(8).fill(0); rows.forEach(([id, q]) => { n[Math.min(7, cards[id].cost)] += q; }); const top = Math.max(1, ...n);
+    return `<div class="hb-curve" role="img" aria-label="${L('Mana curve', 'กราฟมานา')}: ${n.join(', ')}">${n.map((v, i) => `<span><em>${v || ''}</em><i style="height:${Math.round((100 * v) / top)}%"></i><b>${i === 7 ? '7+' : i}</b></span>`).join('')}</div>`;
+  }
   function editPanel(d) {
     const n = deckCount(d), rows = Object.entries(d.cards).filter(([id, q]) => q > 0 && cards[id]).sort((a, b) => cards[a[0]].cost - cards[b[0]].cost || cards[a[0]].name.localeCompare(cards[b[0]].name));
     return `<div class="hb-edithead" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><input id="hbName" class="hb-nameinput" maxlength="28" value="${esc(d.name)}" aria-label="${L('Deck name', 'ชื่อเด็ค')}"></div>
       <div class="hb-count${n === DECK_SIZE ? ' ok' : ''}"><i style="width:${(100 * n) / DECK_SIZE}%"></i><span>${n}/${DECK_SIZE}</span></div>
       ${st.msg ? `<div class="hb-msg">${esc(MSG()[st.msg] || st.msg)}</div>` : ''}
       <div class="hb-list">${rows.map(([id, q]) => `<button type="button" class="hb-li" data-rm="${id}"><span class="hb-lc">${cards[id].cost}</span><span class="hb-ln">${esc(cards[id].name)}</span><span class="hb-lq">${q > 1 ? 'x' + q : ''}</span></button>`).join('') || `<div class="hb-hint">${L('Click cards in the book to add them.', 'คลิกการ์ดในสมุดเพื่อใส่ลงเด็ค')}</div>`}</div>
-      ${st.io ? `<textarea id="hbCode" class="hb-code" rows="3" aria-label="${L('Deck code', 'โค้ดเด็ค')}">${esc(st.io === 'export' ? exportCode(d) : '')}</textarea>${st.io === 'import' ? `<button id="hbDoImport" class="hs-btn sm">${L('Import this code', 'นำเข้าโค้ดนี้')}</button>` : ''}` : ''}
+      ${curve(rows)}
       <div class="hb-editbtns"><button id="hbStarter" class="hs-btn sm starter"${isStarterDeck(d) ? ' disabled' : ''}>${st.ld ? L('Replace all cards?', 'แทนที่การ์ดทั้งหมด?') : L('Load Starter Original', 'โหลดเด็คต้นฉบับ')}</button><button id="hbAuto" class="hs-btn sm">${L('Auto-fill', 'เติมให้ครบ')}</button><button id="hbImport" class="hs-btn sm">${L('Import', 'นำเข้า')}</button><button id="hbExport" class="hs-btn sm">${L('Export', 'ส่งออก')}</button>
         <button id="hbDelete" class="hs-btn sm danger">${st.del ? L('Confirm delete?', 'ยืนยันลบ?') : L('Delete', 'ลบ')}</button><button id="hbDone" class="hs-btn done">${L('Done', 'เสร็จสิ้น')}</button></div>`;
   }
@@ -242,20 +248,18 @@ export function mountCollectionBook(box, ctx) {
   function wireRest() {
     const $ = (q) => box.querySelector(q);
     if ($('#hbNew')) $('#hbNew').onclick = () => { setMetaRerender(null); ctx.pickClass((classId, how) => { const d = how === 'starter' ? createStarterDeck(classId) : createDeck(classId, L(`Custom ${HEROES[classId].name}`, `เด็ค ${HEROES[classId].name}`)); mountCollectionBook(box, { ...ctx, editDeckId: d && d.id }); }); };
-    box.querySelectorAll('[data-edit]').forEach((el) => (el.onclick = () => { st.editId = el.dataset.edit; selectDeck(st.editId); st.msg = ''; st.io = ''; st.del = false; st.ld = false; st.tab = null; render(); }));
-    if ($('#hbBack')) $('#hbBack').onclick = () => { setMetaRerender(null); ctx.onBack(); };
-    if ($('#hbLang')) $('#hbLang').onclick = () => toggleLang();
+    box.querySelectorAll('[data-edit]').forEach((el) => (el.onclick = () => { st.editId = el.dataset.edit; selectDeck(st.editId); st.msg = ''; st.del = false; st.ld = false; st.tab = null; render(); }));
+    wireTopbar(box, { back: 'hbBack', lang: 'hbLang', onBack: () => { if (editing()) { $('#hbDone').click(); return; } setMetaRerender(null); ctx.onBack(); } });
     const d = editing(); if (!d) return;
     $('#hbName').onchange = () => { d.name = $('#hbName').value.trim() || d.name; saveDeck(d); };
     box.querySelectorAll('[data-rm]').forEach((el) => (el.onclick = () => { const id = el.dataset.rm; d.cards[id]--; if (!d.cards[id]) delete d.cards[id]; st.msg = ''; saveDeck(d); render(); }));
     $('#hbAuto').onclick = () => { autoFillDeck(d); saveDeck(d); st.msg = 'filled'; render(); };
     // Starter Original: asks once before replacing a deck that already has cards
     $('#hbStarter').onclick = () => { if (deckCount(d) && !st.ld) { st.ld = true; render(); return; } st.ld = false; loadStarterInto(d); saveDeck(d); st.msg = 'starter'; render(); };
-    $('#hbExport').onclick = () => { st.io = 'export'; st.msg = 'exported'; render(); };
-    $('#hbImport').onclick = () => { st.io = 'import'; st.msg = ''; render(); };
-    if ($('#hbDoImport')) $('#hbDoImport').onclick = () => { const ok = importCode(d, $('#hbCode').value); if (ok) { saveDeck(d); st.io = ''; } st.msg = ok ? 'imported' : 'importFail'; render(); };
+    $('#hbExport').onclick = () => exportModal(L('Export deck', 'ส่งออกเด็ค'), exportCode(d), L('Anyone can paste this code into Import.', 'ส่งโค้ดนี้ให้เพื่อน แล้วกดนำเข้าเพื่อใช้เด็คเดียวกัน'));
+    $('#hbImport').onclick = () => importModal(L('Import deck', 'นำเข้าเด็ค'), L('Replaces the cards of this deck. The code must be for the same class.', 'แทนที่การ์ดในเด็คนี้ โค้ดต้องเป็นคลาสเดียวกัน'), (code) => { if (!importCode(d, code)) return MSG().importFail; saveDeck(d); st.msg = ''; render(); return ''; });
     $('#hbDelete').onclick = () => { if (!st.del) { st.del = true; render(); return; } deleteDeck(d.id); st.editId = null; st.del = false; st.msg = ''; st.tab = null; render(); };
-    $('#hbDone').onclick = () => { const nm = $('#hbName'); if (nm) { d.name = nm.value.trim() || d.name; } saveDeck(d); st.editId = null; st.msg = ''; st.io = ''; st.del = false; st.tab = null; render(); };
+    $('#hbDone').onclick = () => { const nm = $('#hbName'); if (nm) { d.name = nm.value.trim() || d.name; } saveDeck(d); st.editId = null; st.msg = ''; st.del = false; st.tab = null; render(); };
   }
   render(); // after every helper above is initialised
 }

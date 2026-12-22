@@ -20,6 +20,7 @@ function setup(asset) {
   const s = document.createElement('div'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; s.setAttribute('aria-hidden', 'true');
   s.innerHTML = '<svg width="0" height="0"><path id="roNameArc2" d="M16,120.6 Q69,107.8 122,120.6" fill="none"/></svg>'; document.body.appendChild(s);
 }
+export const loadSkin = setup; // the menus use the same font and pictures
 export function skinLayers(asset) { setup(asset); return '<i class="f2-frame" aria-hidden="true"></i><i class="f2-gl a"></i><i class="f2-gl b"></i><i class="f2-gl c"></i><i class="f2-gl d"></i>'; }
 export function skinName(name, esc) {
   const plain = String(name).replace(/&[a-z#0-9]+;/gi, 'x'), thai = /[\u0E00-\u0E7F]/.test(plain), cw = thai ? 0.52 : 0.6, room = 98;

@@ -13,6 +13,8 @@ import { HEROES, L, asset, portrait, esc } from '../match/shared.js';
 import { isMuted, toggleMuted } from '../match/sound.js';
 import { preloadImages } from '../match/images.js';
 import { startMatch as openMatch } from '../match/match.js';
+import { ic } from './icons.js';
+import { ensureMetaTheme, entering, pill, toast, topbar, wireTopbar } from './metaKit.js';
 
 const clsName = (h) => (h && h.className ? L(h.className, h.classNameTH || h.className) : (h && h.name) || ''); // e.g. Returner (hero: Subaru Natsuki)
 
@@ -72,72 +74,6 @@ button,input,textarea,select{font-family:inherit}
 .dz button{cursor:pointer;border:1px solid #c99d56;background:linear-gradient(#3a2e17,#241b0c);color:#fde68a;border-radius:8px;padding:8px 14px;font-weight:bold;font-family:inherit}
 .dz button:hover:not(:disabled){filter:brightness(1.25)}
 .dz button:disabled{opacity:.4;cursor:default}
-#roPillars{display:none}
-@media (min-width:1100px){body:not(.in-duel) #roPillars{display:block}}
-#roPillars i{position:fixed;top:0;bottom:0;width:clamp(48px,4.6vw,96px);z-index:1;pointer-events:none;
-  background:repeating-linear-gradient(180deg,transparent 0 118px,rgba(0,0,0,.5) 118px 122px,rgba(255,222,160,.28) 122px 124px,transparent 124px 236px),
-    repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 3px,transparent 3px 13px,rgba(255,230,180,.08) 13px 14px,transparent 14px 16px),
-    linear-gradient(90deg,#241204,#6e4218 16%,#b07636 38%,#d0924a 50%,#9a6228 64%,#4a2a0c 84%,#160a02);
-  box-shadow:inset 0 0 0 2px #140a02,inset 0 0 24px #000a,0 0 34px #000d}
-#roPillars i::before,#roPillars i::after{content:'';position:absolute;left:-8px;right:-8px;height:46px;border:2px solid #2a1606;border-radius:8px;
-  background:radial-gradient(ellipse at 50% 30%,#fff0b8 0,#e8c476 30%,#9c7432 70%,#5a3a10);box-shadow:0 6px 14px #000b,inset 0 -6px 10px #0006}
-#roPillars i::before{top:-4px}#roPillars i::after{bottom:-4px}
-#roPillars i.l{left:0}#roPillars i.r{right:0}
-.hwb{position:fixed;inset:0;z-index:0;overflow-y:auto;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px);padding:clamp(54px,8vh,80px) 12px clamp(14px,3vh,30px);box-sizing:border-box;
-  background:radial-gradient(ellipse at 50% 40%,#3a2a18 0,#1c120a 55%,#0b0704 100%);font-family:Georgia,'Noto Sans Thai',serif}
-.hwb-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:clamp(10px,6vw,120px);display:flex;align-items:center;gap:8px;z-index:3}
-.dz .hwb-ver{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:3;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#e9d7b0;font:700 12px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;opacity:.9}
-@media (min-width:1100px){.dz .hwb-ver{left:calc(clamp(48px,4.6vw,96px) + 18px);bottom:14px}} /* clear of the wooden pillar */
-.dz .hwb-ver:hover{opacity:1;border-color:#d6a33c}
-.hwb-res{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#fde68a;font:700 13px system-ui,'Noto Sans Thai',sans-serif}
-.dz .hwb-pill.install{background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;border-color:#fff0b0;box-shadow:0 0 12px #ffcf5a88}
-.dz .hwb-pill{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#f3e3c0;font:700 13px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;min-width:0}
-.hwb-box{position:relative;width:min(520px,92vw);padding:clamp(14px,2.6vh,26px) clamp(16px,3vw,30px);border-radius:18px;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px);
-  background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 22px),linear-gradient(180deg,#8a5a26,#5a3612 60%,#3e240a);border:5px solid #c99d56;
-  box-shadow:0 0 0 3px #2a1606,0 0 0 7px #6b4118,0 22px 50px #000d,inset 0 0 40px #0008}
-.hwb-box::before,.hwb-box::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;top:10px;background:radial-gradient(circle at 35% 30%,#fff1b0,#c99d56 45%,#6b4118);box-shadow:0 2px 4px #000a}
-.hwb-box::before{left:10px}.hwb-box::after{right:10px}
-.hwb-title{align-self:center;padding:6px 26px;margin-bottom:2px;border-radius:10px;background:#1a1208;border:2px solid #c99d56;color:#ffe7a8;font:900 clamp(18px,2.6vw,28px) Georgia,serif;letter-spacing:3px;text-shadow:0 0 14px #ffb54a88}
-.dz .hwb-main{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:clamp(8px,1.6vh,14px) 16px;border-radius:12px;cursor:pointer;text-align:left;
-  background:linear-gradient(180deg,#f7e7bd,#c9a867);border:3px solid #6b4118;box-shadow:inset 0 2px 0 #fff8,0 4px 0 #2a1606,0 6px 14px #000a;color:#2a1606}
-.dz .hwb-main:hover{filter:brightness(1.07);transform:translateY(-1px)}
-.hwb-ic{flex:none;width:clamp(36px,5vh,48px);height:clamp(36px,5vh,48px);border-radius:50%;display:grid;place-items:center;font-size:clamp(18px,2.8vh,24px);background:radial-gradient(circle at 40% 35%,#6a4a1e,#2a1a08);border:2px solid #e8c476}
-.hwb-tx{display:flex;flex-direction:column;min-width:0}
-.hwb-tx b{font:900 clamp(16px,2.4vh,22px) Georgia,'Noto Sans Thai',serif}
-.hwb-tx small{font:600 clamp(11px,1.5vh,13px) system-ui,'Noto Sans Thai',sans-serif;color:#5a3a16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz .hwb-main.soon{filter:saturate(.55);background:linear-gradient(180deg,#d8cfb8,#a89a7a)}
-.hwb-soon{position:absolute;right:10px;top:50%;transform:translateY(-50%) rotate(-4deg);padding:3px 10px;border-radius:6px;background:#8a2a1a;color:#ffe7c8;border:2px solid #ffcf9a;font:900 12px system-ui,'Noto Sans Thai',sans-serif;font-style:normal;white-space:nowrap}
-.hwb-bar{width:min(760px,96vw);display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,36px)}
-.hwb-coins,.hwb-signs{display:flex;gap:clamp(10px,2vw,20px);align-items:center}
-.dz .hwb-coin{position:relative;width:clamp(58px,9vh,78px);height:clamp(58px,9vh,78px);border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
-  background:radial-gradient(circle at 40% 32%,#ffe9a8,#d6a33c 48%,#7a4a10);border:3px solid #3a2408;box-shadow:0 0 0 2px #e8c476,0 6px 14px #000c;color:#2a1606}
-.dz .hwb-coin span{font-size:clamp(20px,3.2vh,28px);line-height:1}.dz .hwb-coin small{font:800 clamp(10px,1.4vh,12px) system-ui,'Noto Sans Thai',sans-serif}
-.dz .hwb-coin:hover,.dz .hwb-sign:hover{filter:brightness(1.12)}
-.hwb-dot{position:absolute;top:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#e0281a;color:#fff;font:900 13px/18px system-ui;font-style:normal;text-align:center;border:2px solid #fff;box-shadow:0 0 8px #f33a}
-.dz .hwb-sign{position:relative;cursor:pointer;padding:clamp(8px,1.4vh,12px) clamp(14px,2vw,22px);border-radius:8px;white-space:nowrap;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 2px,transparent 2px 9px),linear-gradient(180deg,#a06a2e,#6b4118);border:3px solid #3a2408;box-shadow:0 0 0 2px #c99d56,0 6px 14px #000c;
-  color:#ffe7a8;font:900 clamp(13px,1.9vh,17px) Georgia,'Noto Sans Thai',serif;text-shadow:0 2px 2px #000}
-.hwb-count{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);min-width:24px;height:22px;padding:0 7px;border-radius:999px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#3b82f6,#1d4ed8);border:2px solid #fde68a;color:#fff;font:900 12px/1 system-ui;font-style:normal;text-shadow:none}
-.hwb-toast{position:absolute;left:50%;bottom:clamp(14px,4vh,40px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 18px;border-radius:10px;background:rgba(20,12,4,.92);border:2px solid #c99d56;color:#ffe7a8;font:700 14px system-ui,'Noto Sans Thai',sans-serif;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
-.hwb-toast.on{opacity:1;transform:translate(-50%,0);animation:hwbToast 2.6s forwards}
-@keyframes hwbToast{0%,80%{opacity:1}100%{opacity:0}}
-/* touch usability: corner pills >= 44px, Open Packs count pinned to the sign's top-right corner, wrapping bottom bar */
-.dz .hwb-pill,.hwb-res{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;font-size:14px}
-.hwb-res{min-height:40px}
-.dz .hwb-sign{min-height:44px;display:inline-flex;align-items:center;gap:6px}
-.hwb-count{left:auto;right:-10px;top:-10px;bottom:auto;transform:none}
-.hwb-bar{flex-wrap:wrap;max-width:96vw}
-.hwb-coins,.hwb-signs{flex-wrap:wrap;justify-content:center}
-@media (max-height:520px){.hwb{padding-top:46px;gap:8px}.hwb-title{padding:3px 16px;font-size:17px}.hwb-box{padding:10px 16px;gap:6px}.dz .hwb-main{padding:6px 12px}.hwb-tx small{display:none}.hwb-ic{width:32px;height:32px;font-size:16px}}
-@media (max-width:560px){.hwb-bar{flex-direction:column;gap:12px}.hwb-corner{right:8px;left:8px;justify-content:center;flex-wrap:wrap}.hwb{padding-top:72px}.hwb-tx small{white-space:normal}}
-.hubwrap{min-height:80vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#16305f 0,#070d1c 70%)}
-.hubbox{width:min(520px,94vw);border:4px solid #c99d56;border-radius:14px;background:linear-gradient(#7a4a1e,#4b2c10);padding:26px;box-shadow:0 0 40px #000a}
-.hubtitle{text-align:center;margin:0 auto 14px;display:table;background:#1a1208;border:2px solid #c99d56;border-radius:20px;padding:4px 18px;font-size:12px;letter-spacing:2px;color:#fde68a}
-.hubbtn{display:block;width:100%;margin:10px 0;padding:14px;font-size:18px;background:linear-gradient(#f7e7bd,#c9a867)!important;color:#3a2410!important;border:2px solid #7a5420!important}
-.hubrow{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:nowrap}
-.dz .hubrow button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 4px;font-size:clamp(11px,1.5vw,14px)}
-.hubgold{margin-top:12px;text-align:center;color:#fde68a}
 .dz .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .dz .pick{background:#141926;border:2px solid #3a3f55;border-radius:12px;padding:8px;text-align:center;cursor:pointer}
 .dz .pick:hover{border-color:#c99d56}
@@ -202,7 +138,7 @@ export function mountHub(root) {
   if (!RUN_RECOVERED) { RUN_RECOVERED = true; recoverTowerRun(); } // closed mid-fight last time -> that run is lost
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
-  if (!document.getElementById('roPillars')) { const pl = document.createElement('div'); pl.id = 'roPillars'; pl.setAttribute('aria-hidden', 'true'); pl.innerHTML = '<i class="l"></i><i class="r"></i>'; document.body.appendChild(pl); } // carved tavern pillars beside the menus on wide screens
+  ensureMetaTheme();
   watchLang(document.body);
   if (PREVIEW && !document.getElementById('roPreview')) { const pb = document.createElement('div'); pb.id = 'roPreview'; pb.textContent = 'PREVIEW · Golden Hero (not saved)'; pb.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:3000;padding:4px 10px;border-radius:8px;background:rgba(120,80,0,.85);border:1px solid #ffd76a;color:#fff3c8;font:700 12px system-ui,sans-serif;pointer-events:none'; document.body.appendChild(pb); }
   hub();
@@ -217,29 +153,22 @@ export function mountHub(root) {
     document.body.classList.remove('in-duel');
     const s = store();
     const questsOpen = loadEcon().quests.some((q) => !q.done);
-    // Hearthstone wooden box: 3 main modes in the box, 4 meta buttons on the bar under it, resources + language + sound in the corner
-    box.innerHTML = `<div class="hwb">
-      <div class="hwb-corner">${canInstall() ? `<button id="bInstall" class="hwb-pill install" type="button">📲 ${L('Install', 'ติดตั้งแอป')}</button>` : ''}<span class="hwb-res" title="Gold">💰 <b>${s.gold} G</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
-        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${isMuted() ? '🔇' : '🔊'}</button></div>
-      <button id="bVer" class="hwb-ver" type="button" title="${L('Check for updates', 'ตรวจหาอัปเดต')}">${versionLabel()} <span aria-hidden="true">⟳</span></button>
-      <div class="hwb-box">
-        <div class="hwb-title">RO CARD DUEL</div>
-        <button class="hwb-main" id="bDuel" type="button"><span class="hwb-ic">⚔️</span><span class="hwb-tx"><b>${L('RO Duel', 'ดวลการ์ด RO')}</b><small>${L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI')}</small></span></button>
-        <button class="hwb-main" id="bTower" type="button"><span class="hwb-ic">🗼</span><span class="hwb-tx"><b>${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</b><small>${L('Climb 23 MVP bosses · Weekly Run', 'ไต่ 23 บอส MVP · ลงได้สัปดาห์ละครั้ง')}</small></span></button>
-        <button class="hwb-main soon" id="bPvp" type="button"><span class="hwb-ic">🛡️</span><span class="hwb-tx"><b>${L('PvP Arena', 'สนาม PvP')}</b><small>${L('Duel other players', 'ดวลกับผู้เล่นคนอื่น')}</small></span><i class="hwb-soon">${L('Coming Soon', 'เร็ว ๆ นี้')}</i></button>
-      </div>
-      <div class="hwb-bar">
-        <div class="hwb-coins"><button class="hwb-coin" id="bShop" type="button"><span>💰</span><small>${L('Shop', 'ร้านค้า')}</small></button>
-          <button class="hwb-coin" id="bJournal" type="button"><span>🪶</span><small>${L('Journal', 'เควสต์')}</small>${questsOpen ? '<i class="hwb-dot">!</i>' : ''}</button></div>
-        <div class="hwb-signs"><button class="hwb-sign" id="bPacks" type="button">🎴 ${L('Open Packs', 'เปิดซอง')}<i class="hwb-count">${s.packs}</i></button>
-          <button class="hwb-sign" id="bCol" type="button">📚 ${L('My Collection', 'คลังการ์ด')}</button></div>
-      </div>
-      <div id="hubToast" class="hwb-toast" role="status"></div>
-    </div>`;
+    const mode = (id, icon, name, sub, soon) => `<button class="hwb-main${soon ? ' soon' : ''}" id="${id}" type="button"><span class="hwb-ic">${ic(icon)}</span><span class="hwb-tx"><b>${name}</b><small>${sub}</small></span>${soon ? `<i class="hwb-soon">${L('Coming Soon', 'เร็ว ๆ นี้')}</i>` : '<i class="hwb-go" aria-hidden="true"></i>'}</button>`;
+    const dock = (id, icon, name, badge = '') => `<button class="hwb-sign" id="${id}" type="button">${ic(icon)}<span>${name}</span>${badge}</button>`;
+    // 3 modes on the monolith, 4 screens on the dock under it, resources + sound + language in the corner
+    box.innerHTML = `<div class="hwb meta-stage bg-hub${entering(box, '.hwb')}"><div class="meta-embers" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
+      <div class="hwb-corner"><button id="bInstall" class="hwb-pill install" type="button" ${canInstall() ? '' : 'hidden'}>${ic('install')}<span>${L('Install', 'ติดตั้งแอป')}</span></button>${pill('gold', `${s.gold} G`, 'Gold', 'hwb-res')}${pill('dust', s.dust || 0, 'Arcane Dust', 'hwb-res dust')}
+        <button id="bMute" class="hwb-pill icon" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="bLang" class="hwb-pill" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button></div>
+      <div class="hwb-box"><div class="hwb-title"><span>RO CARD DUEL</span></div>
+        ${mode('bDuel', 'sword', L('RO Duel', 'ดวลการ์ด RO'), L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI'))}
+        ${mode('bTower', 'tower', L('Endless Tower', 'หอคอยไร้สิ้นสุด'), L('Climb 23 MVP bosses · Weekly Run', 'ไต่ 23 บอส MVP · ลงได้สัปดาห์ละครั้ง'))}
+        ${mode('bPvp', 'shield', L('PvP Arena', 'สนาม PvP'), L('Duel other players', 'ดวลกับผู้เล่นคนอื่น'), true)}</div>
+      <nav class="hwb-bar">${dock('bCol', 'book', L('My Collection', 'คลังการ์ด'))}${dock('bPacks', 'pack', L('Open Packs', 'เปิดซอง'), s.packs ? `<i class="hwb-count">${s.packs}</i>` : '')}${dock('bShop', 'shop', L('Shop', 'ร้านค้า'))}${dock('bJournal', 'quest', L('Journal', 'เควสต์'), questsOpen ? '<i class="hwb-dot"></i>' : '')}</nav>
+      <button id="bVer" class="hwb-ver" type="button" title="${L('Check for updates', 'ตรวจหาอัปเดต')}">${versionLabel()} ${ic('refresh')}</button></div>`;
     setMetaRerender(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); });
     box.querySelector('#bDuel').onclick = () => playScreen('duel');
     box.querySelector('#bTower').onclick = () => tower();
-    box.querySelector('#bPvp').onclick = () => { const t = box.querySelector('#hubToast'); t.textContent = L('⚔ PvP Arena is coming in a future update — stay tuned!', '⚔ สนาม PvP กำลังมาในอัปเดตถัดไป รอติดตามนะ!'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); };
+    box.querySelector('#bPvp').onclick = () => toast(L('PvP Arena is coming in a future update. Stay tuned!', 'สนาม PvP กำลังมาในอัปเดตถัดไป รอติดตามนะ!'));
     box.querySelector('#bLang').onclick = () => toggleLang();
     if (box.querySelector('#bInstall')) box.querySelector('#bInstall').onclick = () => promptInstall();
     box.querySelector('#bVer').onclick = () => checkForUpdate();
@@ -261,7 +190,7 @@ export function mountHub(root) {
         const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
         startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
       },
-      onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: collectionBook,
+      onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: (id) => collectionBook(id || undefined),
       // empty deck slot: pick a class -> its Starter Original (selected, back here ready to Play) or an empty deck to build
       newDeck: (m) => pickClass((k, how) => { if (how === 'starter') { createStarterDeck(k); playScreen(m, towerBoss); } else { const d = createDeck(k, L(`Custom ${HEROES[k].name}`, `เด็ค ${HEROES[k].name}`)); collectionBook(d && d.id); } }, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => playScreen(m, towerBoss), { newDeck: true }), openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
     });
@@ -281,7 +210,7 @@ export function mountHub(root) {
         <span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
         <span class="cs-medal"><img src="${powerArtOf(id)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${portrait(id)}'"></span>
         <span class="cs-name">${esc(clsName(h))}</span><span class="cs-prog">${masteryLabel(wins[id] || 0)}</span></button>`; };
-    box.innerHTML = `<div class="cs-screen"><div class="cs-head"><h2>${esc(L(...title))}</h2><span><button id="csLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="back">← ${L('Back', 'กลับ')}</button></span></div>
+    box.innerHTML = `<div class="cs-screen meta-stage bg-hub crimson${entering(box, '.cs-screen')}">${topbar({ title: L(...title), icon: 'crown', s: st, back: 'back', lang: 'csLang' })}
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
       <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter" ${chosen ? '' : 'disabled'}>${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch" ${chosen ? '' : 'disabled'}>${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go" ${chosen ? '' : 'disabled'}>${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
@@ -296,7 +225,7 @@ export function mountHub(root) {
         <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
           <div class="cs-bar"><i style="width:${Math.min(100, (100 * w) / GAME_RULES.GOLDEN_HERO_WINS)}%"></i></div>
           <small>${m.golden ? L('★ Golden Hero + Golden Hero Power unlocked', '★ ปลดล็อกฮีโร่ทอง + สกิลฮีโร่ทองแล้ว') : L(`Golden Hero at ${GAME_RULES.GOLDEN_HERO_WINS} wins`, `ฮีโร่ทองเมื่อชนะ ${GAME_RULES.GOLDEN_HERO_WINS} ครั้ง`)}</small></div>
-        <div class="cs-sec"><b>${L('Deck', 'เด็ค')}</b><div>${custom ? L('Custom deck (30)', 'เด็คที่จัดเอง (30 ใบ)') : L('Starter deck', 'เด็คเริ่มต้น')}${golden ? ` · ✨ ${golden} ${L('golden', 'ใบทอง')}` : ''}</div></div>`;
+        <div class="cs-sec"><b>${L('Deck', 'เด็ค')}</b><div>${custom ? L('Custom deck (30)', 'เด็คที่จัดเอง (30 ใบ)') : L('Starter deck', 'เด็คเริ่มต้น')}${golden ? ` · ${golden} ${L('golden', 'ใบทอง')}` : ''}</div></div>`;
     };
     detail(chosen);
     // symmetric rows for the real class count: the most columns that fit, preferring a count that divides evenly
@@ -306,8 +235,7 @@ export function mountHub(root) {
       grid.style.setProperty('--per', per); };
     balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);
     const go = (how) => { if (!chosen) return; setMetaRerender(null); cb(chosen, how || 'pick'); };
-    box.querySelector('#back').onclick = () => { setMetaRerender(null); onBack(); };
-    box.querySelector('#csLang').onclick = () => toggleLang();
+    wireTopbar(box, { back: 'back', lang: 'csLang', onBack: () => { setMetaRerender(null); onBack(); } });
     if (opts.newDeck) { box.querySelector('#csStarter').onclick = () => go('starter'); box.querySelector('#csScratch').onclick = () => go('scratch'); }
     else box.querySelector('#csGo').onclick = () => go();
     box.querySelectorAll('.cs-arch').forEach((el) => {

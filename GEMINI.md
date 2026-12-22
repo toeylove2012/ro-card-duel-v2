@@ -68,3 +68,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 - Do not commit large single-file HTML builds (such as the old `ro-card-duel.html`) or copy them into `apps/web-client/public/`; everything there is shipped in the Pages artifact.
 - Use `pnpm install --frozen-lockfile` in CI; commit `pnpm-lock.yaml` changes with the dependency change.
+
+## 2j. Menus
+- Every menu screen uses `ui/metaKit.js` (`topbar`, `toast`, `modal`, export / import modals), the icons of `ui/icons.js` (no emoji) and `ui/metaTheme.css` (obsidian + gold over `assets/ui/bg_*.webp`, class `meta-stage bg-…`). No `alert()`. Add `entering(box, sel)` so the fade plays when a screen opens, not on every redraw.

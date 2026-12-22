@@ -2,9 +2,14 @@
 // left = featured showcase + parchment description, right = "Choose a Wing / Floor" banners -> boss list,
 // big glowing Choose / Battle button + Back. Wings follow the game's own ET sections (etSec) and floors.
 import heroesData from '@shared/heroes.json';
+import cards from '@shared/cards.json';
+import { elementOf } from '@engine/index.js';
 import manifest from '@shared/assets-manifest.json';
+import { ic } from './icons.js';
+import { ensureMetaTheme, entering, topbar, wireTopbar } from './metaKit.js';
+import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 import { RO_MVP_CARD_DROP_RATE } from '@shared/economy.js';
-import { isTH, toggleLang } from '../classic/i18n.js';
+import { isTH } from '../classic/i18n.js';
 import { loadEcon, loadDecks, deckCount, setMetaRerender, BOSS_TO_MVP_CARD, DECK_SIZE, towerRunInfo, formatCountdown } from './meta.js';
 import { GAME_RULES } from '@engine/rules.js';
 
@@ -34,12 +39,13 @@ export function towerWings() {
   });
 }
 
+const CM = makeCardMarkup({ elementOf, manifest, asset });
 let CSS_ON = false;
 function ensureCss() { if (CSS_ON && document.getElementById('et-css')) return; CSS_ON = true; const st = document.createElement('style'); st.id = 'et-css'; st.textContent = CSS; document.head.appendChild(st); }
 
 // ctx: { deck?, onBattle(bossKey, deck) [practice], onChooseDeck(bossKey), onStartRun(deck), onContinueRun(), onBack() }
 export function mountTowerScreen(box, ctx) {
-  ensureCss();
+  ensureCss(); ensureMetaCardCss(); ensureMetaTheme();
   const wings = towerWings(), all = wings.flatMap((w) => w.bosses);
   const done0 = loadEcon().etCleared || {};
   let boss = ctx.boss && all.includes(ctx.boss) ? ctx.boss : all.find((k) => !done0[k]) || all[0];
@@ -65,42 +71,39 @@ export function mountTowerScreen(box, ctx) {
     const first = MILESTONES.includes(h.etFloor) ? 50 : 25;
     const others = wing.bosses.filter((k) => k !== boss).slice(0, 5);
     const p2n = isTH() ? h.p2NameTH || h.p2Name : h.p2Name, p2d = isTH() ? h.p2DescTH || h.p2Desc : h.p2Desc;
-    box.innerHTML = `<div class="et-screen">
-      <div class="et-pillar l"></div><div class="et-pillar r"></div>
+    box.innerHTML = `<div class="et-screen meta-stage bg-tower${entering(box, '.et-screen')}">${topbar({ title: L('Endless Tower', 'หอคอยไร้สิ้นสุด'), icon: 'tower', s, back: 'etBack', lang: 'etLang', show: ['gold'] })}
       <section class="et-page et-left">
-        <header class="et-head"><span class="et-emblem" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M15 36V14l-3-3V7h4v3h2V7h4v3h2V7h4v4l-3 3v22z" fill="#3a2408"/><path d="M18 36v-7a2 2 0 0 1 4 0v7z" fill="#f6d27a"/><rect x="18.5" y="17" width="3" height="5" rx="1.5" fill="#f6d27a"/></svg></span>
-          <div><h2>Endless Tower</h2><div class="et-sub">${auto ? L('Weekly Run', 'ลงหอคอยประจำสัปดาห์') : `${esc(wing.name)} · ${esc(h.etFloorLabel)} ${esc(bossName(boss))}`}</div></div></header>
+        <header class="et-head"><h2>${auto ? L('Weekly Run', 'ลงหอคอยประจำสัปดาห์') : esc(bossName(boss))}</h2><span class="et-sub">${esc(wing.name)} · ${esc(h.etFloorLabel)}</span></header>
         <div class="et-show" style="--wc:${wing.color}">
           <div class="et-backs">${others.map((k, i) => `<span class="et-arch sm" style="--i:${i - (others.length - 1) / 2};--a:${Math.abs(i - (others.length - 1) / 2)}"><img src="${portrait(k)}" alt=""></span>`).join('')}</div>
           <span class="et-arch big${done[boss] ? ' done' : ''}"><img src="${portrait(boss)}" alt="">${done[boss] ? '<i class="et-check">&#10004;</i>' : ''}<b class="et-floor">${esc(h.etFloorLabel)}</b></span>
+          ${BOSS_TO_MVP_CARD[boss] ? `<span class="et-drop${mvpOwned(boss) ? ' got' : ''}" title="${esc(cards[BOSS_TO_MVP_CARD[boss]].name)}"><span class="et-dropcard"><span class="rfx" style="--z:var(--dz)">${CM.cardHTML(cards[BOSS_TO_MVP_CARD[boss]], {}, '')}</span></span><b>${mvpOwned(boss) ? L('Collected', 'ได้แล้ว') : L(`${pct} drop`, `ดรอป ${pct}`)}</b></span>` : ''}
         </div>
         <div class="et-parch">
           ${auto ? `<p>${L(`Once every ${days} days: climb floor after floor, starting from the first boss you have not cleared, until you lose. Gold and MVP card drops come only from this run. You can switch on AUTO in a fight and it keeps climbing for you. Leaving a fight ends the run.`, `ลงได้ ${days} วันต่อครั้ง: ไต่ทีละชั้นต่อเนื่อง เริ่มจากบอสตัวแรกที่ยังไม่ผ่าน จนกว่าจะแพ้ Gold และการ์ด MVP ได้จากการลงหอคอยนี้เท่านั้น เปิด AUTO ระหว่างสู้ได้ บอทจะไต่ต่อให้ ถ้าออกจากการต่อสู้กลางคัน รอบนี้จะจบทันที`)}</p>
             <p class="et-run-state"><b>${run.state === 'active' ? L('Run in progress', 'กำลังลงหอคอย') : run.state === 'ready' ? L('A new run is ready', 'พร้อมเริ่มรอบใหม่') : L('Run used this week', 'ใช้รอบของสัปดาห์นี้แล้ว')}</b> · ${esc(runSub)}</p>`
             : `<p><b>${esc(bossName(boss))}</b> · ${esc(h.etSource || h.etFloorLabel)} · ${L('Health', 'พลังชีวิต')} ${h.bossHp || 30}${h.bossArmor ? ` · ${L('Armor', 'เกราะ')} ${h.bossArmor}` : ''}</p>
           <p class="et-p2"><b>${L('Phase 2', 'เฟส 2')}</b> — ${L('at half Health the MVP powers up', 'เมื่อพลังชีวิตเหลือครึ่งหนึ่ง MVP จะเพิ่มพลัง')}: <b>${esc(p2n || '')}</b>${p2d ? ` · ${esc(p2d)}` : ''}${h.phase2Power ? ` ${L('Hero Power becomes', 'สกิลฮีโร่เปลี่ยนเป็น')} <b>${esc(h.phase2Power.name)}</b>.` : ''}</p>`}
-          <div class="et-stats"><span>🗼 ${L('Cleared', 'ผ่านแล้ว')} <b>${cleared} / ${all.length}</b></span><span>${esc(wing.name)} <b>${wCleared} / ${wing.bosses.length}</b></span></div>
-          <div class="et-bar"><i style="width:${(100 * cleared) / all.length}%"></i></div>
-          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — no rewards (rewards come from the Weekly Run)', 'โหมดซ้อม — ไม่มีรางวัล (รางวัลได้จากการลงหอคอยประจำสัปดาห์)')}
-            ${auto ? '' : `<div class="et-mvp${mvpOwned(boss) ? ' got' : ''}">🃏 ${mvpOwned(boss) ? L('MVP card collected', 'ได้การ์ด MVP แล้ว') : L('MVP card not dropped yet', 'ยังไม่ได้การ์ด MVP')}</div>`}</div>
+          <div class="et-stats"><span>${L('Cleared', 'ผ่านแล้ว')} <b>${cleared} / ${all.length}</b></span><span>${esc(wing.name)} <b>${wCleared} / ${wing.bosses.length}</b></span></div>
+          <div class="et-track" aria-hidden="true">${all.map((k) => `<i class="${done[k] ? 'done' : ''}${k === boss ? ' now' : ''}${MILESTONES.includes(HEROES[k].etFloor) ? ' ms' : ''}"></i>`).join('')}</div>
+          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — no rewards (rewards come from the Weekly Run)', 'โหมดซ้อม — ไม่มีรางวัล (รางวัลได้จากการลงหอคอยประจำสัปดาห์)')}</div>
         </div>
       </section>
       <section class="et-page et-right">
-        <header class="et-head r"><h2>${L('Choose a Wing / Floor', 'เลือกส่วน / ชั้นหอคอย')}</h2><button id="etLang" class="et-sm">🌐 ${isTH() ? 'ไทย' : 'EN'}</button></header>
+        <header class="et-head r"><h2>${L('Choose a floor', 'เลือกชั้นหอคอย')}</h2></header>
         <div class="et-wings">
           ${W.map((w) => { const wc = w.bosses.filter((k) => done[k]).length, on = !auto && open === w.sec;
             return `<div class="et-wing${on ? ' open' : ''}" style="--wc:${w.color}">
               <button type="button" class="et-banner" data-wing="${w.sec}"><span class="et-bn">${esc(w.name)}</span><span class="et-br">${esc(w.from)}–${esc(w.to)}</span><span class="et-bc">${wc === w.bosses.length ? '&#10004; ' : ''}${wc}/${w.bosses.length}</span><i class="et-caret">${on ? '&#9650;' : '&#9660;'}</i></button>
               ${on ? `<div class="et-list">${w.bosses.map((k) => `<button type="button" class="et-boss${k === boss ? ' sel' : ''}${done[k] ? ' done' : ''}" data-boss="${k}">
                 <span class="et-bf">${esc(HEROES[k].etFloorLabel)}</span><img src="${portrait(k)}" alt=""><span class="et-bname">${esc(bossName(k))}</span>
-                <span class="et-bst">${done[k] ? `<i class="ok" title="${L('Cleared', 'ผ่านแล้ว')}">&#10004;</i>` : ''}<i class="mvp${mvpOwned(k) ? ' got' : ''}" title="${mvpOwned(k) ? L('MVP card dropped', 'ดรอปการ์ด MVP แล้ว') : L('MVP card not dropped', 'ยังไม่ดรอปการ์ด MVP')}">🃏</i></span></button>`).join('')}</div>` : ''}
+                <span class="et-bst">${done[k] ? `<i class="ok" title="${L('Cleared', 'ผ่านแล้ว')}">&#10004;</i>` : ''}<i class="mvp${mvpOwned(k) ? ' got' : ''}" title="${mvpOwned(k) ? L('MVP card dropped', 'ดรอปการ์ด MVP แล้ว') : L('MVP card not dropped', 'ยังไม่ดรอปการ์ด MVP')}">${ic('crown')}</i></span></button>`).join('')}</div>` : ''}
             </div>`; }).join('')}
-          <div class="et-wing auto${auto ? ' open' : ''}" style="--wc:#b8862c"><button type="button" class="et-banner" data-wing="auto"><span class="et-bn">⚔ ${L('Weekly Run', 'ลงหอคอยประจำสัปดาห์')}</span><span class="et-br">${esc(runSub)}</span></button></div>
+          <div class="et-wing auto${auto ? ' open' : ''}" style="--wc:#b8862c"><button type="button" class="et-banner" data-wing="auto"><span class="et-bn">${ic('sword')} ${L('Weekly Run', 'ลงหอคอยประจำสัปดาห์')}</span><span class="et-br">${esc(runSub)}</span></button></div>
         </div>
         <footer class="et-foot">
           <div class="et-deck">${auto && run.state === 'active' ? L(`Run deck: <b>${esc((loadDecks().deckList.find((x) => x.id === run.run.deckId) || {}).name || HEROES[run.run.classId]?.name || '')}</b>`, `เด็คของรอบนี้: <b>${esc((loadDecks().deckList.find((x) => x.id === run.run.deckId) || {}).name || HEROES[run.run.classId]?.name || '')}</b>`) : deck ? `${L('Deck', 'เด็ค')}: <b>${esc(deck.name)}</b> <button id="etDeck" class="et-sm">${L('Change', 'เปลี่ยน')}</button>` : L('No complete deck selected', 'ยังไม่ได้เลือกเด็คที่ครบ 30 ใบ')}</div>
-          <button id="etBack" class="et-back">&#8592; ${L('Back', 'กลับ')}</button>
-          <button id="etGo" class="et-go"${auto && run.state === 'cooldown' ? ' disabled' : ''}>${auto ? (run.state === 'active' ? L('Continue', 'ไปต่อ') : run.state === 'ready' ? (deck ? L('Start Run', 'เริ่มลงหอคอย') : L('Choose', 'เลือกเด็ค')) : esc(formatCountdown(run.nextAt - Date.now()))) : deck ? L('Practice', 'ซ้อม') : L('Choose', 'เลือกเด็ค')}</button>
+          <button id="etGo" class="et-go"${auto && run.state === 'cooldown' ? ' disabled' : ''}>${auto ? (run.state === 'active' ? L('Continue', 'ไปต่อ') : run.state === 'ready' ? (deck ? L('Challenge the Tower', 'ท้าทายหอคอย') : L('Choose', 'เลือกเด็ค')) : esc(formatCountdown(run.nextAt - Date.now()))) : deck ? L(`Practice ${h.etFloorLabel}`, `ซ้อมชั้น ${h.etFloorLabel}`) : L('Choose', 'เลือกเด็ค')}</button>
         </footer>
       </section></div>`;
     const $ = (q) => box.querySelector(q);
@@ -115,8 +118,7 @@ export function mountTowerScreen(box, ctx) {
       el.onclick = () => { boss = el.dataset.boss; auto = false; render(); };
       el.ondblclick = () => { boss = el.dataset.boss; go(); };
     });
-    $('#etLang').onclick = () => toggleLang();
-    $('#etBack').onclick = () => { setMetaRerender(null); ctx.onBack(); };
+    wireTopbar(box, { back: 'etBack', lang: 'etLang', onBack: () => { setMetaRerender(null); ctx.onBack(); } });
     if ($('#etDeck')) $('#etDeck').onclick = () => { setMetaRerender(null); ctx.onChooseDeck(boss); };
     $('#etGo').onclick = go;
   }

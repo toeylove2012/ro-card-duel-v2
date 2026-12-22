@@ -2,12 +2,14 @@
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
-import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
+import { PACK_COST_GOLD, PITY_TIMERS, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
 import { DECK_SIZE, maxCopies, cardAllowedIn as cardAllowed } from '@shared/deckRules.js';
 import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
 import { audioCtx, isMuted, out, primeAudio, SFX } from '../match/sound.js';
-import { isTH, toggleLang, onLang } from '../classic/i18n.js';
+import { isTH, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
+import { ic } from './icons.js';
+import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
 import { elementOf } from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { buildStarterRecipes, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
@@ -16,7 +18,7 @@ import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 // Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
 const PACK_FULLBLEED = `
 #packModal.pk-full{position:fixed;inset:0;z-index:900;display:block;overflow:hidden;background:#05070d}
-#packModal.pk-full::before{content:'';position:absolute;inset:-40px;background:url('${(import.meta.env.BASE_URL || './')}assets/arena.webp') center/cover no-repeat;filter:blur(16px) brightness(.42) saturate(1.15);z-index:0}
+#packModal.pk-full::before{content:'';position:absolute;inset:-40px;background:url('${(import.meta.env.BASE_URL || './')}assets/ui/bg_shop.webp') center/cover no-repeat;filter:blur(5px) brightness(.5) saturate(1.15);z-index:0}
 #packModal.pk-full .pk-shell{position:relative;z-index:1;width:100vw;height:100vh;max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;background:transparent;display:grid;grid-template-columns:240px 1fr;grid-template-rows:1fr 44px;overflow:hidden}
 #packModal.pk-full .pk-side{background:linear-gradient(90deg,rgba(6,8,16,.55),transparent);border:none;box-shadow:none}
 #packModal.pk-full .pk-arena{border:none;box-shadow:none;background:transparent;padding-top:max(16px,env(safe-area-inset-top))}
@@ -207,19 +209,6 @@ export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
   r.total = s.gold; r.winsTowardBonus = s.winsTowardBonus;
   return r;
 }
-function ensureShopCss() {
-  if (document.getElementById('shop-css')) return;
-  const st = document.createElement('style'); st.id = 'shop-css';
-  st.textContent = `.dz .shop-wrap{min-height:calc(100vh - 150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-.dz .shop-pick{width:200px;padding:12px 10px 10px}
-.dz .shop-pick .sp-stack{position:relative;width:100%;aspect-ratio:1;margin-bottom:8px;overflow:visible}
-.dz .shop-pick .sp-stack img{position:absolute;left:calc(6% + var(--i) * 4%);top:calc(10% - var(--i) * 3%);width:76%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 6px 14px #000b;transform:rotate(calc((var(--i) - 1) * 5deg))}
-.dz .shop-pick .sp-stack.l1 img{left:4%;top:0;width:92%;transform:none}
-.dz .shop-pick .sp-stack.l3 img:nth-child(3),.dz .shop-pick .sp-stack.l4 img:nth-child(4){filter:none}
-.dz .shop-pick .sp-stack img:not(:last-of-type){filter:brightness(.7)}
-.dz .shop-pick .sp-badge{position:absolute;right:-4px;bottom:4px;z-index:5;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;font:900 18px Georgia,'Noto Sans Thai',serif;border:2px solid #fff1b0;box-shadow:0 3px 10px #000c}`;
-  document.head.appendChild(st);
-}
 export function formatReward(r) {
   if (r && r.practice) return L('Practice fight: no rewards (Gold and MVP card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด MVP ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
   if (!r || !r.won) return '';
@@ -305,18 +294,22 @@ export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; l
 const CMK = makeCardMarkup({ elementOf, manifest, asset });
 
 export function mountMeta(box, screen, back) {
-  const head = (title) => { const s = loadEcon(); return `<div class="bar" style="justify-content:space-between"><h2>${title}</h2><span>💰 ${s.gold} G · 🎴 ${s.packs} ${L('packs', 'ซอง')} · ✨ Dust ${s.dust}</span><span><button id="mLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="mBack">← ${L('Back', 'กลับ')}</button></span></div>`; };
-  const wireBack = () => { box.querySelector('#mBack').onclick = () => { setMetaRerender(null); back(); }; box.querySelector('#mLang').onclick = () => toggleLang(); };
+  ensureMetaTheme();
+  const open = (cls, title, icon, body) => { box.innerHTML = `<div class="${cls} meta-stage bg-shop${entering(box, '.' + cls)}"><div class="meta-embers" aria-hidden="true">${'<i></i>'.repeat(10)}</div>${topbar({ title, icon, s: loadEcon() })}${body}</div>`; wireTopbar(box, { back: 'mBack', lang: 'mLang', onBack: () => { setMetaRerender(null); back(); } }); };
   const show = (fn, ...args) => { setMetaRerender(() => { if (box.isConnected) fn(...args); }); fn(...args); };
   show({ shop, journal }[screen] || shop);
   if (screen === 'packs') { setMetaRerender(null); packs(); }
 
   function shop() {
-    const s = loadEcon();
-    const opt = (n) => `<div class="pick shop-pick"><div class="sp-stack l${n === 1 ? 1 : n === 5 ? 3 : 4}">${Array.from({ length: n === 1 ? 1 : n === 5 ? 3 : 4 }, (_, i) => `<img src="${asset(manifest.CARD_ARTS.ro_booster_pack)}" alt="" style="--i:${i}">`).join('')}${n > 1 ? `<span class="sp-badge">×${n}</span>` : ''}</div><b>${n} ${L(n > 1 ? 'packs' : 'pack', 'ซอง')}</b><div>${n * PACK_COST_GOLD} G</div><button data-buy="${n}" ${s.gold < n * PACK_COST_GOLD ? 'disabled' : ''}>${L('Buy', 'ซื้อ')}</button></div>`;
-    ensureShopCss(); box.innerHTML = `${head(L('🧰 RO Card Pack Shop', '🧰 ร้านค้าซองการ์ด RO'))}<div class="shop-wrap"><div class="row" style="gap:22px">${opt(1)}${opt(5)}${opt(10)}</div><p style="text-align:center;color:#93c5fd;font-size:12px">${L('5 cards per pack · Pity Timer: an Epic every 10 packs / a Legendary within your first 10 packs, then every 40 · Golden cards can appear in packs', 'ซองละ 5 ใบ · การันตี: มหากาพย์ทุก 10 ซอง / ตำนานภายใน 10 ซองแรก แล้วทุก 40 ซอง · มีโอกาสได้การ์ดทอง')}</p><p style="text-align:center"><button id="toPacks">${L('Open my packs', 'เปิดซองที่มี')} (${s.packs})</button></p></div>`;
-    wireBack();
-    box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { const n = +b.dataset.buy; const st = loadEcon(); if (st.gold < n * PACK_COST_GOLD) return; st.gold -= n * PACK_COST_GOLD; st.packs += n; saveEcon(st); shop(); }));
+    const s = loadEcon(), PACK = asset(manifest.CARD_ARTS.ro_booster_pack_cut || manifest.CARD_ARTS.ro_booster_pack), legCap = s.firstLegDone ? PITY_TIMERS.LEGEND_REGULAR_PACKS : PITY_TIMERS.LEGEND_FIRST_PACKS;
+    const opt = (n) => { const k = n === 1 ? 1 : n === 5 ? 3 : 5, cost = n * PACK_COST_GOLD, can = s.gold >= cost;
+      return `<article class="sp-stand${n === 5 ? ' mid' : ''}"><div class="sp-light"></div><div class="sp-stack n${k}">${Array.from({ length: k }, (_, i) => `<img src="${PACK}" alt="" style="--i:${i - (k - 1) / 2}">`).join('')}</div><div class="sp-plinth"><b>${n} ${L(n > 1 ? 'packs' : 'pack', 'ซอง')}</b>
+        <button class="mt-btn gold" data-buy="${n}" type="button" ${can ? '' : 'disabled'}>${ic('gold')}<span>${cost} G</span></button><small>${can ? L('5 cards per pack', 'ซองละ 5 ใบ') : L(`${cost - s.gold} G more needed`, `ขาดอีก ${cost - s.gold} G`)}</small></div></article>`; };
+    const pity = (cls, name, at, cap) => `<div class="pity ${cls}"><span><b>${name}</b>${L(`guaranteed within ${Math.max(1, cap - at)} more ${cap - at > 1 ? 'packs' : 'pack'}`, `การันตีภายในอีก ${Math.max(1, cap - at)} ซอง`)}</span><i><em style="width:${Math.min(100, (100 * at) / cap)}%"></em></i><u>${Math.min(at, cap)}/${cap}</u></div>`;
+    open('shop-screen', L('Card Pack Shop', 'ร้านค้าซองการ์ด'), 'shop', `<main class="sp-main"><div class="sp-row">${opt(1)}${opt(5)}${opt(10)}</div>
+      <div class="sp-info">${pity('epic', L('Epic', 'มหากาพย์'), s.pityEpic || 0, PITY_TIMERS.EPIC_MAX_PACKS)}${pity('legend', L('Legendary', 'ตำนาน'), s.pityLeg || 0, legCap)}<p>${L('Golden cards can appear in any pack.', 'การ์ดทองออกได้จากทุกซอง')}</p></div>
+      <button id="toPacks" class="mt-btn gold big${s.packs ? ' lit' : ''}" type="button" ${s.packs ? '' : 'disabled'}>${ic('pack')}<span>${L(`Open my packs (${s.packs})`, `เปิดซองที่มี (${s.packs})`)}</span></button></main>`);
+    box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { const n = +b.dataset.buy; const st = loadEcon(); if (st.gold < n * PACK_COST_GOLD) return; st.gold -= n * PACK_COST_GOLD; st.packs += n; saveEcon(st); SFX.coin && SFX.coin(); shop(); }));
     box.querySelector('#toPacks').onclick = () => { setMetaRerender(null); packs(); };
   }
 
@@ -336,14 +329,14 @@ export function mountMeta(box, screen, back) {
           </div>
           <div class="pk-drag-hint">${T('Drag the pack onto the altar (Space)', 'ลากซองไปวางบนแท่น (Space)')}</div>
         </div>
-        <button id="pkShopOrbBtn" class="pk-shop-orb" type="button"><span style="font-size:32px">&#128176;</span><span>${T('Shop', 'ร้านค้า')}</span></button>
+        <button id="pkShopOrbBtn" class="pk-shop-orb" type="button">${ic('shop')}<span>${T('Shop', 'ร้านค้า')}</span></button>
       </div>
       <div class="pk-arena" id="pkArena">
         <div class="pk-stone-bg"></div>
         <div class="pk-plaque">${T('Open Packs', 'เปิดซองการ์ด')}</div>
         <div class="pk-top-bar" style="top:70px"><div></div><div id="pkBanner" class="pk-banner"></div><div></div></div>
         <div id="pkAltar" class="pk-altar">
-          <div class="pk-stone-socket"><div class="pk-socket-rune">&#127744;</div><div class="pk-altar-txt" style="font-size:11.5px;color:rgba(214,195,165,.7)">${T('Drop Pack Here', 'วางซองที่นี่')}</div></div>
+          <div class="pk-stone-socket"><div class="pk-socket-rune">${ic('sparkle')}</div><div class="pk-altar-txt" style="font-size:11.5px;color:rgba(214,195,165,.7)">${T('Drop Pack Here', 'วางซองที่นี่')}</div></div>
           <div class="pk-runes" aria-hidden="true">${'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'.split('').map((r, i) => `<i style="--a:${i * 15}deg;--d:${(i * 0.0125).toFixed(4)}s">${r}</i>`).join('')}</div>
           <div class="pk-altar-pack"><img src="${PACK}" alt="">
             <svg class="pk-cracks" viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pkCrackG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c06bff"/></linearGradient></defs>
@@ -514,15 +507,18 @@ export function mountMeta(box, screen, back) {
   }
 
   function journal() {
-    const s = loadEcon();
-    const mvp = Object.entries(BOSS_TO_MVP_CARD).filter(([, cid]) => s.collection[cid]);
-    box.innerHTML = `${head(L('🪶 Daily Quest Journal', '🪶 บันทึกเควสต์ประจำวัน'))}<div style="max-width:560px;margin:0 auto">${s.quests.map((q) => `<div class="tip" style="display:flex;justify-content:space-between"><span>${q.done ? '✅' : '📜'} ${esc(questName(q))}</span><span>${q.prog}/${q.goal} · +${q.reward} G</span></div>`).join('')}
-      <div class="tip">${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}: ${s.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G) · ${L('Today', 'วันนี้')} ${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP} G</div>
-      <div class="tip">🌟 ${L('MVP cards (0.01% Tower drop)', 'การ์ด MVP (ดรอป 0.01% จากหอคอย)')}: ${mvp.length}/${Object.keys(BOSS_TO_MVP_CARD).length}${mvp.length ? '<br>' + mvp.map(([, cid]) => esc(cards[cid].name)).join(', ') : ''}</div>
-      <div class="tip"><button id="exp">${L('Export Save Code', 'ส่งออก Save Code')}</button> <button id="imp">${L('Import', 'นำเข้า')}</button><br><textarea id="code" rows="3" style="width:100%;margin-top:6px;background:#0b0f1a;color:#cbd5e1"></textarea></div></div>`;
-    wireBack();
-    box.querySelector('#exp').onclick = () => { box.querySelector('#code').value = exportSaveCode(loadEcon()); };
-    box.querySelector('#imp').onclick = () => { try { importSaveCode(box.querySelector('#code').value); journal(); } catch { alert(L('Invalid save code', 'Save Code ไม่ถูกต้อง')); } };
+    const s = loadEcon(), all = Object.entries(BOSS_TO_MVP_CARD), has = (cid) => { const e = s.collection[cid]; return !!(e && e.normal + e.golden > 0); }, got = all.filter(([, cid]) => has(cid)).length;
+    const bar = (v, max) => `<i class="jr-bar"><em style="width:${Math.min(100, (100 * v) / Math.max(1, max))}%"></em></i>`;
+    const quest = (q) => `<li class="jr-quest${q.done ? ' done' : ''}"><span class="jr-ic">${ic(q.done ? 'check' : q.kind === 'et_win' ? 'tower' : 'sword')}</span><div><b>${esc(questName(q))}</b>${bar(q.prog, q.goal)}</div><u>${q.prog}/${q.goal}</u><span class="jr-gain">${ic('gold')}+${q.reward} G</span></li>`;
+    open('journal-screen', L('Daily Quest Journal', 'บันทึกเควสต์ประจำวัน'), 'quest', `<main class="jr-main">
+      <section class="jr-panel"><h3>${L('Today', 'วันนี้')}</h3><ul>${s.quests.map(quest).join('')}</ul>
+        <div class="jr-three"><b>${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}</b><span class="jr-pips">${[0, 1, 2].map((i) => `<i class="${i < s.winsTowardBonus ? 'on' : ''}"></i>`).join('')}</span><span class="jr-gain">${ic('gold')}+${THREE_WIN_GOLD} G</span></div>
+        <div class="jr-three"><b>${L('Win Gold today', 'Gold จากการชนะวันนี้')}</b>${bar(s.dailyWinGold, DAILY_WIN_GOLD_CAP)}<span class="jr-gain">${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP} G</span></div>
+        <div class="jr-save"><button id="exp" class="mt-btn" type="button">${ic('copy')}<span>${L('Back up save', 'สำรองข้อมูล')}</span></button><button id="imp" class="mt-btn" type="button">${ic('install')}<span>${L('Restore save', 'กู้คืนข้อมูล')}</span></button></div></section>
+      <section class="jr-panel"><h3>${L('MVP cards', 'การ์ด MVP')} <u>${got}/${all.length}</u></h3><p>${L('0.01% drop from each boss of the Weekly Run', 'ดรอป 0.01% จากบอสแต่ละตัวในการลงหอคอยประจำสัปดาห์')}</p>
+        <div class="jr-mvp">${all.map(([, cid]) => `<span class="${has(cid) ? 'got' : ''}" title="${esc(cards[cid].name)}"><img src="${asset(manifest.CARD_ARTS[cards[cid].artKey])}" alt="" loading="lazy">${has(cid) ? '' : ic('lock')}<small>${esc(cards[cid].name)}</small></span>`).join('')}</div></section></main>`);
+    box.querySelector('#exp').onclick = () => exportModal(L('Back up save', 'สำรองข้อมูล'), exportSaveCode(loadEcon()), L('Keep this code somewhere safe. It holds your cards, decks, Gold and progress.', 'เก็บโค้ดนี้ไว้ในที่ปลอดภัย มีการ์ด เด็ค Gold และความคืบหน้าทั้งหมด'));
+    box.querySelector('#imp').onclick = () => importModal(L('Restore save', 'กู้คืนข้อมูล'), L('This replaces everything on this device.', 'ข้อมูลในเครื่องนี้จะถูกแทนที่ทั้งหมด'), (code) => { try { importSaveCode(code); } catch { return L('This is not a valid save code.', 'Save Code ไม่ถูกต้อง'); } journal(); return ''; });
   }
 }
 
