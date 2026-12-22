@@ -71,7 +71,7 @@ async function uxChecks(page, vp) {
     const r = await boxOf(page, `.minion[data-uid="${a}"]`);
     await page.mouse.move(5, 5); await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2, { steps: 6 }); await page.waitForTimeout(500);
     const t = await page.evaluate(() => (document.querySelector('#preview.on') || {}).textContent || '');
-    if (!/Last Breath|สั่งเสีย/.test(t) || !/Rush|จู่โจมไว/.test(t)) fail(vp, 'keywords', 'board hover on Felt does not list Last Breath + Rush: ' + t.slice(0, 120));
+    if (!/Last Breath|เสียงสุดท้าย/.test(t) || !/Rush|จู่โจม/.test(t)) fail(vp, 'keywords', 'board hover on Felt does not list Last Breath + Rush: ' + t.slice(0, 120));
     await page.mouse.move(5, 5); await page.waitForTimeout(200);
   }
   // 2+3) attack -> damage -> death: the corpse appears exactly where the minion was and dissolves in place

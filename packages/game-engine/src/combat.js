@@ -39,9 +39,10 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
 export function heal(g, ref, amt, srcSide = null) {
   let ent, ts;
   if (ref.kind === 'hero') { ent = g.players[ref.side]; ts = ref.side; } else { const f = findMinion(g, ref.uid); if (!f) return 0; ent = f.m; ts = f.side; }
-  const gain = Math.max(0, Math.min(amt, ent.maxHp - ent.hp));
+  const gain = Math.max(0, Math.min(amt, ent.maxHp - ent.hp)), over = amt > gain;
   const hp0 = ent.hp; ent.hp += gain; emit(g, 'heal', { ref, amt: gain, hp0, hp: ent.hp });
   if (srcSide !== null && ts === srcSide) trackQuest(g, srcSide, 'heal_or_buff', 1);
+  if (over && ref.kind === 'minion' && ent.overheal && ent.hp > 0) { emit(g, 'overheal', { uid: ent.uid, side: ts }); runEffect(g, ent.overheal, ts, MR(ent), MR(ent), false, false); }
   return gain;
 }
 export function silenceMinion(g, ref) {
@@ -50,7 +51,7 @@ export function silenceMinion(g, ref) {
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
   if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
-  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
+  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
   if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
 }
@@ -86,8 +87,13 @@ export function sweepDeaths(g) {
     for (const { m, s } of dead) if (!m.isLocation) { g.players[s].graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
     const born = new Map(); // dead uid -> what its Deathrattle summoned
     for (const { m, s, row } of dead) {
-      if (!m.dr || m.isLocation) continue;
-      const from = g.events.length; runDeathrattle(g, m, s, slotAfterDeath(g.players[s].board, row, m, born));
+      if ((!m.dr && !m.reborn) || m.isLocation) continue;
+      const from = g.events.length; if (m.dr) runDeathrattle(g, m, s, slotAfterDeath(g.players[s].board, row, m, born));
+      if (m.reborn && g.players[s].board.length < MAX_BOARD) { // back at once with 1 Health, after its Last Breath; only the first time
+        const own = g.events.slice(from).filter((e) => e.type === 'summon' && e.side === s).length, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
+        const back = makeMinion(g, m.id, s); g.goldCtx = prevGold; back.hp = 1; back.reborn = false; emit(g, 'reborn', { uid: back.uid, side: s, id: m.id });
+        enterBoard(g, s, back, slotAfterDeath(g.players[s].board, row, m, born) + own);
+      }
       born.set(m.uid, g.events.slice(from).filter((e) => e.type === 'summon' && e.side === s).map((e) => e.uid));
     }
   }

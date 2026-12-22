@@ -1892,8 +1892,8 @@
     "cost": 3,
     "atk": 3,
     "hp": 4,
-    "spellDmg": 2,
-    "text": "<b>Spell Damage +2</b>",
+    "spellDmg": 1,
+    "text": "<b>Spell Damage +1</b>",
     "cardClass": "magician",
     "art": {
       "icon": "book",
@@ -1926,7 +1926,7 @@
     "type": "minion",
     "artKey": "art_safety_wall",
     "cost": 4,
-    "atk": 3,
+    "atk": 2,
     "hp": 4,
     "taunt": true,
     "shield": true,
@@ -1949,13 +1949,15 @@
       "kind": "damage",
       "amount": 5
     },
-    "text": "Deal 5 damage.",
+    "text": "Deal 5 damage. <b>Overload (1)</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "bolt",
       "c1": "#aee8ff",
       "c2": "#0e2c52"
-    }
+    },
+    "overload": 1,
+    "textTH": "ดาเมจ 5 <b>โอเวอร์โหลด (1)</b>"
   },
   "mg_lov": {
     "id": "mg_lov",
@@ -1963,7 +1965,7 @@
     "type": "minion",
     "artKey": "art_wind_ghost",
     "cost": 4,
-    "atk": 4,
+    "atk": 3,
     "hp": 4,
     "spellDmg": 1,
     "battlecry": {
@@ -1984,7 +1986,7 @@
     "type": "minion",
     "cost": 5,
     "atk": 4,
-    "hp": 6,
+    "hp": 5,
     "artKey": "sig_storm_gust",
     "taunt": true,
     "battlecry": {
@@ -2009,13 +2011,15 @@
       "amount": 3,
       "freeze": true
     },
-    "text": "Deal 3 dmg to all enemy minions &amp; <b>Freeze</b> them.",
+    "text": "Deal 3 dmg to all enemy minions &amp; <b>Freeze</b> them. <b>Overload (2)</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "wave",
       "c1": "#88b8ff",
       "c2": "#14245a"
-    }
+    },
+    "overload": 2,
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทุกตัวและ<b>แช่แข็ง</b> <b>โอเวอร์โหลด (2)</b>"
   },
   "th_dbl_atk": {
     "id": "th_dbl_atk",
@@ -2023,7 +2027,7 @@
     "type": "minion",
     "artKey": "art_sidewinder",
     "cost": 1,
-    "atk": 1,
+    "atk": 2,
     "hp": 2,
     "poison": true,
     "text": "<b>Poisonous</b>.",
@@ -2043,15 +2047,17 @@
     "cost": 1,
     "atk": 2,
     "hp": 2,
-    "stealth": true,
-    "text": "<b>Stealth</b>.",
+    "text": "<b>Rush</b>. <b>Elusive</b>.",
     "cardClass": "thief",
     "art": {
       "icon": "sprite",
       "c1": "#c888ff",
       "c2": "#260c42"
     },
-    "tribe": "Demon"
+    "tribe": "Demon",
+    "elusive": true,
+    "rush": true,
+    "textTH": "<b>จู่โจม</b> <b>หลบหลีก</b>"
   },
   "th_venom_k": {
     "id": "th_venom_k",
@@ -2246,7 +2252,7 @@
     "artKey": "art_venomous",
     "cost": 3,
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "combo": true,
     "battlecry": {
       "kind": "damage",
@@ -2328,7 +2334,7 @@
     "artKey": "art_gargoyle",
     "cost": 1,
     "atk": 2,
-    "hp": 1,
+    "hp": 2,
     "text": "",
     "cardClass": "archer",
     "art": {
@@ -2415,14 +2421,19 @@
       "kind": "draw",
       "n": 1
     },
-    "text": "<b>Arrival:</b> Draw a card.",
+    "text": "<b>Arrival:</b> Draw a card. <b>Outcast:</b> Draw another.",
     "cardClass": "archer",
     "art": {
       "icon": "drake",
       "c1": "#8ee078",
       "c2": "#143d16"
     },
-    "tribe": "Brute"
+    "tribe": "Brute",
+    "outcast": {
+      "kind": "draw",
+      "n": 1
+    },
+    "textTH": "<b>ลงสนาม:</b> จั่ว 1 ใบ <b>ขอบมือ:</b> จั่วเพิ่มอีก 1 ใบ"
   },
   "ar_sandman": {
     "id": "ar_sandman",
@@ -2476,7 +2487,7 @@
     "type": "minion",
     "artKey": "art_raydric_archer",
     "cost": 3,
-    "atk": 2,
+    "atk": 3,
     "hp": 2,
     "charge": true,
     "text": "<b>Charge</b>",
@@ -2494,8 +2505,8 @@
     "type": "minion",
     "artKey": "art_condor_blitz",
     "cost": 3,
-    "atk": 2,
-    "hp": 2,
+    "atk": 3,
+    "hp": 3,
     "battlecry": {
       "kind": "randomMulti",
       "hits": 3,
@@ -2519,11 +2530,11 @@
     "cost": 3,
     "effect": {
       "kind": "randomMulti",
-      "hits": 5,
+      "hits": 6,
       "amount": 1,
       "style": "arrow"
     },
-    "text": "<b>Multi-Shot:</b> Fire 5 random arrows (1 dmg each).",
+    "text": "<b>Multi-Shot:</b> Fire 6 random arrows (1 dmg each).",
     "cardClass": "archer",
     "art": {
       "icon": "bow",
@@ -2559,8 +2570,8 @@
     "type": "minion",
     "artKey": "sig_falcon_hunter",
     "cost": 4,
-    "atk": 3,
-    "hp": 3,
+    "atk": 4,
+    "hp": 4,
     "battlecry": {
       "kind": "summon",
       "token": "tok_falcon_charge",
@@ -2588,13 +2599,20 @@
       "hitAmt": 1,
       "style": "arrow"
     },
-    "text": "Deal 4 dmg, then fire 2 random 1-dmg arrows.",
+    "text": "Deal 4 dmg, then fire 2 random 1-dmg arrows. <b>Outcast:</b> Fire 3 more.",
     "cardClass": "archer",
     "art": {
       "icon": "lance",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "outcast": {
+      "kind": "randomMulti",
+      "hits": 3,
+      "amount": 1,
+      "style": "arrow"
+    },
+    "textTH": "ดาเมจ 4 แล้วยิงธนูสุ่ม 2 ดอก (ดอกละ 1) <b>ขอบมือ:</b> ยิงเพิ่ม 3 ดอก"
   },
   "ar_blast_m": {
     "id": "ar_blast_m",
@@ -2625,7 +2643,7 @@
     "type": "minion",
     "artKey": "art_warg",
     "cost": 6,
-    "atk": 4,
+    "atk": 5,
     "hp": 5,
     "charge": true,
     "battlecry": {
@@ -2767,13 +2785,18 @@
     "atk": 1,
     "hp": 4,
     "taunt": true,
-    "text": "<b>Taunt</b>",
+    "text": "<b>Taunt</b>. <b>Overheal:</b> Gain 2 Armor.",
     "cardClass": "acolyte",
     "art": {
       "icon": "sunshield",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "overheal": {
+      "kind": "gainArmor",
+      "amount": 2
+    },
+    "textTH": "<b>ยั่วยุ</b> <b>ฮีลเกิน:</b> รับเกราะ 2"
   },
   "ac_aqua": {
     "id": "ac_aqua",
@@ -2883,7 +2906,7 @@
     "artKey": "art_skeggiold",
     "cost": 4,
     "atk": 3,
-    "hp": 4,
+    "hp": 3,
     "taunt": true,
     "shield": true,
     "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
@@ -3219,14 +3242,16 @@
     "hp": 4,
     "taunt": true,
     "shield": true,
-    "text": "<b>Mado Gear</b>. <b>Taunt</b>. <b>Divine Shield</b>.",
+    "text": "Mado Gear. <b>Taunt</b>. <b>Divine Shield</b>. <b>Overload (1)</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "sunshield",
       "c1": "#ffb068",
       "c2": "#4e260a"
     },
-    "tribe": "Formless"
+    "tribe": "Formless",
+    "overload": 1,
+    "textTH": "หุ่น Mado <b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>โอเวอร์โหลด (1)</b>"
   },
   "mc_cart_ter": {
     "id": "mc_cart_ter",
@@ -3417,18 +3442,20 @@
     "name": "Marin",
     "type": "minion",
     "cost": 2,
-    "atk": 2,
-    "hp": 3,
+    "atk": 1,
+    "hp": 2,
     "artKey": "art_marin",
     "taunt": true,
-    "text": "<b>Taunt</b>",
+    "text": "<b>Taunt</b>. <b>Reborn</b>.",
     "cardClass": "novice",
     "art": {
       "icon": "frost",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
     },
-    "tribe": "Plant"
+    "tribe": "Plant",
+    "reborn": true,
+    "textTH": "<b>ยั่วยุ</b> <b>คืนชีพ</b>"
   },
   "nv_por_egg": {
     "id": "nv_por_egg",
@@ -3444,7 +3471,7 @@
       "n": 2
     },
     "text": "<b>Last Breath:</b> Summon two 1/1 Porings.",
-    "textTH": "<b>สั่งเสีย:</b> อัญเชิญ Poring 1/1 2 ตัว",
+    "textTH": "<b>เสียงสุดท้าย:</b> อัญเชิญ Poring 1/1 2 ตัว",
     "cardClass": "novice",
     "art": {
       "icon": "poring",
@@ -3617,7 +3644,7 @@
     "artKey": "art_munak",
     "cost": 1,
     "atk": 1,
-    "hp": 2,
+    "hp": 3,
     "windfury": true,
     "text": "<b>Windfury</b>.",
     "cardClass": "taekwon",
@@ -3695,7 +3722,7 @@
     "type": "minion",
     "artKey": "art_sohee_ninetail",
     "cost": 2,
-    "atk": 1,
+    "atk": 2,
     "hp": 3,
     "battlecry": {
       "kind": "draw",
@@ -3717,16 +3744,18 @@
     "artKey": "art_bigfoot_savage",
     "cost": 2,
     "atk": 1,
-    "hp": 4,
+    "hp": 3,
     "taunt": true,
-    "text": "<b>Taunt</b>",
+    "text": "<b>Taunt</b>. <b>Reborn</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sunshield",
       "c1": "#ffd26a",
       "c2": "#5a2208"
     },
-    "tribe": "Brute"
+    "tribe": "Brute",
+    "reborn": true,
+    "textTH": "<b>ยั่วยุ</b> <b>คืนชีพ</b>"
   },
   "tk_tumbling": {
     "id": "tk_tumbling",
@@ -3756,7 +3785,7 @@
     "type": "minion",
     "artKey": "art_nine_tail",
     "cost": 3,
-    "atk": 2,
+    "atk": 3,
     "hp": 2,
     "charge": true,
     "windfury": true,
@@ -3775,7 +3804,7 @@
     "type": "minion",
     "artKey": "art_dokebi",
     "cost": 3,
-    "atk": 2,
+    "atk": 3,
     "hp": 3,
     "combo": true,
     "battlecry": {
@@ -3917,16 +3946,17 @@
     "cost": 1,
     "atk": 1,
     "hp": 1,
-    "stealth": true,
     "shield": true,
-    "text": "<b>Stealth</b>. <b>Divine Shield</b>.",
+    "text": "<b>Elusive</b>. <b>Divine Shield</b>.",
     "cardClass": "ninja",
     "art": {
       "icon": "sprite",
       "c1": "#78a8d8",
       "c2": "#142038"
     },
-    "tribe": "Demon"
+    "tribe": "Demon",
+    "elusive": true,
+    "textTH": "<b>หลบหลีก</b> <b>โล่ศักดิ์สิทธิ์</b>"
   },
   "nj_shurik": {
     "id": "nj_shurik",
@@ -4041,7 +4071,7 @@
     "artKey": "art_tengu",
     "cost": 3,
     "atk": 3,
-    "hp": 3,
+    "hp": 2,
     "charge": true,
     "text": "<b>Charge</b>",
     "cardClass": "ninja",
@@ -4142,21 +4172,23 @@
       "kind": "damage",
       "amount": 6
     },
-    "text": "Deal 6 damage.",
+    "text": "Deal 6 damage. <b>Overload (1)</b>.",
     "cardClass": "ninja",
     "art": {
       "icon": "blade",
       "c1": "#78a8d8",
       "c2": "#142038"
-    }
+    },
+    "overload": 1,
+    "textTH": "ดาเมจ 6 <b>โอเวอร์โหลด (1)</b>"
   },
   "nj_exp_drg": {
     "id": "nj_exp_drg",
     "name": "Blazing Dragon",
     "type": "minion",
     "cost": 4,
-    "atk": 4,
-    "hp": 4,
+    "atk": 3,
+    "hp": 3,
     "artKey": "art_blazing_dragon",
     "battlecry": {
       "kind": "damage",
@@ -4243,14 +4275,19 @@
       "kind": "gainCoins",
       "n": 2
     },
-    "text": "<b>Arrival:</b> Gain <b>+2 Coins</b>.",
+    "text": "<b>Arrival:</b> Gain <b>+2 Coins</b>. <b>Outcast:</b> Draw a card.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "gun",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
     },
-    "tribe": "Undead"
+    "tribe": "Undead",
+    "outcast": {
+      "kind": "draw",
+      "n": 1
+    },
+    "textTH": "<b>ลงสนาม:</b> รับ <b>+2 Coins</b> <b>ขอบมือ:</b> จั่ว 1 ใบ"
   },
   "gs_rapid_s": {
     "id": "gs_rapid_s",
@@ -4388,8 +4425,8 @@
     "type": "minion",
     "artKey": "art_venatu_gunner",
     "cost": 3,
-    "atk": 2,
-    "hp": 2,
+    "atk": 3,
+    "hp": 3,
     "battlecry": {
       "kind": "randomMulti",
       "hits": 3,
@@ -4493,7 +4530,7 @@
     "artKey": "art_kiel_d01",
     "cost": 4,
     "atk": 4,
-    "hp": 4,
+    "hp": 3,
     "battlecry": {
       "kind": "spendCoinsMulti",
       "minHits": 2,
@@ -5059,7 +5096,7 @@
       "hp": 0
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2 Attack</b>.",
-    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2 ATK</b>"
   },
   "mvp_card_moonlight": {
     "id": "mvp_card_moonlight",
@@ -5084,7 +5121,7 @@
       "n": 1
     },
     "text": "<b>Rush</b>. <b>Windfury</b>. <b>Arrival:</b> Draw a card.",
-    "textTH": "<b>จู่โจมไว</b> <b>ตีเบิ้ล</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
+    "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
   },
   "mvp_card_white_lady": {
     "id": "mvp_card_white_lady",
@@ -5284,7 +5321,7 @@
     "artKey": "art_boss_doppel",
     "elem": "shadow",
     "text": "<b>Rush</b>. <b>Windfury</b>.",
-    "textTH": "<b>จู่โจมไว</b> <b>ตีเบิ้ล</b>"
+    "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b>"
   },
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
@@ -5309,7 +5346,7 @@
       "hp": 1
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Give all your minions <b>+2/+1</b>.",
-    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+2/+1</b>"
   },
   "mvp_card_orc_hero": {
     "id": "mvp_card_orc_hero",
@@ -5378,7 +5415,7 @@
     "artKey": "art_boss_baphomet",
     "elem": "shadow",
     "text": "<b>Rush</b>. <b>Cleave</b>.",
-    "textTH": "<b>จู่โจมไว</b> <b>ตีกระจาย</b>"
+    "textTH": "<b>จู่โจม</b> <b>ตีกระจาย</b>"
   },
   "mvp_card_hibram": {
     "id": "mvp_card_hibram",
@@ -5426,7 +5463,7 @@
       "amount": 3
     },
     "text": "<b>Rush</b>. <b>Arrival:</b> Deal <b>3 damage</b> to all enemy minions.",
-    "textTH": "<b>จู่โจมไว</b> <b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> ทำ <b>3 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_valkyrie": {
     "id": "mvp_card_valkyrie",
@@ -5528,7 +5565,7 @@
       "amount": 4
     },
     "text": "<b>Rush</b>. <b>Lifesteal</b>. <b>Arrival:</b> Deal <b>4 damage</b> to all enemy minions.",
-    "textTH": "<b>จู่โจมไว</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "textTH": "<b>จู่โจม</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> ทำ <b>4 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "rz_appa": {
     "id": "rz_appa",
@@ -5562,7 +5599,7 @@
     "rarity": "common",
     "cardClass": "returner",
     "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a <b>Stolen Insignia</b> into your top 3 cards.",
-    "textTH": "<b>จู่โจมไว</b> <b>สั่งเสีย:</b> สับ <b>Stolen Insignia</b> ไว้ใน 3 ใบบนสุดของเด็ค",
+    "textTH": "<b>จู่โจม</b> <b>เสียงสุดท้าย:</b> สับ <b>Stolen Insignia</b> ไว้ใน 3 ใบบนสุดของเด็ค",
     "art": {
       "icon": "dagger",
       "c1": "#ffe08a",
@@ -5656,8 +5693,8 @@
     "cost": 2,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "<b>Taunt</b>. <b>Last Breath:</b> Gain 1 Memory (even if you already gained Memory this turn).",
-    "textTH": "<b>ยั่วยุ</b> <b>สั่งเสีย:</b> รับความทรงจำ 1 (แม้เทิร์นนี้จะได้รับความทรงจำไปแล้ว)",
+    "text": "<b>Taunt</b>. <b>Reborn</b>. <b>Last Breath:</b> Gain 1 Memory (even if you already gained some this turn).",
+    "textTH": "<b>ยั่วยุ</b> <b>คืนชีพ</b> <b>เสียงสุดท้าย:</b> รับความทรงจำ 1 (แม้เทิร์นนี้จะได้ไปแล้ว)",
     "art": {
       "icon": "shield",
       "c1": "#d8b080",
@@ -5670,7 +5707,8 @@
     "deathrattle": {
       "kind": "rz",
       "key": "rom"
-    }
+    },
+    "reborn": true
   },
   "rz_failed_loop": {
     "id": "rz_failed_loop",
@@ -5701,8 +5739,8 @@
     "cost": 3,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "<b>Rush</b>. <b>Memory (1)</b>: Gain +1/+1 and <b>Taunt</b>.",
-    "textTH": "<b>จู่โจมไว</b> <b>ความทรงจำ (1)</b>: รับ +1/+1 และ<b>ยั่วยุ</b>",
+    "text": "<b>Rush</b>. <b>Reborn</b>. <b>Memory (1)</b>: Gain +1/+1 and <b>Taunt</b>.",
+    "textTH": "<b>จู่โจม</b> <b>คืนชีพ</b> <b>ความทรงจำ (1)</b>: รับ +1/+1 และ<b>ยั่วยุ</b>",
     "art": {
       "icon": "beast",
       "c1": "#c8e0a0",
@@ -5716,7 +5754,8 @@
     "battlecry": {
       "kind": "rz",
       "key": "patrasche"
-    }
+    },
+    "reborn": true
   },
   "rz_shamac": {
     "id": "rz_shamac",
@@ -5844,7 +5883,7 @@
     "rarity": "epic",
     "cardClass": "returner",
     "text": "<b>Rush</b>. <b>Memory (2)</b>: Gain <b>Windfury</b> this turn.",
-    "textTH": "<b>จู่โจมไว</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
+    "textTH": "<b>จู่โจม</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
     "art": {
       "icon": "sword",
       "c1": "#e0e8ff",
@@ -6094,7 +6133,7 @@
     "rarity": "epic",
     "cardClass": "returner",
     "text": "Revive your last 2 different dead minions (no <b>Last Breath</b>). <b>Memory (2)</b>: <b>Rush</b>.",
-    "textTH": "ชุบ 2 มินเนี่ยนต่างชนิดที่ตายล่าสุด (ไม่มี<b>สั่งเสีย</b>) <b>ความทรงจำ (2)</b>: ได้<b>จู่โจมไว</b>",
+    "textTH": "ชุบ 2 มินเนี่ยนต่างชนิดที่ตายล่าสุด (ไม่มี<b>เสียงสุดท้าย</b>) <b>ความทรงจำ (2)</b>: ได้<b>จู่โจม</b>",
     "art": {
       "icon": "clock",
       "c1": "#c0d0ff",
@@ -6186,7 +6225,7 @@
     "rarity": "legend",
     "cardClass": "returner",
     "text": "<b>Divine Shield</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Dragon Sword Reid</b>.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจมไว</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจม</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
     "art": {
       "icon": "sword",
       "c1": "#fff0c0",
@@ -6297,7 +6336,7 @@
     "rarity": "legend",
     "cardClass": "returner",
     "text": "Your hero is <b>Immune</b> while attacking.",
-    "textTH": "ฮีโร่ของคุณ<b>ไม่รับดาเมจ</b>ขณะโจมตี",
+    "textTH": "ฮีโร่ของคุณ<b>อมตะ</b>ขณะโจมตี",
     "art": {
       "icon": "sword",
       "c1": "#fff0c0",

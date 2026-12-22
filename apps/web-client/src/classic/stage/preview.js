@@ -11,7 +11,7 @@ export function mountPreview(X) {
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
-  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow'];
+  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
   // one extractor for hand + board: printed keywords, then the minion's current state on top
   function minionKeywords(m, d) {
     const out = new Set(m.silenced ? [] : cardKeywords(d));
@@ -66,7 +66,7 @@ export function mountPreview(X) {
       if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
       if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
       if (m.sick && !m.charge && !m.rush && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
-      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'จู่โจมไว: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
+      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'จู่โจม: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
       if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
       const tr = H.tribeOf(d);
       const info = `<div><b>${H.rarityLabel(H.rarityOf(d))}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;

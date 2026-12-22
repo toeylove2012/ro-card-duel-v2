@@ -25,14 +25,24 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   titan: ['Titan', 'Each turn, use one of its 3 skills (0 Mana, also on the turn it lands). It cannot attack until all 3 are used.'],
   zeny: ['Zeny', 'Merchant money. It stays between turns (max 20) and pays for stronger effects.'],
   coins: ['Coins', 'Gunslinger ammo. They stay between turns (max 10) and pay for stronger effects.'],
-  immune: ['Immune', 'Takes no damage.'] });
+  immune: ['Immune', 'Takes no damage.'],
+  reborn: ['Reborn', 'The first time it dies, it returns with 1 Health.'],
+  elusive: ['Elusive', 'Cannot be targeted by Spells or Hero Powers (attacks still can).'],
+  overload: ['Overload', 'Overload (X): X of your Mana is locked next turn.'],
+  outcast: ['Outcast', 'Bonus if it is the left- or right-most card in your hand.'],
+  overheal: ['Overheal', 'Triggers when it is healed past its full Health.'] });
 const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
-  silence: ['ใบ้ (Silence)', 'ลบข้อความ ความสามารถ บัฟ และคีย์เวิร์ดทั้งหมดของมินเนี่ยน'], freeze: ['แช่แข็ง (Freeze)', 'ตัวที่ถูกแช่แข็งจะข้ามการโจมตีครั้งถัดไป'],
+  silence: ['ใบ้ (Silence)', 'ล้างเอฟเฟกต์ บัฟ และคีย์เวิร์ดทั้งหมดบนเป้าหมาย'], freeze: ['แช่แข็ง (Freeze)', 'เป้าหมายพลาดการโจมตีครั้งถัดไป 1 ครั้ง'],
   hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'],
-  titan: ['ไททัน (Titan)', 'ใช้สกิลได้เทิร์นละ 1 สกิล จาก 3 สกิล (0 มานา ใช้ได้ตั้งแต่เทิร์นที่ลง) โจมตีไม่ได้จนกว่าจะใช้ครบทั้ง 3'],
+  titan: ['ไททัน (Titan)', 'มี 3 สกิล ใช้ได้เทิร์นละ 1 (ไม่ซ้ำ) โจมตีไม่ได้จนกว่าจะใช้ครบ'],
   zeny: ['Zeny', 'เงินของพ่อค้า เก็บข้ามเทิร์นได้ (สูงสุด 20) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
   coins: ['Coins', 'กระสุนของกันสลิงเกอร์ เก็บข้ามเทิร์นได้ (สูงสุด 10) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
-  immune: ['ไม่รับดาเมจ (Immune)', 'ไม่ได้รับความเสียหายใดๆ'] };
+  immune: ['อมตะ (Immune)', 'ไม่รับดาเมจ'],
+  reborn: ['คืนชีพ (Reborn)', 'ตายครั้งแรกจะฟื้นกลับมาทันทีด้วย HP เหลือ 1'],
+  elusive: ['หลบหลีก (Elusive)', 'ตกเป็นเป้าเวทมนตร์และ Hero Power ไม่ได้ (ตีธรรมดาได้)'],
+  overload: ['โอเวอร์โหลด (Overload)', 'เทิร์นหน้าจะมีมานาถูกล็อกตามจำนวนในวงเล็บ'],
+  outcast: ['ขอบมือ (Outcast)', 'ได้โบนัสถ้าใบนี้ถืออยู่ซ้ายสุดหรือขวาสุดในมือ'],
+  overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'] };
 export const kwOf = (k, th = isTH()) => (th ? KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k] : KW_EN[k]); // [name, definition]
 export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
 // canonical keyword detection: never from translated text
@@ -40,6 +50,7 @@ export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charg
   ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
   ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
+  ['Reborn', 'reborn'], ['Elusive', 'elusive'], ['Overload', 'overload'], ['Outcast', 'outcast'], ['Overheal', 'overheal'],
   ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
 function effectKws(e, out) {
   if (!e || typeof e !== 'object') return;

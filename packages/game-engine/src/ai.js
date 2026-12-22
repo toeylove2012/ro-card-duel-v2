@@ -8,7 +8,7 @@ import { endTurn } from './turns.js';
 
 // ---------- AI (scoring ported from the classic) ----------
 const AI = {
-  value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
+  value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.reborn ? 2 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
 };
 // a Titan's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
 function titanStep(g, side) {
@@ -45,7 +45,7 @@ export function autoStep(g, side) {
   for (const i of opts) {
     const c = g.cards[p.hand[i].id], spec = needsTarget(g, side, i); let tgt = null;
     if (spec) {
-      const ts = validTargets(g, side, spec), ef = c.effect || c.battlecry || {};
+      const ts = validTargets(g, side, spec, c.type === 'spell'), ef = c.effect || c.battlecry || {};
       const friendly = ['heal', 'buff', 'spendZenyBuff', 'copyFriendly'].includes(ef.kind) || (ef.kind === 'rz' && ['witch_scent', 'failed_loop', 'cor_leonis'].includes(ef.key));
       const good = ts.filter((t) => (friendly ? t.side === side : t.side !== side));
       if (!good.length && friendly) continue;
@@ -85,7 +85,7 @@ export function autoStep(g, side) {
   if (powerUsable(g, side)) {
     const pw = heroPower(g, side); let tgt = null, ok = true;
     if (pw.target) {
-      const ts = validTargets(g, side, pw.target), k = ['heal', 'buff'].includes(pw.effect.kind);
+      const ts = validTargets(g, side, pw.target, true), k = ['heal', 'buff'].includes(pw.effect.kind);
       const pool = ts.filter((t) => (k ? t.side === side : t.side !== side));
       tgt = bestDamageTarget(g, side, pool) || pick(g, pool.length ? pool : ts); ok = !!tgt;
     }
@@ -101,10 +101,10 @@ function classicChoose(g, side) {
   const val = AI.value;
   const hasMin = (uid) => findMinion(g, uid);
   const canLoc = (m) => m.isLocation && m.durability > 0 && m.cooldown === 0 && m.hp > 0;
-  const damageTarget = (amount, canFace) => {
+  const damageTarget = (amount, canFace, magic = true) => {
     let best = { ref: null, bonus: 0 };
     for (const m of en.board) {
-      if (m.hp <= 0 || m.stealth || m.isLocation) continue;
+      if (m.hp <= 0 || m.stealth || m.isLocation || (magic && m.elusive)) continue;
       const b = m.shield ? val(m) * 0.4 : (amount >= m.hp ? val(m) + (m.taunt ? 3 : 0) : amount * 0.6);
       if (b > best.bonus) best = { ref: MR(m), bonus: b };
     }
@@ -133,7 +133,7 @@ function classicChoose(g, side) {
     const d = g.cards[m.id];
     if (!d.locTarget) return { type: 'location', uid: m.uid, target: null };
     const vt = validTargets(g, side, d.locTarget); if (!vt.length) continue;
-    if (d.locTarget === 'enemyMinion') { const t = damageTarget(2, false); if (t.ref) return { type: 'location', uid: m.uid, target: t.ref }; }
+    if (d.locTarget === 'enemyMinion') { const t = damageTarget(2, false, false); if (t.ref) return { type: 'location', uid: m.uid, target: t.ref }; }
     else if (d.locTarget === 'friendlyMinion') { const t = buffTarget(); if (t) return { type: 'location', uid: m.uid, target: t }; }
     else if (d.locTarget === 'friendly') { const t = healTarget(3); return { type: 'location', uid: m.uid, target: t ? t.ref : vt[0] }; }
     return { type: 'location', uid: m.uid, target: vt[0] };
@@ -152,11 +152,11 @@ function classicChoose(g, side) {
       else if (d.type === 'minion') {
         let score = 12 + d.cost * 9 + (d.atk + d.hp) * 0.5, target = null; const bc = d.battlecry;
         if (bc && bc.target) {
-          if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true); target = t.ref; score += t.bonus; }
+          if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true, false); target = t.ref; score += t.bonus; }
           else if (bc.kind === 'buff') { target = buffTarget(); if (target) score += 4; }
         }
         const spec = targetSpec(d, g, side);
-        if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
+        if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
         if (target === null && spec && validTargets(g, side, spec).length) return;
         consider(score, A(target));
       } else {
@@ -177,7 +177,7 @@ function classicChoose(g, side) {
         else if (k === 'bragi') { const sp = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === 'spell').length; if (sp >= 1 || me.powerUsed) consider(20 + sp * 5, A(null)); }
         else if (k === 'divestWeapon') { if (en.weapon) consider(28, A(null)); else if (en.board.length > 0) consider(15, A(null)); }
         else if (k === 'silence') {
-          const vt = validTargets(g, side, 'enemyMinion').map((r) => hasMin(r.uid).m).filter((m) => m.taunt || m.shield || m.poison || m.windfury || m.spellDmg || m.spellGrow || m.counter);
+          const vt = validTargets(g, side, 'enemyMinion', true).map((r) => hasMin(r.uid).m).filter((m) => m.taunt || m.shield || m.poison || m.windfury || m.spellDmg || m.spellGrow || m.counter);
           if (vt.length) { vt.sort((a, b) => (b.atk + b.hp + (b.taunt ? 4 : 0) + (b.windfury ? 4 : 0) + (b.poison ? 4 : 0)) - (a.atk + a.hp + (a.taunt ? 4 : 0) + (a.windfury ? 4 : 0) + (a.poison ? 4 : 0))); consider(mvp ? 24 : 15, A(MR(vt[0]))); }
         } else if (['resurrect', 'summon', 'gainArmor', 'steal', 'addRandomClassSpell', 'castRandomSpell', 'buffAll', 'landProtector', 'unlimit', 'assumptio', 'noviceMiracle', 'kaupe', 'cicadaShed'].includes(k)) consider(14 + d.cost * 4, A(null));
         else if (k === 'draw') { if (me.hand.length <= 5) consider(8 + (me.hand.length <= 2 ? 10 : 0), A(null)); }
@@ -233,7 +233,7 @@ function classicChoose(g, side) {
 // Classic-AI scoring for Returner spells: returns { score, target } or null (skip)
 function rzSpellChoice(g, side, d, e, h) {
   const me = g.players[side], en = g.players[foe(side)], up = memoryActive(g, side, d);
-  const spec = targetSpec(d, g, side), vt = spec ? validTargets(g, side, spec) : [];
+  const spec = targetSpec(d, g, side), vt = spec ? validTargets(g, side, spec, true) : [];
   const enemyMins = vt.filter((r) => r.kind === 'minion' && r.side !== side).map((r) => findMinion(g, r.uid).m);
   const best = (arr, f) => arr.reduce((b, x) => (!b || f(x) > f(b) ? x : b), null);
   switch (e.key) {
@@ -296,7 +296,7 @@ export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5
 function rzMinionValue(m, own) {
   if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
   if (m.hp <= 0) return 0;
-  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0);
+  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0);
   if (m.titan && m.titanUsed !== 7) v += [0, 1, 2].reduce((s, k) => s + (m.titanUsed & (1 << k) ? 0 : k === 2 ? 7 : 2.5), 0); // skills still to come
   if (m.frozen) v *= own ? 0.85 : 0.7;
   return v;
@@ -314,7 +314,7 @@ function rzEval(c, side) {
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
-    + rzClassResources(c, me) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
+    - 1.6 * (me.overload || 0) + rzClassResources(c, me) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
 // class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
 function rzClassResources(c, me) {
@@ -389,5 +389,15 @@ export const returnerChoose = lookaheadChoose;
 export function aiTurn(g, side) {
   let guard = 80;
   while (guard-- > 0 && aiStep(g, side)) { /* act */ }
+  if (!g.over && g.active === side && !g.pending) endTurn(g);
+}
+// a whole turn by the look-ahead AI for either side (balance runs: both sides equally clever)
+export function smartTurn(g, side) {
+  for (let guard = 80; guard > 0 && !g.over && g.active === side; guard--) {
+    if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
+    if (g.pending) break;
+    if (titanStep(g, side)) continue;
+    const act = lookaheadChoose(g, side); if (!act || !doAiAction(g, side, act)) break;
+  }
   if (!g.over && g.active === side && !g.pending) endTurn(g);
 }

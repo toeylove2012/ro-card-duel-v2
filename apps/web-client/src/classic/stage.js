@@ -97,7 +97,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   // camera punch-in towards a point (separate `scale` property, so it never fights the shake's transform)
   const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm()) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
-  const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
+  const VFX = createVFX({ asset, $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
   // impact frame: for one beat the board turns to stark black and white while the effect keeps its colour (heavy blows only)
   function impactFrame(p, ms = 85, lines = false) {
     if (calm() || !p) return; const s = $('#shaker'); s.classList.add('impact-frame'); VFX.freeze((ms * 0.7) / V.SPEED); lines && VFX.speedLines && VFX.speedLines(p);
@@ -140,6 +140,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const cardInner = CM.cardInner;
   // small status icons drawn under a minion's frame (no text)
   const MI = {
+    reborn: '<svg viewBox="0 0 24 24"><path d="M12 3c-3 0-5 2-5 4.6 0 2.4 2.2 4.4 5 8.4 2.800-4 5-6 5-8.400C17 5 15 3 12 3zm0 2.400c1.400 0 2.300.9 2.300 2.200 0 1.200-.9 2.300-2.300 4.200-1.400-1.900-2.300-3-2.300-4.200 0-1.300.9-2.200 2.300-2.200z" fill="#7fe3ff" stroke="#073044" stroke-width="1"/><path d="M4.500 13.500h15M12 13.500V22" stroke="#7fe3ff" stroke-width="2.600" stroke-linecap="round"/></svg>',
+    elusive: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.500c0 4.600-3 8-7 9.500-4-1.500-7-4.900-7-9.500V6z" fill="none" stroke="#d6b4ff" stroke-width="2" stroke-dasharray="3.500 2.200"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d6b4ff" stroke-width="2" stroke-linecap="round"/></svg>',
+    over: '<svg viewBox="0 0 24 24"><path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z" fill="#8dffa8" stroke="#0c3a18" stroke-width="1.400"/></svg>',
     poison: '<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2l4.6 7.9A4 4 0 0 1 15.1 22H8.9a4 4 0 0 1-3.5-5.9L10 8.2V4H9z" fill="#5fe04a" stroke="#0d2a07" stroke-width="1.4"/><circle cx="10.5" cy="16" r="1.6" fill="#d8ffcc"/><circle cx="14" cy="18.4" r="1" fill="#d8ffcc"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.2C1.2 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6 3.8 4.6 7.3C19.5 16.4 12 21 12 21z" fill="#ff3b5c" stroke="#4a0712" stroke-width="1.4"/></svg>',
     wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" fill="none" stroke="#ffe27a" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -167,6 +170,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (m.cleave) icons.push(`<i class="mi mi-cleave" title="Cleave">${MI.cleave}</i>`);
       if (m.counter > 0) icons.push(`<i class="mi mi-counter" title="Counter">${MI.counter}</i>`);
       if (m.spellDmg > 0) icons.push(`<i class="mi mi-spell" title="Spell Damage">${MI.spark}</i>`);
+      if (m.reborn) icons.push(`<i class="mi mi-reborn" title="${U('Reborn', 'คืนชีพ')}">${MI.reborn}</i>`);
+      if (m.elusive) icons.push(`<i class="mi mi-elusive" title="${U('Elusive', 'หลบหลีก')}">${MI.elusive}</i>`);
+      if (m.overheal) icons.push(`<i class="mi mi-over" title="${U('Overheal', 'ฮีลเกิน')}">${MI.over}</i>`);
       if (m.dr) icons.push(`<i class="mi mi-dr" title="Last Breath">${MI.skull}</i>`);
     }
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
@@ -342,7 +348,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
       const ec = E.effectiveCost(g, 0, c), memOn = E.memoryUpgradeActive(g, 0, c);
-      if (memOn) cls.push('mem-on');
+      if (memOn) cls.push('mem-on'); if (d.outcast && cls.includes('playable') && E.isOutcast(g.players[0], i)) cls.push('out-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
       setHTML(el, cardInner(d, handFace(g, c, d, ec))); // Memory-ready = the violet-gold glow (no floating pill)
@@ -373,9 +379,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   function renderMana(g, o) {
     renderMemory(g, o);
-    const P = g.players[o]; let s = '';
-    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
-    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>`);
+    const P = g.players[o], on = g.active === o ? P.overloaded || 0 : 0, next = P.overload || 0; let s = '';
+    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i >= P.maxMana - on && i < P.maxMana ? 'overloaded' : i < P.maxMana ? 'empty' : 'locked'; s += `<svg class="gem ${k}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
+    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>${next ? `<div class="ovl" title="${U(`Overload: ${next} Mana locked next turn`, `โอเวอร์โหลด: เทิร์นหน้าล็อกมานา ${next}`)}">🔒${next}</div>` : ''}`);
     if (o === 0) renderHudMana(P);
   }
   // Phone (compact) player mana: one hexagonal X/Y crystal above the docked hand that slides open into a
@@ -383,9 +389,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   let trayCost = 0;
   function renderHudMana(P) {
     const el = $('#hudMana'); if (!el) return;
-    let gems = '';
-    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i < P.maxMana ? 'empty' : 'locked'; const spend = trayCost > 0 && i < P.mana && i >= P.mana - trayCost; gems += `<i class="hm-gem ${k}${spend ? ' spend' : ''}"></i>`; }
-    setHTML(el, `<div class="hm-hex"><b>${P.mana}/${P.maxMana}</b></div><div class="hm-tray"><div class="hm-gems">${gems}</div><div class="hm-frac">${P.mana}/${P.maxMana}</div></div>`);
+    let gems = ''; const on = V.lastG && V.lastG.active === 0 ? P.overloaded || 0 : 0;
+    for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i >= P.maxMana - on && i < P.maxMana ? 'overloaded' : i < P.maxMana ? 'empty' : 'locked'; const spend = trayCost > 0 && i < P.mana && i >= P.mana - trayCost; gems += `<i class="hm-gem ${k}${spend ? ' spend' : ''}"></i>`; }
+    setHTML(el, `<div class="hm-hex"><b>${P.mana}/${P.maxMana}</b>${P.overload ? `<i class="ovl">🔒${P.overload}</i>` : ''}</div><div class="hm-tray"><div class="hm-gems">${gems}</div><div class="hm-frac">${P.mana}/${P.maxMana}</div></div>`);
     el.title = U(`Mana ${P.mana}/${P.maxMana}`, `มานา ${P.mana}/${P.maxMana}`);
   }
   function setTrayCost(n) { if (trayCost === n) return; trayCost = n; if (V.lastG) renderHudMana(V.lastG.players[0]); }

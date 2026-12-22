@@ -180,7 +180,7 @@ const EFFECTS = {
       if (g.over) break;
       const d = g.cards[pick(g, safe)]; let tg = null;
       if (d.target) {
-        const vt = validTargets(g, side, d.target); if (!vt.length) continue;
+        const vt = validTargets(g, side, d.target, true); if (!vt.length) continue;
         const eo = vt.filter((r) => r.side === foe(side));
         tg = pick(g, d.effect.kind === 'damage' && eo.length ? eo : vt);
       }

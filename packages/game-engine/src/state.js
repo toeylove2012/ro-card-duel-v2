@@ -54,7 +54,7 @@ export function makePlayer(g, side, heroId, customDeck) {
   return {
     side, heroId, baseHeroId: heroId, name: h.name, hp, maxHp: hp, armor: h.bossArmor || 0, frozen: false, frozenTurn: 0,
     mana: 0, maxMana: 0, deck, hand: [], board: [], graveyard: [], secrets: [], weapon: null, quest: null,
-    powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false,
+    powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false, overload: 0, overloaded: 0, // overload: Mana locked next turn; overloaded: locked now
     // Returner (Re:Zero) state — kept for every player so effects never read undefined; only a Returner hero gains Memory from deaths
     memory: 0, memoryGainedThisTurn: false, minionDiedSinceLastTurn: false, totalMemorySpent: 0, healthAtStartOfLastTurn: hp, deadFriendlyHistory: []
   };
@@ -69,7 +69,7 @@ export function makeMinion(g, id, side) {
     atk: loc ? 0 : d.atk, hp: loc ? d.durability || 3 : d.hp, maxHp: loc ? d.durability || 3 : d.hp,
     taunt: !!d.taunt, shield: !!d.shield, charge: !!d.charge, rush: !!d.rush, lifesteal: !!d.lifesteal,
     cleave: !!d.cleave, counter: d.counter || 0, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
-    spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker,
+    spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker, reborn: !!d.reborn, elusive: !!d.elusive, overheal: d.overheal || null,
     frozen: false, frozenTurn: 0, attackedTurn: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
     ...(d.titan ? { titan: true, titanUsed: 0, titanTurn: -1 } : {}), // three skills, one per turn; titanUsed = bits of the skills already used
     golden: !!g.goldCtx // cosmetic: set while a golden card (or golden minion's Last Breath) resolves

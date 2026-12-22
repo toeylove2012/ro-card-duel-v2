@@ -227,6 +227,8 @@ export function mountPlayback(X) {
         for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o);
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+      } else if (e.type === 'overheal') {
+        const r = { side: e.side, kind: 'minion', uid: e.uid }, p = ptOfRef(r); if (p) { floatText(r, U('Overheal', 'ฮีลเกิน'), 'heal', p); await pace(160); }
       } else if (e.type === 'heal') {
         const tp = ptOfRef(e.ref);
         // Lifesteal: the pink bolt flies from the damaged target to the healed hero
@@ -237,13 +239,14 @@ export function mountPlayback(X) {
         // minions summoned one after another by an effect (several tokens, neighbouring Last Breaths) land together, so the
         // row opens up once instead of shuffling back and forth; a minion you play lands alone, then its Arrival happens
         const played = !!(evs[i - 1] && evs[i - 1].type === 'play'), wave = [e];
-        for (let k = i + 1; !played && k < evs.length && ['summon', 'deathrattle'].includes(evs[k].type); k++) if (evs[k].type === 'summon') { wave.push(evs[k]); i = k; }
+        for (let k = i + 1; !played && k < evs.length && ['summon', 'deathrattle', 'reborn'].includes(evs[k].type); k++) if (evs[k].type === 'summon') { wave.push(evs[k]); i = k; }
         for (const x of wave) pendingSummons.delete(x.uid);
         reflow(draw, true); // the row opens a gap while the new minions land in it
         if (!gpu()) sfx.play(); let legend = null, arrive = 0;
         for (const x of wave) {
           const m = (E.findMinion(g, x.uid) || {}).m, c = cards[m ? m.id : x.id], el = $(`.minion[data-uid="${x.uid}"]`) || (m ? null : phantomMinion(x));
           if (!el) continue;
+          if (evs.some((y) => y.type === 'reborn' && y.uid === x.uid)) { const p = centerOf(el); VFX.buffAura(p, true); sfx.heal(); floatText({ side: x.side, kind: 'minion', uid: x.uid }, U('Reborn', 'คืนชีพ'), 'heal', p); }
           snap[x.uid] = Object.assign(centerOf(el), { id: m ? m.id : x.id, dr: !!(m ? m.dr : c && c.deathrattle) });
           // the light and the dust follow the body's own entrance (el is still on its way; its slot is its layout position)
           const at = X.slotPt(el), en = V.entryFor(c && c.id), k = V.landK({ id: c && c.id }); snap[x.uid].x = at.x; snap[x.uid].y = at.y; arrive = Math.max(arrive, en.hit);

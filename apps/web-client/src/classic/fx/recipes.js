@@ -1,7 +1,7 @@
 // The choreography of every effect, built on the GPU layer (gl.js). Each spell reads in four beats:
 //   gather (energy pulls in at the caster) -> travel (a body with a tail) -> impact (flash, shape, light on the board) -> aftermath
 // Same function names as the 2D engine (vfx.js), which stays as the fallback and still draws decals, the stage dim and motes.
-import { K } from './gl.js';
+import { K, SPR } from './gl.js';
 import { createStrikes } from './strikes.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -44,7 +44,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const cross = (x, y, w, pal, rot = -0.6, spread = 1.35) => { blade(x, y, w, pal, rot); blade(x, y, w * 0.72, pal, rot + spread, 0.03); };
   const slash = (x, y, w, pal, rot, o = {}) => add(K.slash, x, y, { w, h: w * 0.5, pal, rot, life: 0.3, q: 0.34, add: 0.25, layer: 2, ...o });
 
-  const strikes = createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
+  const strikes = createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
 
   // ---------- 1. gather ----------
   function castWindup(pt, style = 'arcane') {
@@ -102,9 +102,14 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   }
 
   // ---------- 3. impact + 4. aftermath ----------
+  // a painted picture from the atlas; returns null while it is not loaded, so callers keep their drawn version
+  const sprite = (i, x, y, w, o = {}) => (G.sprites() ? add(K.sprite, x, y, { w, q: i, pal: 'physical', life: 0.5, env: [0.08, 0.7], layer: 2, ...o }) : null);
+  const HIT = { fire: (x, y, k) => sprite(SPR.blast, x, y - 8 * k, 92 * k, { grow: 1.45, life: 0.5 }), lightning: (x, y, k) => sprite(SPR.bolt, x, y - 40 * k, 104 * k, { grow: 1.12, life: 0.42, add: 0.35 }),
+    holy: (x, y, k) => sprite(SPR.cross, x, y - 46 * k, 124 * k, { grow: 1.1, life: 0.85, layer: 3, env: [0.1, 0.65] }), poison: (x, y, k) => sprite(SPR.venom, x, y, 88 * k, { grow: 1.4, life: 0.55, rot: rnd(-0.5, 0.5) }),
+    shadow: (x, y, k) => sprite(SPR.dark + 8, x, y, 112 * k, { grow: 1.1, life: 0.42, rot: rnd(-0.35, 0.25) }) };
   function impact(p, style = 'arcane', k = 1) { // k: size (0.6 a small hit of a sweep, 1 a spell, 1.5 heavy)
     if (!ok(p)) return; if (style === 'wind') return strikes.windCut(p, k); const s = G2(style), { x, y } = p; sfx('impact', s, k);
-    glow(x, y, 96 * k, s, 0.16, { grow: 1.5, alpha: 1 }); light(x, y, 360 * k, s, 0.5, 0.4);
+    glow(x, y, 96 * k, s, 0.16, { grow: 1.5, alpha: 1 }); light(x, y, 360 * k, s, 0.5, 0.4); if (HIT[s]) HIT[s](x, y, k);
     if (s === 'fire') {
       times(5 * k, (i, n) => { const a = -Math.PI / 2 + ((i + 0.5) / n - 0.5) * 2.6; flame(x + Math.cos(a) * 20, y + 10 + Math.sin(a) * 20, rnd(60, 88) * k, { h: rnd(18, 26) * k, rot: a, vrot: 0, vx: Math.cos(a) * 330 * k, vy: Math.sin(a) * 330 * k, drag: 0.86, life: rnd(0.3, 0.5) }); }); times(24 * k, () => { const a = rnd(0, TAU), v = rnd(30, 400) * k, r = rnd(0, 34) * k, z = rnd(0.45, 1.15); flame(x + Math.cos(a) * r, y + Math.sin(a) * r, 54 * z * k, { h: 36 * z * k, rot: a + rnd(-0.7, 0.7), vrot: rnd(-1.6, 1.6), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, drag: 0.88, life: rnd(0.32, 0.68), grav: -170 }); });
       sparks(x, y, 20 * k, 'fire', { speed: 560, len: 13 }); times(6 * k, () => smoke(x + rnd(-34, 34), y + rnd(-34, 24), rnd(28, 42) * k, { delay: rnd(0.12, 0.3), vy: rnd(-90, -40), alpha: 0.62 })); base.addDecal(x, y + 24, 'scorch', 60 * k);
@@ -115,7 +120,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     } else if (s === 'lightning') {
       fissure({ x, y: y + 34 }, 5, 130 * k, 'lightning', 0.14); after(0.09, () => fissure({ x, y: y + 34 }, 4, 110 * k, 'lightning', 0.12)); sparks(x, y, 24 * k, 'lightning', { speed: 640, len: 12 }); crackle(x, y, 44 * k, 'lightning', 0.42); times(4 * k, () => smoke(x + rnd(-26, 26), y + rnd(-20, 20), 26 * k, { alpha: 0.4, delay: 0.1, vy: -50 })); base.addDecal(x, y + 24, 'crack', 52 * k);
     } else if (s === 'holy' || s === 'heal') {
-      pillar(x, y + 66 * k, 46 * k, 200 * k, s, 0.62); blade(x, y - 14, 170 * k, s, 0); blade(x, y - 14, 230 * k, s, Math.PI / 2, 0.02); stars(x, y, 16 * k, s, { r: 46, angle: -Math.PI / 2, spread: 1.6, speed: 210 }); if (s === 'holy') times(6 * k, () => add(K.leaf, x + rnd(-50, 50), y + rnd(-60, 20), { w: rnd(9, 15), h: rnd(9, 15), pal: 'holy', life: rnd(0.8, 1.3), vx: rnd(-40, 40), vy: rnd(-70, -20), grav: 60, rot: rnd(0, TAU), vrot: rnd(-2, 2), env: [0.1, 0.6], layer: 2 }));
+      if (s === 'heal' || !G.sprites()) pillar(x, y + 66 * k, 46 * k, 200 * k, s, 0.62); blade(x, y - 14, 170 * k, s, 0); blade(x, y - 14, 230 * k, s, Math.PI / 2, 0.02); stars(x, y, 16 * k, s, { r: 46, angle: -Math.PI / 2, spread: 1.6, speed: 210 }); if (s === 'holy') times(6 * k, () => add(K.leaf, x + rnd(-50, 50), y + rnd(-60, 20), { w: rnd(9, 15), h: rnd(9, 15), pal: 'holy', life: rnd(0.8, 1.3), vx: rnd(-40, 40), vy: rnd(-70, -20), grav: 60, rot: rnd(0, TAU), vrot: rnd(-2, 2), env: [0.1, 0.6], layer: 2 }));
     } else if (s === 'poison') {
       times(14 * k, () => { const a = rnd(0, TAU), v = rnd(60, 280) * k; flame(x, y, rnd(18, 34) * k, { pal: 'poison', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, drag: 0.9, grav: 420, life: rnd(0.35, 0.65) }); }); times(11 * k, () => add(K.bubble, x + rnd(-44, 44), y + rnd(-26, 40), { w: rnd(4, 12), pal: 'poison', life: rnd(0.5, 1), vy: rnd(-120, -40), delay: rnd(0, 0.25), layer: 2, env: [0.1, 0.9] })); times(6 * k, () => smoke(x + rnd(-30, 30), y + rnd(-20, 20), rnd(34, 48) * k, { pal: 'poison', alpha: 0.42, vy: -36, life: rnd(0.8, 1.3) })); base.addDecal(x, y + 24, 'poison', 56 * k);
     } else if (s === 'shadow') {

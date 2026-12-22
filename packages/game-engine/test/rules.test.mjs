@@ -118,7 +118,7 @@ test('cards and powers that say Freeze do Freeze; follow-up arrows deal the prin
   let g = setup(); let m = put(g, 1, { hp: 9 }), other = put(g, 1, { hp: 9, shield: true });
   play(g, 'mg_storm_g'); assert.ok(m.frozen && other.frozen); assert.equal(m.hp, 6); assert.equal(other.hp, 9);
   for (const id of ['mg_cold_bolt', 'nj_watery', 'sig_ankle_snare']) { g = setup(); m = put(g, 1, { hp: 9 }); play(g, id, ref(m)); assert.ok(m.frozen, id); }
-  g = setup(); m = put(g, 1, { hp: 30 }); play(g, 'ar_fas', ref(m)); assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
+  g = setup(); m = put(g, 1, { hp: 30 }); give(g, 0, 'nv_por_bud'); give(g, 0, 'ar_fas'); give(g, 0, 'nv_por_bud'); E.playCard(g, 0, 1, ref(m)); // in the middle of the hand: no Outcast assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
   g = setup(); play(g, 'sig_unlimit'); assert.equal(g.players[1].hp, 27);
 });
 test('a Deathrattle summons where its minion stood, in order, also when neighbours die together', () => {
@@ -149,4 +149,30 @@ test('every Legendary minion has its own entrance', async () => {
   const kinds = new Set();
   for (const d of Object.values(CARDS)) { if (d.type !== 'minion') continue; const legend = d.rarity === 'legend', e = entryOf(d, legend, E.elementOf(d)); if (legend) { assert.ok(e.big && e.kind !== 'drop', d.id); kinds.add(e.kind); } if (e.kind !== 'drop') assert.ok(entryFrames(e.kind, e.hit).frames.length >= 3, d.id); }
   assert.ok(kinds.size >= 8, [...kinds].join());
+});
+
+// ---------- Reborn, Elusive, Overload, Outcast, Overheal ----------
+test('Reborn: back once with 1 Health, in its own place, after its Last Breath; Silence removes it', () => {
+  const g = setup(); put(g, 1, { hp: 9 }); const m = put(g, 1, { hp: 2, reborn: true, id: 'tk_sol_bar', dr: { kind: 'summon', token: 'tok_poring', n: 1 } }, 'tk_sol_bar'); put(g, 1, { hp: 9 });
+  play(g, 'mg_fire_ball'); const b = g.players[1].board; assert.deepEqual(b.map((x) => x.id), [VANILLA, 'tok_poring', 'tk_sol_bar', VANILLA]);
+  assert.equal(b[2].hp, 1); assert.equal(b[2].reborn, false); assert.notEqual(b[2].uid, m.uid);
+  play(g, 'mg_fire_ball'); assert.equal(g.players[1].board.length, 2, 'the second death is final');
+  const h = setup(), s = put(h, 1, { hp: 2, reborn: true }); E.silenceMinion(h, ref(s)); play(h, 'mg_fire_ball'); assert.equal(h.players[1].board.length, 0);
+});
+test('Elusive: no Spell or Hero Power can aim at it, attacks and Arrivals can', () => {
+  const g = setup({ me: 'magician' }), m = put(g, 1, { hp: 9, elusive: true }), a = put(g, 0, { atk: 2, hp: 5 });
+  assert.equal(play(g, 'mg_light_b', ref(m)), false); assert.equal(E.usePower(g, 0, ref(m)), false); assert.equal(m.hp, 9);
+  assert.ok(play(g, 'mc_hammer_f', ref(m))); assert.equal(m.hp, 7); assert.ok(swing(g, a, ref(m))); assert.equal(m.hp, 5);
+  play(g, 'mg_fire_ball'); assert.equal(m.hp, 3, 'an area spell still hits it');
+});
+test('Overload: the Mana is locked for the next turn only', () => {
+  const g = setup(); play(g, 'mg_storm_g'); const p = g.players[0], n = CARDS.mg_storm_g.overload; assert.equal(p.overload, n);
+  E.endTurn(g); E.endTurn(g); assert.equal(p.overloaded, n); assert.equal(p.mana, p.maxMana - n); E.endTurn(g); E.endTurn(g); assert.equal(p.mana, p.maxMana);
+});
+test('Outcast: only from either end of the hand', () => {
+  const at = (i) => { const g = setup(), p = g.players[0]; ['nv_por_bud', 'nv_por_bud', 'nv_por_bud'].forEach((id) => give(g, 0, id)); p.hand.splice(i, 0, { uid: g.uid++, id: 'ar_f_scout' }); E.playCard(g, 0, i, null); return p.hand.length; };
+  assert.equal(at(0), 5); assert.equal(at(3), 5); assert.equal(at(1), 4);
+});
+test('Overheal: healing past full Health triggers it', () => {
+  const g = setup(), p = g.players[0], m = put(g, 0, { hp: 4, overheal: CARDS.ac_pneuma.overheal }); m.hp = 2; E.heal(g, ref(m), 2, 0); assert.equal(p.armor, 0); E.heal(g, ref(m), 1, 0); assert.equal(p.armor, 2);
 });

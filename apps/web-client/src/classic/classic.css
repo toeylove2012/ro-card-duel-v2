@@ -87,6 +87,8 @@ button{font-family:inherit;cursor:pointer}
 .gem polygon{stroke-width:1.6}
 .gem.full polygon{fill:#3bb0ff;stroke:#e0f6ff}
 .gem.empty polygon{fill:#0c1f33;stroke:#38678e}
+.gem.overloaded polygon{fill:#4a1216;stroke:#ff6a4a}.hm-gem.overloaded{background:linear-gradient(#7a1f1a,#3a0c0c)!important;box-shadow:0 0 6px #ff5a3a88}
+.ovl{position:absolute;right:-6px;top:-14px;padding:1px 7px;border-radius:10px;background:#3a0c0c;border:1.5px solid #ff6a4a;color:#ffd9c8;font:800 13px/1.35 system-ui,sans-serif;font-style:normal;z-index:3}.hm-hex .ovl{right:-10px;top:-10px;font-size:11px}
 .gem.locked polygon{fill:#ffffff08;stroke:#ffffff24;stroke-dasharray:2 2}
 
 /* ---------- Decks & Card Backs ---------- */
@@ -1448,6 +1450,7 @@ button{font-family:inherit;cursor:pointer}
 .m-icons{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);display:flex;gap:2px;z-index:6;pointer-events:none}
 .m-icons .mi{width:22px;height:22px;border-radius:50%;background:radial-gradient(#1b1f2c,#0a0c12);border:1.5px solid #e8c47699;box-shadow:0 2px 5px #000;display:grid;place-items:center}
 .m-icons .mi svg{width:16px;height:16px}
+.m-icons .mi-reborn{border-color:#5fd4ff}.m-icons .mi-elusive{border-color:#d6b4ff}.m-icons .mi-over{border-color:#8dffa8}
 .m-icons .mi-dr{border-color:#c690f5}.m-icons .mi-poison{border-color:#68ff4a}.m-icons .mi-life{border-color:#ff78a8}
 
 /* === TOOLTIP: buff/debuff chips + struck-out abilities when silenced === */
@@ -2091,3 +2094,5 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .titan-pick>*{zoom:1.5}
 #stage.ink{filter:grayscale(1) contrast(1.35) brightness(.5);transition:filter .3s ease-out}
 #clsRoot.film-on>#stage,#clsRoot.film-on>#stageBackdrop,#clsRoot.film-on>#hudLayer{content-visibility:hidden}
+/* Outcast ready: the card sits at the left or right end of the hand */
+#hand .card.out-on.playable,#handPeek .card.out-on.playable{box-shadow:0 0 0 3px #ffd23e,0 0 22px 8px #ff9a2eb8,0 8px 18px #000c}

@@ -3,12 +3,12 @@
 // colour is read off its ART (what does it hold, what is it doing): STRIKE in classic/helpers.js.
 // Each one: a body with weight -> contact on the targets themselves -> what it leaves behind. The promise resolves AT contact,
 // so the number, the knock-back and the sound land on the same frame.
-import { K } from './gl.js';
+import { SPR, K } from './gl.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 
-export function createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, fly, between, impact }) {
+export function createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
   let big = true; const zoom = (p, z) => { if (big) camera(p, z); }; // the camera only leans in for a heavy hit
   // ---------- ice ----------
   // one crystal that shoots up out of the ground, leaning by `rot`
@@ -41,6 +41,8 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
       times(2, () => add(K.star, c.x + rnd(-RX, RX), c.y + rnd(-190, -20), { w: rnd(3, 9), pal: 'ice', vx: rnd(-420, -200), vy: rnd(120, 300), life: rnd(0.3, 0.55), add: 0.7 }));
     });
     run(T, (u, dt) => { t += dt; });
+    // the painted vortex turns on the ground under the row: two discs at their own speed, drawn tight at the end
+    [[0.86, -7, 0.9, 0], [0.55, -11, 0.75, 1.4]].forEach(([r, sp, al, rot]) => { let a = rot; sprite(SPR.storm, c.x, c.y + 40, RX * r, { life: T + 0.12, squash: 0.4, alpha: al, layer: 0, env: [0.25, 0.86], follow: (q, dt) => { a += dt * sp * (0.35 + 1.1 * (t / T)); q.rot = a; q.w = q.h = RX * r * squeeze(); } }); });
     pts.forEach((p, i) => after(T * (0.25 + 0.4 * (i / pts.length)), () => { base.addDecal(p.x, p.y + 34, 'frost', 54); times(3, () => add(K.shard, p.x + rnd(-44, 44), p.y + rnd(20, 62), { w: 5, h: rnd(12, 22), rot: rnd(-0.6, 0.6), pal: 'frost', life: 0.5, env: [0.2, 0.7], layer: 2 })); }));
     return safe(after(T, () => {
       const order = [...pts].sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x)), k = pts.length > 5 ? 0.8 : 0.95; order.forEach((p, i) => iceBurst(p, k, i * 0.022));
@@ -71,14 +73,16 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
     const list = [...pts].sort((a, b) => a.x - b.x), aim = sweep ? { x: list[0].x - 120, y: list[0].y + 10 } : list[0], dir = Math.sign(aim.x - from.x) || 1; let px = S.x, py = S.y, a = -Math.PI / 2;
     const trail = (w, al) => { const l = Math.hypot(S.x - px, S.y - py), r = Math.atan2(S.y - py, S.x - px); if (l > 5) { add(K.streak, (S.x + px) / 2, (S.y + py) / 2, { w: l * 0.75 + 16, h: w, rot: r, pal: tint, life: 0.24, alpha: al, add: 0.55, env: [0, 0.1], layer: 1 }); add(kind, S.x, S.y, { w: R * 0.97, pal: own, q: chain ? S.spin : body.q, rot: chain ? 0 : S.spin, life: 0.09, alpha: 0.28, layer: 0, env: [0, 0] }); } px = S.x; py = S.y; };
     sfx('throw', 'physical'); light(from.x, from.y, 260, pal, W, 0.34);
+    const whirl = chain && sprite(SPR.flail, hand.x, hand.y - 8, 58, { life: W + 0.1, env: [0.15, 0.82], grow: 1, vrot: 0, layer: 3 }); let w1 = 0; if (whirl) whirl.follow = (q, dt) => { w1 += dt; const u = Math.min(1, w1 / W); q.rot += dir * dt * (8 + 26 * u * u); q.w = q.h = 56 + 74 * u; };
     return safe(run(W, (u, dt) => { // the wind-up: twice around, faster and wider
-      a += dir * dt * (7 + 30 * u * u); const r = 26 + 74 * u; S.x = hand.x + Math.cos(a) * r; S.y = hand.y - 22 * u + Math.sin(a) * r * 0.62; S.spin += dt * (chain ? 6 : 16 + 14 * u) * dir; trail(R * 0.8, 0.5 * u); if (u > 0.5) dust(from.x, from.y + 60, 0.5, 26, 130, { alpha: 0.5 });
+      a += dir * dt * (7 + 30 * u * u); const r = 26 + 74 * u; S.x = hand.x + Math.cos(a) * r; S.y = hand.y - 22 * u + Math.sin(a) * r * 0.62; S.spin += dt * (chain ? 6 : 16 + 14 * u) * dir; if (whirl) S.a = clamp((u - 0.8) * 6, 0, 1); trail(R * 0.8, 0.5 * u * S.a); if (u > 0.5) dust(from.x, from.y + 60, 0.5, 26, 130, { alpha: 0.5 });
     }), W).then(() => { const s0 = { x: S.x, y: S.y }; return safe(run(L, (u, dt) => {
       if (!sweep) { const e = u * u * 0.6 + u * 0.4; S.x = s0.x + (aim.x - s0.x) * e; S.y = s0.y + (aim.y - s0.y) * e - Math.sin(e * Math.PI) * 46; S.sag = 10 * (1 - e); }
       else if (u < 0.3) { const e = u / 0.3; S.x = s0.x + (aim.x - s0.x) * e; S.y = s0.y + (aim.y - s0.y) * e; }
       else { const e = (u - 0.3) / 0.7, end = list[list.length - 1].x + 110, was = S.x; S.x = aim.x + (end - aim.x) * e; S.y = aim.y + Math.sin(e * Math.PI) * 26; for (const p of list) if (was < p.x && S.x >= p.x) { blunt(p, 1.05); sparks(p.x, p.y, 16, pal, { speed: 700, angle: 0, spread: 1.1, len: 16 }); if (pal !== 'physical') glow(p.x, p.y, 130, pal, 0.28); base.addDecal(p.x, p.y + 30, 'crack', 58); } }
       S.spin += dt * (chain ? 13 : 30) * dir; trail(R, 0.75);
     }), L); }).then(() => {
+      S.a = 1; if (chain) (sweep ? [mid(list)] : [list[0]]).forEach((p) => sprite(SPR.flail, p.x, p.y, sweep ? 190 : 110, { life: 0.4, vrot: 9 * dir, grow: 1.25, env: [0.05, 0.3], alpha: 0.8, layer: 1, squash: sweep ? 0.6 : 1 }));
       if (sweep) { sfx('impact', 'physical', 1.4); shake(13); zoom(mid(list), 0.8); } else heavyHit(list[0], 1.05, pal);
       const s1 = { x: S.x, y: S.y }; run(0.42, (u) => { if (u < 0.24) return; const e = (u - 0.24) / 0.76; if (chain) { const q = e * e; S.x = s1.x + (hand.x - s1.x) * q; S.y = s1.y + (hand.y - s1.y) * q - Math.sin(q * Math.PI) * 40; S.sag = 34 * (1 - q); S.spin -= 0.25 * dir; } else { S.y = s1.y - 60 * e; S.spin += 0.2 * dir; } S.a = clamp((1 - e) * 3, 0, 1); }).then(() => { S.a = 0; if (body) body.life = 0; });
     });
@@ -88,6 +92,7 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
   const gust = (x, y, dir, n, r, pal) => times(n, () => { const o = rnd(-r, r); add(K.streak, x - Math.sin(dir) * o, y + Math.cos(dir) * o, { w: rnd(26, 74), h: rnd(2, 4), rot: dir, vx: Math.cos(dir) * 700, vy: Math.sin(dir) * 700, pal, life: rnd(0.14, 0.26), add: 0.4, alpha: 0.7, env: [0.2, 0.5] }); });
   function windCut(p, k = 1, pal = 'wind') {
     const { x, y } = p, air = pal === 'wind'; sfx('impact', air ? 'wind' : pal === 'ice' || pal === 'fire' ? pal : 'physical', k); glow(x, y, 100 * k, pal, 0.15); light(x, y, 320 * k, pal, 0.35, 0.36);
+    if (air) sprite(SPR.wind + 8, x, y, 116 * k, { rot: rnd(2.2, 2.9), life: 0.42, grow: 1.12 }); else if (pal === 'red' || pal === 'shadow') sprite(SPR.dark + 8, x, y, 124 * k, { rot: rnd(-0.3, 0.3), life: 0.46, grow: 1.1 });
     [-0.75, 0.55, -0.15].forEach((r, i) => blade(x, y, (200 - i * 26) * k, pal, r + rnd(-0.1, 0.1), i * 0.045)); base.addDecal(x, y + 26, pal === 'fire' ? 'scorch' : pal === 'ice' ? 'frost' : 'crack', 48 * k);
     if (pal === 'fire' || pal === 'red') times(12 * k, () => { const a = rnd(0, TAU), v = rnd(60, 300) * k; flame(x, y, rnd(26, 46) * k, { h: rnd(18, 28) * k, rot: a, pal: pal === 'fire' ? 'fire' : 'red', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, drag: 0.88, grav: -140, life: rnd(0.3, 0.6) }); });
     if (pal === 'ice') crystals(x, y, 12 * k, 'frost');
@@ -97,7 +102,7 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
   }
   function cuts(from, pts, { pal = 'wind', pal2 = pal, sweep = false, k = 1 } = {}) {
     const D = sweep ? 0.34 : k < 0.8 ? 0.14 : 0.22, c = mid(pts), jobs = sweep ? pts : [pts[0]]; sfx('throw', pal === 'wind' ? 'wind' : 'physical'); glow(from.x, from.y, 90, pal, 0.2); gust(from.x, from.y, Math.atan2(c.y - from.y, c.x - from.x), 12 * k, 60, pal);
-    const send = (p, off, lag, size, q) => { const o = { x: from.x + off, y: from.y }, dir = Math.atan2(p.y - o.y, p.x - o.x), b = add(K.moon, o.x, o.y, { w: size, h: size * 1.2, rot: dir, pal: q, life: D + lag + 0.02, add: 0.2, layer: 2, alpha: 0 }); return run(D, (u) => { if (!b) return; const e = u * u * 0.5 + u * 0.5, bow = Math.sin(e * Math.PI) * off * 1.1; b.alpha = Math.min(1, u * 6); b.w = size * (0.6 + 0.4 * u); b.h = b.w * 1.2; b.x = o.x + (p.x - o.x) * e + bow; b.y = o.y + (p.y - o.y) * e; gust(b.x, b.y, dir, 1.4, size * 0.7, q); if (q === 'fire' || q === 'red') flame(b.x + rnd(-size, size) * 0.5, b.y + rnd(-size, size) * 0.4, rnd(22, 36), { pal: q, life: rnd(0.18, 0.34) }); add(K.moon, b.x, b.y, { w: b.w, h: b.h, rot: dir, pal: q, life: 0.12, alpha: 0.3, add: 0.6, layer: 1, env: [0, 0] }); }, lag).then(() => { if (b) b.life = 0; }); };
+    const send = (p, off, lag, size, q) => { const o = { x: from.x + off, y: from.y }, dir = Math.atan2(p.y - o.y, p.x - o.x), pic = q === 'wind' ? SPR.wind : q === 'red' || q === 'shadow' ? SPR.dark : -1, art = pic >= 0 && sprite(pic, o.x, o.y, size, { rot: dir + Math.PI, life: D + lag + 0.02, alpha: 0, env: null }), b = art || add(K.moon, o.x, o.y, { w: size, h: size * 1.2, rot: dir, pal: q, life: D + lag + 0.02, add: 0.2, layer: 2, alpha: 0 }); return run(D, (u) => { if (!b) return; const e = u * u * 0.5 + u * 0.5, bow = Math.sin(e * Math.PI) * off * 1.1; b.alpha = Math.min(1, u * 6); b.w = size * (0.6 + 0.4 * u) * (art ? 1.5 : 1); b.h = b.w * (art ? 1 : 1.2); b.x = o.x + (p.x - o.x) * e + bow; b.y = o.y + (p.y - o.y) * e; gust(b.x, b.y, dir, 1.4, size * 0.7, q); if (q === 'fire' || q === 'red') flame(b.x + rnd(-size, size) * 0.5, b.y + rnd(-size, size) * 0.4, rnd(22, 36), { pal: q, life: rnd(0.18, 0.34) }); add(b.k, b.x, b.y, { w: b.w, h: b.h, rot: b.rot, pal: q, q: b.q, life: 0.12, alpha: 0.3, add: 0.6, layer: 1, env: [0, 0] }); }, lag).then(() => { if (b) b.life = 0; }); };
     let last; jobs.forEach((p, i) => { const q = i % 2 ? pal2 : pal; if (sweep) last = send(p, (p.x - from.x) * 0.12, i * 0.03, 66, q); else if (k < 0.8) last = send(p, rnd(-70, 70), 0, 46, q); else { send(p, -58, 0, 44, pal2); send(p, 58, 0.03, 44, pal); last = send(p, 0, 0.05, 66, pal); } });
     return safe(last, D + 0.3).then(() => { jobs.forEach((p, i) => windCut(p, sweep ? 0.8 : k, i % 2 ? pal2 : pal)); shake(sweep ? 9 : 6 * k); });
   }

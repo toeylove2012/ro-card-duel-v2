@@ -14,14 +14,15 @@ export function targetSpec(c, g, side) {
   if (g && side != null && 'memTarget' in c && memoryActive(g, side, c)) return c.memTarget || null;
   return c.type === 'spell' ? c.target || null : (c.battlecry && c.battlecry.target) || null;
 }
-export function validTargets(g, side, spec) {
+// magic: the target of a Spell or a Hero Power, which an Elusive minion cannot be
+export function validTargets(g, side, spec, magic = false) {
   const o = foe(side), res = [];
-  const live = (s, hideStealth) => liveMinions(g, s).filter((m) => !(hideStealth && m.stealth)).map(MR);
+  const live = (s, hideStealth) => liveMinions(g, s).filter((m) => !(hideStealth && m.stealth) && !(magic && m.elusive)).map(MR);
   switch (spec) {
     case 'any': res.push(...live(side), ...live(o, true), R(side), R(o)); break;
     case 'friendlyMinion': res.push(...live(side)); break;
     case 'enemyMinion': res.push(...live(o, true)); break;
-    case 'damagedEnemyMinion': res.push(...liveMinions(g, o).filter((m) => !m.stealth && m.hp < m.maxHp).map(MR)); break;
+    case 'damagedEnemyMinion': res.push(...liveMinions(g, o).filter((m) => !m.stealth && m.hp < m.maxHp && !(magic && m.elusive)).map(MR)); break;
     case 'enemy': res.push(...live(o, true), R(o)); break;
     case 'friendly': res.push(...live(side), R(side)); break;
     case 'minion': res.push(...live(side), ...live(o, true)); break;
@@ -44,10 +45,10 @@ export function canPlay(g, side, idx) {
   if ((c.type === 'minion' || c.type === 'location') && p.board.length >= MAX_BOARD) return false;
   if (c.isSecret && (p.secrets.length >= 5 || p.secrets.some((s) => s.id === inst.id))) return false;
   const spec = targetSpec(c, g, side);
-  if (spec && c.type === 'spell' && !c.targetOptional && !validTargets(g, side, spec).length) return false;
+  if (spec && c.type === 'spell' && !c.targetOptional && !validTargets(g, side, spec, true).length) return false;
   return true;
 }
 export function needsTarget(g, side, idx) {
   const c = g.cards[g.players[side].hand[idx].id]; const spec = targetSpec(c, g, side);
-  return spec && validTargets(g, side, spec).length ? spec : null;
+  return spec && validTargets(g, side, spec, c.type === 'spell').length ? spec : null;
 }

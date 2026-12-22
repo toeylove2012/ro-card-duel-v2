@@ -40,9 +40,9 @@ function checkEvents(g, before, where, bad) {
 }
 export function legalActions(g) {
   const s = g.active, p = g.players[s], acts = [];
-  const each = (spec, name, run) => { if (spec) E.validTargets(g, s, spec).forEach((t) => acts.push([name, () => run(t)])); else acts.push([name, () => run(null)]); };
-  p.hand.forEach((c, k) => { if (E.canPlay(g, s, k)) each(E.needsTarget(g, s, k), `play ${c.id}`, (t) => E.playCard(g, s, k, t)); });
-  if (E.powerUsable(g, s)) each(E.heroPower(g, s).target, `power ${p.heroId}`, (t) => E.usePower(g, s, t));
+  const each = (spec, name, run, magic = false) => { if (spec) E.validTargets(g, s, spec, magic).forEach((t) => acts.push([name, () => run(t)])); else acts.push([name, () => run(null)]); };
+  p.hand.forEach((c, k) => { if (E.canPlay(g, s, k)) each(E.needsTarget(g, s, k), `play ${c.id}`, (t) => E.playCard(g, s, k, t), g.cards[c.id].type === 'spell'); });
+  if (E.powerUsable(g, s)) each(E.heroPower(g, s).target, `power ${p.heroId}`, (t) => E.usePower(g, s, t), true);
   for (const m of p.board) {
     if (m.isLocation) { if (m.durability > 0 && m.cooldown === 0) { const spec = E.locationTargetSpec(g, m); if (!spec || E.validTargets(g, s, spec).length) each(spec, `location ${m.id}`, (t) => E.activateLocation(g, s, m.uid, t)); } } else if (E.minionCanAttack(g, m)) E.minionTargets(g, m).forEach((t) => acts.push([`attack ${m.id}`, () => E.attack(g, s, { side: s, kind: 'minion', uid: m.uid }, t)]));
   }

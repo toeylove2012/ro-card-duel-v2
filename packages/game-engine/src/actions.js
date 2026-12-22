@@ -24,6 +24,7 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
   }
 }
 // ---------- actions ----------
+export const isOutcast = (p, idx) => idx === 0 || idx === p.hand.length - 1; // Outcast: the left- or right-most card of the hand
 export function playCard(g, side, idx, target, pos) {
   const inst = g.players[side].hand[idx], prev = g.goldCtx;
   g.goldCtx = !!(inst && inst.golden);
@@ -33,16 +34,21 @@ function playCardInner(g, side, idx, target, pos) {
   if (!canPlay(g, side, idx)) return false;
   const p = g.players[side], inst = p.hand[idx], c = g.cards[inst.id];
   const spec = targetSpec(c, g, side); let useTarget = null;
-  if (spec) { const vt = validTargets(g, side, spec); if (vt.length) { if (!target || !vt.some((r) => sameRef(r, target))) return false; useTarget = target; } }
-  const combo = p.played > 0;
+  if (spec) { const vt = validTargets(g, side, spec, c.type === 'spell'); if (vt.length) { if (!target || !vt.some((r) => sameRef(r, target))) return false; useTarget = target; } }
+  const combo = p.played > 0, outer = !!c.outcast && isOutcast(p, idx);
   const memUp = memoryActive(g, side, c); // decided before paying, so the badge in hand always matches what happens
   p.mana -= effectiveCost(g, side, inst); p.hand.splice(idx, 1); p.played++;
   note(g, c.isSecret && (side === 1 || g.human1) ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
   // an enemy Secret stays hidden in the event stream too (the UI shows 'Set a Secret (?)' until it triggers)
-  emit(g, 'play', c.isSecret && side === 1 && !g.human1 ? { side, id: null, hidden: true } : { side, id: inst.id, target: useTarget || null });
+  emit(g, 'play', c.isSecret && side === 1 && !g.human1 ? { side, id: null, hidden: true } : { side, id: inst.id, target: useTarget || null, ...(outer && { outcast: true }) });
+  if (c.overload) p.overload += c.overload;
   if (memUp) spendMemory(g, side, c.memory);
   const prevUp = g.rzUp; g.rzUp = memUp;
-  try { return playResolve(g, side, p, inst, c, useTarget, combo, pos); } finally { g.rzUp = prevUp; }
+  try {
+    const ok = playResolve(g, side, p, inst, c, useTarget, combo, pos);
+    if (outer && !g.over) { runEffect(g, c.outcast, side, useTarget, null, combo, c.type === 'spell', undefined, c.elem); resolveDeaths(g); resolveQuests(g); }
+    return ok;
+  } finally { g.rzUp = prevUp; }
 }
 function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   if (c.type === 'quest') { p.quest = { id: c.questId, progress: 0 }; return true; }
@@ -95,7 +101,7 @@ export function powerUsable(g, side) {
 export function usePower(g, side, target) {
   if (!powerUsable(g, side)) return false;
   const p = g.players[side], pw = heroPower(g, side);
-  if (pw.target) { const vt = validTargets(g, side, pw.target); if (!target || !vt.some((r) => sameRef(r, target))) return false; }
+  if (pw.target) { const vt = validTargets(g, side, pw.target, true); if (!target || !vt.some((r) => sameRef(r, target))) return false; }
   const combo = p.played > 0;
   p.mana -= pw.cost; p.powerUsed = true;
   note(g, `${p.name} uses ${pw.name}.`);

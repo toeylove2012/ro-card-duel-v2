@@ -6,6 +6,7 @@ import { endTowerRun } from '../ui/meta.js';
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 
+const isSpell = (g, i) => g.cards[g.players[0].hand[i].id].type === 'spell'; // an Elusive minion is no target for it
 export function mountInput(M) {
   const { g, st, S, E, cards, opts } = M;
   const render = () => M.render(), afterAction = () => M.afterAction();
@@ -17,7 +18,7 @@ export function mountInput(M) {
     if (!E.canPlay(g, 0, i)) return render();
     const spec = E.needsTarget(g, 0, i);
     S.setHandOpen(false); // fold the hand so the whole board (and your own hero) can be targeted
-    if (spec) { st.mode = { type: 'play', hand: i, targets: E.validTargets(g, 0, spec) }; return render(); }
+    if (spec) { st.mode = { type: 'play', hand: i, targets: E.validTargets(g, 0, spec, isSpell(g, i)) }; return render(); }
     E.playCard(g, 0, i, null); afterAction();
   }
   function startHeroAttack() { cancel(); st.mode = { type: 'attack', from: { side: 0, kind: 'hero' }, targets: E.attackTargets(g, 0) }; render(); }
@@ -50,7 +51,7 @@ export function mountInput(M) {
   function usePowerClick() {
     if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
     const pw = E.heroPower(g, 0); cancel();
-    if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
+    if (pw.target) { const ts = E.validTargets(g, 0, pw.target, true); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
     E.usePower(g, 0, null); afterAction();
   }
   let lastPtr = 'mouse'; S.root.addEventListener('pointerdown', (ev) => { lastPtr = ev.pointerType || 'mouse'; }, true);
@@ -171,7 +172,7 @@ export function mountInput(M) {
     let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
     // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
     const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
-    const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec) : [];
+    const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec, isSpell(g, idx)) : [];
     const fdz = S.$('#forgeDropZone');
     const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
     const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
@@ -238,7 +239,7 @@ export function mountInput(M) {
       if (!moved) {
         moved = true; cancel(); st.aimHold = true;
         if (kind === 'attack') st.mode = { type: 'attack', from, targets: from.kind === 'hero' ? E.attackTargets(g, 0) : E.minionTargets(g, E.findMinion(g, from.uid).m) };
-        else { st.powerHold = true; if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) st.mode = { type: 'power', targets: ts }; } }
+        else { st.powerHold = true; if (pw.target) { const ts = E.validTargets(g, 0, pw.target, true); if (ts.length) st.mode = { type: 'power', targets: ts }; } }
         render();
         if (kind === 'power' && !pw.target) S.$('#board-0').classList.add('dropzone');
       }
