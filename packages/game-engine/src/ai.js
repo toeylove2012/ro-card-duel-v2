@@ -1,0 +1,379 @@
+// The two AIs: the classic scoring AI (opponent) and the look-ahead AI (AUTO, enemy Returner).
+import { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, resolvePending } from './actions.js';
+import { previewCopy } from './preview.js';
+import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
+import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
+import { MAX_BOARD, pick, foe, R, MR, heroPower, findMinion } from './state.js';
+import { endTurn } from './turns.js';
+
+// ---------- AI (scoring ported from the classic) ----------
+const AI = {
+  value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0); }
+};
+export function autoStep(g, side) {
+  if (g.over || g.active !== side) return false;
+  if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
+  if (g.pending) return false;
+  const p = g.players[side];
+  const ji = p.hand.findIndex((c, i) => g.cards[c.id].type === 'hero' && canPlay(g, side, i));
+  if (ji >= 0 && playCard(g, side, ji, null)) return true;
+  const qi = p.hand.findIndex((c, i) => g.cards[c.id].type === 'quest' && canPlay(g, side, i));
+  if (qi >= 0 && playCard(g, side, qi, null)) return true;
+  for (const m of p.board) {
+    if (!m.isLocation || !(m.durability > 0 && m.cooldown === 0)) continue;
+    const spec = g.cards[m.id].locTarget; let t = null;
+    if (spec) {
+      const vt = validTargets(g, side, spec); if (!vt.length) continue;
+      const pref = vt.filter((r) => (spec === 'enemyMinion' ? true : r.side === side));
+      t = pick(g, pref.length ? pref : vt);
+    }
+    if (activateLocation(g, side, m.uid, t)) return true;
+  }
+  const opts = p.hand.map((_, i) => i).filter((i) => canPlay(g, side, i) && g.cards[p.hand[i].id].type !== 'quest');
+  opts.sort((a, b) => effectiveCost(g, side, p.hand[b]) - effectiveCost(g, side, p.hand[a]));
+  for (const i of opts) {
+    const c = g.cards[p.hand[i].id], spec = needsTarget(g, side, i); let tgt = null;
+    if (spec) {
+      const ts = validTargets(g, side, spec), ef = c.effect || c.battlecry || {};
+      const friendly = ['heal', 'buff', 'spendZenyBuff', 'copyFriendly'].includes(ef.kind) || (ef.kind === 'rz' && ['witch_scent', 'failed_loop', 'cor_leonis'].includes(ef.key));
+      const good = ts.filter((t) => (friendly ? t.side === side : t.side !== side));
+      if (!good.length && friendly) continue;
+      const pool = good.length ? good : ts;
+      const mins = pool.filter((t) => t.kind === 'minion');
+      tgt = friendly ? pick(g, mins.length ? mins : pool) : bestDamageTarget(g, side, pool) || pick(g, pool);
+      if (!tgt) continue;
+    }
+    if (playCard(g, side, i, tgt)) return true;
+  }
+  if (canHeroAttack(g, side)) {
+    const w = p.weapon, ts = attackTargets(g, side); let best = null;
+    for (const r of ts) {
+      let s;
+      if (r.kind === 'hero') s = w.atk * (g.players[foe(side)].hp <= w.atk ? 40 : 1.3);
+      else { const m = findMinion(g, r.uid).m; s = ((!m.shield && w.atk >= m.hp) ? AI.value(m) + 2 : w.atk * 0.6) - m.atk * (p.hp <= 12 ? 1.5 : 0.7); }
+      if (!best || s > best.s) best = { s, r };
+    }
+    if (best && best.s > 0.5 && attack(g, side, R(side), best.r)) return true;
+  }
+  for (const m of p.board) {
+    if (!minionCanAttack(g, m)) continue;
+    const ts = minionTargets(g, m); if (!ts.length) continue;
+    const e = g.players[foe(side)]; let best = null;
+    for (const r of ts) {
+      let s;
+      if (r.kind === 'hero') s = m.atk * (e.hp <= m.atk ? 40 : 1.1);
+      else {
+        const d = findMinion(g, r.uid).m;
+        const kills = m.poison || (!d.shield && m.atk >= d.hp), survives = d.atk < m.hp || m.shield;
+        s = (kills ? AI.value(d) + 1 : m.atk * 0.4) - (survives ? 0 : AI.value(m) * 0.9) + (d.taunt ? 2 : 0);
+      }
+      if (!best || s > best.s) best = { s, r };
+    }
+    if (best && best.s > -1 && attack(g, side, MR(m), best.r)) return true;
+  }
+  if (powerUsable(g, side)) {
+    const pw = heroPower(g, side); let tgt = null, ok = true;
+    if (pw.target) {
+      const ts = validTargets(g, side, pw.target), k = ['heal', 'buff'].includes(pw.effect.kind);
+      const pool = ts.filter((t) => (k ? t.side === side : t.side !== side));
+      tgt = bestDamageTarget(g, side, pool) || pick(g, pool.length ? pool : ts); ok = !!tgt;
+    }
+    if (ok && usePower(g, side, tgt)) return true;
+    p.powerUsed = true;
+  }
+  return false;
+}
+// ---------- Classic AI (faithful port of the original scoring AI; used for the opponent) ----------
+function classicChoose(g, side) {
+  const me = g.players[side], en = g.players[foe(side)], mvp = g.aiDiff === 'mvp';
+  const meHero = R(side), enHero = R(foe(side));
+  const val = AI.value;
+  const hasMin = (uid) => findMinion(g, uid);
+  const canLoc = (m) => m.isLocation && m.durability > 0 && m.cooldown === 0 && m.hp > 0;
+  const damageTarget = (amount, canFace) => {
+    let best = { ref: null, bonus: 0 };
+    for (const m of en.board) {
+      if (m.hp <= 0 || m.stealth || m.isLocation) continue;
+      const b = m.shield ? val(m) * 0.4 : (amount >= m.hp ? val(m) + (m.taunt ? 3 : 0) : amount * 0.6);
+      if (b > best.bonus) best = { ref: MR(m), bonus: b };
+    }
+    if (canFace) { const fb = amount * (en.hp <= 12 ? 1.4 : 0.85); if (!best.ref || best.bonus < fb) best = { ref: enHero, bonus: fb }; }
+    return best;
+  };
+  const aoeValue = (amount) => { let v = 0; for (const m of en.board) { if (m.isLocation || m.hp <= 0) continue; if (m.shield) v += 1; else if (amount >= m.hp) v += val(m) + 1; else v += amount * 0.6; } return v; };
+  const buffTarget = () => {
+    const mine = me.board.filter((m) => !m.isLocation && m.hp > 0); if (!mine.length) return null;
+    mine.sort((a, b) => ((minionCanAttack(g, b) ? 5 : 0) + val(b)) - ((minionCanAttack(g, a) ? 5 : 0) + val(a)));
+    return MR(mine[0]);
+  };
+  const healTarget = (amount) => {
+    let best = null; const miss = me.maxHp - me.hp;
+    if (miss >= amount - 1 || (me.hp <= 14 && miss >= 2)) best = { ref: meHero, gain: Math.min(amount, miss) };
+    for (const m of me.board) { const mm = m.maxHp - m.hp; if (!m.isLocation && m.hp > 0 && mm >= 2) { const gn = Math.min(amount, mm) + 1; if (!best || gn > best.gain) best = { ref: MR(m), gain: gn }; } }
+    return best;
+  };
+  // 0. job card (job change)
+  { const i = me.hand.findIndex((c, hi) => g.cards[c.id].type === 'hero' && canPlay(g, side, hi)); if (i >= 0) return { type: 'play', i, target: null }; }
+  // 1. quest
+  if (!me.quest) { const i = me.hand.findIndex((c) => g.cards[c.id].type === 'quest' && g.cards[c.id].cost <= me.mana); if (i >= 0) return { type: 'play', i, target: null }; }
+  // 2. location
+  for (const m of me.board) {
+    if (!canLoc(m)) continue;
+    const d = g.cards[m.id];
+    if (!d.locTarget) return { type: 'location', uid: m.uid, target: null };
+    const vt = validTargets(g, side, d.locTarget); if (!vt.length) continue;
+    if (d.locTarget === 'enemyMinion') { const t = damageTarget(2, false); if (t.ref) return { type: 'location', uid: m.uid, target: t.ref }; }
+    else if (d.locTarget === 'friendlyMinion') { const t = buffTarget(); if (t) return { type: 'location', uid: m.uid, target: t }; }
+    else if (d.locTarget === 'friendly') { const t = healTarget(3); return { type: 'location', uid: m.uid, target: t ? t.ref : vt[0] }; }
+    return { type: 'location', uid: m.uid, target: vt[0] };
+  }
+  // 3. best play
+  {
+    let best = null;
+    const consider = (score, act) => { if (score > 0 && (!best || score > best.score)) best = { score, act }; };
+    me.hand.forEach((c, i) => {
+      const d = g.cards[c.id];
+      if (d.type === 'quest' || !canPlay(g, side, i)) return;
+      const A = (t) => ({ type: 'play', i, target: t });
+      if (d.isSecret) consider(17 + d.cost * 3, A(null));
+      else if (d.type === 'location') consider(21, A(null));
+      else if (d.type === 'weapon') { if (!me.weapon || (d.atk || 1) > me.weapon.atk) consider(16 + (d.atk || 1) * 3 + (d.durability || 2) * 1.5, A(null)); }
+      else if (d.type === 'minion') {
+        let score = 12 + d.cost * 9 + (d.atk + d.hp) * 0.5, target = null; const bc = d.battlecry;
+        if (bc && bc.target) {
+          if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true); target = t.ref; score += t.bonus; }
+          else if (bc.kind === 'buff') { target = buffTarget(); if (target) score += 4; }
+        }
+        const spec = targetSpec(d, g, side);
+        if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
+        if (target === null && spec && validTargets(g, side, spec).length) return;
+        consider(score, A(target));
+      } else {
+        const e = d.effect; if (!e) return; const k = e.kind;
+        if (k === 'rz') { const a = rzSpellChoice(g, side, d, e, { damageTarget, aoeValue, buffTarget, val }); if (a) consider(a.score, A(a.target)); return; }
+        if (k === 'gainZeny' || k === 'gainCoins' || k === 'gainManaAndZeny') consider(18, A(null));
+        else if (['damage', 'spendZenyDmg', 'spendCoinsDmg', 'damageAndMulti', 'asuraStrike', 'acidDemo'].includes(k)) {
+          const amt = k === 'asuraStrike' ? ((e.base || 4) + Math.min(6, me.mana - effectiveCost(g, side, c))) : k === 'acidDemo' ? 6 : (e.amount || e.base || 2);
+          const t = damageTarget(amt, d.target === 'any' || d.target === 'enemy');
+          if (t.ref && t.bonus >= 2) consider(10 + t.bonus * 2, A(t.ref));
+        } else if (k === 'aoe' || k === 'spendCoinsAoE' || k === 'quagmire') {
+          const v = k === 'quagmire' ? en.board.filter((m) => !m.isLocation).length * 3 : aoeValue(e.amount || e.base || 2);
+          if (v >= 4) consider(12 + v * 3, A(null));
+        } else if (k === 'randomMulti' || k === 'spendCoinsMulti' || k === 'tetraVortex') consider(12 + en.board.length * 3, A(null));
+        else if (k === 'heal') { const t = healTarget(e.amount); if (t) consider(7 + t.gain, A(t.ref)); }
+        else if (k === 'buff' || k === 'spendZenyBuff' || k === 'copyFriendly') { const t = buffTarget(); if (t) consider(14 + d.cost * 4, A(t)); }
+        else if (k === 'bragi') { const sp = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === 'spell').length; if (sp >= 1 || me.powerUsed) consider(20 + sp * 5, A(null)); }
+        else if (k === 'divestWeapon') { if (en.weapon) consider(28, A(null)); else if (en.board.length > 0) consider(15, A(null)); }
+        else if (k === 'silence') {
+          const vt = validTargets(g, side, 'enemyMinion').map((r) => hasMin(r.uid).m).filter((m) => m.taunt || m.shield || m.poison || m.windfury || m.spellDmg || m.spellGrow || m.counter);
+          if (vt.length) { vt.sort((a, b) => (b.atk + b.hp + (b.taunt ? 4 : 0) + (b.windfury ? 4 : 0) + (b.poison ? 4 : 0)) - (a.atk + a.hp + (a.taunt ? 4 : 0) + (a.windfury ? 4 : 0) + (a.poison ? 4 : 0))); consider(mvp ? 24 : 15, A(MR(vt[0]))); }
+        } else if (['resurrect', 'summon', 'gainArmor', 'steal', 'addRandomClassSpell', 'castRandomSpell', 'buffAll', 'landProtector', 'unlimit', 'assumptio', 'noviceMiracle', 'kaupe', 'cicadaShed'].includes(k)) consider(14 + d.cost * 4, A(null));
+        else if (k === 'draw') { if (me.hand.length <= 5) consider(8 + (me.hand.length <= 2 ? 10 : 0), A(null)); }
+      }
+    });
+    if (best) return best.act;
+  }
+  // 4. weapon attack
+  if (canHeroAttack(g, side)) {
+    const w = me.weapon, targets = attackTargets(g, side); let best = null;
+    for (const r of targets) {
+      let s;
+      if (r.kind === 'hero') s = w.atk * (en.hp <= w.atk ? 40 : 1.3);
+      else { const m = hasMin(r.uid).m; const kill = !m.shield && w.atk >= m.hp; s = (kill ? val(m) + 2 : w.atk * 0.6) - m.atk * (me.hp <= 12 ? 1.5 : 0.7); }
+      if (!best || s > best.s) best = { s, target: r };
+    }
+    if (best && best.s > 0.5) return { type: 'heroAttack', target: best.target };
+  }
+  // 5. minion attack
+  {
+    const attackers = me.board.filter((m) => minionCanAttack(g, m));
+    if (attackers.length) {
+      const total = attackers.reduce((sum, a) => sum + a.atk * a.attacks, 0);
+      if (total >= en.hp + (en.armor || 0)) { const a = attackers.find((x) => minionTargets(g, x).some((r) => r.kind === 'hero')); if (a) return { type: 'attack', uid: a.uid, target: enHero }; }
+      const faceW = mvp ? (en.hp <= 16 ? 1.85 : 1.15) : (en.hp <= 12 ? 1.6 : 1.0);
+      let best = null;
+      for (const a of attackers) {
+        for (const r of minionTargets(g, a)) {
+          let s;
+          if (r.kind === 'hero') s = a.atk * faceW;
+          else {
+            const m = hasMin(r.uid).m, kill = !m.shield && (a.atk >= m.hp || a.poison), survive = a.shield || (m.atk < a.hp && !m.poison);
+            if (kill && survive) s = 6 + val(m) * 2; else if (kill) s = (val(m) - val(a)) * 2 + (m.taunt ? 4 : 0) + 1; else s = survive ? a.atk * 0.8 : -4;
+            if (m.taunt) s += 2;
+          }
+          if (!best || s > best.s) best = { s, a, r };
+        }
+      }
+      if (best && best.s >= -2) return { type: 'attack', uid: best.a.uid, target: best.r };
+    }
+  }
+  // 6. hero power
+  if (powerUsable(g, side)) {
+    const pw = heroPower(g, side), k = pw.effect.kind;
+    if (!pw.target) return { type: 'power', target: null };
+    if (k === 'buff') { const t = buffTarget(); return t ? { type: 'power', target: t } : null; }
+    if (k === 'heal') { const t = healTarget(pw.effect.amount); return t ? { type: 'power', target: t.ref } : null; }
+    const t = damageTarget(pw.effect.amount || 1, true);
+    return { type: 'power', target: t.ref || enHero };
+  }
+  return null;
+}
+// Classic-AI scoring for Returner spells: returns { score, target } or null (skip)
+function rzSpellChoice(g, side, d, e, h) {
+  const me = g.players[side], en = g.players[foe(side)], up = memoryActive(g, side, d);
+  const spec = targetSpec(d, g, side), vt = spec ? validTargets(g, side, spec) : [];
+  const enemyMins = vt.filter((r) => r.kind === 'minion' && r.side !== side).map((r) => findMinion(g, r.uid).m);
+  const best = (arr, f) => arr.reduce((b, x) => (!b || f(x) > f(b) ? x : b), null);
+  switch (e.key) {
+    case 'witch_scent': { const t = h.buffTarget(); return t ? { score: 10 + (up ? 4 : 0), target: t } : null; }
+    case 'failed_loop': {
+      if (me.memory >= 4) return null;
+      const mine = vt.map((r) => findMinion(g, r.uid).m), t = best(mine, (m) => (m.dr ? 6 : 0) - h.val(m));
+      return t && (t.dr || h.val(t) <= 4) ? { score: 12, target: MR(t) } : null;
+    }
+    case 'shamac': { const t = best(enemyMins, (m) => m.atk + (up ? 2 : 0)); return t && t.atk >= 3 ? { score: 10 + t.atk, target: MR(t) } : null; }
+    case 'invisible_providence': { const t = best(enemyMins, h.val); return t && h.val(t) >= 5 && me.hp > 8 ? { score: 10 + h.val(t), target: MR(t) } : null; }
+    case 'el_minya': { const v = h.aoeValue(up ? 5 : 3); return v >= 4 ? { score: 12 + v * 3, target: null } : null; }
+    case 'white_whale_fog': { const n = en.board.filter((m) => !m.isLocation && m.hp > 0).length; return n >= 2 || (up && n >= 1) ? { score: 12 + n * 3, target: null } : null; }
+    case 'gospel': return { score: 6, target: null };
+    case 'roswaal': return me.hand.length <= 6 ? { score: 10, target: null } : null;
+    case 'cor_leonis': { const miss = me.maxHp - me.hp; if (miss < 4 && !up) return null; return { score: 7 + Math.min(5, miss) + (up ? 4 : 0), target: up ? h.buffTarget() : null }; }
+    case 'crossroads': return me.hand.length <= 8 ? { score: 9, target: null } : null;
+    case 'checkpoint': return me.deadFriendlyHistory.length && me.board.length < MAX_BOARD ? { score: 14 + me.deadFriendlyHistory.length * 4, target: null } : null;
+    case 'true_plan': return me.hand.length <= 6 ? { score: 14, target: null } : null;
+    case 'final_loop': return { score: 30, target: null };
+    case 'rbd': { const gain = Math.min(me.maxHp, me.healthAtStartOfLastTurn) - me.hp; return gain >= 4 ? { score: 10 + gain, target: null } : null; }
+    default: return null;
+  }
+}
+export function aiStep(g, side) {
+  if (g.over || g.active !== side) return false;
+  if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
+  if (g.pending) return false;
+  // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the Returner (Memory/Predict/Contract)
+  if (side === 0 || isReturner(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
+  let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
+  if (!act) return false;
+  return doAiAction(g, side, act);
+}
+function doAiAction(g, side, act) {
+  if (act.type === 'play') return !!playCard(g, side, act.i, act.target);
+  if (act.type === 'attack') return !!attack(g, side, { side, kind: 'minion', uid: act.uid }, act.target);
+  if (act.type === 'heroAttack') return !!attack(g, side, R(side), act.target);
+  if (act.type === 'location') return !!activateLocation(g, side, act.uid, act.target);
+  if (act.type === 'power') return !!usePower(g, side, act.target);
+  return false;
+}
+function bestDamageTarget(g, side, pool) {
+  let best = null, bs = -1;
+  for (const r of pool) {
+    let s;
+    if (r.kind === 'hero') s = g.players[r.side].hp <= 12 ? 6 : 2.5;
+    else { const m = findMinion(g, r.uid).m; s = m.taunt ? 5 : AI.value(m) * 0.6; }
+    if (s > bs) { bs = s; best = r; }
+  }
+  return best;
+}
+// ---------- Look-ahead AI (AUTO for every class; the enemy Returner) ----------
+// Memory (X), Predict and Contract cards are too situational for the score table above, so a Returner AI
+// simulates every legal action on a throw-away copy (previewCopy) and keeps the one that improves its
+// position the most. Hidden info stays hidden: the copy drops enemy secrets, and the evaluation only uses
+// the enemy hand size, never its cards.
+export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 0.5, tempo: 0.4 };
+function rzMinionValue(m, own) {
+  if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
+  if (m.hp <= 0) return 0;
+  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0);
+  if (m.frozen) v *= own ? 0.85 : 0.7;
+  return v;
+}
+function rzEval(c, side) {
+  if (c.over) return c.winner === side ? 1e6 : c.winner === -1 ? -5e5 : -1e6;
+  const me = c.players[side], en = c.players[foe(side)], W = RZ_W;
+  const eh = me.hp + me.armor, oh = en.hp + en.armor;
+  const myHp = Math.min(eh, 12) * W.myHpLow + Math.max(0, eh - 12) * W.myHp;
+  const enHp = -(oh * W.enHp) - (oh <= 10 ? (10 - oh) * 0.6 : 0);
+  const myBoard = me.board.reduce((s, m) => s + rzMinionValue(m, true), 0), enBoard = en.board.reduce((s, m) => s + rzMinionValue(m, false), 0);
+  // enemy threat on board vs our life: lethal next turn is very bad
+  const enAtk = en.board.reduce((s, m) => s + (m.isLocation || m.hp <= 0 ? 0 : m.atk * (m.windfury ? 2 : 1)), 0) + (en.weapon ? en.weapon.atk : 0);
+  const myTaunt = me.board.some((m) => m.taunt && m.hp > 0 && !m.isLocation);
+  const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
+  return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
+    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
+    + rzClassResources(c, me);
+}
+// class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
+function rzClassResources(c, me) {
+  let v = (me.secrets ? me.secrets.length * 2.5 : 0) + (me.zeny || 0) * 0.3 + (me.coins || 0) * 0.4;
+  if (me.quest) { const q = c.quests[me.quest.id]; v += 4 + (q && q.goal ? (3 * me.quest.progress) / q.goal : 0); }
+  if (me.heroId !== me.baseHeroId) v += 9;   // job changed (better Hero Power)
+  return v;
+}
+function rzCandidates(g, side) {
+  const p = g.players[side], acts = [];
+  const tgts = (spec) => { const vt = validTargets(g, side, spec); return vt.length > 10 ? vt.slice(0, 10) : vt; };
+  p.hand.forEach((inst, i) => {
+    if (!canPlay(g, side, i)) return;
+    const spec = needsTarget(g, side, i);
+    if (spec) tgts(spec).forEach((t) => acts.push({ type: 'play', i, target: t }));
+    else acts.push({ type: 'play', i, target: null });
+  });
+  if (powerUsable(g, side)) { const pw = heroPower(g, side); if (pw.target) tgts(pw.target).forEach((t) => acts.push({ type: 'power', target: t })); else acts.push({ type: 'power', target: null }); }
+  for (const m of p.board) {
+    if (!(m.isLocation && m.durability > 0 && m.cooldown === 0 && m.hp > 0)) continue;
+    const spec = g.cards[m.id].locTarget;
+    if (spec) tgts(spec).forEach((t) => acts.push({ type: 'location', uid: m.uid, target: t })); else acts.push({ type: 'location', uid: m.uid, target: null });
+  }
+  if (canHeroAttack(g, side)) attackTargets(g, side).forEach((t) => acts.push({ type: 'heroAttack', target: t }));
+  for (const m of p.board) if (minionCanAttack(g, m)) minionTargets(g, m).forEach((t) => acts.push({ type: 'attack', uid: m.uid, target: t }));
+  return acts;
+}
+function rzApply(c, side, act) {
+  let ok = false;
+  try {
+    if (act.type === 'play') ok = playCard(c, side, act.i, act.target);
+    else if (act.type === 'power') ok = usePower(c, side, act.target);
+    else if (act.type === 'heroAttack') ok = attack(c, side, R(side), act.target);
+    else if (act.type === 'attack') ok = attack(c, side, { side, kind: 'minion', uid: act.uid }, act.target);
+    else if (act.type === 'location') ok = activateLocation(c, side, act.uid, act.target);
+    while (ok && c.pending && c.pending.side === side) resolvePending(c, aiPendingChoice(c));
+  } catch { ok = false; }
+  return ok;
+}
+// value of an action = eval after it, or after the best follow-up mana play (2-step plan, so the AI does not
+// spend 2 mana on a filler when a 7-mana play was possible, and sees "Witch's Scent, then attack" lines)
+function rzSimulate(g, side, act, seed, depth) {
+  const c = previewCopy(g, side, seed); c.ai0 = true;
+  if (!rzApply(c, side, act)) return null;
+  let v = rzEval(c, side);
+  if (depth > 1 && !c.over && (act.type === 'play' || act.type === 'power')) {
+    for (const nx of rzCandidates(c, side)) {
+      if (nx.type !== 'play' && nx.type !== 'power') continue;
+      const c2 = previewCopy(c, side, seed + 1); c2.ai0 = true;
+      if (!rzApply(c2, side, nx)) continue;
+      v = Math.max(v, rzEval(c2, side) + RZ_W.tempo);
+    }
+  }
+  return v;
+}
+export function lookaheadChoose(g, side) {
+  const acts = rzCandidates(g, side);
+  if (!acts.length) return null;
+  const base = rzEval(previewCopy(g, side, 5), side);
+  let best = null;
+  for (const act of acts) {
+    // random effects (Final Loop, Felt, Crossroads...) are averaged over two seeds
+    const a = rzSimulate(g, side, act, 101, 2), b = rzSimulate(g, side, act, 7919, 1);
+    if (a === null || b === null) continue;
+    let v = (a + b) / 2;
+    if (act.type === 'play' || act.type === 'power') v += RZ_W.tempo; // spending mana this turn is worth a little on its own
+    if (!best || v > best.v) best = { v, act };
+  }
+  return best && best.v > base + 0.25 ? best.act : null;
+}
+export const returnerChoose = lookaheadChoose;
+export function aiTurn(g, side) {
+  let guard = 80;
+  while (guard-- > 0 && aiStep(g, side)) { /* act */ }
+  if (!g.over && g.active === side && !g.pending) endTurn(g);
+}

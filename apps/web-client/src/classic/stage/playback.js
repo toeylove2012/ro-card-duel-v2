@@ -1,0 +1,268 @@
+// Replays the engine events of an action as a paced animation queue. The engine is already done; refresh() re-renders in step.
+import * as H from '../helpers.js';
+import { RO_LOCATION_LORE } from '../lore.js';
+import { isTH } from '../i18n.js';
+import { U, LOCS } from './common.js';
+
+// X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
+export function mountPlayback(X) {
+  const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
+    cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack,
+    minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, releaseHold, renderEnv, renderHistory, sameRef,
+    showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
+
+  // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
+  // right moments; minions that died are kept as corpses until their own death animation.
+  // cards you are about to draw are already in g.players[0].hand (the engine resolved instantly): keep them hidden in
+  // every hand render until their own draw animation lands them, so nothing appears in hand before it is drawn
+  async function playEvents(g, evs, snap, refresh = () => {}) {
+    S.animating = true; S.queueEvents(evs);
+    try { await playEvents2(g, evs, snap || {}, refresh); }
+    finally { S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+  }
+  // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
+  // a body for it at the end of its row; its 'die' event then dissolves it like any other
+  function phantomMinion(e) {
+    const d = cards[e.id]; if (!d || d.type !== 'minion' || corpses.has(e.uid)) return null;
+    const row = $('#board-' + e.side), last = row.lastElementChild, rr = row.getBoundingClientRect(), k = V.COMPACT_ON ? 1.25 : 1;
+    const at = last ? centerOf(last) : stagePt(rr.left + rr.width / 2, rr.top + rr.height / 2), x = last ? at.x + 128 * k : at.x;
+    const c = document.createElement('div'); c.className = 'minion corpse' + (d.taunt ? ' taunt' : ''); c.dataset.kind = 'minion'; c.dataset.uid = e.uid; c.dataset.owner = e.side;
+    c.innerHTML = minionInner(null, { ...d, uid: e.uid, id: e.id, side: e.side, maxHp: d.hp, dr: d.deathrattle || null, sick: true });
+    c.style.cssText = `position:absolute;left:${x - 58}px;top:${at.y - 73}px;width:116px;height:146px;margin:0;flex:none;transform:none;translate:none;rotate:none;scale:${k};transition:none;animation:none`;
+    $('#corpseLayer').appendChild(c); corpses.set(e.uid, c); return c;
+  }
+  async function playEvents2(g, evs, snap, refresh) {
+    let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; V.snap0 = snap;
+    let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
+    // the events one action produced: up to the next play / attack / power / turn
+    const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn'].includes(evs[k].type)) k++; return k; };
+    // how a spell's damage is shown: 'single' (projectile per hit), 'aoe' (one sweep over the hit sides, hits land together),
+    // 'barrage' (random multi-hit like Final Loop: brisk ~140ms missiles)
+    let hitMode = 'single', hitLast = -1, aoeSides = null, hitSrc = null;
+    // ONE classifier for every action that deals damage (spell, minion Battlecry / Arrival, Deathrattle, Secret, Hero Power):
+    // style + origin point + how its hits are shown. `stops` = event types that end this action's damage group.
+    const STOP_ACT = ['play', 'attack', 'power', 'turn'];
+    const styleOf = (d, fb = 'arcane') => { try { return (d && H.vfxStyleOf(d)) || fb; } catch { return fb; } };
+    function classifyHits(i, style, src, stops = STOP_ACT) {
+      const ends = typeof stops === 'function' ? stops : (x) => stops.includes(x.type);
+      let k = i + 1; while (k < evs.length && !ends(evs[k])) k++;
+      const dmgs = []; hitLast = -1;
+      const own = evs[i].type === 'deathrattle' ? evs[i].uid : undefined; // a Deathrattle's hits are not the spell's hits
+      for (let j = i + 1; j < k; j++) if (evs[j].type === 'dmg' && evs[j].dr === own) { dmgs.push(evs[j]); hitLast = j; }
+      if (!dmgs.length) { hitMode = 'single'; aoeSides = null; return false; }
+      const uniq = new Set(dmgs.map((x) => refKey(x.ref)));
+      hitMode = dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
+      aoeSides = hitMode === 'aoe' ? [...new Set(dmgs.map((x) => x.ref.side))] : null;
+      castStyle = style; hitSrc = src; return true;
+    }
+    // origin of a minion's Battlecry / Arrival: the minion itself once it is on the board (found via this action's summon event)
+    const minionSrc = (i, side) => () => {
+      const k = groupEnd(i); for (let j = i + 1; j < k; j++) if (evs[j].type === 'summon') { const el = $(`.minion[data-uid="${evs[j].uid}"]`); if (el) return centerOf(el); }
+      return heroPt(side);
+    };
+    const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
+    let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
+    for (let i = 0; i < evs.length; i++) {
+      const e = evs[i];
+      if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides } = outer); outer = null; }
+      if (e.type === 'play') {
+        // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
+        const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
+        const d = hidden ? HIDDEN_SECRET : cards[e.id]; castSide = e.side; castCard = d; acted = true; hitMode = 'single'; aoeSides = null;
+        lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
+        const isSpell = d && d.type === 'spell';
+        castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
+        if (e.side === 1 && d) { showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
+        refresh(); sfx.play();
+        if (d && d.type === 'location') await playLocationCutscene(e.id);
+        const tgt = !hidden && e.target ? tgtOf(g, e.target, snap) : null;
+        cur = pushHistory({ owner: e.side, kind: !d ? 'spell' : d.isSecret ? 'secret' : d.type, img: hidden ? portraitOf(g.players[1].heroId) : artOfId(e.id), card: d || null, tgt,
+          title: hidden ? U('Set a Secret (?)', 'วางกับดักลับ (?)') : d ? d.name : '?',
+          detail: hidden ? U('Set a hidden Secret Trap', 'วางกับดักลับที่ซ่อนอยู่') : d && d.type === 'minion' ? U('Played a minion', 'ลงมินเนี่ยน') : d && d.type === 'weapon' ? U('Equipped a weapon', 'สวมอาวุธ') : d && d.isSecret ? U('Armed a Secret Trap', 'วางกับดักลับ') : U('Cast a spell', 'ร่ายเวท') });
+        if (isSpell) { // wind-up at the caster for EVERY spell (secrets included), then the effect resolves
+          const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
+          VFX.castWindup(heroPt(e.side), style);
+          if ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend') VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim
+          await pace(420);
+          const k = groupEnd(i), grp = evs.slice(i + 1, k);
+          const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side));
+          if (!hasDmg) {
+            // a spell with no damage still lands visibly, in its own colour: Freeze / Silence / Poison show their own
+            // burst on their status events; heals glow green; everything else (buffs, draws, summons) is a gold aura
+            const tp = (e.target && ptOfRef(e.target)) || heroPt(e.side);
+            if (!grp.some((x) => x.type === 'freeze' || x.type === 'silence' || x.type === 'poison')) {
+              VFX.buffAura(tp, grp.some((x) => x.type === 'heal') || style === 'heal'); await pace(260);
+            }
+          }
+        } else {
+          // minion Battlecry / Arrival or weapon: its damage comes from the minion (or hero) in the card's style
+          castStyle = null; hitSrc = null;
+          if (d && !hidden) classifyHits(i, styleOf(d, d.type === 'weapon' ? 'physical' : 'arcane'), d.type === 'minion' ? minionSrc(i, e.side) : () => heroPt(e.side));
+          if (!(evs[i + 1] && evs[i + 1].type === 'summon')) await pace(d && d.type === 'minion' ? 450 : 480); // a minion's own landing ('summon') is its pause
+        }
+      } else if (e.type === 'power') {
+        const pw = E.heroPower(g, e.side); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
+        if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
+        sfx.play();
+        const pp = centerOf($('#power-' + e.side));
+        if (pp) VFX.buffAura(pp, false);
+        if (pp && e.target) { // aimed Hero Power: a styled bolt from the button to its target
+          const tp = ptOfRef(e.target); let st = 'arcane'; try { st = H.vfxStyleOf(pw) || 'arcane'; } catch {}
+          if (tp) await VFX.castProjectile(pp, tp, st);
+        } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
+        await pace(420);
+      } else if (e.type === 'attack') {
+        acted = true;
+        const aEl = e.from.kind === 'hero' ? $(`#hero-${e.from.side} .hero-frame`) : $(`.minion[data-uid="${e.from.uid}"]`);
+        const tEl = elOfRef(e.to);
+        const aName = refLabel(g, e.from, snap), aId = e.from.kind === 'minion' ? ((E.findMinion(g, e.from.uid) || {}).m || {}).id || (snap[e.from.uid] || {}).id : null;
+        cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, tgt: tgtOf(g, e.to, snap), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
+        { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
+          lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
+        const lg = await lunge(aEl, tEl);
+        const tp = tEl ? centerOf(tEl) : null;
+        if (tp) VFX.addSlash(tp.x, tp.y, aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical', null, false);
+        sfx.hit();
+        if (lg) await pace(65); // hit-stop: hold the frame of impact so the blow has weight
+        lungeBack(aEl, lg); castStyle = null; hitSrc = null;
+      } else if (e.type === 'dmg') {
+        const tp = ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
+        if (spellHit) { const fs = S.fxStats || (S.fxStats = { aoe: 0, proj: 0 }); if (hitMode === 'aoe') { if (aoeSides) fs.aoe++; } else fs.proj++; } // counted for QA
+        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle))); } if (tp) VFX.hitSpark(tp, castStyle); }
+        else if (spellHit && hitMode === 'barrage' && tp) { VFX.castProjectile(from, tp, castStyle); await pace(140); VFX.hitSpark(tp, castStyle); }
+        else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle); VFX.hitSpark(tp, castStyle); }
+        const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
+        if (burst) VFX.critBurst(tp, e.weak ? 'WEAK!' : 'CRITICAL!', V.SPEED);
+        flashRef(e.ref); sfx.hit(); floatText(e.ref, `-${e.amt}`, e.weak ? 'weak' : '');
+        if (e.weak && !burst) floatText(e.ref, 'WEAK!', 'weak'); // one WEAK! label: the burst already says it
+        if (tp) lsFrom = tp;
+        triggerShake(Math.min(12, 4 + e.amt));
+        if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
+        shown(e); if (e.hp !== undefined && corpses.has(e.ref.uid)) { const b = corpses.get(e.ref.uid).querySelector('.badge.hp'); if (b) b.outerHTML = H.badge('hp', Math.max(0, e.hp), 'damaged'); }
+        refresh();
+        // an AoE lands together (tiny stagger) and a barrage keeps its missile cadence; both breathe once after the last hit
+        await pace(spellHit && hitMode !== 'single' && i !== hitLast ? (hitMode === 'aoe' ? 45 : 0) : 380);
+      } else if (e.type === 'draw') {
+        // several draws in one effect start ~260ms apart so each can be read; the chain waits for the last one
+        drawQ.push(e.side === 0 && e.id ? animDrawMine(e.id, e.uid) : animDrawFoe());
+        const nx = evs[i + 1];
+        if (nx && nx.type === 'draw') await pace(200); else { await Promise.all(drawQ); drawQ.length = 0; }
+      } else if (e.type === 'shuffle') {
+        await animShuffle(e.side, e.id, e.count);
+      } else if (e.type === 'burn') {
+        await animBurn(e.side, e.id);
+      } else if (e.type === 'fatigue') {
+        await animFatigue(e.side, e.dmg);
+      } else if (e.type === 'freeze') {
+        const p = ptOfRef(e.ref); if (p) VFX.freezeBurst(p); sfx.ice && sfx.ice(); await pace(180);
+      } else if (e.type === 'silence') {
+        const p = ptOfRef(e.ref); if (p) VFX.silenceWave(p); await pace(160);
+      } else if (e.type === 'poison') {
+        const p = ptOfRef(e.ref) || (snap[e.ref.uid] || null); if (p) { VFX.poisonBurst(p); await pace(180); }
+      } else if (e.type === 'coin') {
+        const p = e.side === 0 && $('#res-0') && $('#res-0').offsetParent ? centerOf($('#res-0')) : heroPt(e.side); VFX.coinBurst(p); sfx.coin && sfx.coin();
+      } else if (e.type === 'exile') {
+        const c = corpses.get(e.uid), p = c ? centerOf(c) : snap[e.uid];
+        if (p) VFX.silenceWave(p);
+        if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1 }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, offset: 0.3 }, { filter: 'hue-rotate(260deg) saturate(1.4) brightness(.7) blur(3px)', opacity: 0 }], { duration: 500 / V.SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); } // in place, like a death: no spin, no jump
+      } else if (e.type === 'memory') {
+        const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
+      } else if (e.type === 'predict') {
+        const dk = $('#deck-' + e.side); if (dk) { dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
+      } else if (e.type === 'weaponbreak') {
+        const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
+      } else if (e.type === 'over') {
+        refresh();
+        for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o);
+      } else if (e.type === 'pop') {
+        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+      } else if (e.type === 'heal') {
+        const tp = ptOfRef(e.ref);
+        // Lifesteal: the pink bolt flies from the damaged target to the healed hero
+        if (lsOn && lsFrom && tp && e.ref.kind === 'hero') { VFX.lifesteal(lsFrom, tp); await pace(260); lsFrom = null; }
+        if (tp) VFX.buffAura(tp, true); sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
+        if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } shown(e); refresh(); await pace(280);
+      } else if (e.type === 'summon') {
+        pendingSummons.delete(e.uid); await releaseHold(); refresh();
+        const m = (E.findMinion(g, e.uid) || {}).m, c = cards[m ? m.id : e.id], el = $(`.minion[data-uid="${e.uid}"]`) || (m ? null : phantomMinion(e));
+        if (el) { snap[e.uid] = Object.assign(centerOf(el), { id: m ? m.id : e.id, dr: !!(m ? m.dr : c && c.deathrattle) }); VFX.summonPop(centerOf(el), (c && c.art && c.art.c1) || '#98c4f0'); }
+        sfx.play();
+        const played = !!(evs[i - 1] && evs[i - 1].type === 'play');
+        if (el && c && H.rarityOf(c) === 'legend') { await pace(150); VFX.legendSlam(centerOf(el)); if (S.fxStats) S.fxStats.legend = (S.fxStats.legend || 0) + 1; else S.fxStats = { aoe: 0, proj: 0, legend: 1 }; await pace(330); } // heavier Legendary landing
+        else await pace(played ? 420 : 320);
+      } else if (e.type === 'die') {
+        const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === e.uid) cur.tgtKilled = true; renderHistory(); }
+        // several deaths in one resolution dissolve together; the survivors glide once, after the last one
+        refresh(); // if a 'dmg' refresh already dropped it, the survivors have been pinned since then
+        const dying = [killCorpse(e.uid, snap[e.uid])];
+        while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
+        await Promise.all(dying); // survivors hold still for the whole ~500ms dissolve...
+        await releaseHold(); // ...then glide together once
+      } else if (e.type === 'deathrattle') { // its damage flies from where the minion died
+        const sn = snap[e.uid], dc = cards[e.id];
+        if (sn && dc && evs[i + 1] && evs[i + 1].dr === e.uid) {
+          if (!outer) outer = { castStyle, hitSrc, hitMode, hitLast, aoeSides }; outer.uid = e.uid;
+          const at = { x: sn.x, y: sn.y }; if (!classifyHits(i, styleOf(dc, 'shadow'), () => at, (x) => x.dr !== e.uid)) hitSrc = null;
+        }
+      } else if (e.type === 'secret') {
+        acted = true; const d = cards[e.id]; lsOn = false;
+        stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
+        cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? cardTextOf(d).replace(/<[^>]+>/g, '') : '' });
+        await showTrapReveal(e.side, e.id);
+        stage.classList.remove('slowmo');
+        // the trap's own damage flies from its owner's hero (it ends at the next action, or at the next damage source)
+        castCard = d || null; castSide = e.side; castStyle = null; hitSrc = null;
+        if (d) classifyHits(i, styleOf(d, 'shadow'), () => heroPt(e.side), [...STOP_ACT, 'secret', 'summon', 'deathrattle']);
+      } else if (e.type === 'questdone') {
+        refresh(); sfx.quest && sfx.quest(); const d = cards[e.id];
+        pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), card: d || null, title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
+        await banner(U('QUEST COMPLETE!', 'เควสต์สำเร็จ!'), 'job');
+      } else if (e.type === 'jobchange') {
+        refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
+      } else if (e.type === 'phase2') {
+        refresh(); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
+      } else if (e.type === 'turn') {
+        refresh(); sfx.turn(); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+      }
+    }
+    await releaseHold(); // never leave survivors pinned after the queue
+    if (acted) await pace(260); // breathing room so each action can be read
+  }
+
+  // ---------- location cutscene / trap reveal / turn fuse ----------
+  const sx = sfx;
+  async function playLocationCutscene(locId) {
+    const el = $('#locCutscene'); if (!el) return;
+    const d = cards[locId] || {}; const meta = RO_LOCATION_LORE[locId] || RO_LOCATION_LORE.loc_prontera;
+    const envLayer = $('#envLayer'), cutBg = $('#lcCutinBg');
+    const bgImg = LOCS[locId] ? asset('/assets/' + LOCS[locId].art + '.webp') : cardArtImg(d);
+    el.style.setProperty('--lc-color', meta.color); el.style.setProperty('--lc-glow', meta.glow);
+    if (cutBg) cutBg.style.backgroundImage = bgImg ? `url("${bgImg}")` : 'none';
+    $('#lcKicker').innerHTML = `&#10022; ${U('TERRITORY LIBERATION', 'ปลดปล่อยดินแดน')} &middot; ${meta.region.replace('FIELD SHIFT · ', '')} &#10022;`;
+    $('#lcTitle').textContent = (d.name || 'LOCATION').toUpperCase();
+    $('#lcLore').textContent = isTH() ? meta.loreTh : meta.loreEn;
+    let skipped = false; const onSkip = () => { skipped = true; }; el.addEventListener('click', onSkip, { once: true });
+    const waitS = async (ms) => { let t = 0; while (t < ms && !skipped) { await sleep(40); t += 40; } };
+    stage.classList.remove('ult-settle'); stage.classList.add('ult-zoom'); el.className = 'on phase-inhale'; sx.ultInhale && sx.ultInhale(); await waitS(560);
+    if (!skipped) { el.className = 'on phase-slowmo'; await waitS(1720); }
+    if (!skipped) { el.className = 'on phase-impact'; await sleep(160); }
+    sx.ultBoom && sx.ultBoom();
+    if (envLayer) { envLayer.classList.remove('field-shifting'); void envLayer.offsetWidth; envLayer.classList.add('field-shifting'); }
+    S.holdEnv = false; renderEnv(V.lastG);
+    el.className = 'on phase-shatter'; stage.classList.remove('ult-zoom'); stage.classList.add('ult-settle');
+    await sleep(skipped ? 420 : 1240);
+    el.removeEventListener('click', onSkip); el.className = ''; if (envLayer) envLayer.classList.remove('field-shifting'); stage.classList.remove('ult-zoom', 'ult-settle');
+  }
+  async function showTrapReveal(side, id) {
+    const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
+    const mine = side === 0;
+    $('#trBanner').innerHTML = (mine ? '&#10022; ' : '&#9888; ') + U('TRAP TRIGGERED!', 'กับดักทำงาน!') + `<small>${mine ? U('YOUR TRAP', 'กับดักของคุณ') : U('ENEMY TRAP', 'กับดักศัตรู')}</small>`;
+    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}">${cardInner(d, { syncArt: true })}</div>`;
+    $('#trSub').textContent = cardTextOf(d).replace(/<[^>]+>/g, '');
+    el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
+    await pace(1200); el.className = mine ? 'is-player' : ''; await pace(200); $('#trCardWrap').innerHTML = '';
+  }
+
+  return { playEvents, playLocationCutscene };
+}

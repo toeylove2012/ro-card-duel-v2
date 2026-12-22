@@ -1,0 +1,307 @@
+// Card effects: one handler per effect kind.
+import { dealDamage, heal, silenceMinion, enterBoard, summonN, lowerAtk, sweepDeaths } from './combat.js';
+import { validTargets } from './queries.js';
+import { trackQuest } from './quests.js';
+import { predict, runReturner } from './returner.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
+import { draw } from './turns.js';
+
+export const UNSUPPORTED = new Set();
+// ---------- effects ----------
+function addMods(g, e, side, p) {
+  if (e.armor) p.armor += e.armor;
+  if (e.zeny) gainZeny(g, p, e.zeny);
+  if (e.coins) gainCoins(g, p, e.coins);
+  if (e.healSelf) heal(g, R(side), e.healSelf, side);
+  if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
+  if (e.addRandomSpell && p.hand.length < MAX_HAND && g.otherSpells.length) p.hand.push(mk(g, pick(g, g.otherSpells)));
+  if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  if (e.summonToken) enterBoard(g, side, makeMinion(g, e.summonToken, side));
+}
+function discoverPool(g, side, poolType) {
+  if (poolType === 'kafra') {
+    const key = g.players[side].baseHeroId;
+    return (g.kafra[key] || g.kafra.swordsman || []).filter((id) => g.cards[id]);
+  }
+  const out = [];
+  for (const [id, c] of Object.entries(g.cards)) {
+    if (c.token || c.type === 'quest' || c.isSecret) continue;
+    if (poolType === 'minion' && c.type !== 'minion') continue;
+    if (poolType === 'spell' && (c.type !== 'spell' || (c.effect && c.effect.kind === 'discover'))) continue;
+    if (poolType !== 'minion' && poolType !== 'spell' && c.type !== 'minion' && c.type !== 'spell') continue;
+    out.push(id);
+  }
+  return out;
+}
+// One handler per effect kind (the `kind` field in cards.json / heroes.json). To add an effect, add a handler here.
+const EFFECTS = {
+  buffTribe({ g, e, side, source, p }) {
+    let n = 0;
+    for (const m of p.board) {
+      if (m.isLocation || m.hp <= 0 || (source && m.uid === source.uid)) continue;
+      const tr = tribeOf(g.cards[m.id]);
+      if (tr && e.tribes.includes(tr)) { m.atk += e.atk || 0; m.hp += e.hp || 0; m.maxHp += e.hp || 0; n++; }
+    }
+    if (n) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
+  },
+  holdTribe({ g, e, target, p, elem, hit }) {
+    if (!target) return;
+    const holding = p.hand.some((c) => tribeOf(g.cards[c.id]) === e.tribe);
+    if (holding) hit(target, e.amount, { elem: 'water' });
+    if (e.freeze) freezeRef(g, target); // an enemy hero can be Frozen too
+  },
+  discover({ g, e, side, p }) {
+    const pool = shuffle(g, discoverPool(g, side, e.pool || 'minion').slice());
+    const choices = pool.slice(0, 3);
+    if (!choices.length) return;
+    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover' });
+    else if (p.hand.length < MAX_HAND) p.hand.push(mk(g, pick(g, choices)));
+  },
+  bragi({ g, e, side, p }) {
+    p.spellDiscount += e.amount || 2; if (!e.noRefresh) p.powerUsed = false;
+    if (e.draw) for (let i = 0; i < (e.draw === true ? 1 : e.draw); i++) draw(g, side);
+  },
+  divestWeapon({ g, e, side, p, o, sd, hit, enemyMin }) {
+    const had = !!o.weapon;
+    if (had) {
+      const stolen = { ...o.weapon }; o.weapon = null; o.heroAttacks = 0;
+      if (e.steal) { p.weapon = stolen; p.heroAttacks = p.heroAttacked ? 0 : 1; }
+    }
+    if (!had || e.alwaysDmg) {
+      const mins = e.silenceFallback ? enemyMin().map(MR) : []; // "... and Silence a random enemy minion": prefers a minion
+      const t = pick(g, mins.length ? mins : enemyCands(g, side));
+      hit(t, (e.fallbackDmg || 3) + sd);
+      if (!had && e.silenceFallback && t.kind === 'minion') silenceMinion(g, t);
+    }
+    if (e.draw) draw(g, side);
+    if (e.zeny) gainZeny(g, p, e.zeny);
+    if (e.coins) gainCoins(g, p, e.coins);
+  },
+  asuraStrike({ e, target, p, sd, elem, hit }) {
+    if (!target) return;
+    const spend = Math.min(e.maxSpend || 6, p.mana); p.mana -= spend;
+    hit(target, (e.base || 4) + spend + sd, { elem: 'fire' });
+  },
+  landProtector({ g, e, side, p, o }) {
+    o.board = o.board.filter((m) => !m.isLocation);
+    p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) m.shield = true; });
+    if (e.armor) p.armor += e.armor;
+    if (e.draw) draw(g, side);
+  },
+  acidDemo({ g, e, target, p, sd, elem, hit }) {
+    if (!target) return;
+    let bonus = 0;
+    if (target.kind === 'minion') { const f = findMinion(g, target.uid); if (f) bonus = Math.min(5, Math.floor((f.m.maxHp || f.m.hp) / 2)); }
+    else bonus = Math.min(5, Math.floor(((g.players[target.side].armor || 0) + 4) / 2));
+    hit(target, (e.base || 3) + bonus + sd, { elem: 'shadow' });
+    if (e.zeny) gainZeny(g, p, e.zeny);
+  },
+  shatterArmor({ e, side, target, o, sd, elem, hit }) { // no target: strip the enemy Hero's Armor, then hit the enemy Hero
+    o.armor = 0;
+    hit(R(foe(side)), (e.amount || 3) + sd, { elem: 'shadow' });
+  },
+  quagmire({ g, e, side, enemyMin }) {
+    enemyMin().forEach((m) => { setFrozen(g, m); m.atk = lowerAtk(m.atk, e.atkDebuff || 1); });
+    if (e.draw) draw(g, side);
+  },
+  tetraVortex({ g, e, side, o, sd, hit }) { for (let k = 0; k < (e.hits || 4) + sd; k++) { if (o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount || 2); } sweepDeaths(g); const f = pick(g, enemyCands(g, side)); if (f) freezeRef(g, f); },
+  unlimit({ g, e, side, p, o, sd, hit }) {
+    p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) { m.atk += e.atk || 2; m.hp += e.hp || 1; m.maxHp += e.hp || 1; } });
+    for (let k = 0; k < (e.hits || 3); k++) { if (o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, (e.hitAmt || 1) + sd); }
+  },
+  assumptio({ g, e, side, p }) {
+    p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) { m.atk += e.atk || 1; m.hp += e.hp || 2; m.maxHp += e.hp || 2; m.shield = true; } });
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+    if (e.armor) p.armor += e.armor;
+  },
+  noviceMiracle({ g, e, side, source, p }) {
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+    if (e.armor) p.armor += e.armor;
+    runEffect(g, { kind: 'castRandomSpell', times: 1 }, side, null, source, false, true);
+  },
+  kaupe({ g, e, side, p }) {
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+    if (e.armor) p.armor += e.armor;
+    const t = pick(g, liveMinions(g, side).filter((m) => !m.shield)); if (t) t.shield = true;
+  },
+  cicadaShed({ g, e, side, p }) { if (e.armor) p.armor += e.armor; enterBoard(g, side, makeMinion(g, 'tok_cicada_clone', side)); if (e.draw) draw(g, side); },
+  damage({ g, e, side, target, isCombo, p, sd, hit }) {
+    if (!target) return;
+    let amt = e.amount + sd; if (isCombo && e.comboBonus) amt += e.comboBonus;
+    if (e.giantBonus && isBig(g, target)) amt += e.giantBonus;
+    hit(target, amt);
+    if (e.freeze) freezeRef(g, target);
+    if (e.silence && target.kind === 'minion') silenceMinion(g, target);
+    addMods(g, e, side, p);
+  },
+  damageAndHeal({ g, e, side, target, sd, hit }) {
+    if (!target) return;
+    hit(target, e.amount + sd);
+    heal(g, R(side), e.heal || e.healHero || e.amount, side);
+  },
+  damageAndSummon({ g, e, side, target, sd, hit }) {
+    if (target) hit(target, e.amount + sd);
+    if (e.token) enterBoard(g, side, makeMinion(g, e.token, side));
+  },
+  damageAndMulti({ g, e, side, target, o, sd, hit }) {
+    if (target) hit(target, e.amount + sd);
+    for (let h = 0; h < e.hits; h++) { if (g.over || o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, (e.hitAmt || e.amount) + sd); }
+  },
+  randomMulti({ g, e, side, p, o, sd, hit }) {
+    const hits = e.hits + (sd > 0 && e.hits > 0 ? sd : 0);
+    for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount); }
+    if (e.coins) gainCoins(g, p, e.coins);
+  },
+  heal({ g, e, side, target, p }) {
+    const tg = e.selfHero ? R(side) : target; if (!tg) return;
+    heal(g, tg, e.amount, side);
+    if (e.armor) p.armor += e.armor;
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  gainArmor({ g, e, side, p, hit, enemyMin }) {
+    p.armor += e.amount;
+    if (e.armor) p.armor += e.armor;
+    if (e.aoe) enemyMin().forEach((m) => hit(MR(m), e.aoe));
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  silence({ g, e, side, target }) { if (!target || target.kind !== 'minion') return; silenceMinion(g, target); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); },
+  castRandomSpell({ g, e, side, source, p }) {
+    const safe = g.otherSpells.filter((id) => {
+      const d = g.cards[id]; if (!d || d.isSecret || !d.effect) return false;
+      if (d.effect.kind === 'resurrect' && (!p.graveyard.length || p.board.length >= MAX_BOARD)) return false;
+      if (d.effect.kind === 'copyFriendly' && p.board.length >= MAX_BOARD) return false;
+      return true;
+    });
+    for (let i = 0; i < (e.times || 1) && safe.length; i++) {
+      if (g.over) break;
+      const d = g.cards[pick(g, safe)]; let tg = null;
+      if (d.target) {
+        const vt = validTargets(g, side, d.target); if (!vt.length) continue;
+        const eo = vt.filter((r) => r.side === foe(side));
+        tg = pick(g, d.effect.kind === 'damage' && eo.length ? eo : vt);
+      }
+      runEffect(g, d.effect, side, tg, source, false, true);
+    }
+  },
+  noviceLuck({ g, side, source, p }) {
+    if (p.board.length < MAX_BOARD && g.rng() < 0.55) summonN(g, side, 'tok_poring', 1);
+    else runEffect(g, { kind: 'addRandomClassSpell', n: 1 }, side, null, source);
+  },
+  addRandomClassSpell({ g, e, p }) { for (let i = 0; i < (e.n || 1); i++) { if (p.hand.length >= MAX_HAND) break; const id = pick(g, g.otherSpells); if (id) p.hand.push(mk(g, id)); } },
+  addCard({ g, e, p }) { if (p.hand.length < MAX_HAND) p.hand.push(mk(g, e.card)); },
+  comboSelfBuff({ g, e, source, isCombo }) { if (isCombo && source) { const f = findMinion(g, source.uid); if (f) { f.m.atk += e.atk; f.m.hp += e.hp; f.m.maxHp += e.hp; } } },
+  buff({ g, e, side, target, isCombo, p }) {
+    if (!target) return;
+    const f = findMinion(g, target.uid); if (!f) return;
+    const a = (e.atk || 0) + (isCombo && e.comboAtk ? e.comboAtk : 0), h = (e.hp || 0) + (isCombo && e.comboHp ? e.comboHp : 0), m = f.m;
+    m.atk += a; m.hp += h; m.maxHp += h;
+    if (e.grantTaunt) m.taunt = true; if (e.grantShield) m.shield = true; if (e.grantCounter) m.counter = (m.counter || 0) + e.grantCounter;
+    if (e.grantPoison) m.poison = true; if (e.grantSpellDmg) m.spellDmg = (m.spellDmg || 0) + e.grantSpellDmg; if (e.grantStealth) m.stealth = true;
+    if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) grantWindfury(m);
+    if (e.armor) p.armor += e.armor;
+    if (e.buffWeapon && p.weapon) { p.weapon.atk += e.buffWeapon; p.weapon.durability += e.buffWeapon; p.weapon.maxDurability = (p.weapon.maxDurability || p.weapon.durability) + e.buffWeapon; }
+    if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
+    if (f.side === side) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  buffAll({ g, e, side, p }) {
+    let n = 0;
+    p.board.forEach((m) => { if (m.isLocation || m.hp <= 0) return; m.atk += e.atk || 0; m.hp += e.hp || 0; m.maxHp += e.hp || 0; n++; });
+    if (n) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  draw({ g, e, side, p }) {
+    for (let i = 0; i < (e.n || 1); i++) draw(g, side);
+    if (e.armor) p.armor += e.armor;
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+  },
+  summon({ g, e, side, at, p, hit, enemyMin }) {
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+    if (e.armor) p.armor += e.armor;
+    summonN(g, side, e.token, e.n || 1, at);
+    if (e.aoe) enemyMin().forEach((m) => hit(MR(m), e.aoe));
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  aoe({ g, e, side, isCombo, p, sd, hit, enemyMin }) {
+    const amt = e.amount + sd + (isCombo && e.comboBonus ? e.comboBonus : 0);
+    const tg = enemyMin();
+    if (e.silenceAll) tg.forEach((m) => silenceMinion(g, MR(m)));
+    tg.forEach((m) => hit(MR(m), amt));
+    if (e.freeze) tg.forEach((m) => freezeRef(g, MR(m)));
+    if (e.healHero) heal(g, R(side), e.healHero, side);
+    if (e.armor) p.armor += e.armor;
+    if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
+    if (e.summonToken) enterBoard(g, side, makeMinion(g, e.summonToken, side));
+    if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
+    if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  aoeAll({ e, side, sd, hit, enemyMin }) { const amt = e.amount + sd; [...enemyMin().map(MR), R(foe(side))].forEach((r) => hit(r, amt)); },
+  randomEnemyDamage({ g, e, side, hit }) { const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount); },
+  freezeAttackerAndArmor({ g, e, target, p }) {
+    p.armor += e.armor || 3;
+    if (target) freezeRef(g, target);
+  },
+  resurrect({ g, e, side, p }) {
+    if (!p.graveyard.length) return;
+    for (let i = 0; i < e.n; i++) { if (p.board.length >= MAX_BOARD) break; enterBoard(g, side, makeMinion(g, pick(g, p.graveyard), side)); }
+  },
+  steal({ g, e, p, o }) {
+    for (let i = 0; i < e.n; i++) { if (!o.deck.length || p.hand.length >= MAX_HAND) break; p.hand.push(mk(g, pick(g, o.deck).id)); }
+  },
+  copyFriendly({ g, e, side, target, p }) {
+    if (!target || target.kind !== 'minion' || p.board.length >= MAX_BOARD) return;
+    const f = findMinion(g, target.uid); if (!f) return;
+    for (let i = 0; i < (e.n || 1) && p.board.length < MAX_BOARD; i++) enterBoard(g, side, { ...f.m, uid: g.uid++, side, sick: true, attacks: f.m.windfury ? 2 : 1, attackedTurn: 0 });
+  },
+  freezeEnemy({ g, e, sd, elem, hit, enemyMin }) {
+    if (e.all) { enemyMin().forEach((m) => { if (e.amount) hit(MR(m), e.amount + sd, { freeze: true, elem: 'water' }); setFrozen(g, m); }); return; }
+    const t = pick(g, enemyMin().filter((m) => !m.frozen)); if (t) setFrozen(g, t);
+  },
+  gainZeny({ g, e, side, p }) { gainZeny(g, p, e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); },
+  gainManaAndZeny({ g, e, p }) { p.mana = Math.min(MAX_MANA, p.mana + e.n); gainZeny(g, p, (e.zeny || 0)); },
+  spendZenyDmg({ e, target, p, sd, hit }) { if (!target) return; const sp = Math.min(p.zeny, e.maxSpend); p.zeny -= sp; hit(target, e.base + sp * e.perZeny + sd); },
+  spendZenyBuff({ g, e, side, target, p }) {
+    if (!target) return; const f = findMinion(g, target.uid); if (!f) return;
+    let a = e.baseAtk, h = e.baseHp; if (p.zeny >= e.costZeny) { p.zeny -= e.costZeny; a += e.bonusAtk; h += e.bonusHp; }
+    f.m.atk += a; f.m.hp += h; f.m.maxHp += h;
+    if (f.side === side) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
+  },
+  spendZenyAoE({ e, p, sd, hit, enemyMin }) { let amt = e.base; if (p.zeny >= e.costZeny) { p.zeny -= e.costZeny; amt += e.bonus; } enemyMin().forEach((m) => hit(MR(m), amt + sd)); },
+  gainCoins({ g, e, side, p }) { gainCoins(g, p, e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); },
+  spendCoinsMulti({ g, e, side, p, o, sd, hit }) {
+    const sp = p.coins; p.coins = 0; const hits = e.minHits + sp * (e.perCoin || 1) + sd;
+    for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.dmg); }
+  },
+  spendCoinsAoE({ e, p, sd, hit, enemyMin }) { const sp = Math.min(p.coins, e.maxSpend); p.coins -= sp; const amt = e.base + sp * e.perCoin + sd; enemyMin().forEach((m) => hit(MR(m), amt)); },
+  spendCoinsDmg({ e, target, p, sd, hit }) { if (!target) return; let amt = e.base + sd; if (p.coins >= e.costCoins) { p.coins -= e.costCoins; amt += e.bonus; } hit(target, amt); },
+  locProntera({ g, side, target }) {
+    if (!target) return;
+    if (target.kind === 'hero') heal(g, target, 3, side);
+    else { const f = findMinion(g, target.uid); if (f) { f.m.atk += 1; f.m.maxHp += 1; f.m.hp += 1; heal(g, target, 3, side); } }
+  },
+  locPayon({ g, side, p }) {
+    enterBoard(g, side, makeMinion(g, 'tok_falcon_charge', side));
+    p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) m.atk += 1; });
+  },
+  locJuperos({ g, side, p, elem, hit }) {
+    gainZeny(g, p, 2); gainCoins(g, p, 2);
+    const t = pick(g, enemyCands(g, side)); if (t) hit(t, 2, { elem: 'fire' });
+  },
+  rz({ g, e, side, target, source, isSpell, sd, elem }) { runReturner(g, e, side, target, source, isSpell, elem, sd); },
+  rzRemember({ g, side }) { const P = g.players[side]; predict(g, side, 2, { kind: 'remember', drawInstead: !!P.minionDiedSinceLastTurn }); },
+};
+export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elemHint) {
+  if (!e || g.over) return;
+  const p = g.players[side], o = g.players[foe(side)];
+  const sd = (isSpell || e.isSpell) ? spellBonus(g, side) : 0;
+  const elem = e.elem || elemHint || null;
+  const hit = (ref, amt, op = {}) => dealDamage(g, ref, amt, side, { elem, ...op });
+  const enemyMin = () => liveMinions(g, foe(side));
+  const run = EFFECTS[e.kind];
+  if (run) run({ g, e, side, target, source, isCombo, isSpell, at, p, o, sd, elem, hit, enemyMin });
+  else { UNSUPPORTED.add(e.kind); note(g, `(effect "${e.kind}" not ported)`); }
+}
+function isBig(g, ref) {
+  if (ref.kind === 'hero') return false;
+  const f = findMinion(g, ref.uid); return !!(f && (f.m.hp >= 6 || f.m.atk >= 5));
+}

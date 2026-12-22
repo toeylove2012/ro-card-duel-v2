@@ -1,0 +1,58 @@
+// Combat log: newest line at the bottom, line types (turn / system / quest), you / foe and card names highlighted.
+import { isTH, trMsg } from '../i18n.js';
+import { U } from './common.js';
+
+// X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
+export function mountCombatLog(X) {
+  const { E, cards, $ } = X;
+
+  let logN = 0, logLang = '';
+  const LANGNOW = () => (isTH() ? 'th' : 'en');
+  // Combat log: newest at the bottom, line types (turn/sys/quest), you/foe and card-name highlights.
+  const LOG_TURN = /^(Your turn · Turn \d+|.+'s turn)$/;
+  const LOG_QUEST = /^(JOB CHANGE!|Quest |QUEST )/;
+  const LOG_SYS = /^(The duel begins!|MVP BOSS ENCOUNTER!|The board is full\.|\(effect |⚠|TRAP ACTIVATED!|Refine (SUCCESS|FAILED)!)|is out of cards!|hand is full —|arms a Secret Trap!|mulligans \d+ card/;
+  const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let logRx = null, logRxKey = '';
+  function logMatcher(g) {
+    const p0 = g.players[0].name, p1 = g.players[1].name;
+    const pw0 = E.heroPower(g, 0)?.name || '', pw1 = E.heroPower(g, 1)?.name || '';
+    const key = [p0, p1, pw0, pw1].join('|');
+    if (logRx && logRxKey === key) return logRx;
+    const cls = new Map();
+    for (const id in cards) { const n = cards[id] && cards[id].name; if (n && n.length > 2) cls.set(n, 'log-card'); }
+    for (const n of [pw0, pw1]) if (n) cls.set(n, 'log-card');
+    if (p1) cls.set(p1, 'foe');
+    if (p0) cls.set(p0, 'you');
+    const names = [...cls.keys()].sort((a, b) => b.length - a.length);
+    logRxKey = key;
+    logRx = { rx: new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls }; // whole names only
+    return logRx;
+  }
+  function logLine(g, raw) {
+    const text = String(raw).replace(/<[^>]+>/g, '');
+    const type = LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
+    const m = logMatcher(g);
+    const body = trMsg(text).replace(m.rx, (n) => `<span class="${m.cls.get(n)}">${n}</span>`);
+    return `<li${type ? ` class="${type}"` : ''}>${body}</li>`;
+  }
+  function setLogToggleLabel() {
+    const open = !$('#logPanel').classList.contains('collapsed');
+    $('#logToggle').innerHTML = (open ? '&#9662; ' : '&#9656; ') + U('Combat Log', 'บันทึกการต่อสู้');
+    $('#logToggle').setAttribute('aria-expanded', String(open));
+  }
+  function renderLog(g) {
+    const ol = $('#log'); const lines = g.log;
+    const langChanged = logLang !== LANGNOW();
+    const seq = g.logSeq || lines.length; // the log is capped, so its length stops changing in a long match
+    if (logN === seq && ol.children.length && !langChanged) return;
+    if (langChanged) setLogToggleLabel();
+    // stick to the bottom unless the reader scrolled up on purpose
+    const stick = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 24 || !ol.children.length;
+    logLang = LANGNOW(); logN = seq;
+    ol.innerHTML = lines.slice(-80).map((l) => logLine(g, l)).join('');
+    if (stick) ol.scrollTop = ol.scrollHeight;
+  }
+
+  return { setLogToggleLabel, renderLog };
+}

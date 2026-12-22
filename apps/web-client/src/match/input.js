@@ -1,0 +1,257 @@
+// Player input: click-to-target, drag to play / attack / forge, touch hand state machine, aiming arrow, emotes, top bar.
+import { L } from './shared.js';
+import { toggleMuted, toggleBgm } from './sound.js';
+import { endTowerRun } from '../ui/meta.js';
+
+const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
+const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
+
+export function mountInput(M) {
+  const { g, st, S, E, cards, opts } = M;
+  const render = () => M.render(), afterAction = () => M.afterAction();
+  const isT = (ref) => st.mode && st.mode.targets.some((t) => E.sameRef(t, ref));
+  const cancel = () => { st.mode = null; st.aimHold = false; clearAim(); };
+  function onHand(i) {
+    if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull) return;
+    cancel();
+    if (!E.canPlay(g, 0, i)) return render();
+    const spec = E.needsTarget(g, 0, i);
+    S.setHandOpen(false); // fold the hand so the whole board (and your own hero) can be targeted
+    if (spec) { st.mode = { type: 'play', hand: i, targets: E.validTargets(g, 0, spec) }; return render(); }
+    E.playCard(g, 0, i, null); afterAction();
+  }
+  function startHeroAttack() { cancel(); st.mode = { type: 'attack', from: { side: 0, kind: 'hero' }, targets: E.attackTargets(g, 0) }; render(); }
+  function onBoard(ref, isLoc) {
+    if (g.over || st.busy || g.pending || st.mull) return;
+    if (st.pendingFx && !(st.mode && isT(ref))) return;
+    if (st.mode && isT(ref)) {
+      const m = st.mode; cancel();
+      if (m.type === 'play') E.playCard(g, 0, m.hand, ref);
+      else if (m.type === 'power') E.usePower(g, 0, ref);
+      else if (m.type === 'attack') E.attack(g, 0, m.from, ref);
+      else if (m.type === 'loc') E.activateLocation(g, 0, m.uid, ref);
+      return afterAction();
+    }
+    if (ref.side === 0 && g.active === 0) {
+      if (ref.kind === 'hero') { if (E.canHeroAttack(g, 0)) return startHeroAttack(); }
+      else {
+        const f = E.findMinion(g, ref.uid); if (!f) { cancel(); return render(); }
+        if (isLoc) {
+          cancel(); const spec = E.locationTargetSpec(g, f.m);
+          if (spec) { const ts = E.validTargets(g, 0, spec); if (ts.length) { st.mode = { type: 'loc', uid: f.m.uid, targets: ts }; return render(); } return; }
+          E.activateLocation(g, 0, f.m.uid, null); return afterAction();
+        }
+        if (E.minionCanAttack(g, f.m)) { cancel(); st.mode = { type: 'attack', from: ref, targets: E.minionTargets(g, f.m) }; return render(); }
+      }
+    }
+    cancel(); render();
+  }
+  function usePowerClick() {
+    if (g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || !E.powerUsable(g, 0)) return;
+    const pw = E.heroPower(g, 0); cancel();
+    if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
+    E.usePower(g, 0, null); afterAction();
+  }
+  let lastPtr = 'mouse'; S.root.addEventListener('pointerdown', (ev) => { lastPtr = ev.pointerType || 'mouse'; }, true);
+  S.root.addEventListener('click', (ev) => {
+    if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
+    const t = ev.target, c = (s) => t.closest(s);
+    let el;
+    // Hearthstone hand: a click on the docked hand opens it; any click outside the open hand folds it back
+    if (c('#hand') && (S.noHandClickUntil || 0) > Date.now()) return;
+    if (c('#hand')) { if (!S.handOpen()) { S.setHandOpen(true); return; } if (lastPtr !== 'mouse' || (S.isCompact && S.isCompact())) return; } // touch: taps never play (see the hand state machine)
+    else if (S.handOpen()) S.setHandOpen(false);
+    if ((el = c('[data-disc]'))) { E.resolvePending(g, el.dataset.disc); return afterAction(); }
+    if ((el = c('[data-branch]'))) { E.resolvePending(g, +el.dataset.branch); return afterAction(); }
+    if ((el = c('[data-pred]'))) { E.resolvePending(g, +el.dataset.pred); return afterAction(); }
+    if ((el = c('[data-mull]'))) { if (el.dataset.mull === '') return; const i = +el.dataset.mull; st.mull.marked.has(i) ? st.mull.marked.delete(i) : st.mull.marked.add(i); return render(); }
+    if (c('#rfOreNormal')) { if (st.forge && !st.forge.busy) { st.forge.enriched = false; st.forge.fx = ''; M.forge.renderForge(); } return; }
+    if (c('#rfOreEnriched')) { if (st.forge && !st.forge.busy) { st.forge.enriched = true; st.forge.fx = ''; M.forge.renderForge(); } return; }
+    if (c('#rfForgeBtn')) { M.forge.forgeRefine(); return; }
+    if (c('#rfEquipBtn')) { const f = st.forge; if (f && !f.busy) { const i = g.players[0].hand.indexOf(f.inst); if (i >= 0 && E.canPlay(g, 0, i)) { st.forge = null; E.playCard(g, 0, i, null); return afterAction(); } } return; }
+    if (c('#rfCloseBtn')) return M.forge.closeForge();
+    if (c('#refineModal')) return; // clicks inside the Forge window never fall through to the board
+    if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
+    if (c('#graveX')) { st.grave = false; return render(); }
+    if (c('#again')) return M.leave(M.nav.again);
+    if (c('#runNext')) return M.leave(() => M.nav.nextFloor(st.auto));
+    if (c('#menu') || c('#homeBtn')) {
+      if (opts.towerRun && !g.over) { // leaving a run fight = losing it
+        if (!window.confirm(L('Leave the fight? Your Weekly Run ends here (counts as a loss).', 'ออกจากการต่อสู้? การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้)'))) return;
+        endTowerRun();
+      }
+      return M.leave(M.nav.hub);
+    }
+    if (c('#grave-0') || c('#grave-1')) { st.grave = c('#grave-1') ? 'foe' : 'me'; return render(); } // 0 = your graveyard, 1 = the enemy's
+    if (c('#muteBtn')) return S.setMute(toggleMuted());
+    if (c('#bgmBtn')) return S.setBgm(toggleBgm());
+    if ((el = c('[data-emote]'))) { S.say(0, EMOTES[+el.dataset.emote]); S.emoteWheel(false); setTimeout(() => { if (!st.gone && Math.random() < 0.6) S.say(1, EMOTES_AI[Math.floor(Math.random() * EMOTES_AI.length)]); }, 1200); return; }
+    if (c('#autoBtn')) { st.auto = !st.auto; g.ai0 = st.auto; render(); if (st.auto && g.active === 0 && !st.busy && !g.over) M.turns.autoLoop(); return; }
+    if (c('#endTurn')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull) { cancel(); M.turns.endPlayerTurn(); } return; }
+    if (c('#power-0')) return usePowerClick();
+    if (c('#weapon-0')) { if (g.active === 0 && !st.busy && !st.pendingFx && !g.over && !g.pending && !st.mull && E.canHeroAttack(g, 0)) startHeroAttack(); return; }
+    if ((el = c('.card[data-hand]'))) { if (el.closest('#hand')) return onHand(+el.dataset.hand); }
+    if ((el = c('.minion'))) return onBoard({ side: +el.dataset.owner, kind: 'minion', uid: +el.dataset.uid }, el.classList.contains('is-location'));
+    if ((el = c('.hero'))) return onBoard({ side: +el.id.split('-')[1], kind: 'hero' });
+    S.emoteWheel(false);
+    if (st.mode) { cancel(); render(); }
+  });
+  S.root.addEventListener('contextmenu', (ev) => {
+    if (S.handOpen()) { ev.preventDefault(); S.setHandOpen(false); if (!st.mode) return; }
+    if (st.mode) { ev.preventDefault(); st.cancelledAim = !!st.aimHold; cancel(); st.powerHold = false; render(); return; } // right-click = cancel aiming
+    if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); }
+  });
+  const onKey = (ev) => {
+    if (st.gone) return window.removeEventListener('keydown', onKey);
+    if (ev.key !== 'Escape') return;
+    if (S.handOpen()) S.setHandOpen(false);
+    if (st.mode && !st.aimHold) { cancel(); render(); }
+  };
+  window.addEventListener('keydown', onKey);
+  S.root.addEventListener('dblclick', (ev) => { if (ev.target.closest('#hero-0') && !st.mode) S.emoteWheel(true, EMOTES); });
+  // ---------- aiming: one red-line arrow + lethal skull for every targeting mode ----------
+  const stageXY = (cx, cy) => S.stagePt(cx, cy);
+  const refUnder = (x, y) => {
+    const u = document.elementFromPoint(x, y), tEl = u && u.closest('.minion, .hero');
+    if (!tEl) return null;
+    return tEl.classList.contains('hero') ? { side: +tEl.id.split('-')[1], kind: 'hero' } : { side: +tEl.dataset.owner, kind: 'minion', uid: +tEl.dataset.uid };
+  };
+  const modeOrigin = (m) => {
+    if (!m) return null;
+    if (m.origin) return m.origin;
+    if (m.type === 'attack') return S.ptOfRef(m.from);
+    if (m.type === 'power') return S.centerOf(S.$('#power-0'));
+    if (m.type === 'loc') return S.ptOfRef({ side: 0, kind: 'minion', uid: m.uid });
+    return S.ptOfRef({ side: 0, kind: 'hero' });
+  };
+  const modeAction = (m, target) => m.type === 'attack' ? { type: 'attack', from: m.from, target } : m.type === 'power' ? { type: 'power', target }
+    : m.type === 'loc' ? { type: 'loc', uid: m.uid, target } : { type: 'play', hand: m.hand, target };
+  let aimKey = '';
+  function aim(cx, cy) {
+    const m = st.mode; if (!m) return;
+    S.arrow.set(modeOrigin(m), stageXY(cx, cy));
+    const ref = refUnder(cx, cy), ok = !!(ref && isT(ref));
+    S.arrow.valid(ok);
+    const key = ok ? `${m.type}|${ref.kind}${ref.side}${ref.uid || ''}` : '';
+    if (key === aimKey) return; aimKey = key;
+    const pv = ok ? E.previewAction(g, 0, modeAction(m, ref)) : { dies: [], weak: [] };
+    S.lethal(pv.dies); S.elemBadges(pv.weak);
+  }
+  const clearAim = () => { aimKey = ''; S.arrow.set(null); S.lethal([]); S.elemBadges([]); };
+
+  // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
+  S.root.addEventListener('pointerdown', (ev) => {
+    const cardEl = ev.target.closest('#hand .card[data-hand]'); if (!cardEl || ev.button > 0) return;
+    // Touch (or the phone layout) is a strict Hearthstone-mobile state machine — taps never play a card:
+    //  docked hand: a tap only opens it · expanded hand: tap / double tap / hold / slide = Peek only ·
+    //  a card is picked up only by a clear upward drag (PICKUP px); released back near the hand = cancelled.
+    // Mouse on a desktop layout keeps click-to-select and drag-to-play.
+    const touchUI = ev.pointerType !== 'mouse' || !!(S.isCompact && S.isCompact());
+    const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
+    const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
+    if (touchUI && !S.handOpen()) {
+      const upD = (e) => { window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
+      window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
+      return;
+    }
+    const peekMode = touchUI, PICKUP = 48;
+    const handTop = peekMode ? Math.min(...[...S.$('#hand').querySelectorAll('.card[data-hand]')].map((c) => c.getBoundingClientRect().top)) : 0;
+    if (!canAct && !peekMode) return;
+    let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
+    // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
+    const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
+    const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec) : [];
+    const fdz = S.$('#forgeDropZone');
+    const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
+    const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
+    const move = (e) => {
+      if (peekMode && !moved) {
+        const dx = e.clientX - x0, dy = e.clientY - y0;
+        // picked up once the finger has gone 48px up (any direction towards the board) or left the hand upwards
+        if (!(canAct && (dy <= -PICKUP || e.clientY < handTop - 12))) { /* sideways (dy above -48) stays a Peek slide */ if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, Math.max(e.clientY, y0)) || peeking; } return; }
+        clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
+      }
+      if (!canAct) return;
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
+      if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
+      if (!moved) { moved = true; cancel(); S.setHandOpen(false); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
+        if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
+      }
+      const p = stageXY(e.clientX, e.clientY);
+      // targeted card dragged above the hand: switch the ghost for the aiming arrow (Hearthstone style)
+      if (tgts.length && !overForge) {
+        if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: stageXY(x0, y0) }; st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
+        else if (aiming && p.y > 660) { aiming = false; ghost.style.visibility = 'visible'; st.mode = null; st.aimHold = false; clearAim(); render(); S.$('#board-0').classList.add('dropzone'); }
+      }
+      if (aiming) { aim(e.clientX, e.clientY); return; }
+      const of = canForge && inForge(p);
+      if (of !== overForge) { overForge = of; if (fdz) fdz.classList.toggle('hot', of); S.$('#board-0').classList.toggle('dropzone', !of); }
+      ghost.style.transform = `translate3d(${p.x - 69}px,${p.y - 97}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
+    };
+    const up = (e) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      st.cancelledAim = false; clearTimeout(holdT);
+      if (peekMode) {
+        S.noHandClickUntil = Date.now() + 450; // no ghost click on the hand after a touch on it (taps elsewhere still fold / close the Peek)
+        if (!moved) { if (e.type === 'pointerup') S.peekAt(x0, y0); return; } // a tap only peeks (the peek stays until you tap elsewhere)
+      } else if (peeking) S.peekOff();
+      if (!moved) return;
+      ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
+      st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+      if (aiming) { st.aimHold = false; const ref = refUnder(e.clientX, e.clientY); if (e.type !== 'pointercancel' && st.mode && ref && isT(ref)) return onBoard(ref); cancel(); return render(); }
+      if (e.type === 'pointercancel') return render();
+      if (peekMode && e.clientY - y0 > -PICKUP) return render(); // let go back down by the hand: cancelled
+      const p = stageXY(e.clientX, e.clientY);
+      if (canForge && inForge(p)) { cancel(); M.forge.openForge(inst); return; } // open the RO Forge window
+      if (p.y > 640) return render();
+      const under = refUnder(e.clientX, e.clientY);
+      onHand(idx);
+      if (st.mode && under && isT(under)) onBoard(under);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+
+  // hold-drag from Hero Power, an attacking minion or your armed hero; release on a target = act, elsewhere = cancel.
+  // Plain clicks keep the click-then-pick-a-target flow (handled by the click listener).
+  S.root.addEventListener('pointerdown', (ev) => {
+    if (ev.button > 0 || g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || st.forge) return;
+    const pEl = ev.target.closest('#power-0'), mEl = !pEl && ev.target.closest('#board-0 .minion:not(.is-location)'), hEl = !pEl && !mEl && ev.target.closest('#hero-0, #weapon-0');
+    let kind = null, from = null, srcEl = null;
+    if (pEl && E.powerUsable(g, 0)) { kind = 'power'; srcEl = pEl; }
+    else if (mEl) { const f = E.findMinion(g, +mEl.dataset.uid); if (f && E.minionCanAttack(g, f.m)) { kind = 'attack'; from = { side: 0, kind: 'minion', uid: f.m.uid }; srcEl = mEl; } }
+    else if (hEl && E.canHeroAttack(g, 0)) { kind = 'attack'; from = { side: 0, kind: 'hero' }; srcEl = hEl; }
+    if (!kind) return;
+    const pw = kind === 'power' ? E.heroPower(g, 0) : null, x0 = ev.clientX, y0 = ev.clientY; let moved = false;
+    const move = (e) => {
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
+      if (!moved) {
+        moved = true; cancel(); st.aimHold = true;
+        if (kind === 'attack') st.mode = { type: 'attack', from, targets: from.kind === 'hero' ? E.attackTargets(g, 0) : E.minionTargets(g, E.findMinion(g, from.uid).m) };
+        else { st.powerHold = true; if (pw.target) { const ts = E.validTargets(g, 0, pw.target); if (ts.length) st.mode = { type: 'power', targets: ts }; } }
+        render();
+        if (kind === 'power' && !pw.target) S.$('#board-0').classList.add('dropzone');
+      }
+      if (st.mode) aim(e.clientX, e.clientY);
+    };
+    const up = (e) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      st.cancelledAim = false;
+      if (!moved) return; // a plain tap/click
+      st.aimHold = false; st.powerHold = false; S.$('#board-0').classList.remove('dropzone');
+      st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+      if (e.type === 'pointercancel') { cancel(); return render(); }
+      if (kind === 'power' && !pw.target) {
+        const p = stageXY(e.clientX, e.clientY);
+        if (p.y < 640 && !srcEl.contains(document.elementFromPoint(e.clientX, e.clientY)) && E.powerUsable(g, 0)) { cancel(); E.usePower(g, 0, null); return afterAction(); }
+        return render();
+      }
+      const ref = refUnder(e.clientX, e.clientY);
+      if (st.mode && ref && isT(ref)) return onBoard(ref); // release on a valid target
+      cancel(); render(); // released elsewhere (or right-clicked away) = cancel
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+  // click-to-target: the arrow follows the pointer (mouse, pen and touch)
+  S.root.addEventListener('pointermove', (ev) => { if (st.mode && !st.aimHold) aim(ev.clientX, ev.clientY); });
+  return { cancel };
+}

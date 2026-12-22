@@ -17,21 +17,7 @@ export const GAME_RULES = {
   TOWER_RUN_COOLDOWN_DAYS: 7 // Endless Tower: one weekly run (climb until you lose), 7 days counted from the run's start
 };
 
+// The one element table (engine damage and every UI chart / badge read it): the key beats its value for +50% damage, at least +1.
 export const ELEMENT_ADVANTAGE = {
-  fire: { strongVs: 'wind', weakVs: 'water' },
-  water: { strongVs: 'fire', weakVs: 'wind' },
-  wind: { strongVs: 'water', weakVs: 'fire' },
-  holy: { strongVs: 'shadow', weakVs: null },
-  shadow: { strongVs: 'holy', weakVs: null }
+  fire: 'wind', wind: 'water', water: 'fire', holy: 'shadow', shadow: 'holy'
 };
-
-export function calcElementBonus(atkElem, defElem) {
-  if (!atkElem || !defElem) return 0;
-  const rule = ELEMENT_ADVANTAGE[atkElem];
-  return rule && rule.strongVs === defElem ? 1 : 0;
-}
-
-export function shouldTriggerBossPhase2(bossHero, currentHp, alreadyTriggered) {
-  if (!bossHero?.boss || alreadyTriggered) return false;
-  return currentHp > 0 && currentHp <= Math.ceil(bossHero.bossHp * GAME_RULES.PHASE2_HP_THRESHOLD);
-}

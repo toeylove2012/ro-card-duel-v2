@@ -31,7 +31,7 @@ export const onLang = (fn) => { listeners.add(fn); return () => listeners.delete
 export function setLang(l) { LANG = l; setLangRaw(l); try { localStorage.setItem(KEY, l); } catch {} translateTree(document.body); listeners.forEach((f) => f(l)); }
 export const toggleLang = () => setLang(LANG === 'th' ? 'en' : 'th');
 
-// [English, Thai] fragment pairs for the v2 UI (hub, pickers, shop, packs, collection, deck builder, modals).
+// [English, Thai] pairs for UI text that has no L() / U() of its own.
 const PAIRS = [
   ['Your Graveyard (', 'สุสานของคุณ ('], ['Choose Class', 'เลือกคลาส'], ['(bot plays until it loses)', '(บอทเล่นแทนจนกว่าจะแพ้)'], ['Challenge', 'ท้าสู้'],
   ['MVP (hard)', 'MVP (โหด)'], ['click to switch', 'คลิกเพื่อสลับ'],
@@ -61,13 +61,16 @@ const PAIRS = [
   ['Mulligan', 'เปลี่ยนการ์ดเริ่มต้น'], ['Endless Tower', 'หอคอยไร้สิ้นสุด'], ['Auto-Farm Climb', 'ออโต้ฟาร์มไต่หอคอย'], ['Deck Builder', 'เด็คบิลเดอร์'],
   ['My Collection', 'คลังการ์ดของฉัน'], ['Open Packs', 'เปิดซองการ์ด'], ['Shop', 'ร้านค้า'], ['Journal', 'บันทึกเควสต์'], ['Export Save Code', 'ส่งออก Save Code'], ['Export Code', 'ส่งออกโค้ด'],
   ['Today', 'วันนี้'], ['packs', 'ซอง'], ['pack', 'ซอง'], ['Mana', 'มานา'], ['AI: Normal', 'AI: ปกติ'], ['AI: MVP', 'AI: MVP'], ['Language', 'ภาษา']
-].sort((a, b) => b[0].length - a[0].length);
+];
 
+// Whole strings only. Replacing fragments inside longer text used to break names ("Jack of All Trades", "Felt - Alleyway
+// Runner"); every sentence the UI builds itself is localised where it is written, with L(en, th) / U(en, th).
+const TO_TH = new Map(PAIRS), TO_EN = new Map(PAIRS.map(([en, th]) => [th, en]));
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT']);
 function swap(str, toTh) {
-  let out = str;
-  for (const [en, th] of PAIRS) { const from = toTh ? en : th, to = toTh ? th : en; if (out.includes(from)) out = out.split(from).join(to); }
-  return out;
+  const key = str.trim(); if (!key) return str;
+  const to = (toTh ? TO_TH : TO_EN).get(key);
+  return to === undefined ? str : str.replace(key, to);
 }
 let busy = false;
 export function translateTree(root) {

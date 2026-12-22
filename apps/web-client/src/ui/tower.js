@@ -14,7 +14,6 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
 const L = (en, th) => (isTH() ? th : en);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '');
 const bossName = (k) => String(HEROES[k]?.name || k).replace(/^MVP\s+/i, '');
 const MILESTONES = [25, 50, 75, 100, 101]; // same list recordMatchEconomy uses for the 50 Gold first clear
 const WING_META = {

@@ -64,11 +64,11 @@ export function badge(kind, val, extra=''){
 }
 export function costGem(v){ return `<div class="c-cost"><svg viewBox="0 0 40 40"><polygon points="20,2 37,14 31,37 9,37 3,14" fill="#2b78d0" stroke="#dff3ff" stroke-width="2.5"/><polygon points="20,7 31,15 20,20 9,15" fill="#fff" opacity=".26"/></svg><b>${v}</b></div>`; }
 export const ELEM_META = {
-  fire:   {icon:'&#128293;', label:'Fire',   beats:'wind',   weak:'water'},
-  water:  {icon:'&#10052;',  label:'Water',  beats:'fire',   weak:'wind'},
-  wind:   {icon:'&#9889;',   label:'Wind',   beats:'water',  weak:'fire'},
-  holy:   {icon:'&#10024;',  label:'Holy',   beats:'shadow', weak:'shadow'},
-  shadow: {icon:'&#9790;', label:'Shadow', beats:'holy',   weak:'holy'}
+  fire:   {icon:'&#128293;', label:'Fire'},
+  water:  {icon:'&#10052;',  label:'Water'},
+  wind:   {icon:'&#9889;',   label:'Wind'},
+  holy:   {icon:'&#10024;',  label:'Holy'},
+  shadow: {icon:'&#9790;', label:'Shadow'}
 };
 export function elemPipHTML(el){
   const m = el && ELEM_META[el];

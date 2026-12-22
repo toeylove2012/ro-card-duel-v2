@@ -2,7 +2,6 @@
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
-import { GAME_RULES } from '@engine/rules.js';
 import { getCardRarity } from '@shared/economy.js';
 import { isTH, thCardText, toggleLang } from '../classic/i18n.js';
 import { elementOf } from '@engine/index.js';
@@ -10,14 +9,13 @@ import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup
 import { openInspect } from './inspect.js';
 import { heroMastery } from './mastery.js';
 import {
-  loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount, deckIds,
-  cardAllowedIn, markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE, isStarterDeck, createStarterDeck, loadStarterInto
+  loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount,
+  markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE, isStarterDeck, createStarterDeck, loadStarterInto
 } from './meta.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
-const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]) || asset(manifest.CARD_ARTS.knight);
 const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
 const powerArt = (id) => asset(manifest.CARD_ARTS[HEROES[id]?.power?.artKey] || manifest.PORTRAITS[id]);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -29,7 +27,6 @@ const mastery = (w) => heroMastery(w); // shared with duel.js (and the ?preview=
 const CM = makeCardMarkup({ elementOf, manifest, asset });
 // scale every shared-frame card (.rfx) to the width of its slot
 export function fitCards(root) { root.querySelectorAll('.rfx[data-fit]').forEach((el) => { const w = el.parentElement.clientWidth; if (w) el.style.setProperty('--z', (w / CARD_W).toFixed(4)); }); }
-const RAR_GEM = { common: '#cfd6e0', rare: '#3b82f6', epic: '#a855f7', legend: '#f59e0b' };
 // cards from any class's Starter deck are always usable, so the book shows them as "Starter" instead of "Not owned"
 // (display only: they are not added to the collection, so they cannot be disenchanted for dust)
 const STARTER = new Set(Object.values(HEROES).filter((h) => h.selectable).flatMap((h) => Object.keys(h.deck || {})));

@@ -1,0 +1,98 @@
+// One duel: creates the engine game and the stage, and connects turns, input, Forge and modals.
+//   M (match context) = { g, st, S, E, cards, opts, mine, opp, nav } + the parts below; parts call each other through M.
+import * as E from '@engine/index.js';
+import { GAME_RULES } from '@engine/rules.js';
+import CARD_DB from '@shared/cards.json';
+import questsData from '@shared/quests.json';
+import manifest from '@shared/assets-manifest.json';
+import { pickBoard } from '../classic/boardPick.js';
+import { mountStage } from '../classic/stage.js';
+import { onLang } from '../classic/i18n.js';
+import { recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
+import { HEROES, L, asset, artOf, portrait, patchStore } from './shared.js';
+import { SFX, isMuted, isBgmOn, bgmPlay } from './sound.js';
+import { preloadImages, relatedIds } from './images.js';
+import { mountModals } from './modals.js';
+import { mountForge } from './forge.js';
+import { mountInput } from './input.js';
+import { mountTurns } from './turns.js';
+
+const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
+// Mobile: fullscreen + landscape lock on Android (needs a user gesture); iOS gets the rotate hint instead.
+const isTouch = () => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+function goLandscape() {
+  if (!isTouch()) return;
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch {} };
+  try {
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && rq) { const pr = rq.call(el, { navigationUI: 'hide' }); if (pr && pr.then) pr.then(lock, () => {}); else lock(); } else lock();
+  } catch {}
+}
+
+// box: the menu container (hidden during the duel) · deck: card ids / golden copies · mastery: { golden } of this class
+// nav: { hub, again, nextFloor(auto) } — where the result screen's buttons go
+export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav }) {
+  const isBoss = !!HEROES[opp].boss;
+  const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
+  const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
+  g.ai0 = st.auto;
+  const cards = g.cards; // this match's card set (shared data + generated job cards)
+  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && elig.length) st.mull = { marked: new Set() }; }
+  // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
+  // background (non-blocking): the enemy's deck and hand, plus every token / related card either deck can create
+  setTimeout(() => {
+    const ids = new Set(), both = [...g.players[1].hand, ...g.players[1].deck, ...g.players[0].hand, ...g.players[0].deck].map((c) => c.id); // yours last = kept longest by the image cache
+    for (const id of both) { ids.add(id); if (cards[id]) relatedIds(cards[id], cards, ids); }
+    for (const id of [...ids]) if (cards[id]) relatedIds(cards[id], cards, ids); // one more level (a token's own token)
+    preloadImages([...ids].map((id) => artOf(cards[id] || {})), 20000);
+  }, 400);
+  preloadImages([asset(manifest.BOARDS.prontera), asset(manifest.BOARDS.endless_tower), asset(manifest.BOARDS.lugunica), portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
+  goLandscape(); document.body.classList.add('in-duel');
+  if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel
+    const rh = document.createElement('div'); rh.id = 'roRotate';
+    rh.innerHTML = `<div class="rh-phone"><i></i></div><b id="rhTitle"></b><span id="rhSub"></span><button id="rhGo" type="button"></button>`;
+    document.body.appendChild(rh); rh.querySelector('#rhGo').onclick = () => { rh.classList.add('dismissed'); goLandscape(); };
+  }
+  { const rh = document.getElementById('roRotate'); rh.querySelector('#rhTitle').textContent = L('Rotate your phone', 'หมุนโทรศัพท์เป็นแนวนอน'); rh.querySelector('#rhSub').textContent = L('RO Card Duel plays best in landscape.', 'RO Card Duel เล่นได้ดีที่สุดในแนวนอน'); rh.querySelector('#rhGo').textContent = L('Continue anyway', 'เล่นต่อแบบนี้'); }
+  box.style.display = 'none';
+  g.players[0].goldenHero = !!mastery.golden; // cosmetic: golden Hero Power tokens + golden Job (hero) cards
+  const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
+  S.setMastery(mastery);
+  // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
+  { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
+    S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
+  S.setMute(isMuted());
+  if (isBgmOn()) bgmPlay(true);
+  S.setBgm(isBgmOn());
+
+  const M = { g, st, S, E, cards, opts, mine, opp, isBoss, nav, render, leave };
+  M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
+  const offLang = onLang(() => { render(); });
+  function leave(fn) { offLang(); st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+
+  function render() {
+    if (st.gone) return;
+    if (g.over && !st.recorded) { st.recorded = true; saveResult(); } // saved at once: closing the app cannot lose (or dodge) a result
+    S.render(g, st); S.setModal(M.modals.modalHTML()); M.forge.renderForge(); st.snap = S.snapshot(g);
+    M.turns.showTime();
+    if (g.over && !st.presented && !st.pendingFx) { st.presented = true; presentResult(); } // shown only after the last hit has played
+  }
+  function saveResult() {
+    const won = g.winner === 0, practice = isBoss && !opts.towerRun;
+    patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; if (!practice) { s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } } });
+    st.reward = recordMatchEconomy(won, opp, isBoss, { practice });
+    if (opts.towerRun) { if (won) towerRunWon(); else endTowerRun(); }
+    st.mvpDrop = st.reward.mvpCard || null; // the drop scene plays before the result screen
+  }
+  function presentResult() {
+    if (g.winner === 0) SFX.win(); else SFX.lose();
+    if (st.mvpDrop) M.modals.showMvpDrop(st.mvpDrop);
+    if (opts.towerRun && st.auto && g.winner === 0 && towerRunInfo().state === 'active') { // AUTO keeps climbing the weekly run
+      const next = () => setTimeout(() => { if (!st.gone) leave(() => nav.nextFloor(true)); }, 2400);
+      if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
+    }
+  }
+  M.turns.startTimer();
+  render();
+  if (st.auto && !st.mull) M.turns.autoLoop();
+}

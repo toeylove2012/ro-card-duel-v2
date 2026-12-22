@@ -3,10 +3,10 @@ import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
 import { PACK_COST_GOLD, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
-import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
-import { isTH, thCardText, toggleLang, onLang } from '../classic/i18n.js';
+import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
+import { audioCtx, isMuted } from '../match/sound.js';
+import { isTH, toggleLang, onLang } from '../classic/i18n.js';
 import packCss from './packs.css?raw';
-import { rarityLabel } from '../classic/helpers.js';
 import { elementOf } from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { buildStarterRecipes, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
@@ -92,12 +92,8 @@ function ensurePackCss() { if (document.getElementById('pack-css')) return; cons
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
 const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
-const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const plain = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
-const RAR_COLOR = { common: '#9ca3af', rare: '#3b82f6', epic: '#a855f7', legend: '#f59e0b' };
 const L = (en, th) => (isTH() ? th : en);
-const rarName = (r) => rarityLabel(r);
 // daily quests are stored by id; their names are localised at render time (older saves stored Thai names)
 const DQ_NAMES = { dq_win2: ['Win 2 matches', 'ชนะ 2 แมตช์'], dq_et1: ['Defeat 1 Endless Tower boss', 'ปราบบอส Endless Tower 1 ตัว'], dq_win5: ['Win 5 matches', 'ชนะ 5 แมตช์'] };
 export const questName = (q) => (DQ_NAMES[q.id] ? L(...DQ_NAMES[q.id]) : q.name);
@@ -308,16 +304,12 @@ export function getActiveDeck(heroKey) {
 export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; let ch = false; for (const id of ids) if (s.newCards[id]) { delete s.newCards[id]; ch = true; } if (ch) saveEcon(s); }
 
 const CMK = makeCardMarkup({ elementOf, manifest, asset });
-function cardTile(id, extra = '', cls = '') {
-  const c = cards[id]; const r = getCardRarity(c);
-  return `<div class="card ${cls}" data-card="${id}" style="border-color:${RAR_COLOR[r]}" title="${esc(c.name)} (${c.type}) — ${esc(plain(c.text))}"><img src="${artOf(c)}" alt=""><span class="cost">${c.cost}</span>${c.type === 'minion' ? `<span class="a">${c.atk}</span><span class="h">${c.hp}</span>` : ''}<div class="n">${esc(c.name)}</div>${extra}</div>`;
-}
 
 export function mountMeta(box, screen, back) {
   const head = (title) => { const s = loadEcon(); return `<div class="bar" style="justify-content:space-between"><h2>${title}</h2><span>💰 ${s.gold} G · 🎴 ${s.packs} ${L('packs', 'ซอง')} · ✨ Dust ${s.dust}</span><span><button id="mLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="mBack">← ${L('Back', 'กลับ')}</button></span></div>`; };
   const wireBack = () => { box.querySelector('#mBack').onclick = () => { setMetaRerender(null); back(); }; box.querySelector('#mLang').onclick = () => toggleLang(); };
   const show = (fn, ...args) => { setMetaRerender(() => { if (box.isConnected) fn(...args); }); fn(...args); };
-  show({ shop, journal, collection }[screen] || shop);
+  show({ shop, journal }[screen] || shop);
   if (screen === 'packs') { setMetaRerender(null); packs(); }
 
   function shop() {
@@ -371,17 +363,18 @@ export function mountMeta(box, screen, back) {
     const $ = (q) => wrap.querySelector(q);
     const pk = { opening: false, cards: [], dragging: false, overAltar: false, moved: false, sx: 0, sy: 0 };
     const sync = () => { const s = loadEcon(); $('#pkCountPill').textContent = s.packs; $('#pkStack').classList.toggle('empty', s.packs <= 0); $('#pkGoldVal').textContent = s.gold; $('#pkStats').textContent = `${T('Packs', 'ซอง')}: ${s.packs} · Dust: ${s.dust}`; };
-    const muted = () => { try { return localStorage.getItem('ro_duel_mute_v2') === '1'; } catch { return false; } };
-    let AC = null;
+    const muted = isMuted;
     const tone = (freq, dur, type = 'sine', vol = 0.14, delay = 0) => {
       if (muted()) return;
-      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
+      const AC = audioCtx(); if (!AC) return;
+      try { const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
         o.type = type; o.frequency.setValueAtTime(freq, t); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03); } catch {}
     };
     const riseSfx = () => { // charge: pitch climbs over the rune surge + cracks (~1s)
       if (muted()) return;
-      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain();
+      const AC = audioCtx(); if (!AC) return;
+      try { const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain();
         o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.98); o2.frequency.setValueAtTime(280, t); o2.frequency.exponentialRampToValueAtTime(1760, t + 0.98);
         gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09, t + 0.12); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.95); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
         o.connect(gn); o2.connect(gn); gn.connect(AC.destination); o.start(t); o2.start(t); o.stop(t + 1.05); o2.stop(t + 1.05); } catch {}
@@ -389,7 +382,8 @@ export function mountMeta(box, screen, back) {
     };
     const boomSfx = () => { // the burst: filtered noise + low thump
       if (muted()) return;
-      try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, n = Math.floor(AC.sampleRate * 0.6), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+      const AC = audioCtx(); if (!AC) return;
+      try { const t = AC.currentTime, n = Math.floor(AC.sampleRate * 0.6), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
         const src = AC.createBufferSource(), lp = AC.createBiquadFilter(), gn = AC.createGain(); src.buffer = buf; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.55);
         gn.gain.setValueAtTime(0.32, t); src.connect(lp); lp.connect(gn); gn.connect(AC.destination); src.start(t); } catch {}
@@ -525,104 +519,12 @@ export function mountMeta(box, screen, back) {
     box.innerHTML = `${head(L('🪶 Daily Quest Journal', '🪶 บันทึกเควสต์ประจำวัน'))}<div style="max-width:560px;margin:0 auto">${s.quests.map((q) => `<div class="tip" style="display:flex;justify-content:space-between"><span>${q.done ? '✅' : '📜'} ${esc(questName(q))}</span><span>${q.prog}/${q.goal} · +${q.reward}G</span></div>`).join('')}
       <div class="tip">${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}: ${s.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G) · ${L('Today', 'วันนี้')} ${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP}G</div>
       <div class="tip">🌟 ${L('MVP cards (0.01% Tower drop)', 'การ์ด MVP (ดรอป 0.01% จากหอคอย)')}: ${mvp.length}/${Object.keys(BOSS_TO_MVP_CARD).length}${mvp.length ? '<br>' + mvp.map(([, cid]) => esc(cards[cid].name)).join(', ') : ''}</div>
-      <div class="tip"><button id="exp">Export Save Code</button> <button id="imp">Import</button><br><textarea id="code" rows="3" style="width:100%;margin-top:6px;background:#0b0f1a;color:#cbd5e1"></textarea></div></div>`;
+      <div class="tip"><button id="exp">${L('Export Save Code', 'ส่งออก Save Code')}</button> <button id="imp">${L('Import', 'นำเข้า')}</button><br><textarea id="code" rows="3" style="width:100%;margin-top:6px;background:#0b0f1a;color:#cbd5e1"></textarea></div></div>`;
     wireBack();
-    box.querySelector('#exp').onclick = () => { box.querySelector('#code').value = btoa(unescape(encodeURIComponent(JSON.stringify(loadEcon())))); };
-    box.querySelector('#imp').onclick = () => { try { const p = JSON.parse(decodeURIComponent(escape(atob(box.querySelector('#code').value.trim())))); if (p.schemaVersion !== 2) throw 0; saveUnifiedStore(p); journal(); } catch { alert(L('Invalid save code', 'Save Code ไม่ถูกต้อง')); } };
-  }
-
-  function collection(filter = { rar: 'all', owned: 'all' }) {
-    const s = loadEcon();
-    const ids = Object.keys(cards).filter((id) => { const c = cards[id]; return !c.token && c.type !== 'quest' && !id.startsWith('tok_') && !id.startsWith('sig_'); });
-    const list = ids.filter((id) => (filter.rar === 'all' || getCardRarity(cards[id]) === filter.rar) && (filter.owned === 'all' || (filter.owned === 'yes') === !!(s.collection[id] && s.collection[id].normal + s.collection[id].golden > 0)));
-    const owned = ids.filter((id) => s.collection[id] && s.collection[id].normal + s.collection[id].golden > 0).length;
-    box.innerHTML = `${head(`${L('📚 My Collection', '📚 คลังการ์ด')} (${owned}/${ids.length})`)}<div class="bar">${['all', 'common', 'rare', 'epic', 'legend'].map((r) => `<button data-r="${r}" ${filter.rar === r ? 'style="outline:2px solid #fde047"' : ''}>${r === 'all' ? L('All rarities', 'ทั้งหมด') : rarName(r)}</button>`).join('')}<button data-o="all" ${filter.owned === 'all' ? 'style="outline:2px solid #fde047"' : ''}>${L('All cards', 'ทุกใบ')}</button><button data-o="yes" ${filter.owned === 'yes' ? 'style="outline:2px solid #fde047"' : ''}>${L('Owned', 'มีแล้ว')}</button><button data-o="no" ${filter.owned === 'no' ? 'style="outline:2px solid #fde047"' : ''}>${L('Missing', 'ยังไม่มี')}</button></div>
-      <div class="tip">${L('Click a card to disenchant extra copies into Arcane Dust or craft it with Dust', 'คลิกการ์ดเพื่อย่อยใบเกินเป็น Arcane Dust หรือคราฟต์ด้วย Dust')}</div>
-      <div class="row">${list.map((id) => { const e = s.collection[id]; const n = e ? e.normal : 0, gd = e ? e.golden : 0; return `<div style="opacity:${n + gd ? 1 : .35}">${cardTile(id, `<span style="position:absolute;top:24px;right:2px;font-size:11px;background:#000a;border-radius:6px;padding:0 3px">x${n}${gd ? ` ★${gd}` : ''}</span>`)}</div>`; }).join('')}</div>`;
-    wireBack();
-    box.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => show(collection, { ...filter, rar: b.dataset.r })));
-    box.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => show(collection, { ...filter, owned: b.dataset.o })));
-    box.querySelectorAll('[data-card]').forEach((el) => (el.onclick = () => dustDialog(el.dataset.card, filter)));
-    return;
-  }
-
-  function dustDialog(id, filter) { openDustDialog(box, id, () => show(collection, filter)); }
-
-}
-
-export function openDustDialog(host, id, onDone) {
-  const s = loadEcon(); const c = cards[id]; const r = getCardRarity(c); const e = s.collection[id] || { normal: 0, golden: 0 };
-  // the copy cap counts normal + golden together (Legendary 1, others 2); extras come off the normal copies first
-  const keep = copyCap(id), over = Math.max(0, e.normal + e.golden - keep), extraN = Math.min(e.normal, over), extraG = over - extraN, full = e.normal + e.golden >= keep;
-  const d = ARCANE_DUST.disenchant[r], cr = ARCANE_DUST.craft[r];
-  const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="big">${esc(c.name)}</div><div>${rarName(r)} · ${L('Owned', 'มี')} ${e.normal} ${L('normal', 'ปกติ')} / ${e.golden} ${L('golden', 'ทอง')} · ✨ Dust ${s.dust}</div><div class="bar">
-    <button id="de" ${extraN ? '' : 'disabled'}>${L('Disenchant extras', 'ย่อยใบเกิน')} (+${d.normal}✨ x${extraN})</button><button id="deg" ${extraG ? '' : 'disabled'}>${L('Disenchant golden extras', 'ย่อยทองเกิน')} (+${d.golden}✨ x${extraG})</button>
-    <button id="cr" ${s.dust >= cr.normal && !c.mvpDrop && !full ? '' : 'disabled'}>${L('Craft', 'คราฟต์')} (${cr.normal}✨)</button><button id="crg" ${s.dust >= cr.golden && !c.mvpDrop && !full ? '' : 'disabled'}>${L('Craft golden', 'คราฟต์ทอง')} (${cr.golden}✨)</button></div>
-    ${c.mvpDrop ? `<div class="tip">${L('MVP cards cannot be crafted: they only drop from Endless Tower bosses (0.01%).', 'การ์ด MVP คราฟต์ไม่ได้ ต้องดรอปจากบอส Endless Tower (0.01%) เท่านั้น')}</div>` : ''}
-    <div><button id="massde">${L('Disenchant all extras in my collection', 'ย่อยใบเกินทั้งหมดในคลัง')}</button> <button id="x">${L('Close', 'ปิด')}</button></div>`;
-  host.appendChild(m);
-  const done = () => { m.remove(); onDone && onDone(); };
-  m.querySelector('#x').onclick = () => m.remove();
-  m.querySelector('#de').onclick = () => { const st = loadEcon(); st.collection[id].normal -= extraN; st.dust += d.normal * extraN; saveEcon(st); done(); };
-  m.querySelector('#deg').onclick = () => { const st = loadEcon(); st.collection[id].golden -= extraG; st.dust += d.golden * extraG; saveEcon(st); done(); };
-  m.querySelector('#cr').onclick = () => { const st = loadEcon(); st.dust -= cr.normal; addCardToCollection(st, id, false); saveEcon(st); done(); };
-  m.querySelector('#crg').onclick = () => { const st = loadEcon(); st.dust -= cr.golden; addCardToCollection(st, id, true); saveEcon(st); done(); };
-  m.querySelector('#massde').onclick = () => { const st = loadEcon(); let gain = 0; for (const [cid, en] of Object.entries(st.collection)) { const cc = cards[cid]; if (!cc) continue; const rr = getCardRarity(cc); const k = copyCap(cid); const dd = ARCANE_DUST.disenchant[rr]; const ov = Math.max(0, en.normal + en.golden - k), xn = Math.min(en.normal, ov), xg = ov - xn; en.normal -= xn; en.golden -= xg; gain += xn * dd.normal + xg * dd.golden; } st.dust += gain; saveEcon(st); done(); };
-}
-
-// ---------- Deck builder ----------
-export function mountDeckBuilder(box, heroKey, back) {
-  const h = HEROES[heroKey];
-  const saved = loadEcon().decks[heroKey];
-  let draft = saved && saved.cards && Object.values(saved.cards).reduce((a, b) => a + b, 0) === 30 ? { ...saved.cards } : { ...h.deck };
-  const pool = Object.keys(cards).filter((id) => { const c = cards[id]; return !c.token && c.type !== 'quest' && allowedInDeck(heroKey, c) && !id.startsWith('tok_') && !id.startsWith('sig_'); }).sort((a, b) => cards[a].cost - cards[b].cost || cards[a].name.localeCompare(cards[b].name));
-  const total = () => Object.values(draft).reduce((a, b) => a + b, 0);
-  let msg = ''; // message key, localised at render time
-  const msgText = (k) => ({
-    saved: L('✔ Saved — this deck is used whenever you pick this class', '✔ บันทึกแล้ว — จะใช้เด็คนี้เมื่อเลือกคลาสนี้'), reset: L('Reset to the standard deck', 'รีเซ็ตเป็นเด็คมาตรฐานแล้ว'),
-    imported: L('✔ Imported', '✔ นำเข้าแล้ว'), mvpLocked: L('MVP cards must drop from the Tower (0.01%) before they can go in a deck', 'การ์ด MVP ต้องดรอปจากหอคอย (0.01%) ก่อนจึงจะใส่เด็คได้'),
-    full: L('Deck is full (30/30)', 'เด็คเต็ม 30/30 แล้ว'), legendMax: L('Only 1 copy of a Legendary', 'Legendary ใส่ได้ 1 ใบ'), copyMax: L('Max 2 copies per card', 'ใส่ได้ 2 ใบต่อการ์ด'),
-    'importFail:class': L('Import failed: code is for another class', 'Import ไม่สำเร็จ: คนละคลาส'), 'importFail:count': L('Import failed: a deck needs exactly 30 cards', 'Import ไม่สำเร็จ: ต้องครบ 30 ใบ'),
-    'importFail:code': L('Import failed: invalid code', 'Import ไม่สำเร็จ: โค้ดไม่ถูกต้อง')
-  })[k] || k;
-  setMetaRerender(() => { if (box.isConnected && box.querySelector('#dBack')) render(); });
-  render();
-  function render() {
-    const t = total();
-    const curve = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => Object.entries(draft).reduce((s, [id, n]) => s + (Math.min(7, cards[id].cost) === c ? n : 0), 0));
-    box.innerHTML = `<div class="bar" style="justify-content:space-between"><h2>🛠 ${L('Deck Builder', 'เด็คบิลเดอร์')} — ${esc(h.name)} (${t}/30)</h2><span><button id="mLang">🌐 ${isTH() ? 'ไทย' : 'EN'}</button> <button id="dBack">← ${L('Back', 'กลับ')}</button></span></div>
-      <div class="tip">${esc(msg ? msgText(msg) : '') || L('Click a card on the left to add it · click a line on the right to remove it · 2 copies per card (Legendary: 1)', 'คลิกการ์ดด้านซ้ายเพื่อเพิ่ม · คลิกรายการด้านขวาเพื่อลบ · 2 ใบ/การ์ด (Legendary 1 ใบ)')} <span style="float:right">${curve.map((n, i) => `${i === 7 ? '7+' : i}:${n}`).join(' ')}</span></div>
-      <div style="display:grid;grid-template-columns:1fr 240px;gap:8px"><div class="row" style="align-content:flex-start">${pool.map((id) => cardTile(id, `<span style="position:absolute;top:24px;right:2px;font-size:11px;background:#000a;border-radius:6px;padding:0 4px">${draft[id] || 0}</span>`, draft[id] ? 'ok' : '')).join('')}</div>
-      <div style="background:#0b0f1a;border-radius:8px;padding:6px;max-height:80vh;overflow:auto;font-family:system-ui;font-size:12px">${Object.entries(draft).filter(([, n]) => n > 0).sort((a, b) => cards[a[0]].cost - cards[b[0]].cost).map(([id, n]) => `<div data-rm="${id}" style="cursor:pointer;padding:2px 4px;border-bottom:1px solid #222"><span style="color:#60a5fa">${cards[id].cost}</span> ${esc(cards[id].name)} <b style="float:right">x${n}</b></div>`).join('')}
-      <p><button id="save" ${t === 30 ? '' : 'disabled'}>💾 ${L('Save', 'บันทึก')}</button> <button id="reset">${L('Reset', 'รีเซ็ต')}</button> <button id="auto">${L('Auto-fill', 'เติมให้ครบ')}</button></p><p><button id="code">Export Code</button> <button id="imp">Import</button></p><textarea id="codebox" rows="3" style="width:100%;background:#0b0f1a;color:#cbd5e1"></textarea></div></div>`;
-    box.querySelector('#dBack').onclick = () => { setMetaRerender(null); back(); };
-    box.querySelector('#mLang').onclick = () => toggleLang();
-    box.querySelectorAll('[data-card]').forEach((el) => (el.onclick = () => add(el.dataset.card)));
-    box.querySelectorAll('[data-rm]').forEach((el) => (el.onclick = () => { const id = el.dataset.rm; draft[id]--; if (!draft[id]) delete draft[id]; msg = ''; render(); }));
-    box.querySelector('#save').onclick = () => { const s = loadEcon(); s.decks[heroKey] = { cards: { ...draft } }; saveEcon(s); msg = 'saved'; render(); };
-    box.querySelector('#reset').onclick = () => { const s = loadEcon(); delete s.decks[heroKey]; saveEcon(s); draft = { ...h.deck }; msg = 'reset'; render(); };
-    box.querySelector('#auto').onclick = () => { for (const id of Object.keys(h.deck)) { while (total() < 30 && (draft[id] || 0) < (rarityOfDeck(cards[id]) === 'legend' ? 1 : 2)) draft[id] = (draft[id] || 0) + 1; } for (const id of pool) { while (total() < 30 && (draft[id] || 0) < (rarityOfDeck(cards[id]) === 'legend' ? 1 : 2)) draft[id] = (draft[id] || 0) + 1; } render(); };
-    box.querySelector('#code').onclick = () => { box.querySelector('#codebox').value = 'RO1-' + btoa(unescape(encodeURIComponent(`${heroKey}|${Object.entries(draft).filter(([, q]) => q > 0).map(([id, q]) => `${id}:${q}`).join(',')}`))); };
-    box.querySelector('#imp').onclick = () => {
-      try {
-        const raw = decodeURIComponent(escape(atob(box.querySelector('#codebox').value.trim().replace(/^RO1-/, ''))));
-        const [hk, rest] = raw.split('|'); if (hk !== heroKey) throw new Error('class');
-        const d = {}; let tot = 0;
-        for (const part of rest.split(',')) { const [id, q] = part.split(':'); const c = cards[id], n = parseInt(q, 10); if (!c || c.token || c.type === 'quest' || id.startsWith('tok_') || id.startsWith('sig_') || !allowedInDeck(hk, c) || d[id]) continue; if (c.mvpDrop) { const o = loadEcon().collection[id]; if (!o || o.normal + o.golden === 0) continue; } if (!(n > 0 && n <= (rarityOfDeck(c) === 'legend' ? 1 : 2))) continue; d[id] = n; tot += n; }
-        if (tot !== 30) throw new Error('count'); draft = d; msg = 'imported'; render();
-      } catch (e) { msg = 'importFail:' + (e && e.message === 'class' ? 'class' : e && e.message === 'count' ? 'count' : 'code'); render(); }
-    };
-  }
-  function add(id) {
-    const c = cards[id]; const max = rarityOfDeck(c) === 'legend' ? 1 : 2; const cur = draft[id] || 0;
-    const ownedN = c.mvpDrop ? (loadEcon().collection[id] || { normal: 0, golden: 0 }) : null;
-    if (c.mvpDrop && (!ownedN || ownedN.normal + ownedN.golden === 0)) msg = 'mvpLocked';
-    else if (total() >= 30) msg = 'full'; else if (cur >= max) msg = max === 1 ? 'legendMax' : 'copyMax'; else { draft[id] = cur + 1; msg = ''; }
-    render();
+    box.querySelector('#exp').onclick = () => { box.querySelector('#code').value = exportSaveCode(loadEcon()); };
+    box.querySelector('#imp').onclick = () => { try { importSaveCode(box.querySelector('#code').value); journal(); } catch { alert(L('Invalid save code', 'Save Code ไม่ถูกต้อง')); } };
   }
 }
-
 
 // ---------- Endless Tower weekly run ----------
 // One run every TOWER_RUN_COOLDOWN_DAYS (counted from the run's start): climb floor after floor from the first
