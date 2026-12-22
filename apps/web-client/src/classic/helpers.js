@@ -83,21 +83,7 @@ export function cardClassOf(d){
   if (!d) return 'neutral';
   return d.cardClass || 'neutral';
 }
-export function tribeOf(d){
-  if (!d || d.type!=='minion') return null;
-  if (d.tribe) return d.tribe;
-  const n = (d.name||'').toLowerCase();
-  // Verified against official Ragnarok Online / RateMyServer monster race tables
-  if (/ktullanux|detardeurus|detale|dragon|petite|deleter|hydrolancer/.test(n)) return 'Dragon';
-  if (/khalitzburg|osiris|munak|bongun|zombie|skeleton|drake|wraith|evil druid|ancient mummy/.test(n)) return 'Undead';
-  if (/baphomet|dark lord|deviling|deviruchi|ghostring|sohee|doppelganger|moonlight|isis|whisper|dokebi|gargoyle|tengu|incubus|succubus/.test(n)) return 'Demon';
-  if (/golden thief bug|maya|argiope|rocker/.test(n)) return 'Insect';
-  if (/angeling|archangeling|valkyrie|skeggiold/.test(n)) return 'Angel';
-  if (/bloody knight|rsx-0806|kiel-d-01|golem|clock|alarm|dimik|venatu|archdam|apocalypse|mimic|rideword|obsidian|mado|vanilmirth|horong/.test(n)) return 'Formless';
-  if (/vesper|phreeoni|peco|condor|lunatic|bigfoot|eddga|nine tail|sidewinder|wolf|savage|falcon|yoyo/.test(n)) return 'Brute';
-  if (/poring|drops|poporing|marin|mastering|elder willow|flora|mandragora|spore|venomous/.test(n)) return 'Plant';
-  if (/alice|abysmal|samurai specter|bathory|orc|raydric|goblin|kobold|eremes|howard|margaretha|miyabi|pitman|karakasa/.test(n)) return 'Demi-Human';
-  return null;
-}
+// the tribe is card data only: what the card shows is exactly what the engine's tribe effects use
+export const tribeOf = (d) => (d && d.type === 'minion' && d.tribe) || null;
 export const LEGEND_DRAGON_SVG = `<svg class="c-dragon" viewBox="0 0 120 44" aria-hidden="true"><path d="M16 36 C20 14, 44 6, 62 7 C82 8, 102 18, 110 34 C101 25, 89 19, 76 17 C86 14, 96 14, 104 17 C92 7, 74 3, 56 4 C38 5, 24 14, 16 26 L8 22 L14 31 Z" fill="url(#lgDrag)" stroke="#2b1a08" stroke-width="1.6"/><circle cx="24" cy="20" r="2.2" fill="#ffe680"/><defs><linearGradient id="lgDrag" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f4e6c2"/><stop offset="48%" stop-color="#b99c62"/><stop offset="100%" stop-color="#6b5532"/></linearGradient></defs></svg>`;
 

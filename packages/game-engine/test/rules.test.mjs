@@ -1,0 +1,123 @@
+// Core rule regressions (Hearthstone parity). Each test plays real actions through the public API.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../src/index.js';
+import { CARDS, HEROES, QUESTS } from '../../shared-data/src/index.js';
+import { newGame } from './fuzz-lib.mjs';
+
+const VANILLA = 'nv_por_bud'; // stats are overridden, only a body is needed
+function setup({ opp = 'swordsman', me = 'swordsman' } = {}) {
+  const g = newGame(me, opp, 7);
+  for (const p of g.players) { p.hand = []; p.board = []; p.secrets = []; p.quest = null; p.weapon = null; p.armor = 0; p.mana = p.maxMana = 10; }
+  g.events = []; return g;
+}
+const give = (g, side, id) => g.players[side].hand.push({ uid: g.uid++, id }) - 1;
+const play = (g, id, target = null, side = g.active) => E.playCard(g, side, give(g, side, id), target);
+const put = (g, side, over = {}, id = VANILLA) => {
+  const m = { uid: g.uid++, id, side, name: CARDS[id].name, isLocation: false, atk: 1, hp: 1, maxHp: over.hp || 1, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: null, ...over };
+  g.players[side].board.push(m); return m;
+};
+const ref = (m) => ({ side: m.side, kind: 'minion', uid: m.uid }), hero = (side) => ({ side, kind: 'hero' });
+const swing = (g, m, t) => E.attack(g, m.side, ref(m), t);
+const types = (g) => g.events.map((e) => e.type);
+const branchQuest = Object.keys(QUESTS).find((k) => (QUESTS[k].branches || []).length >= 2);
+
+test('a trap that kills the attacker never leaves a job choice open on the opponent\'s turn', () => {
+  const g = setup(), q = QUESTS[branchQuest];
+  g.players[0].quest = { id: branchQuest, progress: q.goal }; // finished by this action
+  g.players[1].secrets = [{ uid: g.uid++, id: 'ar_landmine' }];
+  const a = put(g, 0, { atk: 2, hp: 1 });
+  assert.ok(swing(g, a, hero(1)));
+  assert.equal(g.players[0].board.length, 0, 'the trap killed it');
+  assert.equal(g.pending && g.pending.type, 'branch', 'asked at once, on the player\'s own turn');
+  E.resolvePending(g, 0); assert.equal(g.pending, null);
+});
+test('a quest finished during the opponent\'s turn asks at the start of the owner\'s next turn', () => {
+  const g = setup(), q = QUESTS[branchQuest];
+  E.endTurn(g); g.players[0].quest = { id: branchQuest, progress: q.goal };
+  assert.ok(play(g, 'ember_coin', null, 1)); assert.equal(g.pending, null, 'the opponent is not blocked');
+  E.endTurn(g); assert.equal(g.active, 0); assert.equal(g.pending.type, 'branch');
+});
+test('boss Phase 2 damage removes the minions it kills', () => {
+  const boss = Object.keys(HEROES).find((k) => HEROES[k].boss && (HEROES[k].p2Effect || {}).aoe >= 2);
+  const g = setup({ opp: boss }); const weak = put(g, 0, { hp: 1 }), hitter = put(g, 0, { atk: 3, hp: 30 });
+  g.players[1].board = []; g.players[1].hp = Math.floor(g.players[1].maxHp / 2) + 1;
+  swing(g, hitter, hero(1));
+  assert.ok(g.players[1].enraged); assert.ok(!g.players[0].board.includes(weak));
+  assert.ok(g.events.some((e) => e.type === 'die' && e.uid === weak.uid));
+});
+test('both heroes at 0 in the same action is a draw', () => {
+  const g = setup(); g.players[0].hp = 2; g.players[1].hp = 2;
+  const mine = put(g, 0, { atk: 5, hp: 1 }, 'mc_self_des'), theirs = put(g, 1, { atk: 5, hp: 1 }, 'mc_self_des');
+  mine.dr = CARDS.mc_self_des.deathrattle; theirs.dr = CARDS.mc_self_des.deathrattle;
+  swing(g, mine, ref(theirs)); assert.ok(g.over); assert.equal(g.winner, -1);
+});
+test('simultaneous deaths: all bodies leave first, then Deathrattles use the free space', () => {
+  const g = setup(); const egg = { dr: { kind: 'summon', token: 'tok_poring', n: 2 }, hp: 1 };
+  for (let i = 0; i < 7; i++) put(g, 1, i < 2 ? egg : { hp: 1 });
+  play(g, 'mg_fire_ball');
+  assert.equal(g.players[1].board.length, 4); assert.ok(g.players[1].board.every((m) => m.id === 'tok_poring'));
+  const t = types(g); assert.ok(t.lastIndexOf('die') < t.indexOf('deathrattle'));
+});
+test('Silence removes Charge and the extra Windfury attack', () => {
+  const g = setup(); const c = put(g, 1, { hp: 3, charge: true, sick: true, windfury: true, attacks: 2 });
+  play(g, 'ac_lex_div', ref(c)); assert.equal(c.charge, false); assert.equal(c.attacks, 1); assert.equal(c.windfury, false);
+});
+test('Windfury gives exactly one more attack', () => {
+  const g = setup(); const m = put(g, 0, { atk: 1, hp: 9 }); put(g, 1, { hp: 40 });
+  assert.ok(swing(g, m, hero(1))); assert.equal(E.minionCanAttack(g, m), false);
+  play(g, 'sw_twohand', ref(m)); assert.equal(m.attacks, 1); assert.ok(swing(g, m, hero(1))); assert.equal(E.minionCanAttack(g, m), false);
+});
+test('Freeze: misses one attack, then thaws at the end of the owner\'s turn', () => {
+  const g = setup(); const foe = put(g, 1, { atk: 2, hp: 9 }); g.players[1].weapon = { id: 'x', name: 'x', atk: 2, durability: 5 };
+  play(g, 'sig_diamond_dust'); assert.ok(foe.frozen); // frozen on my turn
+  E.endTurn(g); assert.ok(foe.frozen, 'visibly frozen during its turn'); assert.equal(E.minionCanAttack(g, foe), false);
+  E.endTurn(g); assert.equal(foe.frozen, false); E.endTurn(g); assert.ok(E.minionCanAttack(g, foe));
+});
+test('Freeze after attacking lasts through the next own turn', () => {
+  const g = setup(); const m = put(g, 0, { atk: 1, hp: 9 }); const cold = put(g, 1, { atk: 1, hp: 9, freezeAttacker: true });
+  swing(g, m, ref(cold)); assert.ok(m.frozen);
+  E.endTurn(g); assert.ok(m.frozen); E.endTurn(g); assert.ok(m.frozen); assert.equal(E.minionCanAttack(g, m), false);
+  E.endTurn(g); assert.equal(m.frozen, false);
+});
+test('Quagmire never raises a 0-Attack minion', () => {
+  const g = setup(); const zero = put(g, 1, { atk: 0, hp: 5 }), three = put(g, 1, { atk: 3, hp: 5 }), one = put(g, 1, { atk: 1, hp: 5 });
+  play(g, 'sig_quagmire'); assert.deepEqual([zero.atk, three.atk, one.atk], [0, 2, 1]);
+});
+test('two choices from one action are asked one after the other', () => {
+  const g = setup({ me: 'returner' }); g.players[0].hand = [];
+  const q = QUESTS[branchQuest]; g.players[0].heroId = 'swordsman'; g.players[0].quest = { id: branchQuest, progress: q.goal };
+  play(g, 'ro_old_card_album'); assert.equal(g.pending.type, 'discover');
+  E.resolvePending(g, g.pending.choices[0]); assert.equal(g.pending.type, 'branch', 'the job path is still asked');
+});
+test('the look-ahead copy hides deck order, except a card the player put on top', () => {
+  const g = setup(); const p = g.players[0], order = p.deck.map((c) => c.uid).join();
+  const c = E.previewCopy(g, 0, 5);
+  assert.notEqual(c.players[0].deck.map((x) => x.uid).join(), order); assert.equal(p.deck.map((x) => x.uid).join(), order, 'the real deck is untouched');
+  p.knownTop = p.deck.at(-1).uid; assert.equal(E.previewCopy(g, 0, 5).players[0].deck.at(-1).uid, p.knownTop);
+});
+test('a minion played from hand emits play, then summon, then its Battlecry damage', () => {
+  const id = Object.keys(CARDS).find((k) => CARDS[k].type === 'minion' && !CARDS[k].token && (CARDS[k].battlecry || {}).kind === 'damage' && CARDS[k].battlecry.target);
+  const g = setup(); put(g, 1, { hp: 20 }); play(g, id, hero(1));
+  const t = types(g); assert.ok(t.indexOf('play') < t.indexOf('summon') && t.indexOf('summon') < t.indexOf('dmg'), t.join());
+});
+test('damage events carry Health and Armor before and after', () => {
+  const g = setup(); g.players[1].armor = 2; const m = put(g, 0, { atk: 5, hp: 9 }); swing(g, m, hero(1));
+  const e = g.events.find((x) => x.type === 'dmg'); assert.deepEqual([e.hp0, e.armor0, e.hp, e.armor], [30, 2, 27, 0]);
+});
+test('every tribe is card data (the UI shows what the engine uses)', () => {
+  const ok = ['Dragon', 'Undead', 'Demon', 'Insect', 'Angel', 'Formless', 'Brute', 'Plant', 'Demi-Human'];
+  for (const [id, d] of Object.entries(CARDS)) if (d.tribe) assert.ok(ok.includes(d.tribe) && d.type === 'minion', id);
+  // checked against the pre-renewal rAthena mob_db
+  for (const [id, t] of Object.entries({ sw_spear_m: 'Demi-Human', ar_charge_a: 'Demon', gs_quick_d: 'Undead', nj_sh_scr: 'Formless', nj_cicada: 'Demon', tk_lunar_p: 'Demon', neu_ktullanux: 'Brute' })) assert.equal(CARDS[id].tribe, t, id);
+});
+test('the log counter keeps growing after the log is full', () => {
+  const g = setup(); for (let i = 0; i < 300; i++) play(g, 'ember_coin'); assert.equal(g.log.length, 120); assert.ok(g.logSeq > 250);
+});
+test('cards and powers that say Freeze do Freeze; follow-up arrows deal the printed 1 damage', () => {
+  let g = setup(); let m = put(g, 1, { hp: 9 }), other = put(g, 1, { hp: 9, shield: true });
+  play(g, 'mg_storm_g'); assert.ok(m.frozen && other.frozen); assert.equal(m.hp, 6); assert.equal(other.hp, 9);
+  for (const id of ['mg_cold_bolt', 'nj_watery', 'sig_ankle_snare']) { g = setup(); m = put(g, 1, { hp: 9 }); play(g, id, ref(m)); assert.ok(m.frozen, id); }
+  g = setup(); m = put(g, 1, { hp: 30 }); play(g, 'ar_fas', ref(m)); assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
+  g = setup(); play(g, 'sig_unlimit'); assert.equal(g.players[1].hp, 27);
+});

@@ -24,7 +24,7 @@ export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero
   const rng = createSeededRng(seed);
   const g = {
     cards: { ...cards, ...buildJobCards(heroes, quests) }, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
-    log: [], events: [], pending: null, players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
+    log: [], logSeq: 0, events: [], pending: null, pendingQ: [], players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
     otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_)/.test(id); })
   };
   g.players[0] = makePlayer(g, 0, hero0, deck0);
@@ -61,7 +61,11 @@ export function buildJobCards(heroes, quests) {
   }
   return out;
 }
-function note(g, msg) { g.log.push(msg); if (g.log.length > 120) g.log.shift(); }
+// logSeq counts every line ever written: the log itself is capped, so its length alone cannot tell the UI that it changed
+function note(g, msg) { g.log.push(msg); g.logSeq = (g.logSeq || 0) + 1; if (g.log.length > 120) g.log.shift(); }
+// a choice the human has to make (Discover / Predict / job path). Several can come from one action: they are asked one by one.
+const isHuman = (g, side) => (side === 0 ? !g.ai0 : !!g.human1);
+function askPlayer(g, pd) { if (g.pending) g.pendingQ.push(pd); else g.pending = pd; }
 function shuffle(g, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(g.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pick = (g, a) => (a.length ? a[Math.floor(g.rng() * a.length)] : null);
 const foe = (s) => 1 - s;
@@ -78,7 +82,7 @@ function makePlayer(g, side, heroId, customDeck) {
   const deck = shuffle(g, ids.map((e) => (typeof e === 'string' ? { id: e } : e)).filter((e) => e && g.cards[e.id]).map((e) => (e.golden ? { ...mk(g, e.id), golden: true } : mk(g, e.id))));
   const hp = h.bossHp || 30;
   return {
-    side, heroId, baseHeroId: heroId, name: h.name, hp, maxHp: hp, armor: h.bossArmor || 0, frozen: false,
+    side, heroId, baseHeroId: heroId, name: h.name, hp, maxHp: hp, armor: h.bossArmor || 0, frozen: false, frozenTurn: 0,
     mana: 0, maxMana: 0, deck, hand: [], board: [], graveyard: [], secrets: [], weapon: null, quest: null,
     powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false,
     // Returner (Re:Zero) state — kept for every player so effects never read undefined; only a Returner hero gains Memory from deaths
@@ -98,7 +102,7 @@ function makeMinion(g, id, side) {
     taunt: !!d.taunt, shield: !!d.shield, charge: !!d.charge, rush: !!d.rush, lifesteal: !!d.lifesteal,
     cleave: !!d.cleave, counter: d.counter || 0, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
     spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker,
-    frozen: false, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
+    frozen: false, frozenTurn: 0, attackedTurn: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
     golden: !!g.goldCtx // cosmetic: set while a golden card (or golden minion's Last Breath) resolves
   };
 }
@@ -114,7 +118,14 @@ const enemyCands = (g, side) => [...liveMinions(g, foe(side)).map(MR), R(foe(sid
 // ---------- status helpers that also tell the UI (freeze / Zeny / coins) ----------
 const refOf = (ent) => (!g0isPlayer(ent) ? { kind: 'minion', uid: ent.uid, side: ent.side } : { kind: 'hero', side: ent.side });
 function g0isPlayer(ent) { return ent.heroId !== undefined; }
-function setFrozen(g, ent) { if (!ent) return; const was = ent.frozen; ent.frozen = true; if (!was) emit(g, 'freeze', { ref: refOf(ent) }); }
+function setFrozen(g, ent) { if (!ent) return; const was = ent.frozen; ent.frozen = true; ent.frozenTurn = g.turn; if (!was) emit(g, 'freeze', { ref: refOf(ent) }); }
+// Freeze whoever survived the hit (a Divine Shield stops the damage, not the Freeze)
+function freezeRef(g, ref) {
+  if (ref.kind === 'hero') { const p = g.players[ref.side]; if (p.hp > 0) setFrozen(g, p); return; }
+  const f = findMinion(g, ref.uid); if (f && f.m.hp > 0 && !f.m.isLocation) setFrozen(g, f.m);
+}
+// Windfury grants ONE more attack this turn (a minion that already swung gets its second, never a third)
+function grantWindfury(m) { if (m.windfury) return; m.windfury = true; m.attacks += 1; }
 function gainZeny(g, p, n) { const b = p.zeny; p.zeny = Math.min(20, p.zeny + n); if (p.zeny > b) emit(g, 'coin', { side: p.side, kind: 'zeny', n: p.zeny - b }); }
 function gainCoins(g, p, n) { const b = p.coins; p.coins = Math.min(10, p.coins + n); if (p.coins > b) emit(g, 'coin', { side: p.side, kind: 'coins', n: p.coins - b }); }
 
@@ -134,21 +145,29 @@ export function startTurn(g, side) {
   g.active = side; g.turn++;
   const p = g.players[side];
   p.maxMana = Math.min(10, p.maxMana + 1); p.mana = p.maxMana; p.powerUsed = false; p.played = 0; p.spellDiscount = 0; p.heroAttacked = false; p.riskyRefines = 0;
-  p.heroAttacks = p.weapon && !p.frozen ? 1 : 0;
-  if (p.frozen) { p.frozen = false; }
+  p.heroAttacks = p.weapon ? 1 : 0; // a Frozen hero / minion still cannot attack: canHeroAttack / minionCanAttack check it
   returnerTurnStart(g, side);
   p.board.forEach((m) => {
     if (m.isLocation) { if (m.cooldown > 0) m.cooldown--; return; }
     m.sick = false;
-    if (m.frozen) { m.frozen = false; m.attacks = 0; } else m.attacks = m.windfury ? 2 : 1;
+    m.attacks = m.windfury ? 2 : 1;
   });
   note(g, side === 0 ? `Your turn · Turn ${Math.ceil(g.turn / 2)}` : `${p.name}'s turn`);
   emit(g, 'turn', { side });
   draw(g, side);
   resolveDeaths(g);
+  resolveQuests(g); // a quest finished during the opponent's turn asks for its job path now
+}
+// Hearthstone thaw: at the end of its owner's turn, a character that missed its attack because of Freeze thaws.
+// One that was Frozen this very turn after it had already attacked stays Frozen through its owner's next turn.
+function thawSide(g, side) {
+  const p = g.players[side], thaws = (ent, attacked) => ent.frozen && !(attacked && ent.frozenTurn === g.turn);
+  if (thaws(p, p.heroAttacked)) p.frozen = false;
+  for (const m of p.board) if (thaws(m, m.attackedTurn === g.turn)) m.frozen = false;
 }
 export function endTurn(g) {
   if (g.over || g.pending) return;
+  thawSide(g, g.active);
   g.players[g.active].spellDiscount = 0;
   if (isReturner(g, g.active)) g.players[g.active].minionDiedSinceLastTurn = false; // window: opponent's turn + this turn
   startTurn(g, foe(g.active));
@@ -165,31 +184,31 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     if (ref.kind === 'hero') te = heroElem(g, ref.side); else { const f = findMinion(g, ref.uid); if (f) te = elementOf(g.cards[f.m.id]); }
     if (te && ELEM_META[ae].beats === te) { amt = Math.max(amt + 1, Math.ceil(amt * 1.5)); weak = true; }
   }
-  let dealt = 0, targetSide;
+  let dealt = 0, targetSide; // events carry Health / Armor before (hp0, armor0) and after the hit, so the UI can show each hit land
   if (ref.kind === 'hero') {
-    targetSide = ref.side; const p = g.players[ref.side]; let rem = amt;
+    targetSide = ref.side; const p = g.players[ref.side], hp0 = p.hp, armor0 = p.armor; let rem = amt;
     if (p.armor > 0) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
     p.hp -= rem; dealt = amt;
-    emit(g, 'dmg', { ref, amt, weak });
+    emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor });
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;
     if (m.shield) { m.shield = false; emit(g, 'pop', { uid: m.uid }); return 0; }
-    m.hp -= amt;
+    const hp0 = m.hp; m.hp -= amt;
+    const hp = m.hp;
     if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
     if (opts.freeze && m.hp > 0) setFrozen(g, m);
-    dealt = amt; emit(g, 'dmg', { ref, amt, weak });
+    dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp });
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
   if (dealt > 0 && srcSide !== null && srcSide !== undefined && targetSide !== srcSide) trackQuest(g, srcSide, 'damage_dealt', dealt);
-  checkOver(g);
   return dealt;
 }
 export function heal(g, ref, amt, srcSide = null) {
   let ent, ts;
   if (ref.kind === 'hero') { ent = g.players[ref.side]; ts = ref.side; } else { const f = findMinion(g, ref.uid); if (!f) return 0; ent = f.m; ts = f.side; }
   const gain = Math.max(0, Math.min(amt, ent.maxHp - ent.hp));
-  ent.hp += gain; emit(g, 'heal', { ref, amt: gain });
+  const hp0 = ent.hp; ent.hp += gain; emit(g, 'heal', { ref, amt: gain, hp0, hp: ent.hp });
   if (srcSide !== null && ts === srcSide) trackQuest(g, srcSide, 'heal_or_buff', 1);
   return gain;
 }
@@ -198,7 +217,8 @@ export function silenceMinion(g, ref) {
   const m = f.m, d = g.cards[m.id];
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
-  Object.assign(m, { taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
+  if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
+  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, counter: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, dr: null, silenced: true });
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
 }
 
@@ -216,15 +236,15 @@ function resolveQuests(g) {
     const p = g.players[s];
     if (!p.quest) continue;
     const q = g.quests[p.quest.id];
-    if (q && p.quest.progress >= q.goal) {
-      p.quest = null;
-      if (q.branches && q.branches.length >= 2) {
-        if (s === 0 && !g.ai0) { g.pending = { type: 'branch', side: s, q, choices: q.branches }; return; }
-        const bi = Math.floor(g.rng() * q.branches.length);
-        giveJobCard(g, s, q, bi);
-      } else giveJobCard(g, s, q, -1);
-      if (g.over) return;
-    }
+    if (!q || p.quest.progress < q.goal) continue;
+    const branches = q.branches && q.branches.length >= 2 ? q.branches : null;
+    // a human picks a job path only on their own turn: a choice left open in the opponent's turn would block that turn
+    if (branches && isHuman(g, s) && s !== g.active) continue;
+    p.quest = null;
+    if (branches && isHuman(g, s)) { askPlayer(g, { type: 'branch', side: s, q, choices: branches }); return; }
+    giveJobCard(g, s, q, branches ? Math.floor(g.rng() * branches.length) : -1);
+    resolveDeaths(g); // a full hand changes job on the spot, and its reward can deal damage
+    if (g.over) return;
   }
 }
 function giveJobCard(g, side, q, branchIdx) {
@@ -261,15 +281,20 @@ function addMods(g, e, side, p) {
   if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
   if (e.addRandomSpell && p.hand.length < MAX_HAND && g.otherSpells.length) p.hand.push(mk(g, pick(g, g.otherSpells)));
   if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
-  if (e.summonToken && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, e.summonToken, side));
+  if (e.summonToken) enterBoard(g, side, makeMinion(g, e.summonToken, side));
+}
+// every minion that enters the board goes through here, so the UI always gets its 'summon' event
+function enterBoard(g, side, m, at) {
+  const p = g.players[side]; if (p.board.length >= MAX_BOARD) return null;
+  p.board.splice(at == null ? p.board.length : Math.min(at, p.board.length), 0, m);
+  emit(g, 'summon', { uid: m.uid, side, id: m.id });
+  return m;
 }
 function summonN(g, side, token, n, at) {
   const p = g.players[side];
   for (let i = 0; i < n; i++) {
     if (p.board.length >= MAX_BOARD) { note(g, 'The board is full.'); break; }
-    const m = makeMinion(g, token, side);
-    if (at != null) p.board.splice(Math.min(at, p.board.length), 0, m); else p.board.push(m);
-    emit(g, 'summon', { uid: m.uid });
+    enterBoard(g, side, makeMinion(g, token, side), at);
   }
 }
 function discoverPool(g, side, poolType) {
@@ -317,7 +342,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       const pool = shuffle(g, discoverPool(g, side, e.pool || 'minion').slice());
       const choices = pool.slice(0, 3);
       if (!choices.length) break;
-      if (side === 0 && !g.ai0) g.pending = { type: 'discover', side, choices, title: e.title || 'Discover' };
+      if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover' });
       else if (p.hand.length < MAX_HAND) p.hand.push(mk(g, pick(g, choices)));
       break;
     }
@@ -330,11 +355,12 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       const had = !!o.weapon;
       if (had) {
         const stolen = { ...o.weapon }; o.weapon = null; o.heroAttacks = 0;
-        if (e.steal) { p.weapon = stolen; p.heroAttacks = p.frozen ? 0 : 1; }
+        if (e.steal) { p.weapon = stolen; p.heroAttacks = p.heroAttacked ? 0 : 1; }
       }
       if (!had || e.alwaysDmg) {
-        const t = pick(g, enemyCands(g, side));
-        hit(t, (e.fallbackDmg || 3) + sd, { elem: 'shadow' });
+        const mins = e.silenceFallback ? enemyMin().map(MR) : []; // "... and Silence a random enemy minion": prefers a minion
+        const t = pick(g, mins.length ? mins : enemyCands(g, side));
+        hit(t, (e.fallbackDmg || 3) + sd);
         if (!had && e.silenceFallback && t.kind === 'minion') silenceMinion(g, t);
       }
       if (e.draw) draw(g, side);
@@ -370,14 +396,14 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       break;
     }
     case 'quagmire': {
-      enemyMin().forEach((m) => { setFrozen(g, m); m.atk = Math.max(1, m.atk - (e.atkDebuff || 1)); });
+      enemyMin().forEach((m) => { setFrozen(g, m); m.atk = lowerAtk(m.atk, e.atkDebuff || 1); });
       if (e.draw) draw(g, side);
       break;
     }
-    case 'tetraVortex': { for (let k = 0; k < (e.hits || 4); k++) { resolveDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount || 2); } break; }
+    case 'tetraVortex': { for (let k = 0; k < (e.hits || 4) + sd; k++) { if (o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount || 2); } sweepDeaths(g); const f = pick(g, enemyCands(g, side)); if (f) freezeRef(g, f); break; }
     case 'unlimit': {
       p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) { m.atk += e.atk || 2; m.hp += e.hp || 1; m.maxHp += e.hp || 1; } });
-      for (let k = 0; k < (e.hits || 3); k++) { resolveDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount || 2); }
+      for (let k = 0; k < (e.hits || 3); k++) { if (o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, (e.hitAmt || 1) + sd); }
       break;
     }
     case 'assumptio': {
@@ -398,12 +424,13 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       const t = pick(g, liveMinions(g, side).filter((m) => !m.shield)); if (t) t.shield = true;
       break;
     }
-    case 'cicadaShed': { if (e.armor) p.armor += e.armor; if (p.board.length < MAX_BOARD) p.board.push(makeMinion(g, 'tok_cicada_clone', side)); if (e.draw) draw(g, side); break; }
+    case 'cicadaShed': { if (e.armor) p.armor += e.armor; enterBoard(g, side, makeMinion(g, 'tok_cicada_clone', side)); if (e.draw) draw(g, side); break; }
     case 'damage': {
       if (!target) return;
       let amt = e.amount + sd; if (isCombo && e.comboBonus) amt += e.comboBonus;
       if (e.giantBonus && isBig(g, target)) amt += e.giantBonus;
       hit(target, amt);
+      if (e.freeze) freezeRef(g, target);
       if (e.silence && target.kind === 'minion') silenceMinion(g, target);
       addMods(g, e, side, p);
       break;
@@ -416,12 +443,12 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     }
     case 'damageAndSummon': {
       if (target) hit(target, e.amount + sd);
-      if (e.token && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, e.token, side));
+      if (e.token) enterBoard(g, side, makeMinion(g, e.token, side));
       break;
     }
     case 'damageAndMulti': {
       if (target) hit(target, e.amount + sd);
-      for (let h = 0; h < e.hits; h++) { if (g.over || o.hp <= 0) break; resolveDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount2 || e.dmg || e.amount + sd); }
+      for (let h = 0; h < e.hits; h++) { if (g.over || o.hp <= 0) break; sweepDeaths(g); const t = pick(g, enemyCands(g, side)); if (t) hit(t, (e.hitAmt || e.amount) + sd); }
       break;
     }
     case 'randomMulti': {
@@ -479,7 +506,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       m.atk += a; m.hp += h; m.maxHp += h;
       if (e.grantTaunt) m.taunt = true; if (e.grantShield) m.shield = true; if (e.grantCounter) m.counter = (m.counter || 0) + e.grantCounter;
       if (e.grantPoison) m.poison = true; if (e.grantSpellDmg) m.spellDmg = (m.spellDmg || 0) + e.grantSpellDmg; if (e.grantStealth) m.stealth = true;
-      if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) { m.windfury = true; m.attacks = Math.max(m.attacks, 2); }
+      if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) grantWindfury(m);
       if (e.armor) p.armor += e.armor;
       if (e.buffWeapon && p.weapon) { p.weapon.atk += e.buffWeapon; p.weapon.durability += e.buffWeapon; p.weapon.maxDurability = (p.weapon.maxDurability || p.weapon.durability) + e.buffWeapon; }
       if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
@@ -513,10 +540,11 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       const tg = enemyMin();
       if (e.silenceAll) tg.forEach((m) => silenceMinion(g, MR(m)));
       tg.forEach((m) => hit(MR(m), amt));
+      if (e.freeze) tg.forEach((m) => freezeRef(g, MR(m)));
       if (e.healHero) heal(g, R(side), e.healHero, side);
       if (e.armor) p.armor += e.armor;
       if (e.zeny) gainZeny(g, p, e.zeny); if (e.coins) gainCoins(g, p, e.coins);
-      if (e.summonToken && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, e.summonToken, side));
+      if (e.summonToken) enterBoard(g, side, makeMinion(g, e.summonToken, side));
       if (e.addCard && p.hand.length < MAX_HAND) p.hand.push(mk(g, e.addCard));
       if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
       break;
@@ -525,13 +553,12 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'randomEnemyDamage': { const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.amount); break; }
     case 'freezeAttackerAndArmor': {
       p.armor += e.armor || 3;
-      if (target && target.kind === 'minion') { const f = findMinion(g, target.uid); if (f && f.m.hp > 0) setFrozen(g, f.m); }
-      else if (target && target.kind === 'hero') { const h = g.players[target.side]; if (h.hp > 0) setFrozen(g, h); }
+      if (target) freezeRef(g, target);
       break;
     }
     case 'resurrect': {
       if (!p.graveyard.length) break;
-      for (let i = 0; i < e.n; i++) { if (p.board.length >= MAX_BOARD) break; p.board.push(makeMinion(g, pick(g, p.graveyard), side)); }
+      for (let i = 0; i < e.n; i++) { if (p.board.length >= MAX_BOARD) break; enterBoard(g, side, makeMinion(g, pick(g, p.graveyard), side)); }
       break;
     }
     case 'steal': {
@@ -541,7 +568,7 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'copyFriendly': {
       if (!target || target.kind !== 'minion' || p.board.length >= MAX_BOARD) return;
       const f = findMinion(g, target.uid); if (!f) return;
-      for (let i = 0; i < (e.n || 1) && p.board.length < MAX_BOARD; i++) p.board.push({ ...f.m, uid: g.uid++, side, sick: true, attacks: f.m.windfury ? 2 : 1 });
+      for (let i = 0; i < (e.n || 1) && p.board.length < MAX_BOARD; i++) enterBoard(g, side, { ...f.m, uid: g.uid++, side, sick: true, attacks: f.m.windfury ? 2 : 1, attackedTurn: 0 });
       break;
     }
     case 'freezeEnemy': {
@@ -558,10 +585,10 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
       if (f.side === side) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
       break;
     }
-    case 'spendZenyAoE': { let amt = e.base; if (p.zeny >= e.costZeny) { p.zeny -= e.costZeny; amt += e.bonus; } enemyMin().forEach((m) => hit(MR(m), amt)); break; }
+    case 'spendZenyAoE': { let amt = e.base; if (p.zeny >= e.costZeny) { p.zeny -= e.costZeny; amt += e.bonus; } enemyMin().forEach((m) => hit(MR(m), amt + sd)); break; }
     case 'gainCoins': { gainCoins(g, p, e.n); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); break; }
     case 'spendCoinsMulti': {
-      const sp = p.coins; p.coins = 0; const hits = e.minHits + sp * (e.perCoin || 1);
+      const sp = p.coins; p.coins = 0; const hits = e.minHits + sp * (e.perCoin || 1) + sd;
       for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.dmg); }
       break;
     }
@@ -570,11 +597,11 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     case 'locProntera': {
       if (!target) break;
       if (target.kind === 'hero') heal(g, target, 3, side);
-      else { const f = findMinion(g, target.uid); if (f) { f.m.atk += 1; f.m.maxHp += 1; f.m.hp = Math.min(f.m.maxHp, f.m.hp + 4); } }
+      else { const f = findMinion(g, target.uid); if (f) { f.m.atk += 1; f.m.maxHp += 1; f.m.hp += 1; heal(g, target, 3, side); } }
       break;
     }
     case 'locPayon': {
-      if (p.board.length < MAX_BOARD) p.board.push(makeMinion(g, 'tok_falcon_charge', side));
+      enterBoard(g, side, makeMinion(g, 'tok_falcon_charge', side));
       p.board.forEach((m) => { if (!m.isLocation && m.hp > 0) m.atk += 1; });
       break;
     }
@@ -588,36 +615,46 @@ export function runEffect(g, e, side, target, source, isCombo, isSpell, at, elem
     default: UNSUPPORTED.add(e.kind); note(g, `(effect "${e.kind}" not ported)`);
   }
 }
+// Attack reductions stop at 1, but never raise a 0-Attack minion
+const lowerAtk = (atk, n) => Math.min(atk, Math.max(1, atk - n));
 function isBig(g, ref) {
   if (ref.kind === 'hero') return false;
   const f = findMinion(g, ref.uid); return !!(f && (f.m.hp >= 6 || f.m.atk >= 5));
 }
 
 // ---------- death / game over ----------
-export function resolveDeaths(g) {
-  let again = true, guard = 30;
-  while (again && guard-- > 0) {
-    again = false;
+// Hearthstone death step: everything that died is removed first (active player's side first, then board order), so a
+// Deathrattle sees the real free space; then the Deathrattles run in that order. Repeats until nobody is dead.
+// Used on its own in the middle of an effect; resolveDeaths (end of an action) also checks Phase 2 and the winner.
+function sweepDeaths(g) {
+  for (let guard = 60; guard > 0; guard--) {
+    const dead = [];
     for (const s of [g.active, foe(g.active)]) {
-      const p = g.players[s];
-      for (const m of [...p.board]) {
-        if (m.hp > 0) continue;
-        p.board = p.board.filter((x) => x !== m); again = true;
-        if (!m.isLocation) { p.graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
-        emit(g, 'die', { uid: m.uid, side: s });
-        if (m.dr && !m.isLocation) {
-          const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
-          try {
-          if (d.kind === 'summon') summonN(g, s, d.token, d.n || 1);
-          else if (d.kind === 'randomEnemyDamage') { const t = pick(g, enemyCands(g, s)); if (t) dealDamage(g, t, d.amount, s, {}); }
-          else if (d.kind === 'aoeAll') { const amt = d.amount; [...liveMinions(g, foe(s)).map(MR), R(foe(s))].forEach((r) => dealDamage(g, r, amt, s, {})); }
-          else runEffect(g, d, s, null, m, false, false);
-          } finally { g.goldCtx = prevGold; }
-        }
-      }
+      const p = g.players[s], gone = p.board.filter((m) => m.hp <= 0); if (!gone.length) continue;
+      p.board = p.board.filter((m) => m.hp > 0); gone.forEach((m) => dead.push({ m, s }));
     }
+    if (!dead.length) return;
+    for (const { m, s } of dead) emit(g, 'die', { uid: m.uid, side: s });
+    for (const { m, s } of dead) if (!m.isLocation) { g.players[s].graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
+    for (const { m, s } of dead) if (m.dr && !m.isLocation) runDeathrattle(g, m, s);
   }
-  checkBossPhase2(g);
+}
+function runDeathrattle(g, m, s) {
+  const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
+  emit(g, 'deathrattle', { uid: m.uid, side: s, id: m.id });
+  try {
+    if (d.kind === 'summon') summonN(g, s, d.token, d.n || 1);
+    else if (d.kind === 'randomEnemyDamage') { const t = pick(g, enemyCands(g, s)); if (t) dealDamage(g, t, d.amount, s, {}); }
+    else if (d.kind === 'aoeAll') [...liveMinions(g, foe(s)).map(MR), R(foe(s))].forEach((r) => dealDamage(g, r, d.amount, s, {}));
+    else runEffect(g, d, s, null, m, false, false);
+  } finally { g.goldCtx = prevGold; }
+}
+// End of an action: deaths, the boss's Phase 2 (its own damage can kill, so deaths run again), then who won.
+// The winner is decided only here: both heroes at 0 or less in the same resolution is a draw.
+export function resolveDeaths(g) {
+  if (g.over) return;
+  sweepDeaths(g);
+  if (checkBossPhase2(g)) sweepDeaths(g);
   checkOver(g);
 }
 function checkOver(g) {
@@ -625,10 +662,10 @@ function checkOver(g) {
   const d0 = g.players[0].hp <= 0, d1 = g.players[1].hp <= 0;
   if (d0 || d1) { g.over = true; g.winner = d0 && d1 ? -1 : d0 ? 1 : 0; emit(g, 'over', { winner: g.winner }); }
 }
-function checkBossPhase2(g) {
-  if (g.over) return;
+function checkBossPhase2(g) { // true when Phase 2 just started
+  if (g.over) return false;
   const p = g.players[1], e = g.players[0], h = g.heroes[p.heroId];
-  if (!h.boss || p.enraged || p.hp <= 0 || p.hp > Math.floor(p.maxHp / 2)) return;
+  if (!h.boss || p.enraged || p.hp <= 0 || e.hp <= 0 || p.hp > Math.floor(p.maxHp * GAME_RULES.PHASE2_HP_THRESHOLD)) return false;
   p.enraged = true;
   note(g, `⚠ ${h.p2Name || 'PHASE 2'} — ${h.name} POWER UP! ${h.p2Desc || ''}`);
   emit(g, 'phase2', {});
@@ -639,11 +676,11 @@ function checkBossPhase2(g) {
   if (fx.armor) p.armor += fx.armor;
   if (fx.buffAllies) { const [a, b] = fx.buffAllies; p.board.filter((m) => m.hp > 0 && !m.isLocation).forEach((m) => { m.atk += a; m.hp += b; m.maxHp += b; }); }
   if (fx.silenceEnemies) liveMinions(g, 0).forEach((m) => silenceMinion(g, MR(m)));
-  if (fx.freezeEnemies) liveMinions(g, 0).forEach((m) => { setFrozen(g, m); m.atk = Math.max(1, m.atk - 1); });
+  if (fx.freezeEnemies) liveMinions(g, 0).forEach((m) => { setFrozen(g, m); m.atk = lowerAtk(m.atk, 1); });
   if (fx.aoe) liveMinions(g, 0).forEach((m) => dealDamage(g, MR(m), fx.aoe, 1, { elem: fx.elem || 'shadow' }));
   if (fx.heroDmg) dealDamage(g, R(0), fx.heroDmg, 1, { elem: fx.elem || 'shadow' });
-  if (fx.summonToken && p.board.length < MAX_BOARD) p.board.push(makeMinion(g, fx.summonToken, 1));
-  checkOver(g);
+  if (fx.summonToken) enterBoard(g, 1, makeMinion(g, fx.summonToken, 1));
+  return true;
 }
 
 // ---------- queries ----------
@@ -751,14 +788,14 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
     const lv = inst.refine || 0;
     const atk = c.atk + (combo && c.comboAtk ? c.comboAtk : 0) + (inst.bonusAtk || 0), dur = (c.durability || 2) + (inst.bonusDur || 0);
     p.weapon = { id: inst.id, name: (lv > 0 ? `+${lv} ` : '') + c.name, atk, durability: dur, maxDurability: dur, refine: lv, elem: c.elem || null, lifesteal: !!c.lifesteal, immuneAttack: !!c.immuneAttack };
-    p.heroAttacks = p.heroAttacked || p.frozen ? 0 : 1;
+    p.heroAttacks = p.heroAttacked ? 0 : 1;
     if (c.onEquip) runEffect(g, c.onEquip, side, null, null, combo, false);
   } else if (c.type === 'location') {
     p.board.splice(Math.min(pos ?? p.board.length, p.board.length), 0, makeMinion(g, inst.id, side));
   } else if (c.type === 'minion') {
     trackQuest(g, side, 'play_minion'); if (c.shield) trackQuest(g, side, 'play_shield');
     const m = makeMinion(g, inst.id, side);
-    p.board.splice(Math.min(pos ?? p.board.length, p.board.length), 0, m);
+    enterBoard(g, side, m, pos);
     if (c.battlecry) runEffect(g, c.battlecry, side, useTarget, MR(m), combo, false, undefined, c.elem);
     resolveDeaths(g);
     if (m.hp > 0 && !g.over) triggerSecrets(g, foe(side), 'enemy_play_minion', { target: MR(m) });
@@ -820,12 +857,12 @@ export function attack(g, side, attackerRef, target) {
   const f = findMinion(g, attackerRef.uid); if (!f || f.side !== side) return false;
   const a = f.m; if (!minionCanAttack(g, a)) return false;
   if (!minionTargets(g, a).some((r) => sameRef(r, target))) return false;
-  a.attacks--; a.stealth = false;
+  a.attacks--; a.attackedTurn = g.turn; a.stealth = false;
   trackQuest(g, side, 'attack'); trackQuest(g, side, 'attack_or_buff');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${a.name} attacks ${refName(g, target)}.`);
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a) });
-  if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); return true; }
+  if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); resolveQuests(g); return true; } // the trap stopped it; the attack still counted for quests
   emit(g, 'attack', { from: attackerRef, to: target }); // after traps, so the UI shows the trap before the swing
   const ae = elementOf(g.cards[a.id]);
   if (target.kind === 'hero') dealDamage(g, target, a.atk, side, { elem: ae, lifesteal: a.lifesteal });
@@ -854,7 +891,7 @@ function heroAttack(g, side, target) {
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${p.name} strikes ${refName(g, target)} with ${w.name} (${w.atk} dmg)!`);
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: R(side) });
-  if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); return true; }
+  if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); resolveQuests(g); return true; }
   emit(g, 'attack', { from: R(side), to: target });
   if (target.kind === 'hero') dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
@@ -882,13 +919,13 @@ export const locationTargetSpec = (g, m) => g.cards[m.id].locTarget || null;
 
 export function resolvePending(g, choice) {
   const pd = g.pending; if (!pd) return false;
-  const p = g.players[pd.side];
+  const p = g.players[pd.side]; g.pending = null;
   if (pd.type === 'discover') {
     if (p.hand.length < MAX_HAND && g.cards[choice]) { const inst = mk(g, choice); if (pd.discount) { inst.tmpCostMod = -pd.discount; inst.tmpCostTurn = g.turn; } p.hand.push(inst); }
-    g.pending = null;
   }
-  else if (pd.type === 'predict') { const i = typeof choice === 'number' && choice >= 0 && choice < pd.uids.length ? choice : Math.max(0, pd.uids.indexOf(choice)); g.pending = null; applyPredict(g, pd.side, pd.uids, i, pd.hook); }
-  else if (pd.type === 'branch') { const bi = pd.choices[choice] ? choice : 0; g.pending = null; giveJobCard(g, pd.side, pd.q, bi); }
+  else if (pd.type === 'predict') { const i = typeof choice === 'number' && choice >= 0 && choice < pd.uids.length ? choice : Math.max(0, pd.uids.indexOf(choice)); applyPredict(g, pd.side, pd.uids, i, pd.hook); }
+  else if (pd.type === 'branch') { const bi = pd.choices[choice] ? choice : 0; giveJobCard(g, pd.side, pd.q, bi); }
+  if (!g.pending && g.pendingQ.length) g.pending = g.pendingQ.shift(); // the next choice of the same action
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -954,7 +991,7 @@ export function predict(g, side, n, hook = {}) {
   note(g, `${p.name} predicts the top ${top.length} card${top.length === 1 ? '' : 's'}.`);
   if (!top.length) { applyPredict(g, side, [], -1, hook); return; }
   const uids = top.map((c) => c.uid);
-  if (top.length >= 2 && side === 0 && !g.ai0) { g.pending = { type: 'predict', side, uids, ids: top.map((c) => c.id), n, hook }; return; }
+  if (top.length >= 2 && isHuman(g, side)) { askPlayer(g, { type: 'predict', side, uids, ids: top.map((c) => c.id), n, hook }); return; }
   applyPredict(g, side, uids, aiPredictPick(g, side, top, hook), hook);
 }
 function aiPredictPick(g, side, top, hook) {
@@ -970,13 +1007,13 @@ export function aiPendingChoice(g) {
   return 0;
 }
 function applyPredict(g, side, uids, chosenIdx, hook = {}) {
-  const p = g.players[side];
+  const p = g.players[side]; p.knownTop = null;
   const shown = uids.map((u) => p.deck.find((c) => c.uid === u)).filter(Boolean);
   const chosen = chosenIdx >= 0 ? shown[chosenIdx] || shown[0] : null;
   if (shown.length) {
     p.deck = p.deck.filter((c) => !shown.includes(c));
     for (const c of shown) if (c !== chosen) p.deck.unshift(c);         // others -> bottom
-    if (chosen) p.deck.push(chosen);                                     // chosen -> top
+    if (chosen) { p.deck.push(chosen); p.knownTop = chosen.uid; }                                     // chosen -> top
   }
   emit(g, 'predict', { side, n: shown.length });
   switch (hook.kind) {
@@ -988,7 +1025,6 @@ function applyPredict(g, side, uids, chosenIdx, hook = {}) {
     default: break;
   }
   if (hook.after) runReturnerAfter(g, side, hook.after);
-  resolveDeaths(g);
 }
 function runReturnerAfter(g, side, after) {
   if (after === 'julius') summonN(g, side, 'rz_tok_wisp', 2);
@@ -1018,7 +1054,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
       break;
     }
     case 'rom': gainMemory(g, side, 1); break;                           // bypasses the once-per-turn gain, still capped
-    case 'failed_loop': if (tm) tm.m.hp = 0; resolveDeaths(g); gainMemory(g, side, 2); draw(g, side); break;
+    case 'failed_loop': if (tm) tm.m.hp = 0; sweepDeaths(g); gainMemory(g, side, 2); draw(g, side); break;
     case 'patrasche': if (up && self) { buff(self.m, 1, 1); self.m.taunt = true; } break;
     // B. rewrite fate
     case 'shamac': if (tm) {
@@ -1032,7 +1068,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
       const board = g.players[tm.side].board, adj = [board[tm.idx - 1], board[tm.idx + 1]].filter((m) => m && !m.isLocation && m.hp > 0);
       hit(target, 3); if (up) adj.forEach((m) => hit(MR(m), 2));
     } break;
-    case 'wilhelm': if (up && self) { if (!self.m.windfury) self.m.tempWindfury = true; self.m.windfury = true; self.m.attacks = Math.max(self.m.attacks, 2); } break;
+    case 'wilhelm': if (up && self && !self.m.windfury) { self.m.tempWindfury = true; grantWindfury(self.m); } break;
     case 'garfiel': if (up && self) { buff(self.m, 2, 2); heal(g, R(side), 4, side); } break;
     case 'el_minya': { const tg = enemyMin(); const amt = (up ? 5 : 3) + sd; tg.forEach((m) => hit(MR(m), amt)); if (up) tg.forEach((m) => { if (m.hp > 0) setFrozen(g, m); }); break; }
     // C. information, draw & contracts
@@ -1047,7 +1083,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
     case 'crossroads': {
       const pool = shuffle(g, Object.keys(g.cards).filter((id) => { const c = g.cards[id]; return c.memory > 0 && !c.token; }));
       const choices = pool.slice(0, 3); if (!choices.length) break;
-      if (side === 0 && !g.ai0) g.pending = { type: 'discover', side, choices, title: 'Discover', titleTH: 'ค้นพบ', discount: 1 };
+      if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: 'Discover', titleTH: 'ค้นพบ', discount: 1 });
       else if (p.hand.length < MAX_HAND) { const inst = mk(g, pick(g, choices)); inst.tmpCostMod = -1; inst.tmpCostTurn = g.turn; p.hand.push(inst); }
       break;
     }
@@ -1064,7 +1100,7 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
       for (const id of ids) {
         if (p.board.length >= MAX_BOARD || !g.cards[id]) break;
         const m = makeMinion(g, id, side); m.dr = null; m.drSilenced = true; if (up) m.rush = true;
-        p.board.push(m); emit(g, 'summon', { uid: m.uid });
+        enterBoard(g, side, m);
       }
       break;
     }
@@ -1087,15 +1123,15 @@ function runReturner(g, e, side, target, source, isSpell, elem, sd) {
       if (p.totalMemorySpent >= (g.cards.rz_reinhard || {}).rzSpentReq) {
         const w = g.cards.rz_wpn_reid;
         p.weapon = { id: 'rz_wpn_reid', name: w.name, atk: w.atk, durability: w.durability, maxDurability: w.durability, refine: 0, elem: null, lifesteal: false, immuneAttack: true };
-        p.heroAttacks = p.heroAttacked || p.frozen ? 0 : 1;
+        p.heroAttacks = p.heroAttacked ? 0 : 1;
         note(g, `${p.name} equips ${w.name}!`);
       }
       break;
     }
     case 'final_loop': {
       const total = Math.min(GAME_RULES.FINAL_LOOP_CAP, GAME_RULES.FINAL_LOOP_BASE + p.totalMemorySpent); // hard cap 16 (no Spell Damage on top)
-      for (let k = 0; k < total; k++) { if (g.over) break; const t = pick(g, [...enemyMin().map(MR), R(foe(side))]); if (t) hit(t, 1); }
-      if (up && !g.over) hit(R(foe(side)), 4);
+      for (let k = 0; k < total; k++) { if (o.hp <= 0) break; const t = pick(g, [...enemyMin().map(MR), R(foe(side))]); if (t) hit(t, 1); }
+      if (up && o.hp > 0) hit(R(foe(side)), 4);
       break;
     }
     default: UNSUPPORTED.add('rz:' + e.key);
@@ -1534,16 +1570,22 @@ export function doRefine(g, side, handIdx, enriched) {
 }
 
 // ---------- UI previews (pure: simulate on a throwaway copy, never mutate g) ----------
-const PREVIEW_SHARED = new Set(['cards', 'heroes', 'quests', 'kafra', 'otherSpells']);
-function previewCopy(g, side, seed) {
-  const c = {};
-  for (const k of Object.keys(g)) {
-    const v = g[k];
-    if (typeof v === 'function') continue;
-    c[k] = PREVIEW_SHARED.has(k) || !v || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v));
-  }
-  c.rng = createSeededRng(seed); c.log = []; c.events = [];
+// Hand-written copy (a JSON round trip per simulated action was the AI's main cost). Card data, quests and Deathrattle
+// definitions are never mutated, so they are shared.
+const copyAll = (a) => a.map((x) => ({ ...x }));
+function copyPlayer(p) {
+  return { ...p, deck: copyAll(p.deck), hand: copyAll(p.hand), board: copyAll(p.board), secrets: copyAll(p.secrets), graveyard: p.graveyard.slice(),
+    deadFriendlyHistory: p.deadFriendlyHistory.slice(), weapon: p.weapon && { ...p.weapon }, quest: p.quest && { ...p.quest } };
+}
+export function previewCopy(g, side, seed) {
+  const c = { ...g, players: g.players.map(copyPlayer), log: [], events: [], pending: g.pending && { ...g.pending }, pendingQ: g.pendingQ.map((x) => ({ ...x })) };
+  c.rng = createSeededRng(seed);
   c.players[foe(side)].secrets = []; // never leak hidden enemy traps through a preview
+  // nor the order of either deck: only a card the player put on top with Predict is known
+  for (const p of c.players) {
+    const top = p.deck[p.deck.length - 1], known = p.side === side && top && top.uid === p.knownTop ? p.deck.pop() : null;
+    shuffle(c, p.deck); if (known) p.deck.push(known);
+  }
   return c;
 }
 function previewDead(c, ref) {

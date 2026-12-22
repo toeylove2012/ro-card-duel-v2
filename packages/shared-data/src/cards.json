@@ -66,7 +66,8 @@
       "icon": "beast",
       "c1": "#ffe08a",
       "c2": "#6a4510"
-    }
+    },
+    "tribe": "Brute"
   },
   "tok_peco_charge": {
     "name": "Peco Peco",
@@ -82,7 +83,8 @@
       "icon": "beast",
       "c1": "#ffb85a",
       "c2": "#6a2c08"
-    }
+    },
+    "tribe": "Brute"
   },
   "tok_falcon_charge": {
     "name": "Steel Falcon",
@@ -98,7 +100,8 @@
       "icon": "drake",
       "c1": "#a8f08a",
       "c2": "#1a4a20"
-    }
+    },
+    "tribe": "Brute"
   },
   "tok_poison_cloud": {
     "name": "Poison Cloud",
@@ -192,7 +195,8 @@
       "icon": "poring",
       "c1": "#ffb8d8",
       "c2": "#7a224a"
-    }
+    },
+    "tribe": "Plant"
   },
   "tok_kick_spirit": {
     "name": "Kick Spirit",
@@ -242,7 +246,8 @@
       "icon": "hornskull",
       "c1": "#ff7a98",
       "c2": "#3a0818"
-    }
+    },
+    "tribe": "Demon"
   },
   "tok_bigfoot": {
     "name": "Bigfoot",
@@ -258,7 +263,8 @@
       "icon": "beast",
       "c1": "#d89860",
       "c2": "#4a240a"
-    }
+    },
+    "tribe": "Brute"
   },
   "tok_valk_slave": {
     "name": "Valkyrie",
@@ -274,7 +280,8 @@
       "icon": "crown",
       "c1": "#fff3b0",
       "c2": "#6a4a08"
-    }
+    },
+    "tribe": "Angel"
   },
   "tok_dark_illusion": {
     "name": "Dark Illusion",
@@ -306,7 +313,8 @@
       "icon": "flame",
       "c1": "#ffbe60",
       "c2": "#5a1a06"
-    }
+    },
+    "tribe": "Brute"
   },
   "q_knight": {
     "name": "Trial of the Knight",
@@ -1417,7 +1425,8 @@
       "icon": "beast",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Brute"
   },
   "sw_iron_guard": {
     "id": "sw_iron_guard",
@@ -1500,7 +1509,8 @@
       "icon": "bramble",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "sw_spear_m": {
     "id": "sw_spear_m",
@@ -1520,7 +1530,8 @@
       "icon": "scroll",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "sw_peco_egg": {
     "id": "sw_peco_egg",
@@ -1541,7 +1552,8 @@
       "icon": "seed",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Brute"
   },
   "sw_charge_atk": {
     "id": "sw_charge_atk",
@@ -1558,7 +1570,8 @@
       "icon": "blade",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Brute"
   },
   "sw_spear_boom": {
     "id": "sw_spear_boom",
@@ -1634,7 +1647,8 @@
       "icon": "lance",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "sw_steel_kn": {
     "id": "sw_steel_kn",
@@ -1655,7 +1669,8 @@
       "icon": "golem",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Formless"
   },
   "sw_lord_kn": {
     "id": "sw_lord_kn",
@@ -1694,7 +1709,8 @@
       "icon": "drake",
       "c1": "#f09a58",
       "c2": "#4a1808"
-    }
+    },
+    "tribe": "Dragon"
   },
   "mg_cold_bolt": {
     "id": "mg_cold_bolt",
@@ -1750,7 +1766,8 @@
       "icon": "sprite",
       "c1": "#88b8ff",
       "c2": "#14245a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mg_soul_str": {
     "id": "mg_soul_str",
@@ -1767,7 +1784,8 @@
       "icon": "bolt",
       "c1": "#88b8ff",
       "c2": "#14245a"
-    }
+    },
+    "tribe": "Plant"
   },
   "mg_sp_rec": {
     "id": "mg_sp_rec",
@@ -1787,7 +1805,8 @@
       "icon": "scroll",
       "c1": "#88b8ff",
       "c2": "#14245a"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "mg_ice_wall": {
     "id": "mg_ice_wall",
@@ -1822,7 +1841,8 @@
       "icon": "flame",
       "c1": "#88b8ff",
       "c2": "#14245a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mg_fire_ball": {
     "id": "mg_fire_ball",
@@ -1990,7 +2010,8 @@
       "icon": "dagger",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Brute"
   },
   "th_flee": {
     "id": "th_flee",
@@ -2007,7 +2028,8 @@
       "icon": "sprite",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demon"
   },
   "th_venom_k": {
     "id": "th_venom_k",
@@ -2072,7 +2094,8 @@
       "icon": "scroll",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Formless"
   },
   "th_v_dust": {
     "id": "th_v_dust",
@@ -2093,7 +2116,8 @@
       "icon": "tonic",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Insect"
   },
   "th_hiding": {
     "id": "th_hiding",
@@ -2110,7 +2134,8 @@
       "icon": "bramble",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demon"
   },
   "th_sonic_a": {
     "id": "th_sonic_a",
@@ -2133,7 +2158,8 @@
       "icon": "blade",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demon"
   },
   "th_grimtooth": {
     "id": "th_grimtooth",
@@ -2188,7 +2214,8 @@
       "icon": "dagger",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demon"
   },
   "th_v_splash": {
     "id": "th_v_splash",
@@ -2211,7 +2238,8 @@
       "icon": "tonic",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Plant"
   },
   "th_sonic_b": {
     "id": "th_sonic_b",
@@ -2249,7 +2277,8 @@
       "icon": "hornskull",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demon"
   },
   "th_sinx": {
     "id": "th_sinx",
@@ -2267,7 +2296,8 @@
       "icon": "dagger",
       "c1": "#c888ff",
       "c2": "#260c42"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "ar_vulture": {
     "id": "ar_vulture",
@@ -2283,7 +2313,8 @@
       "icon": "bow",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "tribe": "Demon"
   },
   "ar_ankle": {
     "id": "ar_ankle",
@@ -2366,7 +2397,8 @@
       "icon": "drake",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "tribe": "Brute"
   },
   "ar_sandman": {
     "id": "ar_sandman",
@@ -2429,7 +2461,8 @@
       "icon": "bow",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "tribe": "Demon"
   },
   "ar_blitz_f": {
     "id": "ar_blitz_f",
@@ -2451,7 +2484,8 @@
       "icon": "drake",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "tribe": "Brute"
   },
   "ar_arr_show": {
     "id": "ar_arr_show",
@@ -2656,7 +2690,8 @@
       "icon": "sprite",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Angel"
   },
   "ac_blessing": {
     "id": "ac_blessing",
@@ -2696,7 +2731,8 @@
       "icon": "book",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "ac_pneuma": {
     "id": "ac_pneuma",
@@ -2734,7 +2770,8 @@
       "icon": "tonic",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Angel"
   },
   "ac_resurrect": {
     "id": "ac_resurrect",
@@ -2774,7 +2811,8 @@
       "icon": "heal",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "ac_magnus": {
     "id": "ac_magnus",
@@ -2830,7 +2868,8 @@
       "icon": "sunshield",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Angel"
   },
   "ac_adoramus": {
     "id": "ac_adoramus",
@@ -2893,7 +2932,8 @@
       "icon": "crown",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "ac_judex_s": {
     "id": "ac_judex_s",
@@ -2913,7 +2953,8 @@
       "icon": "sun",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Angel"
   },
   "mc_disc_c": {
     "id": "mc_disc_c",
@@ -3037,7 +3078,8 @@
       "icon": "sunshield",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_homun": {
     "id": "mc_homun",
@@ -3058,7 +3100,8 @@
       "icon": "seed",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_cart_rev": {
     "id": "mc_cart_rev",
@@ -3098,7 +3141,8 @@
       "icon": "hammer",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_hammer_f": {
     "id": "mc_hammer_f",
@@ -3119,7 +3163,8 @@
       "icon": "hammer",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "mc_greed": {
     "id": "mc_greed",
@@ -3156,7 +3201,8 @@
       "icon": "sunshield",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_cart_ter": {
     "id": "mc_cart_ter",
@@ -3198,7 +3244,8 @@
       "icon": "golem",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_arm_can": {
     "id": "mc_arm_can",
@@ -3221,7 +3268,8 @@
       "icon": "gun",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Formless"
   },
   "mc_self_des": {
     "id": "mc_self_des",
@@ -3242,7 +3290,8 @@
       "icon": "flame",
       "c1": "#ffb068",
       "c2": "#4e260a"
-    }
+    },
+    "tribe": "Brute"
   },
   "nv_firstaid": {
     "id": "nv_firstaid",
@@ -3297,7 +3346,8 @@
       "icon": "poring",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Plant"
   },
   "nv_copycat": {
     "id": "nv_copycat",
@@ -3335,7 +3385,8 @@
       "icon": "coin",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Brute"
   },
   "nv_mini_ice": {
     "id": "nv_mini_ice",
@@ -3352,7 +3403,8 @@
       "icon": "frost",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Plant"
   },
   "nv_por_egg": {
     "id": "nv_por_egg",
@@ -3373,7 +3425,8 @@
       "icon": "poring",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Plant"
   },
   "nv_son_nov": {
     "id": "nv_son_nov",
@@ -3390,7 +3443,8 @@
       "icon": "blade",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Insect"
   },
   "nv_soul_nov": {
     "id": "nv_soul_nov",
@@ -3410,7 +3464,8 @@
       "icon": "bolt",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Plant"
   },
   "nv_mag_nov": {
     "id": "nv_mag_nov",
@@ -3464,7 +3519,8 @@
       "icon": "sunshield",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Angel"
   },
   "nv_bowl_nov": {
     "id": "nv_bowl_nov",
@@ -3526,7 +3582,8 @@
       "icon": "sun",
       "c1": "#ffa8d8",
       "c2": "#5a1840"
-    }
+    },
+    "tribe": "Angel"
   },
   "tk_sprint": {
     "id": "tk_sprint",
@@ -3543,7 +3600,8 @@
       "icon": "sun",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Undead"
   },
   "tk_peaceful": {
     "id": "tk_peaceful",
@@ -3625,7 +3683,8 @@
       "icon": "scroll",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Demon"
   },
   "tk_sol_bar": {
     "id": "tk_sol_bar",
@@ -3642,7 +3701,8 @@
       "icon": "sunshield",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Brute"
   },
   "tk_tumbling": {
     "id": "tk_tumbling",
@@ -3663,7 +3723,8 @@
       "icon": "sun",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Undead"
   },
   "tk_fly_kick": {
     "id": "tk_fly_kick",
@@ -3681,7 +3742,8 @@
       "icon": "bolt",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Brute"
   },
   "tk_heel_dr": {
     "id": "tk_heel_dr",
@@ -3704,7 +3766,8 @@
       "icon": "flame",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Demon"
   },
   "tk_roundh": {
     "id": "tk_roundh",
@@ -3762,7 +3825,8 @@
       "icon": "sunshield",
       "c1": "#ffd26a",
       "c2": "#5a2208"
-    }
+    },
+    "tribe": "Demon"
   },
   "tk_sol_exp": {
     "id": "tk_sol_exp",
@@ -3838,7 +3902,8 @@
       "icon": "sprite",
       "c1": "#78a8d8",
       "c2": "#142038"
-    }
+    },
+    "tribe": "Demon"
   },
   "nj_shurik": {
     "id": "nj_shurik",
@@ -3899,7 +3964,8 @@
       "icon": "scroll",
       "c1": "#78a8d8",
       "c2": "#142038"
-    }
+    },
+    "tribe": "Formless"
   },
   "nj_watery": {
     "id": "nj_watery",
@@ -3959,7 +4025,8 @@
       "icon": "blade",
       "c1": "#78a8d8",
       "c2": "#142038"
-    }
+    },
+    "tribe": "Demon"
   },
   "nj_crimson": {
     "id": "nj_crimson",
@@ -4077,7 +4144,8 @@
       "icon": "drake",
       "c1": "#78a8d8",
       "c2": "#142038"
-    }
+    },
+    "tribe": "Dragon"
   },
   "nj_kagerou": {
     "id": "nj_kagerou",
@@ -4156,7 +4224,8 @@
       "icon": "gun",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Undead"
   },
   "gs_rapid_s": {
     "id": "gs_rapid_s",
@@ -4218,7 +4287,8 @@
       "icon": "scroll",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Formless"
   },
   "gs_gatling": {
     "id": "gs_gatling",
@@ -4239,7 +4309,8 @@
       "icon": "sunshield",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Formless"
   },
   "gs_mine_tr": {
     "id": "gs_mine_tr",
@@ -4306,7 +4377,8 @@
       "icon": "flame",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Formless"
   },
   "gs_desper": {
     "id": "gs_desper",
@@ -4365,7 +4437,8 @@
       "icon": "sunshield",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Demi-Human"
   },
   "gs_track": {
     "id": "gs_track",
@@ -4408,7 +4481,8 @@
       "icon": "flame",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Formless"
   },
   "gs_crim_m": {
     "id": "gs_crim_m",
@@ -4451,7 +4525,8 @@
       "icon": "nova",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "tribe": "Brute"
   },
   "wpn_claymore": {
     "id": "wpn_claymore",
@@ -4818,7 +4893,7 @@
     "cost": 6,
     "atk": 5,
     "hp": 6,
-    "tribe": "Dragon",
+    "tribe": "Brute",
     "rarity": "legend",
     "artKey": "art_ktullanux",
     "elem": "water",
