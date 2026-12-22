@@ -16,6 +16,11 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - **Weapon Forge:** Hold-Drag interaction only. No click-to-forge or other input.
 - **Language:** UI defaults to English (`en`) with a 100% complete Thai (`th`) toggle. Every new UI string, card text, log line and banner needs both languages.
 
+## 2b. Card text and hand buffs
+- Card text is shown through `classic/cardText.js`: `keepWords()` breaks lines between words (EN + TH) and `liveText()` puts Spell Damage into the printed numbers. Never add `<br>` or spaces by hand to fix a line break.
+- A new damage spell kind that uses `sd` also gets a line in `SPELL_NUMBERS` (`game-engine/src/preview.js`). `test/live-cards.test.mjs` checks every card.
+- Hand buffs: `{ "kind": "buffHand", "atk": 1, "hp": 1, "type": "minion" | "weapon", "tribe": "...", "n": 1 }` (no `n` = every matching card). Works in spells, Arrival, Last Breath, Hero Powers and Locations.
+
 ## 3. Single source of truth
 
 - Game constants live in `packages/game-engine/src/rules.js` (`GAME_RULES`). `TURN_SECONDS` is defined there and only there; `apps/web-client` must import it from `@engine/rules.js`, never hard-code it.

@@ -322,6 +322,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!v) peekOff();
     if (V.COMPACT_ON) { layoutCompactHand(); if (V.lastG) renderHand(V.lastG, V.lastSt || {}, V.lastActive); }
   }
+  // what a hand card shows right now: cost, hand buffs, refine, and the spell numbers with Spell Damage in them
+  const handFace = (g, c, d, cost) => (d.type === 'weapon' ? { cost, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : d.type === 'minion' ? { cost, bonusAtk: c.atkBuff || 0, bonusHp: c.hpBuff || 0 } : { cost, nums: E.liveNumbers(g, 0, d) });
   function renderHand(g, st, active) {
     const P = g.players[0], L = handLayout(P.hand.length);
     if (!P.hand.length && V.handOpen) setHandOpen(false);
@@ -335,7 +337,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (memOn) cls.push('mem-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
-      setHTML(el, cardInner(d, d.type === 'weapon' ? { cost: ec, refine: c.refine || 0, bonusAtk: c.bonusAtk || 0, bonusDur: c.bonusDur || 0 } : { cost: ec })); // Memory-ready = the violet-gold glow (no floating pill)
+      setHTML(el, cardInner(d, handFace(g, c, d, ec))); // Memory-ready = the violet-gold glow (no floating pill)
       el.title = memOn ? memTitle : '';
       el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
@@ -456,9 +458,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
   }
   const LUNGE_END_SCALE = 1.16;
+  // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
+  const striking = new Map(); // row -> attackers in the air
+  function raiseRow(el, up) { const row = up ? (el._row = el.closest && el.closest('.board')) : el._row; if (!row) return; if (!up) el._row = null; const n = Math.max(0, (striking.get(row) || 0) + (up ? 1 : -1)); striking.set(row, n); row.classList.toggle('striking', n > 0); }
   async function lunge(aEl, tEl, power = 2) {
     if (!aEl || !tEl || !aEl.animate) return null;
-    const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50';
+    const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50'; raiseRow(aEl, true);
     // lifts off the board, draws back, holds for a breath, then strikes in a few frames (heavier attackers draw back further)
     const l = Math.hypot(dx, dy) || 1, bk = 26 + 7 * Math.min(8, power), bx = (-dx / l) * bk, by = (-dy / l) * bk, tilt = Math.max(-9, Math.min(9, dx / 40)), T = 250 + 14 * Math.min(8, power);
     const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
@@ -471,7 +476,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       // starts exactly where lunge() ended (same translate + scale), so the return has no pop
       const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { fill: 'backwards', duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.1,.3,1)' });
       lg.an.cancel(); await back.finished.catch(() => {});
-    } finally { aEl.style.zIndex = ''; } // reset even if the node was re-rendered or the animation interrupted
+    } finally { aEl.style.zIndex = ''; raiseRow(aEl, false); } // reset even if the node was re-rendered or the animation interrupted
   }
   const flashRef = (ref) => { const e = elOfRef(ref); if (e && e.animate) e.animate([{ filter: 'brightness(2.3) saturate(0.2)' }, { filter: 'none' }], { duration: 280 / V.SPEED }); };
   const heroPt = (side) => ptOfRef({ side, kind: 'hero' }) || { x: 800, y: side === 0 ? 700 : 150 };
@@ -591,7 +596,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);

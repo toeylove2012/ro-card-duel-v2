@@ -3,10 +3,15 @@ import { dealDamage, heal, silenceMinion, enterBoard, summonN, lowerAtk, sweepDe
 import { validTargets } from './queries.js';
 import { trackQuest } from './quests.js';
 import { predict, runReturner } from './returner.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
 import { draw } from './turns.js';
 
 export const UNSUPPORTED = new Set();
+// the buff stays on this copy of the card: it is added when the card is played and lost if the card leaves the hand another way
+function buffHandCard(c, type, atk, hp) {
+  if (type === 'weapon') { c.bonusAtk = (c.bonusAtk || 0) + atk; c.bonusDur = (c.bonusDur || 0) + hp; } // the same fields the Weapon Forge uses
+  else { c.atkBuff = (c.atkBuff || 0) + atk; c.hpBuff = (c.hpBuff || 0) + hp; }
+}
 // ---------- effects ----------
 function addMods(g, e, side, p) {
   if (e.armor) p.armor += e.armor;
@@ -209,6 +214,17 @@ const EFFECTS = {
     p.board.forEach((m) => { if (m.isLocation || m.hp <= 0) return; m.atk += e.atk || 0; m.hp += e.hp || 0; m.maxHp += e.hp || 0; n++; });
     if (n) { trackQuest(g, side, 'heal_or_buff'); trackQuest(g, side, 'attack_or_buff'); }
     if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side);
+  },
+  // Hearthstone's hand buffs. { kind: 'buffHand', atk, hp, type = 'minion' | 'weapon', tribe?, n? = that many at random (default: all) }
+  buffHand({ g, e, side, p }) {
+    const type = e.type || 'minion';
+    let list = p.hand.filter((c) => { const d = g.cards[c.id]; return d && d.type === type && (!e.tribe || tribeOf(d) === e.tribe); });
+    if (e.n > 0 && e.n < list.length) list = shuffle(g, list.slice()).slice(0, e.n);
+    for (const c of list) buffHandCard(c, type, e.atk || 0, e.hp || 0);
+    if (!list.length) return;
+    note(g, `${p.name} gives ${list.length} card(s) in hand +${e.atk || 0}/+${e.hp || 0}.`);
+    // the enemy only learns how many cards were buffed, not which
+    emit(g, 'handbuff', { side, n: list.length, atk: e.atk || 0, hp: e.hp || 0, uids: side === 0 || g.human1 ? list.map((c) => c.uid) : [] });
   },
   draw({ g, e, side, p }) {
     for (let i = 0; i < (e.n || 1); i++) draw(g, side);

@@ -49,6 +49,8 @@
 .card .c-text.lg{font-size:7.8px!important;line-height:1.1!important}
 .card .c-text.xl{font-size:7.1px!important;line-height:1.08!important}
 .card .c-text b,.card .c-text strong{color:#6e1606!important;font-weight:900}
+/* a number raised by Spell Damage (Hearthstone's green) */
+.card .c-text b.n-up{color:#0b7d1d!important;font-size:1.14em}.card.card.golden .c-text b.n-up{color:#7dff8a!important}
 .card .c-text i,.card .c-text em{color:#4a3010}
 .card .c-text *{text-shadow:none!important}
 /* bottom type plate (Tribe / Spell / Weapon / Location / Hero / Quest / Secret) */

@@ -2,11 +2,12 @@
 import * as H from '../helpers.js';
 import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from '../i18n.js';
 import { TH_KEYWORDS } from '../i18n_data.js';
+import { keepWords, liveText } from '../cardText.js';
 import { U } from './common.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPreview(X) {
-  const { E, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, stage, stagePt, V } = X;
+  const { E, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, handFace, stage, stagePt, V } = X;
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   const KW_EN = {
@@ -83,15 +84,18 @@ export function mountPreview(X) {
     }
     return out.slice(0, 3);
   }
-  const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? (ELEM_LABEL_TH[el] || m.label) : m.label}</b> ${U('element', 'ธาตุ')}</div>` : ''; };
-  function previewContent(g, el) {
+  const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? 'ธาตุ' + (ELEM_LABEL_TH[el] || m.label) : m.label + ' element'}</b></div>` : ''; };
+  const previewContent = (g, el) => { const r = rawContent(g, el); if (r && r.tips) r.tips = keepWords(r.tips); return r; };
+  function rawContent(g, el) {
     const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge'), lgEl = el.closest('.log-card');
     if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: elemTip(d) + cardKeywords(d).map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
       const kws = cardKeywords(d); if (d.type === 'weapon') kws.push('weapon', 'forge');
       const cost = E.effectiveCost(g, 0, inst);
-      return { d, main: cardBox(d, d.type === 'weapon' ? { cost, refine: inst.refine || 0, bonusAtk: inst.bonusAtk || 0, bonusDur: inst.bonusDur || 0 } : { cost }), tips: elemTip(d) + kws.map((k) => kwTip(k)).join('') };
+      const a = inst.atkBuff || 0, h = inst.hpBuff || 0, buff = d.type === 'minion' && (a || h) ? `<div class="pv-chips"><span class="chip ${a < 0 || h < 0 ? 'bad' : 'good'}">${U('Buffed in hand', 'บัฟบนมือ')} ${a < 0 ? '' : '+'}${a}/${h < 0 ? '' : '+'}${h}</span></div>` : '';
+      const face = handFace(g, inst, d, cost), up = (face.nums || []).filter((x) => x.now !== x.base), sd = E.spellBonus(g, 0), sdTip = up.length && sd ? `<div><b>${U('Spell Damage', 'พลังเวท')} +${sd}</b> ${U('is already in the green numbers.', 'รวมอยู่ในตัวเลขสีเขียวแล้ว')}</div>` : '';
+      return { d, main: cardBox(d, face), tips: buff + sdTip + elemTip(d) + kws.map((k) => kwTip(k)).join('') };
     }
     if (minEl) {
       const f = E.findMinion(g, +minEl.dataset.uid); if (!f) return null; const m = f.m, d = cards[m.id];
@@ -129,13 +133,13 @@ export function mountPreview(X) {
     }
     if (pwEl) {
       const o = pwEl.id === 'power-1' ? 1 : 0, P = g.players[o], pw = E.heroPower(g, o);
-      const dmg = E.effectDamagePreview(g, o, pw.effect, !!(pw.effect && pw.effect.isSpell));
+      const nums = E.liveNumbers(g, o, pw), dmg = E.effectDamagePreview(g, o, pw.effect, !!(pw.effect && pw.effect.isSpell));
       const stx = o === 1 ? U('Enemy Hero Power', 'สกิลฮีโร่ของศัตรู') : P.powerUsed ? U('Used this turn', 'ใช้ไปแล้วเทิร์นนี้') : P.mana < pw.cost ? U(`Needs ${pw.cost} Mana`, `ต้องใช้ ${pw.cost} มานา`) : U('Ready to use', 'พร้อมใช้งาน');
       const how = o === 0 ? (pw.target ? U('Hold-drag onto a target, or click then pick a target.', 'กดค้างลากไปที่เป้า หรือคลิกแล้วเลือกเป้า') : U('Click, or drag onto the board.', 'คลิก หรือลากขึ้นไปบนบอร์ด')) : '';
-      const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${isTH() && pw.textTH ? pw.textTH : thCardText(pw.text)}</div>` +
+      const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${liveText(isTH() && pw.textTH ? pw.textTH : thCardText(pw.text), nums)}</div>` +
         (dmg !== null ? `<div>${U('Net damage', 'ดาเมจสุทธิ')}: <b>${dmg}</b>${pw.effect.kind === 'aoe' ? U(' to each enemy minion', ' ใส่มินเนี่ยนศัตรูทุกตัว') : ''}<br><small>${U('+50% (min +1) vs a weaker element · Armor absorbs damage first', '+50% (อย่างน้อย +1) เมื่อชนะทางธาตุ · เกราะรับดาเมจก่อน')}</small></div>` : '') +
         `<div>${stx}${how ? '<br><small>' + how + '</small>' : ''}</div>`;
-      return { d: null, main: cardBox(Object.assign({}, pw, { type: 'power' })), tips };
+      return { d: null, main: cardBox(Object.assign({}, pw, { type: 'power' }), { nums }), tips };
     }
     if (qEl) {
       const o = qEl.id === 'quest-1' ? 1 : 0, P = g.players[o]; if (!P.quest) return null;

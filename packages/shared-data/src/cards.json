@@ -682,6 +682,7 @@
       "draw": 1
     },
     "text": "Destroy enemy Locations, give all friendly minions <b>Divine Shield</b> &amp; gain <b>3 Armor</b>.",
+    "textTH": "ทำลายพื้นที่ของศัตรู มินเนี่ยนฝั่งเราทุกตัวได้<b>โล่ศักดิ์สิทธิ์</b> และรับ<b>เกราะ 3</b>",
     "art": {
       "icon": "sunshield",
       "c1": "#98e0ff",
@@ -805,6 +806,7 @@
       "elem": "fire"
     },
     "text": "Spend remaining Mana (max 6) to deal <b>4+Mana Fire</b> dmg to an enemy!",
+    "textTH": "ใช้มานาที่เหลือ (สูงสุด 6) ทำดาเมจไฟ <b>4 + มานาที่ใช้</b> ใส่ศัตรู 1 ตัว",
     "art": {
       "icon": "flame",
       "c1": "#ff9848",
@@ -846,6 +848,7 @@
       "elem": "fire"
     },
     "text": "Deal <b>4+VIT/Armor Fire</b> dmg to an enemy &amp; gain <b>+2 Zeny</b>.",
+    "textTH": "ทำดาเมจไฟ <b>4 + VIT/เกราะ</b> ใส่ศัตรู 1 ตัว และรับ <b>+2 Zeny</b>",
     "art": {
       "icon": "tonic",
       "c1": "#c8ff7a",
@@ -864,6 +867,7 @@
       "n": 2
     },
     "text": "Summon two <b>2/3 Taunt</b> Amistrs.",
+    "textTH": "อัญเชิญ Amistr <b>2/3 ยั่วยุ</b> 2 ตัว",
     "art": {
       "icon": "hammer",
       "c1": "#ffd88a",
@@ -924,6 +928,7 @@
       "draw": 1
     },
     "text": "Spells cost (2) less this turn &amp; refresh your Hero Power. Draw a card.",
+    "textTH": "เวทมนตร์ลดค่าร่าย (2) ในเทิร์นนี้ ใช้สกิลฮีโร่ได้อีกครั้ง จั่วการ์ด 1 ใบ",
     "art": {
       "icon": "nova",
       "c1": "#98ffd8",
@@ -944,6 +949,7 @@
       "draw": 1
     },
     "text": "Destroy enemy Weapon &amp; draw a card (if none, deal 3 dmg to a random enemy).",
+    "textTH": "ทำลายอาวุธศัตรูและจั่วการ์ด 1 ใบ (ถ้าไม่มีอาวุธ ทำดาเมจ 3 ใส่ศัตรูแบบสุ่ม)",
     "art": {
       "icon": "dagger",
       "c1": "#d8a8ff",
@@ -964,6 +970,7 @@
       "silenceFallback": true
     },
     "text": "Steal enemy Weapon. None? Deal 4 Shadow dmg and <b>Silence</b> a random enemy minion.",
+    "textTH": "ขโมยอาวุธศัตรู ถ้าไม่มี ทำดาเมจ 4 และ<b>ใบ้</b>มินเนี่ยนศัตรูแบบสุ่ม 1 ตัว",
     "art": {
       "icon": "dagger",
       "c1": "#e698ff",
@@ -1050,6 +1057,7 @@
       "draw": 1
     },
     "text": "<b>Freeze</b> all enemy minions &amp; reduce their Attack by 1. Draw a card.",
+    "textTH": "<b>แช่แข็ง</b>มินเนี่ยนศัตรูทุกตัว และลดพลังโจมตี 1 จั่วการ์ด 1 ใบ",
     "art": {
       "icon": "frost",
       "c1": "#a0e8ff",
@@ -1069,6 +1077,7 @@
       "amount": 2
     },
     "text": "Fire 4 elemental bolts (2 dmg each) at random enemies &amp; <b>Freeze</b> a random enemy.",
+    "textTH": "ยิงกระสุนธาตุ 4 นัด (นัดละ 2 ดาเมจ) ใส่ศัตรูแบบสุ่ม และ<b>แช่แข็ง</b>ศัตรูแบบสุ่ม 1 ตัว",
     "art": {
       "icon": "nova",
       "c1": "#e2a8ff",
@@ -1132,6 +1141,7 @@
       "hitAmt": 1
     },
     "text": "Give all friendly minions <b>+2/+1</b> &amp; fire 3 random 1-dmg arrows.",
+    "textTH": "มินเนี่ยนฝั่งเราทุกตัวได้ <b>+2/+1</b> และยิงสุ่มอีก 3 นัด (นัดละ 1 ดาเมจ)",
     "art": {
       "icon": "bow",
       "c1": "#8affc0",
@@ -1196,6 +1206,7 @@
       "draw": 1
     },
     "text": "Destroy enemy Weapon. Deal 4 Fire dmg to a random enemy. <b>+2 Zeny</b>. Draw 1.",
+    "textTH": "ทำลายอาวุธศัตรู ทำดาเมจไฟ 4 ใส่ศัตรูแบบสุ่ม รับ <b>+2 Zeny</b> จั่วการ์ด 1 ใบ",
     "art": {
       "icon": "hammer",
       "c1": "#ffaa58",
@@ -1215,6 +1226,7 @@
       "armor": 3
     },
     "text": "Restore <b>4 HP</b>, gain <b>3 Armor</b> &amp; cast a random class Spell!",
+    "textTH": "ฟื้นฟูเลือดฮีโร่ <b>4</b> รับ<b>เกราะ 3</b> และร่ายเวทอาชีพแบบสุ่ม 1 ใบ",
     "art": {
       "icon": "crown",
       "c1": "#ffd8f0",
@@ -1254,6 +1266,7 @@
       "armor": 3
     },
     "text": "Restore <b>4 HP</b>, gain <b>3 Armor</b> &amp; give a random friendly minion <b>Divine Shield</b>.",
+    "textTH": "ฟื้นฟูเลือดฮีโร่ <b>4</b> รับ<b>เกราะ 3</b> มินเนี่ยนฝั่งเราแบบสุ่ม 1 ตัวได้<b>โล่ศักดิ์สิทธิ์</b>",
     "art": {
       "icon": "heal",
       "c1": "#e8d0ff",
@@ -1293,6 +1306,7 @@
       "coins": 2
     },
     "text": "Destroy enemy Weapon (or deal 3 dmg to a random enemy) &amp; gain <b>+2 Coins</b>.",
+    "textTH": "ทำลายอาวุธศัตรู (ถ้าไม่มี ทำดาเมจ 3 ใส่ศัตรูแบบสุ่ม) และรับ <b>+2 Coins</b>",
     "art": {
       "icon": "gun",
       "c1": "#ff9e78",
@@ -1404,6 +1418,7 @@
       "kind": "locJuperos"
     },
     "text": "<b>Location (3):</b> Gain <b>+2 Zeny/+2 Coins</b> &amp; deal <b>2 dmg</b> to a random enemy.",
+    "textTH": "<b>พื้นที่ (3):</b> รับ <b>+2 Zeny</b> และ <b>+2 Coins</b> ทำดาเมจ <b>2</b> ใส่ศัตรูแบบสุ่ม",
     "art": {
       "icon": "nova",
       "c1": "#ffb068",
@@ -3420,6 +3435,7 @@
       "n": 2
     },
     "text": "<b>Last Breath:</b> Summon two 1/1 Porings.",
+    "textTH": "<b>สั่งเสีย:</b> อัญเชิญ Poring 1/1 2 ตัว",
     "cardClass": "novice",
     "art": {
       "icon": "poring",
@@ -3918,6 +3934,7 @@
       "style": "shadow"
     },
     "text": "<b>Shuriken:</b> Throw 3 shurikens (1 dmg each).",
+    "textTH": "<b>ดาวกระจาย:</b> ปาดาวกระจาย 3 อัน (อันละ 1 ดาเมจ)",
     "cardClass": "ninja",
     "art": {
       "icon": "shuriken",
@@ -4060,6 +4077,7 @@
       "style": "shadow"
     },
     "text": "<b>Shuriken:</b> Throw 5 spinning shurikens (1 dmg).",
+    "textTH": "<b>ดาวกระจาย:</b> ปาดาวกระจายหมุน 5 อัน (อันละ 1 ดาเมจ)",
     "cardClass": "ninja",
     "art": {
       "icon": "shuriken",
@@ -4823,6 +4841,7 @@
       "title": "Kafra Storage"
     },
     "text": "<b>Arrival:</b> <b>Discover</b> 1 of 3 iconic RO skills for your class.",
+    "textTH": "<b>ลงสนาม:</b> <b>ค้นพบ</b>สกิล RO ประจำอาชีพของคุณ 1 ใบจาก 3 ใบ",
     "art": {
       "icon": "book",
       "c1": "#ffe89e",
@@ -4958,7 +4977,7 @@
       "armor": 4
     },
     "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy enemy Locations. <b>Divine Shield</b> your minions. +4 Armor.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลาย Location ศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลายพื้นที่ของศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
   },
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",

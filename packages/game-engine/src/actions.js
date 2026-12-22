@@ -67,6 +67,7 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   } else if (c.type === 'minion') {
     trackQuest(g, side, 'play_minion'); if (c.shield) trackQuest(g, side, 'play_shield');
     const m = makeMinion(g, inst.id, side);
+    if (inst.atkBuff || inst.hpBuff) { m.atk = Math.max(0, m.atk + (inst.atkBuff || 0)); m.maxHp = m.hp = Math.max(1, m.hp + (inst.hpBuff || 0)); } // buffed while in hand
     enterBoard(g, side, m, pos);
     if (c.battlecry) runEffect(g, c.battlecry, side, useTarget, MR(m), combo, false, undefined, c.elem);
     resolveDeaths(g);

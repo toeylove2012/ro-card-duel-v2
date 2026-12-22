@@ -162,6 +162,7 @@ function classicChoose(g, side) {
         } else if (k === 'randomMulti' || k === 'spendCoinsMulti' || k === 'tetraVortex') consider(12 + en.board.length * 3, A(null));
         else if (k === 'heal') { const t = healTarget(e.amount); if (t) consider(7 + t.gain, A(t.ref)); }
         else if (k === 'buff' || k === 'spendZenyBuff' || k === 'copyFriendly') { const t = buffTarget(); if (t) consider(14 + d.cost * 4, A(t)); }
+        else if (k === 'buffHand') { const n = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === (e.type || 'minion') && (!e.tribe || g.cards[hc.id].tribe === e.tribe)).length; if (n) consider(8 + Math.min(n, e.n || n) * ((e.atk || 0) + (e.hp || 0)) * 3, A(null)); }
         else if (k === 'bragi') { const sp = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === 'spell').length; if (sp >= 1 || me.powerUsed) consider(20 + sp * 5, A(null)); }
         else if (k === 'divestWeapon') { if (en.weapon) consider(28, A(null)); else if (en.board.length > 0) consider(15, A(null)); }
         else if (k === 'silence') {
@@ -300,7 +301,7 @@ function rzEval(c, side) {
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
-    + rzClassResources(c, me);
+    + rzClassResources(c, me) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
 // class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
 function rzClassResources(c, me) {

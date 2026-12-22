@@ -76,6 +76,7 @@ function viewEvent(you, e) {
   for (const k of ['ref', 'from', 'to', 'target']) if (e[k]) v[k] = viewRef(you, e[k]);
   if (e.type === 'over' && e.winner !== -1) v.winner = e.winner === you ? 0 : 1;
   if (e.type === 'draw' && !mine) { delete v.id; delete v.uid; }
+  if (e.type === 'handbuff' && !mine) v.uids = []; // how many cards were buffed is public, which ones is not
   return v;
 }
 function viewLog(g, you, line) { // the engine writes its log from side 0's point of view

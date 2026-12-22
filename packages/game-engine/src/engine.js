@@ -7,7 +7,7 @@
 //   ai        opponent AI and look-ahead AUTO      forge    weapon refine        preview  what-if copies
 export { GAME_RULES } from './rules.js';
 export { UNSUPPORTED, runEffect } from './effects.js';
-export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion } from './state.js';
+export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, spellBonus } from './state.js';
 export { createGame, draw, startTurn, endTurn, mulligan } from './turns.js';
 export { dealDamage, heal, silenceMinion, resolveDeaths } from './combat.js';
 export { trackQuest } from './quests.js';
@@ -16,4 +16,4 @@ export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minion
 export { MEMORY_MAX, isReturner, memoryActive, memoryUpgradeActive, gainMemory, spendMemory, predict, aiPendingChoice } from './returner.js';
 export { autoStep, aiStep, RZ_W, lookaheadChoose, returnerChoose, aiTurn } from './ai.js';
 export { RO_REFINE_RATES, refineProfile, doRefine } from './forge.js';
-export { previewCopy, previewLethal, previewAction, effectDamagePreview } from './preview.js';
+export { previewCopy, previewLethal, previewAction, effectDamagePreview, liveNumbers } from './preview.js';

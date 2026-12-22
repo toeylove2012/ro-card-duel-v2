@@ -3,6 +3,7 @@
 // draw cards with the same HTML and the same frame CSS, so a card looks identical everywhere.
 import * as H from './helpers.js';
 import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from './i18n.js';
+import { keepWords, liveText } from './cardText.js';
 import classicCss from './classic.css?raw';
 import frameCss from './cardFrame.css?raw';
 
@@ -56,7 +57,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
   const dArt = (d) => d.art || { icon: 'sprite', c1: '#ffe49c', c2: '#3a2810' };
   function cardInner(d, o = {}) {
     const refLv = o.refine ?? (d.type === 'weapon' ? 0 : (d.refine || 0));
-    const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? d.hp;
+    const atk = o.atk ?? ((d.atk || 0) + (o.bonusAtk || 0)), hp = o.hp ?? ((d.hp || 0) + (o.bonusHp || 0));
     const dur = o.durability ?? ((d.durability ?? 2) + (o.bonusDur || 0));
     const dispName = (d.type === 'weapon' && refLv > 0) ? `+${refLv} ${d.name}` : d.name;
     const rar = H.rarityOf(d), elem = elementOf ? elementOf(d) : d.elem, art = dArt(d);
@@ -68,8 +69,8 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"${o.syncArt ? ' decoding="sync"' : ''}><div class="art-tint" style="background:${H.artBG(art)}"></div><i class="c-fx fx-${fxKind(d, elem)}" aria-hidden="true"></i></div>${H.elemPipHTML(elem)}` +
       `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
-      `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${txt}</span></div>`;
-    if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, '');
+      `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${keepWords(liveText(txt, o.nums))}</span></div>`;
+    if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, hp > d.hp ? 'buffed' : '');
     else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
     if (d.type !== 'power') {

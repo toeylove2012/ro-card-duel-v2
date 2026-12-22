@@ -22,6 +22,7 @@ button{font-family:inherit;cursor:pointer}
 #arenaGlow{position:absolute;left:240px;top:258px;width:1120px;height:370px;border-radius:34px;pointer-events:none;box-shadow:inset 0 0 42px #00000044}
 .board{position:absolute;left:250px;width:1100px;height:148px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:5}
 #board-1{top:276px}#board-0{top:464px}
+.board.striking{z-index:19} /* an attacker is in the air: above the other row and both heroes, below the hand */
 
 /* ---------- Heroes ---------- */
 .hero{position:absolute;width:152px;height:166px;z-index:8}
@@ -2013,6 +2014,8 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .board:has(>.minion:nth-child(7)){--mz:1.3}
 #clsRoot.compact .board:has(>.minion:nth-child(7)) .minion{margin:0 9px}
 #clsRoot.compact #board-0{top:490px}
+.pv-power .n-up{color:#7dff8a}
+#clsRoot.compact .env-badge{display:none} /* phones: it was cut off under the mana crystal; the Location itself is on the board */
 #clsRoot.compact #endTurn{left:1282px;top:413px;width:186px;height:84px;border-radius:42px;font-size:25px;letter-spacing:0;z-index:30}
 #clsRoot.compact #endTurn::before{content:"";position:absolute;inset:-18px -12px} /* the finger's target stays >= 46 px tall */
 #clsRoot.compact #hand.docked .card .badge.cost,#clsRoot.compact #hand.docked .card .c-cost{scale:1.25}

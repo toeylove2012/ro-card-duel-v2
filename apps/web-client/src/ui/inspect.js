@@ -1,6 +1,7 @@
 // Hearthstone-style Card Inspect & Crafting Pedestal (opened from My Collection).
 // Unowned = spectral blue blueprint, owned = full colour + x1/x2. Parchment panel on the right
 // (lore, set, rarity, Obtain), crafting pedestal below the card (Disenchant | dust crystal | Create) with Undo.
+import { keepWords } from '../classic/cardText.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
@@ -100,7 +101,7 @@ export function openInspect(host, id, { onClose } = {}) {
           </dl>
           <div class="ins-obtain${c.mvpDrop ? ' mvp' : ''}"><b>${L('Obtain:', 'แหล่งที่มา:')}</b> ${esc(obtainText(id))}</div>
           <div class="ins-rule">${L(`Collection limit: ${cap} ${cap > 1 ? 'copies' : 'copy'} (Legendary 1, others 2). Extra copies from packs turn into Arcane Dust.`, `เพดานคอลเลกชัน: ${cap} ใบ (Legendary 1 ใบ ใบอื่น 2 ใบ) ใบเกินจากซองจะกลายเป็น Arcane Dust อัตโนมัติ`)}</div>
-          <div class="ins-text">${isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || ''}</div>
+          <div class="ins-text">${keepWords(isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || '')}</div>
         </aside>
       </div>`;
     const $ = (q) => ov.querySelector(q);

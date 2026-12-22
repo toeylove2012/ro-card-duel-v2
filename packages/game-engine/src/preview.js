@@ -2,6 +2,8 @@
 import { playCard, usePower, attack, activateLocation } from './actions.js';
 import { createSeededRng } from './rng.js';
 import { shuffle, foe, sameRef, findMinion, spellBonus } from './state.js';
+import { GAME_RULES } from './rules.js';
+import { memoryActive } from './returner.js';
 
 // ---------- UI previews (pure: simulate on a throwaway copy, never mutate g) ----------
 // Hand-written copy (a JSON round trip per simulated action was the AI's main cost). Card data, quests and Deathrattle
@@ -71,4 +73,25 @@ export function previewAction(g, side, action) {
 export function effectDamagePreview(g, side, e, isSpell) {
   if (!e || !(e.amount > 0) || (e.kind !== 'damage' && e.kind !== 'aoe')) return null;
   return e.amount + ((isSpell || e.isSpell) ? spellBonus(g, side) : 0);
+}
+// ---------- live numbers on a card ----------
+// The printed numbers Spell Damage raises, in the order the card text names them (a Combo's number is its total).
+const withCombo = (k) => (e) => (e.comboBonus ? [e[k], e[k] + e.comboBonus] : [e[k]]);
+const SPELL_NUMBERS = {
+  damage: withCombo('amount'), aoe: withCombo('amount'), aoeAll: (e) => [e.amount], damageAndHeal: (e) => [e.amount], damageAndSummon: (e) => [e.amount],
+  damageAndMulti: (e) => [e.amount, e.hitAmt || e.amount], freezeEnemy: (e) => (e.all && e.amount ? [e.amount] : []), randomMulti: (e) => [e.hits], tetraVortex: (e) => [e.hits || 4], unlimit: (e) => [e.hitAmt || 1],
+  asuraStrike: (e) => [e.base || 4], acidDemo: (e) => [e.base || 3], shatterArmor: (e) => [e.amount || 3], divestWeapon: (e) => [e.fallbackDmg || 3],
+  spendZenyDmg: (e) => [e.base], spendZenyAoE: (e) => [e.base], spendCoinsAoE: (e) => [e.base], spendCoinsDmg: (e) => [e.base, e.base + e.bonus], spendCoinsMulti: (e) => [e.minHits],
+  rz: (e) => ({ el_minya: [3, 5], shamac: [2] })[e.key] || []
+};
+// [{ base, now }] for a card (or Hero Power) as `side` would play it now; empty when it prints no such number
+export function liveNumbers(g, side, d) {
+  const e = d && (d.isSecret ? d.secret && d.secret.effect : d.effect); if (!e) return [];
+  if (e.kind === 'rz' && e.key === 'final_loop') { // grows with the Memory spent this game, its own cost included; no Spell Damage on top
+    const spent = g.players[side].totalMemorySpent + (d.memory && memoryActive(g, side, d) ? d.memory : 0);
+    return [{ base: GAME_RULES.FINAL_LOOP_BASE, now: Math.min(GAME_RULES.FINAL_LOOP_CAP, GAME_RULES.FINAL_LOOP_BASE + spent) }];
+  }
+  if (d.type !== 'spell' && !e.isSpell) return [];
+  const list = SPELL_NUMBERS[e.kind], sd = spellBonus(g, side);
+  return list ? list(e).map((base) => ({ base, now: base + sd })) : [];
 }

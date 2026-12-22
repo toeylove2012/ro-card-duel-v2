@@ -176,6 +176,14 @@ export function mountPlayback(X) {
         const p = ptOfRef(e.ref); if (p) VFX.silenceWave(p); await pace(160);
       } else if (e.type === 'poison') {
         const p = ptOfRef(e.ref) || (snap[e.ref.uid] || null); if (p) { VFX.poisonBurst(p); if (!swing) await pace(180); }
+      } else if (e.type === 'handbuff') { // Hearthstone's hand buff: the buffed cards light up and show what they gained (the enemy's: every card back glows)
+        refresh(); sfx.buff && sfx.buff();
+        const els = e.side === 0 ? (e.uids || []).map((u) => $(`#hand .card[data-uid="${u}"]`)).filter(Boolean) : [...$('#enemyHand').children];
+        for (const el of els) {
+          el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(1.3) drop-shadow(0 0 14px #7dff62)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 / V.SPEED, easing: 'ease-out' });
+          if (e.side === 0) floatText({ kind: 'hand', side: 0, uid: 'h' + el.dataset.uid }, `+${e.atk}/+${e.hp}`, 'buff', centerOf(el));
+        }
+        if (els.length) await pace(420);
       } else if (e.type === 'coin') {
         const p = e.side === 0 && $('#res-0') && $('#res-0').offsetParent ? centerOf($('#res-0')) : heroPt(e.side); VFX.coinBurst(p); sfx.coin && sfx.coin();
       } else if (e.type === 'exile') {
