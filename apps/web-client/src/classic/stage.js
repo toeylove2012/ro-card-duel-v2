@@ -336,7 +336,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
       el.style.visibility = pendingDraws.has(String(c.uid)) ? 'hidden' : ''; // not drawn yet (its animation is queued)
       const d = cards[c.id], p = L(i); if (H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) warm(cardArtImg(d)); else if (d.type === 'hero') warm(portraitOf(String(c.id).replace(/^job_/, '')));
-      const cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
+      const cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d) + H.skinClass(d)];
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
@@ -462,7 +462,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {
     const d = cards[id]; if (!d) return; const r = $('#reveal');
-    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
+    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
   }
   const LUNGE_END_SCALE = 1.16;
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
@@ -575,7 +575,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   syncElemChart(); const offLang = onLang(syncElemChart); // unsubscribed in destroy()
 
   // ---------- modal ----------
-  const cardEl = (id, extra = '', o = {}) => { const d = cards[id]; return `<div class="card mc is-${d.type} cls-${H.cardClassOf(d)} ${H.rarityOf(d) === 'legend' ? 'is-legend' : ''}" ${extra}>${cardInner(d, o)}</div>`; };
+  const cardEl = (id, extra = '', o = {}) => { const d = cards[id]; return `<div class="card mc is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)} ${H.rarityOf(d) === 'legend' ? 'is-legend' : ''}" ${extra}>${cardInner(d, o)}</div>`; };
   let endT = 0;
   const setModal = (html) => {
     const m = $('#clsModal'); if (m._h === html) return;

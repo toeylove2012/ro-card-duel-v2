@@ -20,3 +20,9 @@ test('high-resolution art: every file listed in HD exists', () => {
   const root = new URL('../../../', import.meta.url), man = JSON.parse(fs.readFileSync(new URL('packages/shared-data/src/assets-manifest.json', root)));
   assert.deepEqual(man.HD.filter((f) => !fs.existsSync(new URL('apps/web-client/public/assets/hd/' + f, root))), []);
 });
+test('painted cards: every picture a skin names exists, and no two cards share a name with an MVP', () => {
+  const root = new URL('../../../apps/web-client/', import.meta.url), src = fs.readFileSync(new URL('src/classic/cardSkin.js', root), 'utf8'), live = fs.readFileSync(new URL('src/shaders/livingArt.js', root), 'utf8');
+  const files = [...src.matchAll(/(?:frame|gold|art): '(\w+)'/g)].map((m) => `assets/cards2/${m[1]}.webp`).concat([...live.matchAll(/(?:tex|mask): '([^']+)'/g)].map((m) => m[1]), ['assets/cards2/pips.webp', 'assets/cards2/pips_gold.webp', 'assets/fonts/bitter-card.woff']);
+  assert.ok(files.length >= 8); assert.deepEqual(files.filter((f) => !fs.existsSync(new URL('public/' + f, root))), []);
+  const mvp = Object.entries(CARDS).filter(([k]) => k.startsWith('mvp_card_')); assert.deepEqual(mvp.filter(([k, d]) => Object.entries(CARDS).some(([j, e]) => j !== k && e.name === d.name)).map(([k]) => k), []);
+});

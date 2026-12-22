@@ -50,7 +50,7 @@ export function mountHistory(X) {
   // Enemy plays: a big readable card on the LEFT side for ~1.4s (size set by --rv-k / --rv-left, see syncReveal)
   function showReveal(d) {
     const r = $('#reveal');
-    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
+    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
     r.className = ''; void r.offsetWidth; r.className = 'show';
   }
 

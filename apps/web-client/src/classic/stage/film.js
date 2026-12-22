@@ -5,7 +5,7 @@ import { createUltimate, planUltimate, ZAN } from '../fx/ultimate.js';
 import { U } from './common.js';
 
 // where the eyes are in the art (0..1), per film
-const FILMS = { samurai: { eyes: [[0.617, 0.285], [0.668, 0.287]] } };
+const FILMS = { samurai: { eyes: [[0.633, 0.277], [0.667, 0.285]] } };
 const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } })();
 
 // (kept here, not in classic.css: the card Inspect screen plays the film too, outside a duel)

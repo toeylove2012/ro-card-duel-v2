@@ -35,6 +35,11 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 ## 2e. Full-screen art
 - Art shown across the screen (cut-ins, films, result screen) must go through `classic/hd.js`. Source art under 512px gets a high-resolution version: `python3 tools/upscale_art.py in.webp assets/hd/<same name>.webp 3`, then add the file name to `HD` in `assets-manifest.json`. New full-screen art should be at least 1200px wide. A face that is not near the top of the picture needs an entry in `FACE`.
 
+## 2f. Painted card frames
+- `classic/cardSkin.js` gives a card a painted frame (`assets/cards2/`): frame picture with blank sockets + art layer that may break out over it + live numbers, name and text. Never bake a number or a word into the picture. Pilot: `mvp_card_samurai`.
+- Colour plan: stone colour + class emblem = class (11 base classes + Neutral), window shape = card type, centre gem = rarity, corner orb = element. The black lava frame is for MVP cards only. Golden = gold frame with a dark text panel.
+- Golden motion of a painted card is its own shader in `shaders/livingArt.js`, drawn by the one shared WebGL context. Fonts: `RO Card` = Bitter (OFL).
+
 ## 3. Single source of truth
 
 - Game constants live in `packages/game-engine/src/rules.js` (`GAME_RULES`). `TURN_SECONDS` is defined there and only there; `apps/web-client` must import it from `@engine/rules.js`, never hard-code it.

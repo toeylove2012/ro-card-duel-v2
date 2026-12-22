@@ -4192,7 +4192,7 @@
   },
   "nj_sw_pet": {
     "id": "nj_sw_pet",
-    "name": "Samurai Specter",
+    "name": "Incantation Samurai",
     "type": "minion",
     "artKey": "art_samurai_specter",
     "cost": 7,
@@ -5138,7 +5138,7 @@
   "mvp_card_samurai": {
     "id": "mvp_card_samurai",
     "cardClass": "neutral",
-    "name": "Incantation Samurai",
+    "name": "Samurai Specter",
     "nameTH": "Samurai Specter",
     "type": "minion",
     "cost": 7,

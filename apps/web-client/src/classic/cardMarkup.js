@@ -6,6 +6,7 @@ import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from './i18n.js';
 import { keepWords, liveText } from './cardText.js';
 import classicCss from './classic.css?raw';
 import frameCss from './cardFrame.css?raw';
+import { skinOf, skinLayers, skinName, skinPips } from './cardSkin.js';
 
 const U = (e, t) => (isTH() ? t : e);
 export const CARD_W = 138, CARD_H = 194;
@@ -71,10 +72,11 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const plainLen = String(txt).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').length + (d.type === 'weapon' ? 8 : 0);
     // every card fits 4 lines: the default size holds 3, so 4-line texts step down a size
     const fit = plainLen > 140 ? ' xl' : plainLen > 66 ? ' lg' : plainLen > 44 ? ' md' : plainLen < 30 ? ' sh' : '';
-    let s = H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
+    const skin = skinOf(d);
+    let s = (skin ? skinLayers(skin, asset) : '') + H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${cardArtImg(d)}" alt="" draggable="false"${o.syncArt ? ' decoding="sync"' : ''}><div class="art-tint" style="background:${H.artBG(art)}"></div><i class="c-fx fx-${fxKind(d, elem)}" aria-hidden="true"></i></div>${H.elemPipHTML(elem)}` +
-      `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
-      `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${keepWords(liveText(txt, o.nums))}</span></div>`;
+      `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${skin ? skinName(dispName, escXml) : nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
+      `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${keepWords(liveText(skin && d.titan ? String(txt).replace(/\.(<\/b>)?$/, '$1') : txt, o.nums))}</span>${skin && d.titan ? skinPips(skin, asset) : ''}</div>`;
     if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, hp > d.hp ? 'buffed' : '');
     else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
@@ -86,7 +88,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     }
     return s;
   }
-  const cardClasses = (d, extra = '') => `card is-${d.type} cls-${H.cardClassOf(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${d.isSecret ? ' is-secret' : ''}${extra ? ' ' + extra : ''}`;
+  const cardClasses = (d, extra = '') => `card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${d.isSecret ? ' is-secret' : ''}${extra ? ' ' + extra : ''}`;
   const cardHTML = (d, o = {}, extra = '', attrs = '') => `<div class="${cardClasses(d, extra)}" ${attrs}>${cardInner(d, o)}</div>`;
   return { cardArtImg, fallbackArt, cardInner, cardHTML, cardClasses };
 }

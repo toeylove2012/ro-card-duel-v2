@@ -79,6 +79,7 @@ export const RARITY_LABELS = {common:'Common', rare:'Rare', epic:'Epic', legend:
 export const rarityOf = (d) => getCardRarity(d);
 export const RARITY_TH = {common:'ทั่วไป', rare:'หายาก', epic:'มหากาพย์', legend:'ตำนาน'};
 export const rarityLabel = (r) => (isTH() ? RARITY_TH[r] : RARITY_LABELS[r]) || r;
+export { skinClass } from './cardSkin.js';
 export function cardClassOf(d){
   if (!d) return 'neutral';
   return d.cardClass || 'neutral';

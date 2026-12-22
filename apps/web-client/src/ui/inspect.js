@@ -3,6 +3,7 @@
 // (lore, set, rarity, Obtain), crafting pedestal below the card (Disenchant | dust crystal | Create) with Undo.
 import { keepWords } from '../classic/cardText.js';
 import { cardKeywords, kwTip } from '../classic/keywords.js';
+import { skinOf } from '../classic/cardSkin.js';
 import { previewFilm } from '../classic/stage/film.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import cards from '@shared/cards.json';
@@ -52,7 +53,7 @@ export function openInspect(host, id, { onClose } = {}) {
   document.getElementById('insOv')?.remove();
   const c = cards[id]; if (!c) return;
   const r = getCardRarity(c), cap = copyCap(id), dis = ARCANE_DUST.disenchant[r], craft = ARCANE_DUST.craft[r].normal;
-  const undo = []; let msg = '';
+  const undo = []; let msg = '', peek = '';
   const ov = document.createElement('div'); ov.id = 'insOv'; ov.className = 'ins-ov'; ov.setAttribute('role', 'dialog');
   (document.body).appendChild(ov);
   const close = () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', render); ov.remove(); onClose && onClose(); };
@@ -78,12 +79,13 @@ export function openInspect(host, id, { onClose } = {}) {
     const cls = (c.cardClass || 'neutral') === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[c.cardClass]?.name || c.cardClass;
     const z = zoom();
     // unowned look: spectral blue when it can be crafted right now, dim grey when Dust is short or it is an MVP card
-    const look = owned ? '' : !c.mvpDrop && (s.dust || 0) >= craft ? ' spectral' : ' dim';
+    const goldNow = peek ? peek === 'gold' : !!(e.golden && !e.normal);
+    const look = owned || peek ? '' : !c.mvpDrop && (s.dust || 0) >= craft ? ' spectral' : ' dim';
     ov.innerHTML = `<div class="ins-bg"></div>
       <button type="button" class="ins-x" aria-label="${L('Close', 'ปิด')}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#ffe7a8" stroke-width="3.2" stroke-linecap="round"/></svg></button>
       <div class="ins-main">
         <div class="ins-cardcol">
-          <div class="ins-cardwrap${look}${e.golden ? ' gold' : ''}"><div class="ins-fx"><span class="rfx" style="--z:${z.toFixed(3)}">${CM.cardHTML(c, {}, e.golden && !e.normal ? 'golden' : '')}</span></div></div>
+          <div class="ins-cardwrap${skinOf(c) ? ' tall' : ''}${look}${goldNow || (e.golden && !peek) ? ' gold' : ''}"><div class="ins-fx"><span class="rfx" style="--z:${z.toFixed(3)}">${CM.cardHTML(c, {}, goldNow ? 'golden' : '')}</span></div></div>
           <div class="ins-count">${n ? `x${n}${e.golden ? ` <b>★${e.golden}</b>` : ''}` : starter ? L('Starter deck card', 'การ์ดเด็คเริ่มต้น') : L('Not owned', 'ยังไม่มี')}</div>
           <div class="ins-pedestal">
             <button type="button" class="ins-btn dis" ${n && !keepStarter ? '' : 'disabled'} title="${keepStarter && n ? L('Starter Original cards cannot be disenchanted', 'การ์ดในเด็คต้นฉบับย่อยไม่ได้') : ''}"><span>${L('Disenchant', 'ย่อยการ์ด')}</span><b>+${disGain}</b></button>
@@ -96,6 +98,7 @@ export function openInspect(host, id, { onClose } = {}) {
         <aside class="ins-parch">
           <h3>${esc(c.name)}</h3>
           ${c.titan && c.titan.some((k) => k.film) ? `<button type="button" class="ins-film">&#9654; ${L('Watch the final skill', 'ดูท่าใหญ่')}</button>` : ''}
+          ${skinOf(c) ? `<button type="button" class="ins-peek">${goldNow ? L('See the normal card', 'ดูแบบปกติ') : L('See the golden card', 'ดูแบบทอง')}</button>` : ''}
           ${lore ? `<p class="ins-flavor">${esc(lore)}</p>` : ''}
           <div class="ins-text">${keepWords(isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || '')}</div>
           ${kws.length ? `<div class="ins-kw">${keepWords(kws.map((k) => kwTip(k)).join(''))}</div>` : ''}
@@ -125,6 +128,7 @@ export function openInspect(host, id, { onClose } = {}) {
       undo.push(snap(st)); const g = en.normal > 0 ? (en.normal--, dis.normal) : (en.golden--, dis.golden); st.dust = (st.dust || 0) + g; saveEcon(st);
       msg = L(`Disenchanted ${c.name} (+${g} Dust)`, `ย่อย ${c.name} แล้ว (+${g} Dust)`); flash('dis'); render();
     };
+    const pb = $('.ins-peek'); if (pb) pb.onclick = (ev) => { ev.stopPropagation(); peek = goldNow ? 'normal' : 'gold'; render(); };
     const fb = $('.ins-film'); if (fb) primeAudio(); // the recorded sounds load while the card is being read
     if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; primeAudio(); const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: c, art: CM.cardArtImg(c), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
     const u = $('.ins-undo'); if (u) u.onclick = () => {
@@ -144,12 +148,14 @@ const CSS = `
 .ins-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;font-family:Georgia,'Noto Sans Thai',serif;color:#3a2410}
 .ins-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,20,10,.55),rgba(4,3,2,.88));backdrop-filter:blur(9px) saturate(.8);-webkit-backdrop-filter:blur(9px) saturate(.8)}
 .ins-titan{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#4a2a14}.ins-titan li{padding:5px 9px;border-left:3px solid #a3182c;background:#a3182c14}.ins-titan li.last{border-color:#d9781a;background:#d9781a1f}
+.ins-peek{display:block;margin:6px auto;min-height:44px;padding:0 20px;border:2px solid #f7d56b;border-radius:4px;background:linear-gradient(180deg,#f7d56b,#a8721a);color:#2a1606;font:800 15px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer}
 .ins-film{display:block;margin:6px auto 10px;min-height:44px;padding:0 20px;border:0;border-left:4px solid #ff2a44;background:linear-gradient(100deg,#1a0a0e,#5a0d1c);color:#fff;font:800 15px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer}
 @media (pointer:coarse){.ins-bg{backdrop-filter:none!important;background:radial-gradient(ellipse at 50% 45%,rgba(24,16,8,.88),rgba(4,3,2,.96))}}
 .ins-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid #e8c476;background:radial-gradient(circle at 40% 35%,#7a5424,#2a1a08);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 0 0 3px #2a1708,0 4px 12px #000c}
 .ins-x:hover{filter:brightness(1.2)}
 .ins-main{position:relative;z-index:1;display:flex;align-items:center;gap:clamp(16px,3vw,48px);max-width:96vw;max-height:96vh}
 .ins-cardcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ins-cardwrap.tall{margin:8px 0 9px}
 .ins-cardwrap{position:relative;animation:insIn .32s cubic-bezier(.2,.9,.3,1.15)}
 .ins-fx{position:relative;isolation:isolate;filter:drop-shadow(0 22px 30px rgba(0,0,0,.75))}
 .ins-cardwrap.spectral .ins-fx{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(3.2) brightness(1.12) contrast(.95) opacity(.85) drop-shadow(0 0 18px rgba(70,190,255,.7))}

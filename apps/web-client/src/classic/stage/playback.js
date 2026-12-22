@@ -315,7 +315,7 @@ export function mountPlayback(X) {
     const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
     const mine = side === 0;
     $('#trBanner').innerHTML = (mine ? '&#10022; ' : '&#9888; ') + U('TRAP TRIGGERED!', 'กับดักทำงาน!') + `<small>${mine ? U('YOUR TRAP', 'กับดักของคุณ') : U('ENEMY TRAP', 'กับดักศัตรู')}</small>`;
-    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}">${cardInner(d, { syncArt: true })}</div>`;
+    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { syncArt: true })}</div>`;
     $('#trSub').textContent = cardTextOf(d).replace(/<[^>]+>/g, '');
     el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
     await pace(1200); el.className = mine ? 'is-player' : ''; await pace(200); $('#trCardWrap').innerHTML = '';
