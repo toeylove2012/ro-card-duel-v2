@@ -140,7 +140,11 @@ const FILM = {
 const TOY = {
   pop: (a, t, n = 1) => { partial(a, t, 300 + n * 60, 0.16, 0.12, 'sine', 420); partial(a, t + 0.02, 620 + n * 90, 0.08, 0.05, 'sine', 300); }, burst: (a, t) => { for (let i = 0; i < 6; i++) partial(a, t + i * 0.045, 500 + i * 150, 0.09, 0.07, 'sine', 380); noise(a, t, 0.12, { f: 2400, vol: 0.08, type: 'bandpass' }); },
   lantern: (a, t, on) => { noise(a, t, on ? 0.35 : 0.14, { f: on ? 500 : 900, to: on ? 1900 : 200, vol: 0.09, attack: 0.02 }); if (on) chime(a, t + 0.05, [880, 1175], 0.015, 0.08, 0.6); }, stone: (a, t) => { thump(a, t, 0.26, 62, 0.8); partial(a, t, 74, 1.1, 0.09, 'triangle', -14); noise(a, t, 0.5, { f: 420, to: 120, vol: 0.1 }); },
-  crystal: (a, t) => chime(a, t, [1568, 2093, 2637, 3136], 0.035, 0.06, 1.2)
+  crystal: (a, t) => chime(a, t, [1568, 2093, 2637, 3136], 0.035, 0.06, 1.2), gems: (a, t) => { chime(a, t, [1175, 1568, 1976, 2637], 0.035, 0.05, 1.3); thump(a, t, 0.08, 210, 0.16); },
+  water: (a, t) => { noise(a, t, 0.5, { f: 1500, to: 520, vol: 0.13, attack: 0.02 }); for (let i = 0; i < 7; i++) partial(a, t + 0.08 + i * 0.06, 620 + Math.random() * 900, 0.08, 0.035, 'sine', 420); },
+  gate: (a, t) => { thump(a, t, 0.2, 150, 0.12); thump(a, t + 0.17, 0.2, 140, 0.14); chime(a, t + 0.34, [784, 1175], 0.02, 0.08, 0.6); }, book: (a, t) => { noise(a, t, 0.2, { f: 3200, to: 1300, vol: 0.07, type: 'bandpass', attack: 0.04 }); chime(a, t + 0.1, [880, 1319, 1760], 0.02, 0.07, 0.8); },
+  apple: (a, t) => { for (let i = 0; i < 4; i++) thump(a, t + i * 0.08, 0.14 - i * 0.025, 230 + i * 30, 0.09); }, rose: (a, t) => { noise(a, t, 0.45, { f: 2600, to: 5200, vol: 0.035, type: 'bandpass', attack: 0.12 }); chime(a, t + 0.05, [1319, 1760], 0.016, 0.09, 0.8); },
+  candle: (a, t) => { noise(a, t, 0.4, { f: 600, to: 2100, vol: 0.1, attack: 0.05 }); }, brazier: (a, t) => { noise(a, t, 0.7, { f: 420, to: 2400, vol: 0.18, attack: 0.05 }); thump(a, t, 0.13, 88, 0.4); }, rubble: (a, t) => { partial(a, t, 180, 0.7, 0.05, 'sawtooth', -90); noise(a, t, 0.6, { f: 700, to: 200, vol: 0.09, attack: 0.15 }); }
 };
 let fire = null; // the rope's crackle: one looped noise with random gusts
 function sizzle(on) {

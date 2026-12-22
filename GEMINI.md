@@ -76,3 +76,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - The turn timer (`TURN_SECONDS`) is opt-in in solo play: the clock button or the phone menu, saved in `localStorage ro_turn_timer_v1`, off by default; PvP always runs it. When it runs, the rules of section 1 still hold (no pause for Graveyard, Forge or Discover). The rope is `stage/rope.js`.
 - Opening: `stage/intro.js` (VS slam, coin, about 3 s, any click skips). While `st.intro` is true no modal opens and no timer runs, so tests wait for `#mullOk`.
 - `stage/boardToys.js`, `stage/cardTilt.js` and `ui/dustFx.js` are decoration only: they never touch the engine, never sit over a playable area and stop moving with reduced motion. Hover tilt uses skew + rotate, never `perspective()` (it blurs the enlarged card).
+
+## 2l. Living board and packs
+- `stage/ambient.js`: one small canvas of air per board (sunlit dust, petals and embers, arcane sparks and mist), 30 fps at most. It halves, then stops, on a slow device, stops after 45 s without input or in a hidden tab, and never runs with reduced motion. `S.airState()` tells why. Add a board = add an entry to `AIR`.
+- Clickable scenery: `SPOTS` in `stage/boardToys.js` (stage coordinates of the painting), its burst in `recipes.js` `toy()`, its sound in `TOY` of `match/sound.js`. Hidden on phones, where a stray tap is likely.
+- Pack reveal: `ui/packFx.js`. Legendary and Golden cards charge, then burst; "Reveal All" plays them one by one after the ordinary cards.

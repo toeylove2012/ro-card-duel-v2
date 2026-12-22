@@ -7,6 +7,7 @@ import { DECK_SIZE, maxCopies, cardAllowedIn as cardAllowed } from '@shared/deck
 import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
 import { audioCtx, isMuted, out, primeAudio, SFX } from '../match/sound.js';
 import { isTH, onLang } from '../classic/i18n.js';
+import { packBurst, packShake, calmFx, CHARGE } from './packFx.js';
 import packCss from './packs.css?raw';
 import { ic } from './icons.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
@@ -85,6 +86,18 @@ const PACK_FULLBLEED = `
 @keyframes pkFloatShake{0%{transform:translateY(0)}20%{transform:translate(-2px,-10px) rotate(-1deg)}40%{transform:translate(4px,-16px) rotate(1.5deg)}55%{transform:translate(-6px,-20px) rotate(-2.5deg)}70%{transform:translate(8px,-22px) rotate(3deg) scale(1.03)}85%{transform:translate(-10px,-24px) rotate(-4deg) scale(1.06)}100%{transform:translate(0,-26px) scale(1.12);filter:brightness(2.2)}}
 @keyframes pkCrack{to{stroke-dashoffset:0}}
 @keyframes pkSpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+/* hover (or finger down) shows what hides in the card; a big one is lifted out of the dark before it turns */
+#packModal.pk-full .pk-slot.peek:not(.revealed) .pk-vortex{opacity:1;transform:scale(1.08)}#packModal.pk-full .pk-slot.peek:not(.revealed) .pk-flipper{transform:translateY(-12px) scale(1.08)}
+#packModal.pk-full .pk-slot[data-gold]:not(.revealed):hover::after,#packModal.pk-full .pk-slot[data-gold].peek:not(.revealed)::after,#packModal.pk-full .pk-slot[data-gold].charge::after{content:'';position:absolute;inset:-14px;border-radius:26px;pointer-events:none;background:linear-gradient(115deg,transparent 32%,#fff2b8cc 46%,#ffd35c99 52%,transparent 66%) 0 0/260% 100%;mix-blend-mode:screen;animation:pkGoldSweep 1.1s linear infinite}
+@keyframes pkGoldSweep{from{background-position:130% 0}to{background-position:-60% 0}}
+#packModal.pk-full .pk-arena.fxon{overflow:visible;z-index:5}#packModal.pk-full .pk-arena::after{content:'';position:absolute;inset:-100vh -100vw;background:#04050cd9;opacity:0;transition:opacity .28s;pointer-events:none;z-index:26}#packModal.pk-full .pk-arena.dim::after{opacity:1}
+#packModal.pk-full .pk-stage{z-index:auto}#packModal.pk-full .pk-slot.charge,#packModal.pk-full .pk-slot.big{z-index:34}
+#packModal.pk-full .pk-slot.dealt.charge{animation:pkRise var(--ch,640ms) cubic-bezier(.3,.1,.3,1) forwards}#packModal.pk-full .pk-slot.charge .pk-vortex{opacity:1;transform:scale(1.12)}
+#packModal.pk-full .pk-slot.dealt.big{animation:pkBig 1.5s cubic-bezier(.2,.9,.25,1)}
+@keyframes pkRise{0%{scale:1}35%{scale:1.12;rotate:0deg}50%{rotate:-1.6deg}60%{rotate:1.9deg}70%{rotate:-2.4deg}80%{rotate:2.8deg}90%{rotate:-3deg}100%{scale:1.2;rotate:0deg}}#packModal.pk-full .pk-stage.row5{--bs:1.16}#packModal.pk-full .pk-front.rf-front .pk-gold-tag{left:50%;right:auto;top:-13px;transform:translateX(-50%)}
+@keyframes pkBig{0%{scale:1.2}14%{scale:calc(var(--bs,1.3) + .08)}30%,72%{scale:var(--bs,1.3)}100%{scale:1}}
+#packModal.pk-full .pk-fx{position:absolute;pointer-events:none}#packModal.pk-full .pk-arena.dim .pk-top-bar{z-index:44}#packModal.pk-full .pk-arena.dim .pk-plaque{opacity:0}
+#packModal.pk-full .pk-slot[data-gold]:not([data-rar="legend"]) .pk-vortex{background:conic-gradient(from 0deg,#fff6cf,#ffc53d,#c27a12,#ffe58a,#e0951d,#fff6cf);box-shadow:0 0 70px #ffc23dcc}
 @media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
 #packModal.pk-full .pk-stage.row5 .pk-slot.dealt{top:46%!important}
 #packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="0"]{left:10%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="1"]{left:30%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="2"]{left:50%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="3"]{left:70%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="4"]{left:90%!important}
@@ -383,7 +396,7 @@ export function mountMeta(box, screen, back) {
     };
     const explodeSfx = () => { [[110, 0.35, 'sawtooth', 0.12, 0], [220, 0.3, 'triangle', 0.14, 0.08], [440, 0.25, 'sine', 0.12, 0.16], [70, 0.55, 'sawtooth', 0.22, 0.36], [523.25, 0.45, 'triangle', 0.16, 0.38], [659.25, 0.45, 'triangle', 0.14, 0.41], [783.99, 0.55, 'sine', 0.15, 0.44]].forEach((a) => tone(...a)); };
     const raritySfx = (rar, golden) => {
-      if (rar === 'legend') SFX.fanfare();
+      if (rar === 'legend') { SFX.fanfare(); SFX.vsSlam && SFX.vsSlam(); } else if (golden) [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.07, i * 0.055));
       if (rar === 'legend') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.75, 'triangle', 0.18, i * 0.07)); tone(261.63, 0.9, 'sawtooth', 0.11, 0.02); }
       else if (rar === 'epic') [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.48, 'triangle', 0.14, i * 0.06));
       else if (rar === 'rare') [392, 493.88, 587.33].forEach((f, i) => tone(f, 0.34, 'sine', 0.13, i * 0.05));
@@ -443,7 +456,7 @@ export function mountMeta(box, screen, back) {
       const stage = $('#pkStage'); stage.innerHTML = ''; stage.classList.add('active'); $('#pkArena').classList.add('is-revealed'); fitStage();
       pk.cards.forEach((item, idx) => {
         const c = cards[item.id] || {};
-        const slot = document.createElement('div'); slot.className = 'pk-slot'; slot.dataset.idx = String(idx); slot.dataset.rar = item.rarity;
+        const slot = document.createElement('div'); slot.className = 'pk-slot'; slot.dataset.idx = String(idx); slot.dataset.rar = item.rarity; if (item.golden) slot.dataset.gold = '1';
         slot.innerHTML = `<div class="pk-vortex"></div><div class="pk-flipper">
           <div class="pk-face pk-back"><img src="${BACK}" alt=""></div>
           <div class="pk-face pk-front rf-front rar-${item.rarity} ${item.golden ? 'is-golden' : ''}">
@@ -452,23 +465,37 @@ export function mountMeta(box, screen, back) {
             ${item.dust ? `<div class="pk-dust-tag">${T(`Max copies · +${item.dust} Dust`, `ครบเพดาน · +${item.dust} Dust`)}</div>` : ''}
           </div></div>`;
         slot.addEventListener('mouseenter', () => { if (!item.revealed) tone({ common: 330, rare: 440, epic: 554.37, legend: 659.25 }[item.rarity] || 330, 0.14, 'sine', 0.05); });
+        // no hover on a phone: the glow shows while the finger is down
+        slot.addEventListener('pointerdown', () => { if (!item.revealed) slot.classList.add('peek'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) slot.addEventListener(ev, () => slot.classList.remove('peek'));
         slot.addEventListener('click', () => reveal(idx, slot));
         stage.appendChild(slot); setTimeout(() => slot.classList.add('dealt'), 30 + idx * 45); // burst out of the altar centre
       });
       $('#pkRevealAllBtn').classList.remove('hidden');
     }
+    // a Legendary or Golden card holds its breath first (light gathers behind its back), then turns over in a burst
     function reveal(idx, slot) {
-      const item = pk.cards[idx]; if (!item || item.revealed) return;
-      item.revealed = true; slot.classList.add('revealed'); raritySfx(item.rarity, item.golden);
+      const item = pk.cards[idx], deck = pk.cards; if (!item || item.revealed) return Promise.resolve();
+      item.revealed = true; const big = item.rarity === 'legend' ? (item.golden ? 'legendgold' : 'legend') : item.golden ? 'golden' : '';
+      if (!big || calmFx()) { turn(item, slot, big); return Promise.resolve(); }
+      const arena = $('#pkArena'), ms = CHARGE[big]; slot.style.setProperty('--ch', ms + 'ms'); slot.classList.add('charge'); arena.classList.add('dim'); packBurst(arena, slot, big);
+      if (item.rarity === 'legend') tone(110, ms / 1000 + 0.1, 'sawtooth', 0.07); [0, 1, 2, 3].forEach((n) => tone(392 * 1.26 ** n, 0.16, 'triangle', 0.06, (n * ms) / 4600));
+      return new Promise((done) => setTimeout(() => { if (!wrap.isConnected || pk.cards !== deck) return done(); slot.classList.remove('charge'); turn(item, slot, big); packShake($('.pk-shell'), item.rarity === 'legend' ? 13 : 6); setTimeout(() => { if (!wrap.querySelector('.pk-slot.charge')) arena.classList.remove('dim'); done(); }, item.rarity === 'legend' ? 1100 : 480); }, ms));
+    }
+    function turn(item, slot, big) {
+      slot.classList.add('revealed'); if (big) { slot.classList.add('big'); setTimeout(() => slot.classList.remove('big'), 1500); } raritySfx(item.rarity, item.golden);
       const col = { common: '#e2e8f0', rare: '#3b82f6', epic: '#a855f7', legend: '#fbbf24' }[item.rarity];
       const ring = document.createElement('div'); ring.className = 'pk-burst-ring'; ring.style.border = `4px solid ${col}`; ring.style.boxShadow = `0 0 28px ${col}`; slot.appendChild(ring); setTimeout(() => ring.remove(), 580);
-      if (item.rarity !== 'common') {
-        const L = isTH() ? { rare: '★ หายาก (RARE)! ★', epic: '✦ มหากาพย์ (EPIC)! ✦', legend: '🌟 ระดับตำนาน (LEGENDARY)! 🌟' } : { rare: '★ RARE! ★', epic: '✦ EPIC! ✦', legend: '🌟 WHOA! LEGENDARY! 🌟' };
-        const b = $('#pkBanner'); b.className = `pk-banner show rar-${item.rarity}`; b.textContent = (item.golden ? '✨ GOLDEN ' : '') + L[item.rarity];
+      if (item.rarity !== 'common' || item.golden) {
+        const L = isTH() ? { common: 'การ์ดทอง!', rare: 'หายาก!', epic: 'มหากาพย์!', legend: 'ระดับตำนาน!' } : { common: 'GOLDEN!', rare: 'RARE!', epic: 'EPIC!', legend: 'LEGENDARY!' };
+        const b = $('#pkBanner'); b.className = 'pk-banner'; void b.offsetWidth; b.className = `pk-banner show rar-${item.golden && item.rarity !== 'legend' ? 'legend' : item.rarity}`; b.textContent = (item.golden && item.rarity !== 'common' ? (isTH() ? 'ทอง · ' : 'GOLDEN ') : '') + L[item.rarity]; clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), item.rarity === 'legend' ? 2200 : 1300); // it sits over the middle card: say it and go
       }
-      if (pk.cards.every((x) => x.revealed)) { $('#pkRevealAllBtn').classList.add('hidden'); $('#pkDoneBtn').classList.remove('hidden'); }
+      if ([...wrap.querySelectorAll('.pk-slot')].every((x) => x.classList.contains('revealed'))) { $('#pkRevealAllBtn').classList.add('hidden'); $('#pkDoneBtn').classList.remove('hidden'); }
     }
-    const revealAll = () => wrap.querySelectorAll('#pkStage .pk-slot').forEach((slot, i) => setTimeout(() => reveal(i, slot), i * 110));
+    let bannerT = 0, allT = false; // Reveal All: ordinary cards ripple open, each big one gets its own moment, last
+    async function revealAll() {
+      if (allT) return; allT = true; const deck = pk.cards, left = [...wrap.querySelectorAll('#pkStage .pk-slot')].map((slot, i) => ({ slot, i, w: (deck[i].rarity === 'legend' ? 2 : 0) + (deck[i].golden ? 1 : 0) })).filter((x) => !deck[x.i].revealed).sort((a, b) => a.w - b.w);
+      for (const x of left) { if (!wrap.isConnected || pk.cards !== deck) break; await reveal(x.i, x.slot); await new Promise((r) => setTimeout(r, x.w ? 160 : 110)); } allT = false;
+    }
     // drag the pack onto the altar (a plain click also opens)
     const stack = $('#pkStack'), ghost = $('#pkDragGhost'), altar = $('#pkAltar');
     stack.addEventListener('pointerdown', (e) => {
@@ -492,7 +519,7 @@ export function mountMeta(box, screen, back) {
       if (e.code === 'Escape') return close();
       if (e.code !== 'Space') return; e.preventDefault();
       if (pk.opening) return;
-      if (!pk.cards.length) open(); else if (pk.cards.some((x) => !x.revealed)) revealAll(); else { reset(); open(); }
+      if (!pk.cards.length) open(); else if (pk.cards.some((x) => !x.revealed)) revealAll(); else if (!allT && !wrap.querySelector('.pk-slot.charge')) { reset(); open(); }
     };
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('keydown', onKey); window.addEventListener('resize', fitStage);
     function close(next) {
