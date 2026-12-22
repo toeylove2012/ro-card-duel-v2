@@ -1840,3 +1840,8 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot > #locCutscene .lc-cutin-bg{inset:calc(-44px * var(--sc,1))}
 #clsRoot > #mvpDrop{position:fixed;inset:0;width:100vw;height:100dvh;z-index:13}
 #clsRoot > #mvpDrop > .md-banner,#clsRoot > #mvpDrop > .md-card-wrap,#clsRoot > #mvpDrop > .md-name,#clsRoot > #mvpDrop > .md-saved,#clsRoot > #mvpDrop > .md-collect{zoom:var(--sc,1)}
+
+/* persistent ground decals (scorch / frost / cracks): under the minions, shakes with the board */
+#vfxDecal{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:4}
+/* ?fps=1 profiling overlay */
+#fpsMeter{position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top,0px));z-index:9999;pointer-events:none;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#9dffb4;font:600 11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre}

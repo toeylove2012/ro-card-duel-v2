@@ -95,7 +95,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const S = {};
   let MASTERY = { golden: false };
   const VFX = createVFX({ $, SFX: sfx, triggerShake, sleep, centerOf });
-  VFX.start();
+  VFX.start(); S.VFX = VFX; // (QA reads VFX.stats())
 
   // ---------- reconcile helpers ----------
   const setClass = (el, c) => { if (el.className !== c) el.className = c; };
@@ -263,6 +263,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[0], L = handLayout(P.hand.length);
     if (!P.hand.length && handOpen) setHandOpen(false);
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
+      el.style.visibility = pendingDraws.has(String(c.uid)) ? 'hidden' : ''; // not drawn yet (its animation is queued)
       const d = cards[c.id], p = L(i), cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d)];
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
@@ -579,7 +580,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const deckPulse = (o) => { const dk = $('#deck-' + o); if (!dk) return; dk.classList.remove('dl-pulse'); void dk.offsetWidth; dk.classList.add('dl-pulse'); setTimeout(() => dk.classList.remove('dl-pulse'), 900); };
   // your draw: back at the deck -> flips while flying to the showcase -> held to read -> glides into the hand
   async function animDrawMine(id, uid) {
-    const d = cards[id]; if (!d) return;
+    const d = cards[id]; if (!d) { pendingDraws.delete(String(uid)); return; }
     const inHand = uid != null ? $(`#hand .card[data-uid="${uid}"]`) : null;
     if (inHand) inHand.style.visibility = 'hidden';
     const el = dlCard(d, true), from = centerOf($('#deck-0')), sp = showSpot(0);
@@ -588,7 +589,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       await pace(300); // read hold
       const tgt = inHand || $('#hand'), to = centerOf(tgt), tk = inHand ? Math.max(0.3, inHand.getBoundingClientRect().width / (CARD_W * SCALE)) : 0.5;
       await dlAnim(el, [{ transform: dlT(sp, sp.k, 0) }, { transform: dlT({ x: (sp.x + to.x) / 2, y: Math.max(to.y, sp.y) - 40 }, (sp.k + tk) / 2, 0), offset: 0.5 }, { transform: dlT(to, tk, 0) }], 280, 'ease-in');
-    } finally { el.remove(); if (inHand) inHand.style.visibility = ''; }
+    } finally {
+      el.remove(); pendingDraws.delete(String(uid));
+      const now = uid != null ? $(`#hand .card[data-uid="${uid}"]`) : null; // the node may have been re-created meanwhile
+      if (now) now.style.visibility = ''; if (inHand && inHand !== now) inHand.style.visibility = '';
+    }
   }
   // the enemy's draw: a card back from its deck into its hand
   async function animDrawFoe() {
@@ -653,10 +658,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   // Replays engine events as a paced animation queue. `refresh` re-renders the (already final) state at the
   // right moments; minions that died are kept as corpses until their own death animation.
+  // cards you are about to draw are already in g.players[0].hand (the engine resolved instantly): keep them hidden in
+  // every hand render until their own draw animation lands them, so nothing appears in hand before it is drawn
+  const pendingDraws = new Set();
+  // called synchronously when events are queued (before any other render can show the drawn cards)
+  S.markPendingDraws = (evs) => { for (const e of evs) if (e.type === 'draw' && e.side === 0 && e.uid != null) pendingDraws.add(String(e.uid)); };
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true;
+    S.markPendingDraws(evs);
+    const mine = evs.filter((e) => e.type === 'draw' && e.side === 0 && e.uid != null).map((e) => String(e.uid));
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { S.animating = false; clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { S.animating = false; for (const u of mine) { pendingDraws.delete(u); const el = rootEl.querySelector(`#hand .card[data-uid="${u}"]`); if (el) el.style.visibility = ''; } /* only this chain's draws: a queued chain keeps its own hidden */ clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   async function playEvents2(g, evs, snap, refresh) {
     let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; snap0 = snap;
@@ -705,6 +717,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (isSpell) { // wind-up at the caster for EVERY spell (secrets included), then the effect resolves
           const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
           VFX.castWindup(heroPt(e.side), style);
+          if ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend') VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim
           await pace(420);
           const k = groupEnd(i), grp = evs.slice(i + 1, k);
           const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side));

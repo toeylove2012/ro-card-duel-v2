@@ -593,7 +593,7 @@ export function mountHub(root) {
       const evs = [...g.events]; g.events.length = 0;
       if (!evs.length) { render(); return st.fx; }
       if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
-      st.pendingFx++; S.animating = true;
+      st.pendingFx++; S.animating = true; if (S.markPendingDraws) S.markPendingDraws(evs); // drawn cards stay hidden until their draw animation
       st.fx = st.fx.then(() => (st.gone ? null : S.playEvents(g, evs, st.snap, render))).catch(() => {})
         .then(() => { st.pendingFx--; if (!st.gone) render(); });
       return st.fx;

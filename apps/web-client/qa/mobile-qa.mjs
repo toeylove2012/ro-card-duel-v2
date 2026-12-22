@@ -158,6 +158,26 @@ async function uxChecks(page, vp) {
   // Lifesteal attack -> heal: the pink bolt path runs without errors (page errors fail the run)
   const lsMs = await timed((u) => { const T = window.__T, g = T.g, a = g.players[0].board.find((m) => m.uid === u.a) || g.players[0].board[0]; if (!a) return; a.lifesteal = true;
     g.events.push({ type: 'attack', from: { side: 0, kind: 'minion', uid: a.uid }, to: { side: 1, kind: 'minion', uid: u.t } }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u.t }, amt: 1 }, { type: 'heal', ref: { side: 0, kind: 'hero' }, amt: 1 }); T.afterAction(); }, { a: -1, t: e2 });
+  // ---- a drawn card never shows in hand before its draw animation lands it ----
+  const pd = await page.evaluate(async () => {
+    const T = window.__T, P = T.g.players[0]; const c1 = { uid: T.g.uid++, id: 'rz_tok_wisp' }, c2 = { uid: T.g.uid++, id: 'rz_tok_wisp' }; P.hand.push(c1, c2);
+    T.g.events.push({ type: 'draw', side: 0, id: c1.id, uid: c1.uid }, { type: 'draw', side: 0, id: c2.id, uid: c2.uid }); T.afterAction(); T.render(); // an extra render right away must not reveal them
+    const vis = (u) => { const e = document.querySelector(`#hand .card[data-uid="${u}"]`); return e ? getComputedStyle(e).visibility : 'none'; };
+    const early = [vis(c1.uid), vis(c2.uid)]; await new Promise((r) => setTimeout(r, 300)); const mid = vis(c2.uid);
+    for (let k = 0; k < 120 && T.st.pendingFx; k++) await new Promise((r) => setTimeout(r, 50));
+    return { early, mid, late: [vis(c1.uid), vis(c2.uid)] }; });
+  if (pd.early.some((v) => v !== 'hidden') || pd.mid !== 'hidden') fail(vp, 'draw', `drawn card visible in hand too early: ${JSON.stringify(pd)}`);
+  if (pd.late.some((v) => v !== 'visible')) fail(vp, 'draw', `drawn card never revealed in hand: ${JSON.stringify(pd.late)}`);
+  // ---- VFX: decals appear on impact, the stage dims for an AoE, and the loop sleeps when everything has faded ----
+  const vx = await page.evaluate(async (u) => { const T = window.__T, V = T.S.VFX; if (!V || !V.stats) return null;
+    T.g.events.push({ type: 'play', side: 0, id: 'sig_meltdown', target: null }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u[0] }, amt: 1 }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u[1] }, amt: 1 }); T.afterAction();
+    let decals = 0, dim = 0; for (let k = 0; k < 80 && (T.st.pendingFx || k < 10); k++) { const s = V.stats(); decals = Math.max(decals, s.decals); dim = Math.max(dim, s.dim); await new Promise((r) => setTimeout(r, 40)); }
+    let idle = false; for (let k = 0; k < 80 && !idle; k++) { idle = V.stats().idle; if (!idle) await new Promise((r) => setTimeout(r, 50)); }
+    return { decals, dim, idle }; }, [e1, e3]);
+  if (vx) {
+    if (vx.dim < 0.1) fail(vp, 'vfx', `AoE did not dim the stage (peak ${vx.dim.toFixed(2)})`);
+    if (!vx.idle) fail(vp, 'vfx', 'VFX loop never went idle after effects faded');
+  } else fail(vp, 'vfx', 'VFX stats not exposed');
   // ---- full-screen layers cover the whole viewport (no side margins on 21:9) ----
   const cover = await page.evaluate(async () => {
     const full = (el) => { if (!el) return 'missing'; const r = el.getBoundingClientRect(); return Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1.5 && Math.abs(r.height - innerHeight) < 1.5 ? 'ok' : `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} vs ${innerWidth}x${innerHeight}`; };
@@ -199,7 +219,7 @@ async function uxChecks(page, vp) {
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
   if (dec !== 'sync') fail(vp, 'art', `reveal image decoding = ${dec}`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
-  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, minion fx +${fx1.aoe - fx0.aoe} AoE / +${fx1.proj - fx0.proj} bolts, draw ${drawMs}ms, shuffle fan ${gapPx.toFixed(0)}px, float stack ${fl.length}, stat bump, single WEAK!, trap class ${String(trapCls).match(/cls-\S+/)}, overlays full-viewport`);
+  if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} feel: AoE x3 ${aoe}ms, barrage x6 ${bar}ms, minion fx +${fx1.aoe - fx0.aoe} AoE / +${fx1.proj - fx0.proj} bolts, draw ${drawMs}ms, shuffle fan ${gapPx.toFixed(0)}px, float stack ${fl.length}, stat bump, single WEAK!, draws hidden until drawn, vfx dim ${vx && vx.dim.toFixed(2)} / decals ${vx && vx.decals} / idle ${vx && vx.idle}, trap class ${String(trapCls).match(/cls-\S+/)}, overlays full-viewport`);
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.render(); });
   if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} ux: corpse in place (${samples.length} frames), History pair -3 + X (${pair && Math.round(pair.w)}px), hidden Secret '(?)', spell wind-up ${ms}ms`);
 }

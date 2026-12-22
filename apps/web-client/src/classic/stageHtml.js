@@ -6,6 +6,7 @@ export const STAGE_INNER = `  <div id="shaker">
       <div id="envSeam"></div>
     </div>
     <div id="arenaGlow"></div>
+    <canvas id="vfxDecal" width="1600" height="900" aria-hidden="true"></canvas>
 
     <div id="enemyHand"></div>
     <div id="enemyHandCount"></div>

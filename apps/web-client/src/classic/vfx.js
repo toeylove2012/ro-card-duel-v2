@@ -4,9 +4,35 @@ const VFX = (() => {
   const cv = $('#vfxCanvas');
   const ctx = cv.getContext('2d');
   const W = 1600, H = 900, MAX_PARTICLES = 260;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)); // was referenced but never defined: every particle frame threw
   let particles = [], rings = [], slashes = [], bolts = [], pillars = [], shards = [], projList = [], runes = [], flares = [], ambient = [];
   let screenFlash = {a:0, color:'#fff'};
   let rafId = 0, lastT = 0, freezeUntil = 0;
+  // ---- ground decals: their own canvas UNDER the minions (#vfxDecal), source-over, linger ~1.6s then fade ----
+  const dcv = $('#vfxDecal'), dctx = dcv ? dcv.getContext('2d') : null;
+  let decals = [];
+  // ---- stage dim: a soft vignette (source-over) under the additive effects so they pop ----
+  let dim = { a: 0, peak: 0, t: 0, inT: 0.3, hold: 0.5, outT: 0.6, on: false };
+  // ---- optional sprite textures: assets/vfx/<name>.webp|png; draw with drawImage when loaded, else Canvas 2D primitives ----
+  const SPRITES = {}; // name -> HTMLImageElement (only once loaded)
+  function loadSprite(name, file){
+    if (SPRITES[name]) return;
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { SPRITES[name] = im; }); };
+    im.onerror = () => { SPRITES[name] = null; }; // missing / broken -> primitives
+    im.src = `assets/vfx/${file || name + '.webp'}`;
+  }
+  // only sprites listed in assets/vfx/manifest.json are requested (no 404 probing when the folder is empty)
+  function loadSpriteManifest(){
+    try { fetch('assets/vfx/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((m) => {
+      const list = (m && m.sprites) || {}; for (const [name, file] of Object.entries(list)) if (typeof file === 'string') loadSprite(name, file);
+    }).catch(() => {}); } catch {}
+  }
+  const sprite = (name) => SPRITES[name] || null;
+  // ---- ?fps=1 profiling overlay ----
+  const FPS_ON = (() => { try { return new URLSearchParams(location.search).get('fps') === '1'; } catch { return false; } })();
+  let fpsEl = null, fpsFrames = 0, fpsT0 = 0, fpsCost = 0, fpsShown = '';
+  if (FPS_ON) { fpsEl = document.createElement('div'); fpsEl.id = 'fpsMeter'; fpsEl.textContent = 'VFX idle'; document.body.appendChild(fpsEl); }
   let envPalTop = null, envPalBot = null;
   function setEnvThemes(topCols, botCols){ envPalTop = topCols; envPalBot = botCols; }
 
@@ -37,12 +63,15 @@ const VFX = (() => {
   };
 
   function addFlash(color, alpha=0.22){
+    start();
     if (alpha > screenFlash.a){ screenFlash.a = Math.min(0.45, alpha); screenFlash.color = color; }
   }
   function addFlare(x, y, size, pal, opts={}){
+    start();
     flares.push({x, y, size, pal, life: opts.life||0.28, maxLife: opts.life||0.28, rays: opts.rays||4, rot: opts.rot ?? (Math.random()*Math.PI*0.5)});
   }
   function addRune(x, y, maxR, pal, opts={}){
+    start();
     runes.push({
       x, y, r: opts.startR || maxR*0.25, maxR, pal,
       life: opts.life||0.65, maxLife: opts.life||0.65,
@@ -51,6 +80,7 @@ const VFX = (() => {
     });
   }
   function spawnParticles(x, y, count, pal, opts={}){
+    start();
     const {speed=180, spread=Math.PI*2, angle=0, life=0.55, size=4, gravity=0, drag=0.94, shape='dot'} = opts;
     const room = Math.max(0, MAX_PARTICLES - particles.length);
     const n = Math.min(count, room);
@@ -69,9 +99,11 @@ const VFX = (() => {
     }
   }
   function addRing(x, y, maxR, color, opts={}){
+    start();
     rings.push({x, y, r: opts.startR||10, maxR, color, lw: opts.lw||6, life: opts.life||0.42, maxLife: opts.life||0.42, rx: opts.rx||1, ry: opts.ry||1});
   }
   function addSlash(x, y, style='physical', angle=null, wide=false){
+    start();
     const pal = PAL[style] || PAL.physical;
     const ang = angle!=null ? angle : (-0.72 + (Math.random()-0.5)*0.55);
     slashes.push({x, y, angle: ang, len: wide ? 240 : (118 + Math.random()*32), life: 0.32, maxLife: 0.32, pal, wide});
@@ -93,6 +125,7 @@ const VFX = (() => {
     return pts;
   }
   function addLightning(a, b, style='lightning'){
+    start();
     const pal = PAL[style] || PAL.lightning;
     const main = makeBoltPoints(a.x, a.y, b.x, b.y, 40, 12);
     const bp1 = main[3 + Math.floor(Math.random()*3)];
@@ -114,7 +147,7 @@ const VFX = (() => {
     for (let i=0; i<22; i++){
       const a = (Math.PI*2*i)/22 + (Math.random()-0.5)*0.22;
       const sp = 155 + Math.random()*230;
-      shards.push({x: pt.x + Math.cos(a)*26, y: pt.y + Math.sin(a)*26, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 55, rot: Math.random()*Math.PI*2, vrot: (Math.random()-0.5)*16, size: 7 + Math.random()*8, life: 0.58 + Math.random()*0.22, maxLife: 0.8, color: i%3===0 ? '#ffffff' : (i%2===0 ? '#fff5b8' : '#ffd042')});
+      start(); shards.push({x: pt.x + Math.cos(a)*26, y: pt.y + Math.sin(a)*26, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 55, rot: Math.random()*Math.PI*2, vrot: (Math.random()-0.5)*16, size: 7 + Math.random()*8, life: 0.58 + Math.random()*0.22, maxLife: 0.8, color: i%3===0 ? '#ffffff' : (i%2===0 ? '#fff5b8' : '#ffd042')});
     }
     spawnParticles(pt.x, pt.y, 18, PAL.holy, {speed:240, life:0.48, size:4.2, shape:'star'});
   }
@@ -127,7 +160,7 @@ const VFX = (() => {
     for (let i=0; i<12; i++){
       const a = (Math.PI*2*i)/12 + (Math.random()-0.5)*0.3;
       const sp = 110 + Math.random()*160;
-      shards.push({x: pt.x + Math.cos(a)*16, y: pt.y + Math.sin(a)*16, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 45, rot: Math.random()*Math.PI*2, vrot: (Math.random()-0.5)*12, size: 6 + Math.random()*6, life: 0.5 + Math.random()*0.2, maxLife: 0.7, color: i%2===0 ? '#e6fbff' : '#6ed6ff'});
+      start(); shards.push({x: pt.x + Math.cos(a)*16, y: pt.y + Math.sin(a)*16, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 45, rot: Math.random()*Math.PI*2, vrot: (Math.random()-0.5)*12, size: 6 + Math.random()*6, life: 0.5 + Math.random()*0.2, maxLife: 0.7, color: i%2===0 ? '#e6fbff' : '#6ed6ff'});
     }
     spawnParticles(pt.x, pt.y, 20, PAL.ice, {speed:190, life:0.52, size:4.2, gravity:35, shape:'star'});
   }
@@ -177,7 +210,7 @@ const VFX = (() => {
     if (!pt) return;
     const pal = {core:'#ffffff', mid:color, edge:'#d89a38'};
     addRune(pt.x, pt.y+18, 92, pal, {life:0.56, ry:0.56, sides:6, vrot:2.2});
-    pillars.push({x: pt.x, y: pt.y+12, w: 64, life: 0.34, maxLife: 0.34, pal});
+    start(); pillars.push({x: pt.x, y: pt.y+12, w: 64, life: 0.34, maxLife: 0.34, pal});
     addFlare(pt.x, pt.y, 58, pal, {life:0.24, rays:4});
     addRing(pt.x, pt.y+14, 92, color, {lw:5, life:0.44, rx:1.2, ry:0.62});
     spawnParticles(pt.x, pt.y, 18, pal, {speed:185, life:0.48, size:3.8, gravity:-30, shape:'star'});
@@ -222,7 +255,7 @@ const VFX = (() => {
   function jobChange(pt, tier=2){
     if (!pt) return;
     const pal = tier>=3 ? {core:'#ffffff', mid:'#f0a8ff', edge:'#ffb833', glow:'rgba(240,165,255,.28)'} : PAL.holy;
-    pillars.push({x: pt.x, y: pt.y+20, w: 175, life: 1.25, maxLife: 1.25, pal});
+    start(); pillars.push({x: pt.x, y: pt.y+20, w: 175, life: 1.25, maxLife: 1.25, pal});
     addRune(pt.x, pt.y+18, 175, pal, {life:1.1, ry:0.52, sides:8, vrot:2.0});
     addRune(pt.x, pt.y+18, 120, PAL.holy, {life:0.95, ry:0.52, sides:6, vrot:-2.6});
     addFlare(pt.x, pt.y-10, 128, pal, {life:0.45, rays:8});
@@ -263,6 +296,10 @@ const VFX = (() => {
           clearTimeout(failTimer);
           const idx = projList.indexOf(item);
           if (idx !== -1) projList.splice(idx, 1);
+          // ground mark where it lands (under the units): fire scorches, ice frosts, poison pools
+          if (style==='fire') addDecal(b.x, b.y + 24, 'scorch', 56);
+          else if (style==='ice') addDecal(b.x, b.y + 24, 'frost', 60);
+          else if (style==='poison') addDecal(b.x, b.y + 24, 'poison', 54);
           if (style==='shadow' || style==='poison'){
             addSlash(b.x, b.y, style);
             if (style==='poison') poisonBurst(b);
@@ -283,14 +320,19 @@ const VFX = (() => {
         }
       };
       const failTimer = setTimeout(() => item.onDone(), Math.round(dur * 1000) + 320);
-      projList.push(item);
+      start(); projList.push(item);
     });
   }
   async function castAoE(side, style='arcane'){
     const boardEl = $('#board-'+side);
     const center = boardEl ? centerOf(boardEl) : {x:800, y:side===1?270:445};
     const pal = PAL[style] || PAL.arcane;
+    stageDim(0.26, 0.7); // the board darkens a touch so the sweep pops
     addRune(center.x, center.y+10, 340, pal, {life:0.95, ry:0.28, sides:8, vrot:1.5});
+    if (style !== 'fire'){ // fire's own meteors scorch where they land
+      const kind = style === 'ice' ? 'frost' : style === 'poison' ? 'poison' : (style === 'physical' || style === 'earth' || style === 'lightning') ? 'crack' : null;
+      if (kind) for (let i=0; i<4; i++) addDecal(center.x - 390 + i*260 + (Math.random()-0.5)*50, center.y + 30 + (Math.random()-0.5)*20, kind, 70);
+    }
     if (style === 'fire'){
       SFX.fire();
       for (let i=0; i<6; i++){
@@ -334,7 +376,7 @@ const VFX = (() => {
     } else if (style === 'holy'){
       for (let i=0; i<5; i++){
         const tx = 380 + i*210;
-        pillars.push({x:tx, y:center.y+14, w:112, life:0.75, maxLife:0.75, pal:PAL.holy});
+        start(); pillars.push({x:tx, y:center.y+14, w:112, life:0.75, maxLife:0.75, pal:PAL.holy});
         addFlare(tx, center.y, 74, PAL.holy, {life:0.32, rays:8});
         spawnParticles(tx, center.y, 16, PAL.holy, {speed:190, life:0.55, size:4.2, gravity:-40, shape:'star'});
         await sleep(46);
@@ -365,14 +407,76 @@ const VFX = (() => {
     ctx.fill(); ctx.restore();
   }
 
+  // ---- decals (own canvas under the units, source-over: dark / rich bodies) ----
+  function addDecal(x, y, kind='scorch', size=70, opts={}){
+    if (!dctx || !Number.isFinite(x)) return; start();
+    if (decals.length > 24) decals.shift();
+    decals.push({x, y, kind, size, rot: Math.random()*Math.PI*2, life: opts.life || 1.7, maxLife: opts.life || 1.7, seed: Math.random()*1000});
+  }
+  function drawDecal(d, a){
+    const c = dctx, sz = d.size, img = sprite('decal_' + d.kind);
+    c.save(); c.translate(d.x, d.y); c.rotate(d.rot); c.scale(1, 0.55); c.globalAlpha = a;
+    if (img){ c.drawImage(img, -sz, -sz, sz*2, sz*2); c.restore(); return; }
+    const rnd = (k) => { const v = Math.sin(d.seed + k*12.9898)*43758.5453; return v - Math.floor(v); };
+    if (d.kind === 'frost'){
+      const g = c.createRadialGradient(0,0,2,0,0,sz); g.addColorStop(0,'rgba(235,250,255,.75)'); g.addColorStop(.55,'rgba(150,210,245,.45)'); g.addColorStop(1,'rgba(120,190,240,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0,0,sz,0,Math.PI*2); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;
+      for (let k=0; k<7; k++){ const an = k*Math.PI*2/7 + rnd(k)*0.4, l = sz*(0.5+rnd(k+9)*0.4); c.beginPath(); c.moveTo(0,0); c.lineTo(Math.cos(an)*l, Math.sin(an)*l); c.moveTo(Math.cos(an)*l*0.6, Math.sin(an)*l*0.6); c.lineTo(Math.cos(an+0.35)*l*0.82, Math.sin(an+0.35)*l*0.82); c.stroke(); }
+    } else if (d.kind === 'crack'){
+      c.strokeStyle = 'rgba(20,12,6,.85)'; c.lineWidth = 3.2; c.lineCap = 'round';
+      for (let k=0; k<6; k++){ let px=0, py=0, an = k*Math.PI/3 + rnd(k)*0.6; c.beginPath(); c.moveTo(0,0);
+        for (let j=1; j<=4; j++){ an += (rnd(k*7+j)-0.5)*0.8; px += Math.cos(an)*sz*0.24; py += Math.sin(an)*sz*0.24; c.lineTo(px,py); } c.stroke(); }
+      const g = c.createRadialGradient(0,0,1,0,0,sz*0.45); g.addColorStop(0,'rgba(10,6,2,.55)'); g.addColorStop(1,'rgba(10,6,2,0)'); c.fillStyle = g; c.beginPath(); c.arc(0,0,sz*0.45,0,Math.PI*2); c.fill();
+    } else if (d.kind === 'poison'){
+      const g = c.createRadialGradient(0,0,2,0,0,sz); g.addColorStop(0,'rgba(40,90,20,.75)'); g.addColorStop(.6,'rgba(80,160,40,.4)'); g.addColorStop(1,'rgba(60,140,30,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0,0,sz,0,Math.PI*2); c.fill();
+    } else { // scorch: charred body + dying ember rim
+      const g = c.createRadialGradient(0,0,2,0,0,sz); g.addColorStop(0,'rgba(12,6,2,.82)'); g.addColorStop(.55,'rgba(40,18,6,.55)'); g.addColorStop(.85,'rgba(120,40,8,.22)'); g.addColorStop(1,'rgba(60,20,4,0)');
+      c.fillStyle = g; c.beginPath();
+      for (let k=0; k<=14; k++){ const an = k*Math.PI*2/14, r = sz*(0.78 + rnd(k)*0.28); if (k) c.lineTo(Math.cos(an)*r, Math.sin(an)*r); else c.moveTo(Math.cos(an)*r, Math.sin(an)*r); }
+      c.fill();
+    }
+    c.restore();
+  }
+  function stepDecals(dt){
+    if (!dctx) return;
+    if (!decals.length){ if (dcv._dirty){ dctx.clearRect(0, 0, W, H); dcv._dirty = false; } return; }
+    dctx.clearRect(0, 0, W, H); dcv._dirty = true; dctx.globalCompositeOperation = 'source-over';
+    for (let i=decals.length-1; i>=0; i--){
+      const d = decals[i]; d.life -= dt; if (d.life <= 0){ decals.splice(i,1); continue; }
+      const u = 1 - d.life/d.maxLife, a = u < 0.08 ? u/0.08 : u > 0.62 ? Math.max(0, (1-u)/0.38) : 1; // pop in, linger, fade smoothly
+      drawDecal(d, a);
+    }
+  }
+  // ---- stage dim (Hearthstone-style contrast for big moments) ----
+  function stageDim(peak=0.24, hold=0.5, inT=0.3, outT=0.6){
+    start(); peak = clamp(peak, 0.1, 0.32);
+    if (dim.on && dim.a > 0.01) { dim.peak = Math.max(dim.peak, peak); dim.t = Math.min(dim.t, dim.inT); dim.hold = Math.max(dim.hold, hold); return; }
+    dim = { a: 0, peak, t: 0, inT, hold, outT, on: true };
+  }
+  function stepDim(dt){
+    if (!dim.on) return;
+    dim.t += dt; const e = (x) => x*x*(3-2*x);
+    if (dim.t < dim.inT) dim.a = dim.peak * e(dim.t/dim.inT);
+    else if (dim.t < dim.inT + dim.hold) dim.a = dim.peak;
+    else if (dim.t < dim.inT + dim.hold + dim.outT) dim.a = dim.peak * (1 - e((dim.t - dim.inT - dim.hold)/dim.outT));
+    else { dim.a = 0; dim.on = false; return; }
+    const g = ctx.createRadialGradient(W/2, H/2, H*0.18, W/2, H/2, W*0.62);
+    g.addColorStop(0, `rgba(4,6,12,${(dim.a*0.55).toFixed(3)})`); g.addColorStop(1, `rgba(4,6,12,${Math.min(0.42, dim.a*1.5).toFixed(3)})`);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const busy = () => particles.length || rings.length || slashes.length || bolts.length || pillars.length || shards.length || projList.length || runes.length || flares.length || decals.length || dim.on || screenFlash.a > 0.005 || performance.now() < freezeUntil;
   function step(now){
-    rafId = requestAnimationFrame(step);
+    const t0 = performance.now();
     try {
     const dt = now < freezeUntil ? 0 : Math.min(0.05, (now - (lastT||now))/1000);
     lastT = now;
+    stepDecals(dt);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    stepDim(dt);              // source-over: the dark body first...
+    ctx.globalCompositeOperation = 'lighter'; // ...then bright energy (flashes, sparks, runes, rings) adds on top
 
     // 1. Subtle screen flash bloom
     if (screenFlash.a > 0.005){
@@ -524,6 +628,8 @@ const VFX = (() => {
       const al = Math.max(0, 1 - u);
       const sz = f.size * Math.max(0.1, sc);
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + u*0.6);
+      const fim = sprite('flare');
+      if (fim){ ctx.globalAlpha = al; ctx.drawImage(fim, -sz, -sz, sz*2, sz*2); ctx.restore(); continue; }
       const g = ctx.createRadialGradient(0,0,1,0,0,sz*0.85);
       g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,f.pal.mid); g.addColorStop(1,'transparent');
       ctx.globalAlpha = al*0.9; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,sz*0.85,0,Math.PI*2); ctx.fill();
@@ -552,8 +658,10 @@ const VFX = (() => {
       const p = particles[i]; p.life -= dt; if (p.life <= 0){ particles.splice(i,1); continue; }
       p.vx *= Math.pow(p.drag, dt*60); p.vy *= Math.pow(p.drag, dt*60); p.vy += p.gravity*dt; p.x += p.vx*dt; p.y += p.vy*dt;
       const a = clamp(p.life/p.maxLife,0,1);
+      ctx.globalCompositeOperation = p.shape==='smoke' ? 'source-over' : 'lighter'; // smoke = dark body, the rest = light
       ctx.globalAlpha = p.shape==='smoke' ? a*0.42 : a;
       ctx.fillStyle = p.color;
+      if (p.shape==='smoke'){ const im = sprite('smoke'); if (im){ const rr2 = p.r*(1.4 - a*0.5)*2.2; ctx.drawImage(im, p.x-rr2, p.y-rr2, rr2*2, rr2*2); continue; } }
       const rr = Math.max(0.6, p.r * (p.shape==='smoke' ? (1.4 - a*0.5) : a));
       if (p.shape==='spark'){
         ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1.2, rr*0.7); ctx.lineCap = 'round';
@@ -578,8 +686,17 @@ const VFX = (() => {
 
     ctx.restore();
     } catch(err){ try{ ctx.restore(); }catch(e){} }
+    finally {
+      if (FPS_ON){ fpsFrames++; fpsCost += performance.now() - t0; if (now - fpsT0 >= 500){ const n = fpsFrames || 1;
+        fpsShown = `FPS ${(fpsFrames*1000/(now - fpsT0 || 1)).toFixed(0)}  ${(fpsCost/n).toFixed(2)}ms/frame\nparticles ${particles.length}  decals ${decals.length}  fx ${rings.length+flares.length+runes.length+slashes.length+projList.length}`;
+        fpsEl.textContent = fpsShown; fpsFrames = 0; fpsCost = 0; fpsT0 = now; } }
+      // idle sleep: nothing left to animate -> stop the loop (the last frame stays drawn); start() wakes it
+      if (busy()) rafId = requestAnimationFrame(step);
+      else { rafId = 0; lastT = 0; if (fpsEl) fpsEl.textContent = 'VFX idle (0 fps)\nparticles 0  decals 0'; }
+    }
   }
-  function start(){ if (!rafId) rafId = requestAnimationFrame(step); }
+  function start(){ if (!rafId) { lastT = 0; fpsT0 = performance.now(); rafId = requestAnimationFrame(step); } }
+  loadSpriteManifest(); // optional sprite textures (flare, smoke, decal_scorch / frost / crack / poison)
   function freeze(ms=52){ freezeUntil = performance.now() + ms; }
   function lifesteal(from, to){
     if (!from || !to) return;
@@ -591,6 +708,7 @@ const VFX = (() => {
   }
   function critBurst(pt, label='CRITICAL!', speed=1){
     if (!pt) return;
+    addDecal(pt.x, pt.y + 30, 'crack', 64);
     addFlare(pt.x, pt.y, 92, PAL.fire, {life:0.38, rays:8});
     addRing(pt.x, pt.y, 86, '#ff6824', {life:0.36, lw:5});
     spawnParticles(pt.x, pt.y, 22, PAL.fire, {speed:220, size:4.8, life:0.42, shape:'spark'});
@@ -624,6 +742,7 @@ const VFX = (() => {
   // Legendary entrance: double golden shock ring + flash + micro-shake
   function legendSlam(pt){
     if (!pt || !Number.isFinite(pt.x)) return;
+    stageDim(0.22, 0.45); addDecal(pt.x, pt.y + 52, 'crack', 92);
     addRing(pt.x, pt.y + 30, 230, '#ffd34d', {lw:9, life:0.55, rx:1.0, ry:0.42});
     addRing(pt.x, pt.y + 30, 150, '#fff3c0', {lw:4, life:0.4, rx:1.0, ry:0.42});
     addRune(pt.x, pt.y + 30, 120, PAL.holy, {life:0.6, ry:0.42, sides:8, vrot:2});
@@ -637,7 +756,8 @@ const VFX = (() => {
     addFlare(pt.x, pt.y, 58, pal, {life:0.26, rays:6});
     spawnParticles(pt.x, pt.y, 14, pal, {speed:240, life:0.38, size:3.2, gravity:120});
   }
-  return { hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
+  const stats = () => ({ idle: !rafId, particles: particles.length, decals: decals.length, dim: dim.a, sprites: Object.keys(SPRITES).filter((k) => SPRITES[k]).length });
+  return { stats, addDecal, stageDim, loadSprite, hitSpark, legendSlam, castWindup, start, freeze, setEnvThemes, realmShift, secretPop, castProjectile, castAoE, addSlash, shieldBreak, freezeBurst, silenceWave, poisonBurst, coinBurst, buffAura, summonPop, deathPuff, jobChange, lifesteal, critBurst, weaponBreak };
 })();
 return VFX;
 }
