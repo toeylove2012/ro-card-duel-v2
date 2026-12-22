@@ -16,6 +16,7 @@ import { mountDrawFx } from './stage/drawFx.js';
 import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
 import { mountFpsMeter } from './stage/fpsMeter.js';
+import { setHTML } from './stage/patch.js';
 
 const EXTRA_CSS = `
 #clsRoot{position:fixed;inset:0;z-index:9000;background:#06080e;overflow:hidden}
@@ -118,7 +119,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- reconcile helpers ----------
   const setClass = (el, c) => { if (el.className !== c) el.className = c; };
-  const setHTML = (el, h) => { if (el._html !== h) { el.innerHTML = h; el._html = h; } };
   function reconcile(box, items, keyFn, create, update, onEnter) {
     const old = new Map(); for (const ch of Array.from(box.children)) old.set(ch.dataset.key, ch);
     const keep = new Set();

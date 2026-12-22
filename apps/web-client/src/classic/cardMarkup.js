@@ -10,15 +10,20 @@ import frameCss from './cardFrame.css?raw';
 const U = (e, t) => (isTH() ? t : e);
 export const CARD_W = 138, CARD_H = 194;
 // Card name on the curved ribbon: SVG <textPath> on a gentle arc, shrunk to fit long names (EN + Thai)
-let NAME_SEQ = 0;
+// one shared arc for every name on the page: a new id per card made each redraw look like a changed card
+function nameArc() {
+  if (typeof document === 'undefined' || document.getElementById('roNameArc')) return;
+  const s = document.createElement('div'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<svg width="0" height="0"><path id="roNameArc" d="M6,19.5 Q72,10.5 138,19.5" fill="none"/></svg>'; document.body.appendChild(s);
+}
 const escXml = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function nameRibbonSVG(name) {
-  const id = 'cn' + (++NAME_SEQ).toString(36), plain = String(name).replace(/&[a-z#0-9]+;/gi, 'x');
+  nameArc(); const plain = String(name).replace(/&[a-z#0-9]+;/gi, 'x');
   const thai = /[\u0E00-\u0E7F]/.test(plain), cw = thai ? 0.5 : 0.56, room = 118; // usable arc length in viewBox units
   const fs = Math.max(7, Math.min(11.2, room / Math.max(1, plain.length * cw)));
   const fit = plain.length * cw * fs > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
-  return `<svg class="c-name-svg" viewBox="0 0 144 27" aria-hidden="true"><path id="${id}" d="M6,19.5 Q72,10.5 138,19.5" fill="none"/>` +
-    `<text font-size="${fs.toFixed(2)}"><textPath href="#${id}" startOffset="50%" text-anchor="middle"${fit}>${escXml(name)}</textPath></text></svg>`;
+  return `<svg class="c-name-svg" viewBox="0 0 144 27" aria-hidden="true">` +
+    `<text font-size="${fs.toFixed(2)}"><textPath href="#roNameArc" startOffset="50%" text-anchor="middle"${fit}>${escXml(name)}</textPath></text></svg>`;
 }
 export { frameCss };
 

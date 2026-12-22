@@ -2032,3 +2032,20 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .wpn-atk,#clsRoot.compact .wpn-dur{scale:1.2}
 #clsRoot.compact #quest-0{left:389px;top:746px;scale:1.2}#clsRoot.compact #res-0{left:420px;top:824px;scale:1.2}
 #clsRoot.compact #quest-1{left:556px;top:14px}#clsRoot.compact #res-1{left:440px;top:152px;scale:1.2}
+
+/* ================= phones and tablets: no blurs behind panels, no filters on things that move =================
+   A backdrop blur re-reads the whole screen every frame anything under it moves, and a filter on an animated element is
+   re-rendered every frame. The panels get a denser background instead, glows become plain opacity. */
+@media (pointer:coarse){
+.overlay,#discoverOverlay,#dvInspect,#refineModal,#log,.rf-wpn-plate,#mvpDrop .md-bg{backdrop-filter:none!important}
+.overlay{background:radial-gradient(ellipse at center,#0e1421f2,#04060bfa)}
+#discoverOverlay:not(.peek),#dvInspect{background:rgba(5,8,16,.9)}
+#refineModal{background:radial-gradient(ellipse at center,rgba(10,12,24,.93),rgba(4,5,12,.98))}
+.hm-gem.full{filter:none}
+.hm-gem.spend{animation-name:hmSpendLite}
+.badge.pv,.badge.pv.pv-up{animation-name:pvPulseLite}
+.m-stealth,.m-wind.over-shield{filter:none}
+.lethal-skull{filter:drop-shadow(0 3px 5px #300)}
+}
+@keyframes hmSpendLite{from{opacity:.62}to{opacity:1}}
+@keyframes pvPulseLite{0%,30%,100%{scale:1}45%{scale:1.14}}

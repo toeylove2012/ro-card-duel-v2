@@ -34,12 +34,13 @@ export function mountCorpses(X) {
     // in place (no tilt, no bounce): the killing element eats the portrait while cracks spread, then it breaks into pieces
     const by = V.killStyle.get(uid) || null; V.killStyle.delete(uid); const [mid, end] = LOOK[by] || LOOK.stone;
     const crack = document.createElement('i'); crack.className = 'corpse-crack'; c.appendChild(crack);
-    const hold = 250 / V.SPEED;
+    const hold = 250 / V.SPEED, G = VFX.gl, art = c.querySelector('.m-body img'); if (G && G.ok()) G.preparePortrait(art); // small texture, uploaded while it burns
     crack.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 45%)' }, { opacity: 1, clipPath: 'circle(34% at 50% 45%)', offset: 0.35 }, { opacity: 1, clipPath: 'circle(80% at 50% 45%)' }], { duration: hold, easing: 'ease-out', fill: 'forwards' });
     const an = c.animate([{ filter: 'none' }, { filter: 'brightness(2.2) saturate(.3)', offset: 0.16 }, { filter: mid, offset: 0.55 }, { filter: end }], { duration: hold, easing: 'ease-in', fill: 'forwards' });
     await an.finished.catch(() => {});
     if (p) VFX.deathPuff(p, hasDR, by);
-    shatter(c, end, by); c.remove(); await pace(BREAK_MS * 0.92); // the pieces have faded: now the row may close
+    if (!breakOnGpu(c, art, by)) shatter(c, end, by);
+    c.remove(); await pace(BREAK_MS * 0.92); // the pieces have faded: now the row may close
   }
   // how a portrait looks once the element that killed it has taken it: [halfway, at the moment it breaks]
   const LOOK = {
@@ -54,9 +55,17 @@ export function mountCorpses(X) {
     const hub = [50, 44], rim = [[-6, -6], [34, -8], [74, -8], [108, 18], [108, 62], [84, 108], [44, 108], [-8, 96], [-8, 42]], cut = [0.52, 0.6, 0.46, 0.58, 0.5, 0.62, 0.48, 0.56, 0.5], out = [];
     const at = (i) => rim[i].map((v, k) => hub[k] + (v - hub[k]) * cut[i]);
     rim.forEach((a, i) => { const n = (i + 1) % rim.length, b = rim[n], p1 = at(i), p2 = at(n); out.push([p1, a, b, p2]); if (i % 3 === 0) { const m = (i + 2) % rim.length, q = (i + 3) % rim.length; out.push([hub, p1, p2, at(m), at(q)]); } });
-    return out.map((pts) => ({ clip: `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')})`, x: pts.reduce((t, q) => t + q[0], 0) / pts.length - 50, y: pts.reduce((t, q) => t + q[1], 0) / pts.length - 44 }));
+    return out.map((pts) => ({ pts, clip: `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')})`, x: pts.reduce((t, q) => t + q[0], 0) / pts.length - 50, y: pts.reduce((t, q) => t + q[1], 0) / pts.length - 44 }));
   })();
   const BREAK_MS = 400; // from the break to the last piece gone; VFX.deathPuff ends with it, and only then do the neighbours move
+  // the portrait flies apart on the GPU layer: one small draw per death instead of 6 - 12 clipped, filtered copies of the unit
+  function breakOnGpu(c, art, by) {
+    const G = VFX.gl, p = centerOf(c); if (!G || !G.ok() || !art || !p) return false;
+    const has = (n) => c.classList.contains(n), ok = G.breakPortrait(art, { x: p.x, y: p.y, k: parseFloat(getComputedStyle(c).scale) || 1, style: by, rim: has('golden') ? 'gold' : has('taunt') ? 'taunt' : has('is-location') ? 'loc' : 'plain', box: has('is-location'),
+      pieces: PIECES, dur: BREAK_MS / 1000, heavy: by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push: by === 'ice' || !by ? 1.25 : 1 });
+    if (ok) VFX.start(); return ok;
+  }
+  // without WebGL: clipped copies of the element
   let flying = 0; // clones on screen: many deaths at once use fewer pieces each
   function shatter(c, filter, by) {
     const box = document.createElement('div'); box.className = 'shatter'; box.style.cssText = c.style.cssText; box.style.filter = filter; box.style.animation = 'none';

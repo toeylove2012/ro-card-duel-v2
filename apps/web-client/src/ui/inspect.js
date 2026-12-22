@@ -134,6 +134,7 @@ export function openInspect(host, id, { onClose } = {}) {
 const CSS = `
 .ins-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;font-family:Georgia,'Noto Sans Thai',serif;color:#3a2410}
 .ins-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,20,10,.55),rgba(4,3,2,.88));backdrop-filter:blur(9px) saturate(.8);-webkit-backdrop-filter:blur(9px) saturate(.8)}
+@media (pointer:coarse){.ins-bg{backdrop-filter:none!important;background:radial-gradient(ellipse at 50% 45%,rgba(24,16,8,.88),rgba(4,3,2,.96))}}
 .ins-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid #e8c476;background:radial-gradient(circle at 40% 35%,#7a5424,#2a1a08);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 0 0 3px #2a1708,0 4px 12px #000c}
 .ins-x:hover{filter:brightness(1.2)}
 .ins-main{position:relative;z-index:1;display:flex;align-items:center;gap:clamp(16px,3vw,48px);max-width:96vw;max-height:96vh}

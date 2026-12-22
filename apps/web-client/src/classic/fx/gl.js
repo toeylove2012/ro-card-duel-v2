@@ -102,6 +102,33 @@ void main(){
   a *= v_a.x; if (a < 0.004) discard;
   gl_FragColor = vec4(col * a, a * (1.0 - v_a.y));
 }`;
+// Second, tiny program: a portrait that breaks into real pieces (textured triangles, one draw call per portrait)
+const VERT_P = `
+attribute vec2 a_pos; attribute vec2 a_uv; attribute vec3 a_m; varying vec2 v_uv; varying vec3 v_m;
+void main(){ v_uv = a_uv; v_m = a_m; gl_Position = vec4(a_pos.x / 800.0 - 1.0, 1.0 - a_pos.y / 450.0, 0.0, 1.0); }`;
+const FRAG_P = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv; varying vec3 v_m;                 // v_uv: place in the portrait (0..1) · v_m: distance to the broken edge, light on this piece, alpha
+uniform sampler2D u_t; uniform vec4 u_tone; uniform vec3 u_glow, u_rim; uniform float u_box;
+void main(){
+  vec2 p = v_uv * 2.0 - 1.0; float d = u_box > 0.5 ? max(abs(p.x), abs(p.y)) : length(p); if (d > 1.0) discard;
+  vec3 c = texture2D(u_t, (v_uv - 0.5) / 0.91 + 0.5).rgb; c = mix(u_rim * (1.15 - 0.5 * p.y), c, step(d, 0.91));
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), u_tone.w) * u_tone.rgb * v_m.y;
+  c += u_glow * smoothstep(0.80, 1.0, v_m.x);        // the fresh edge still burns / frosts / glows
+  gl_FragColor = vec4(min(c, 1.0) * v_m.z, v_m.z);
+}`;
+// how a portrait looks at the moment it breaks: colour, how grey, colour of the broken edges
+const TONES = {
+  fire: { mul: [0.30, 0.24, 0.21], gray: 1, glow: [1, 0.42, 0.06] }, bullet: { mul: [0.36, 0.3, 0.26], gray: 1, glow: [0.95, 0.5, 0.12] }, ice: { mul: [0.95, 1.4, 1.75], gray: 1, glow: [0.75, 0.95, 1] },
+  lightning: { mul: [0.4, 0.42, 0.55], gray: 1, glow: [0.5, 0.7, 1] }, poison: { mul: [0.55, 0.75, 0.2], gray: 0.9, glow: [0.4, 0.75, 0.08] }, shadow: { mul: [0.42, 0.2, 0.62], gray: 0.9, glow: [0.6, 0.2, 0.95] },
+  holy: { mul: [1.9, 1.7, 1.15], gray: 0.5, glow: [1, 0.85, 0.4] }, stone: { mul: [0.74, 0.7, 0.66], gray: 0.85, glow: [0.34, 0.31, 0.27] }
+};
+const RIMS = { gold: [0.97, 0.84, 0.42], taunt: [1, 0.88, 0.35], loc: [0.37, 0.86, 0.83], plain: [0.71, 0.55, 0.32] };
+
 export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16 };
 // name -> [core, mid, edge]
 const PALETTES = {
@@ -130,7 +157,8 @@ function bakeNoise(n = 128) {
 
 const FLOATS = 11, MAX_QUADS = 2600;
 export function createGL(canvas) {
-  let gl = null, prog = null, buf = null, lost = false, U = {};
+  let gl = null, prog = null, buf = null, lost = false, U = {}, progP = null, bufP = null, P = {};
+  const portraits = new Map(), bursts = [], dataP = new Float32Array(7 * 5000); // url -> small texture (oldest first) · portraits flying apart
   const parts = []; // { k, x, y, w, h, vx, vy, ... } see add()
   const emitters = [];
   const data = new Float32Array(MAX_QUADS * 4 * FLOATS);
@@ -149,13 +177,59 @@ export function createGL(canvas) {
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     const idx = new Uint16Array(MAX_QUADS * 6); for (let i = 0; i < MAX_QUADS; i++) idx.set([0, 1, 2, 2, 1, 3].map((v) => v + i * 4), i * 6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-    let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; });
+    layout();
+    portraits.clear(); bursts.length = 0; bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, dataP.byteLength, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    progP = gl.createProgram(); gl.attachShader(progP, sh(gl.VERTEX_SHADER, VERT_P)); gl.attachShader(progP, sh(gl.FRAGMENT_SHADER, FRAG_P)); ['a_pos', 'a_uv', 'a_m'].forEach((n, i) => gl.bindAttribLocation(progP, i, n)); gl.linkProgram(progP);
+    if (!gl.getProgramParameter(progP, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(progP));
+    P = {}; for (const n of ['t', 'tone', 'glow', 'rim', 'box']) P[n] = gl.getUniformLocation(progP, 'u_' + n); gl.useProgram(progP); gl.uniform1i(P.t, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.useProgram(prog); // (empty draw: compiled now, not at the first death)
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); resize();
     gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); gl.clear(gl.COLOR_BUFFER_BIT); // an empty first draw: drivers finish compiling here, not on the first spell
     return true;
   }
+  function layout() { let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; }); }
+  // ---------- portraits that break ----------
+  let shrink = null; // the art is cropped and shrunk on the CPU first: a small upload while the portrait still burns, no hitch when it breaks
+  function portrait(img, w, h) {
+    const url = img.currentSrc || img.src; let t = portraits.get(url); if (t) { portraits.delete(url); portraits.set(url, t); return t; }
+    if (!img.complete || !img.naturalWidth) return null;
+    if (!shrink) { const c = document.createElement('canvas'); c.width = 128; c.height = 160; shrink = c.getContext('2d', { willReadFrequently: true }); }
+    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, shh = h / k; shrink.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - shh) / 2, sw, shh, 0, 0, 128, 160);
+    t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, shrink.canvas);
+    for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    gl.activeTexture(gl.TEXTURE0); portraits.set(url, t);
+    if (portraits.size > 16) { const [old, tex] = portraits.entries().next().value; portraits.delete(old); gl.deleteTexture(tex); }
+    return t;
+  }
+  // call when the death starts, so the texture is there when it ends
+  function preparePortrait(img) { if (!good || lost || !img) return false; try { return !!portrait(img, 91, 117); } catch { return false; } }
+  // pieces: [{ pts: [[x, y]...] in % of the unit's 116 x 146 box, x, y: its middle }] · (x, y): centre of the unit · k: its scale
+  function breakPortrait(img, { x, y, k = 1, style, rim = 'plain', box = false, pieces, dur = 0.4, heavy = 420, push = 1 }) {
+    const tex = preparePortrait(img) && portrait(img, 91, 117); if (!tex) return false;
+    const T = TONES[style] || TONES.stone;
+    bursts.push({ tex, T, x, y, k, box, rim: RIMS[rim] || RIMS.plain, t: 0, dur, heavy, pieces: pieces.map((q) => {
+      const a = Math.atan2(q.y, q.x) + (Math.random() - 0.5) * 0.5, v = (70 + Math.random() * 80) * push;
+      return { q, dx: Math.cos(a) * v, dy: Math.sin(a) * v * 0.7 - 34, r: (Math.random() - 0.5) * 3.3, flip: (Math.random() - 0.5) * 5, end: 0.5 + Math.random() * 0.25 };
+    }) });
+    return true;
+  }
+  function drawBursts() {
+    gl.useProgram(progP); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); [2, 2, 3].reduce((off, c, i) => { gl.vertexAttribPointer(i, c, gl.FLOAT, false, 28, off * 4); return off + c; }, 0); gl.disableVertexAttribArray(3); gl.activeTexture(gl.TEXTURE1);
+    for (const b of bursts) {
+      const t = Math.min(1, b.t / b.dur), out = 1 - (1 - t) ** 2, al = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4; let o = 0;
+      for (const p of b.pieces) {
+        const { q } = p, s = (1 - (1 - p.end) * t) * b.k, c = Math.cos(p.r * t), sn = Math.sin(p.r * t), fl = Math.cos(p.flip * t), light = 0.72 + 0.34 * Math.abs(fl), n = q.pts.length; if (o + n * 21 > dataP.length) break;
+        const ox = b.x + (q.x / 100) * 116 * b.k + p.dx * out, oy = b.y + ((q.y - 6) / 100) * 146 * b.k + p.dy * out + b.heavy * 0.42 * t * t;
+        const put = (px, py, e) => { const lx = ((px - 50 - q.x) / 100) * 116 * s * fl, ly = ((py - 44 - q.y) / 100) * 146 * s; dataP[o++] = ox + lx * c - ly * sn; dataP[o++] = oy + lx * sn + ly * c; dataP[o++] = (px * 1.16 - 8) / 100; dataP[o++] = (py * 1.46 - 4) / 126; dataP[o++] = e; dataP[o++] = light; dataP[o++] = al; };
+        for (let i = 0; i < n; i++) { const A = q.pts[i], B = q.pts[(i + 1) % n]; put(q.x + 50, q.y + 44, 0); put(A[0], A[1], 1); put(B[0], B[1], 1); }
+      }
+      const g = 1 - 0.75 * t, T = b.T;
+      gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform4f(P.tone, ...T.mul, T.gray); gl.uniform3f(P.glow, T.glow[0] * g, T.glow[1] * g, T.glow[2] * g); gl.uniform3f(P.rim, ...b.rim); gl.uniform1f(P.box, b.box ? 1 : 0);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dataP.subarray(0, o)); gl.drawArrays(gl.TRIANGLES, 0, o / 7);
+    }
+    gl.activeTexture(gl.TEXTURE0); gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buf); layout();
+  }
   function resize() { const f = BASE * quality, w = Math.round(1600 * f), h = Math.round(900 * f); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } if (gl) gl.viewport(0, 0, w, h); }
-  const onLost = (e) => { e.preventDefault(); lost = true; parts.length = 0; emitters.splice(0).forEach((x) => x.done()); }, onBack = () => { try { lost = !init(); } catch { lost = true; } };
+  const onLost = (e) => { e.preventDefault(); lost = true; parts.length = 0; bursts.length = 0; emitters.splice(0).forEach((x) => x.done()); }, onBack = () => { try { lost = !init(); } catch { lost = true; } };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack);
   let good = false; try { good = init(); } catch (e) { console.warn(e); good = false; }
 
@@ -173,6 +247,7 @@ export function createGL(canvas) {
   const TICK = 0.0155; // emitters fire at most ~60 times per second, so 120 Hz screens get the same amount of particles
   function step(dt) {
     for (let i = emitters.length - 1; i >= 0; i--) { const e = emitters[i]; e.t += dt; if (e.t < 0) continue; const u = Math.min(1, e.t / e.dur); e.acc = (e.acc || 0) + dt; if (u < 1 && e.n && e.acc < TICK) continue; e.n = 1; const d = e.acc; e.acc = 0; try { e.fn(u, d); } catch (err) { console.error('fx', err); } if (u >= 1) { emitters.splice(emitters.indexOf(e), 1); e.done(); } }
+    for (let i = bursts.length - 1; i >= 0; i--) if ((bursts[i].t += dt) >= bursts[i].dur) bursts.splice(i, 1);
     let j = 0;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]; p.t += dt; if (p.t >= p.life) continue;
@@ -194,20 +269,24 @@ export function createGL(canvas) {
   let dirty = false, grown = false;
   function draw() {
     if (!good || lost) return;
-    if (!parts.length) { if (dirty) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } if (grown) { grown = false; resize(); } return; }
+    if (!parts.length && !bursts.length) { if (dirty) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } if (grown) { grown = false; resize(); } return; }
     n = 0; const L = [[], [], [], []]; for (const p of parts) if (p.t >= 0) L[p.layer].push(p);
     for (const p of L[0]) quad(p, 0);
     for (let pass = 0; pass < 3; pass++) for (const p of L[1]) if (p.k === 0 || pass === 1) quad(p, pass);
     for (const p of L[2]) quad(p, 0);
     for (let pass = 0; pass < 3; pass++) for (const p of L[3]) if (p.k === 0) quad(p, pass);
     for (const p of L[3]) if (p.k !== 0) quad(p, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 4 * FLOATS)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); dirty = true;
+    gl.clear(gl.COLOR_BUFFER_BIT); if (bursts.length) drawBursts(); // behind the smoke and the sparks
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 4 * FLOATS)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); dirty = true;
   }
   // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up
+  // (a rolling mean, so one stray long frame does not count and a steady 24 ms does)
+  let mean = 16;
   function adapt(frameMs) {
-    if (frameMs > 27) { fast = 0; if (++slow > 7 && quality > 0.4) { quality = Math.max(0.4, quality * 0.8); slow = 0; resize(); } }
-    else if (frameMs < 18) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
+    mean += (Math.min(60, frameMs) - mean) * 0.18;
+    if (mean > 24) { fast = 0; if (++slow > 7 && quality > 0.4) { quality = Math.max(0.4, quality * 0.8); slow = 0; resize(); } }
+    else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
-  function destroy() { parts.length = 0; emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { ok: () => good && !lost, add, run, after, step, draw, adapt, busy: () => parts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
+  return { ok: () => good && !lost, add, run, after, step, draw, adapt, preparePortrait, breakPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }
