@@ -225,11 +225,11 @@ export function formatReward(r) {
   if (!r || !r.won) return '';
   const lines = [];
   if (r.gold > 0) {
-    const notes = r.items.map((it) => it.k === 'threeWin' ? L(`3-win bonus +${it.g}G`, `โบนัสชนะ 3 ครั้ง +${it.g}G`) : it.k === 'tower' ? L(`Tower reward +${it.g}G`, `รางวัลหอคอย +${it.g}G`)
-      : L(`Quest "${questName(it)}" +${it.g}G`, `เควสต์ "${questName(it)}" +${it.g}G`));
-    lines.push(`🪙 +${r.gold} Gold (${notes.join(' · ')}) · ${L('Total', 'รวม')} ${r.total}G`);
-  } else if (!r.threeWinCapped) lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G)`));
-  if (r.threeWinCapped) lines.push(L(`3-win bonus: today's cap of ${DAILY_WIN_GOLD_CAP}G is reached (resets tomorrow)`, `โบนัสชนะ 3 ครั้ง: วันนี้ครบเพดาน ${DAILY_WIN_GOLD_CAP}G แล้ว (รีเซ็ตพรุ่งนี้)`));
+    const notes = r.items.map((it) => it.k === 'threeWin' ? L(`3-win bonus +${it.g} G`, `โบนัสชนะ 3 ครั้ง +${it.g} G`) : it.k === 'tower' ? L(`Tower reward +${it.g} G`, `รางวัลหอคอย +${it.g} G`)
+      : L(`Quest "${questName(it)}" +${it.g} G`, `เควสต์ "${questName(it)}" +${it.g} G`));
+    lines.push(`🪙 +${r.gold} G (${notes.join(' · ')}) · ${L('Total', 'รวม')} ${r.total} G`);
+  } else if (!r.threeWinCapped) lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`));
+  if (r.threeWinCapped) lines.push(L(`3-win bonus: today's cap of ${DAILY_WIN_GOLD_CAP} G is reached (resets tomorrow)`, `โบนัสชนะ 3 ครั้ง: วันนี้ครบเพดาน ${DAILY_WIN_GOLD_CAP} G แล้ว (รีเซ็ตพรุ่งนี้)`));
   if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} — มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
   else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} เข้าคอลเลกชันแล้ว 🌟`));
   return lines.join('\n');
@@ -515,8 +515,8 @@ export function mountMeta(box, screen, back) {
   function journal() {
     const s = loadEcon();
     const mvp = Object.entries(BOSS_TO_MVP_CARD).filter(([, cid]) => s.collection[cid]);
-    box.innerHTML = `${head(L('🪶 Daily Quest Journal', '🪶 บันทึกเควสต์ประจำวัน'))}<div style="max-width:560px;margin:0 auto">${s.quests.map((q) => `<div class="tip" style="display:flex;justify-content:space-between"><span>${q.done ? '✅' : '📜'} ${esc(questName(q))}</span><span>${q.prog}/${q.goal} · +${q.reward}G</span></div>`).join('')}
-      <div class="tip">${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}: ${s.winsTowardBonus}/3 (+${THREE_WIN_GOLD}G) · ${L('Today', 'วันนี้')} ${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP}G</div>
+    box.innerHTML = `${head(L('🪶 Daily Quest Journal', '🪶 บันทึกเควสต์ประจำวัน'))}<div style="max-width:560px;margin:0 auto">${s.quests.map((q) => `<div class="tip" style="display:flex;justify-content:space-between"><span>${q.done ? '✅' : '📜'} ${esc(questName(q))}</span><span>${q.prog}/${q.goal} · +${q.reward} G</span></div>`).join('')}
+      <div class="tip">${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}: ${s.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G) · ${L('Today', 'วันนี้')} ${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP} G</div>
       <div class="tip">🌟 ${L('MVP cards (0.01% Tower drop)', 'การ์ด MVP (ดรอป 0.01% จากหอคอย)')}: ${mvp.length}/${Object.keys(BOSS_TO_MVP_CARD).length}${mvp.length ? '<br>' + mvp.map(([, cid]) => esc(cards[cid].name)).join(', ') : ''}</div>
       <div class="tip"><button id="exp">${L('Export Save Code', 'ส่งออก Save Code')}</button> <button id="imp">${L('Import', 'นำเข้า')}</button><br><textarea id="code" rows="3" style="width:100%;margin-top:6px;background:#0b0f1a;color:#cbd5e1"></textarea></div></div>`;
     wireBack();

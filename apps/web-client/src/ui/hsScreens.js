@@ -493,8 +493,8 @@ const CSS = `
 }
 
 .hs-wood .hp-mid{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;width:100%}
-.hs-wood .hp-deck .hp-count{top:auto;bottom:6px;right:6px;z-index:3}
-.hs-wood .hp-deck .hp-dname{padding:0 40px 6px}
+.hs-wood .hp-deck .hp-count{top:6px;bottom:auto;right:6px;z-index:3}
+.hs-wood .hp-deck .hp-dname{padding:0 10px 6px}
 /* phones in landscape: the whole book fits 100dvh — scrollable deck grid, Back · Play · gold on one row */
 @media (max-width:900px) and (min-width:600px) and (orientation:landscape),(max-height:520px) and (min-width:600px){
   .hs-wood.hp-screen{height:100dvh;box-sizing:border-box;overflow:hidden;grid-template-rows:minmax(0,1fr);align-items:stretch;padding:6px;gap:6px}

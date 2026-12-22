@@ -85,7 +85,8 @@ export function mountPreview(X) {
   }
   const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? (ELEM_LABEL_TH[el] || m.label) : m.label}</b> ${U('element', 'ธาตุ')}</div>` : ''; };
   function previewContent(g, el) {
-    const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge');
+    const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge'), lgEl = el.closest('.log-card');
+    if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: elemTip(d) + cardKeywords(d).map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
       const kws = cardKeywords(d); if (d.type === 'weapon') kws.push('weapon', 'forge');
@@ -145,6 +146,8 @@ export function mountPreview(X) {
   }
   V.pvEl = null;
   const rectOf = (el) => { const r = el.getBoundingClientRect(), a = stagePt(r.left, r.top), b = stagePt(r.right, r.bottom); return { l: a.x, t: a.y, r: b.x, b: b.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  const hits = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2;
+  const blockers = (sel) => [...stage.querySelectorAll(sel)].filter((e) => e.offsetWidth).map(rectOf);
   // One group: [main card][reward / token cards][keyword box]. Reward cards sit to the RIGHT of the main card;
   // the group flips (row-reverse) only when it would not fit inside the right edge.
   function showPreview(el) {
@@ -161,7 +164,8 @@ export function mountPreview(X) {
     const pv = $('#preview');
     pv.className = 'pv2' + (isHand ? ' pv-hand' : '');
     pv.innerHTML = (isHand ? '' : `<div class="pv-main">${c.main}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
-    pv.classList.add('on');
+    pv.style.transform = ''; pv.classList.add('on');
+    let k1 = 1; // shrink factor when the group has to fit a small free area
     const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
     let x, y;
     if (isHand) { // desktop: beside the lifted card (right, or left with .flip near the right edge), below the minion lanes
@@ -171,13 +175,26 @@ export function mountPreview(X) {
       if (x + W > 1588) { x = R.cx - wl / 2 - GAP - W; pv.classList.add('flip'); }
       const lanes = rectOf($('#board-0'));
       y = Math.max(liftTop, lanes.b + 8);
+      // several reward cards are wide: when the group would lie on your Hero, Hero Power, mana or gear, it moves to the
+      // empty corner left of the Hero (above the mana bar, below your minions) and shrinks to fit there
+      const box = { l: x, t: Math.min(888 - Hh, y), r: x + W, b: Math.min(888 - Hh, y) + Hh };
+      if (blockers('#hero-0,#power-0,#mana-0,#mem-0.on,#weapon-0.on,#quest-0.on,#res-0.on').some((q) => hits(box, q))) {
+        const right = Math.min(...blockers('#hero-0,#weapon-0.on,#quest-0.on,#res-0.on').map((q) => q.l)) - 12, bottom = Math.min(...blockers('#mana-0,#mem-0.on').map((q) => q.t), 890) - 8;
+        const top = Math.max(500, ...[...stage.querySelectorAll('#board-0 .minion')].map(rectOf).filter((q) => q.l < right).map((q) => q.b + 8));
+        k1 = Math.max(0.6, Math.min(1, (right - 12) / W, (bottom - top) / Hh)); pv.classList.add('flip'); x = right - W * k1; y = bottom - Hh * k1;
+      }
     } else {
-      x = R.r + GAP; if (x + W > 1588) x = R.l - GAP - W;
+      x = (el.closest('#log') ? rectOf($('#logPanel')).r : R.r) + GAP; if (x + W > 1588) x = R.l - GAP - W;
       if (x < 12) { x = Math.max(12, Math.min(1588 - W, R.cx - W / 2)); }
       y = R.cy - Hh / 2;
+      if (el.closest('.minion')) { // stays between the two heroes: never over a Hero, a Hero Power or a mana bar
+        const put = (px) => { let t = y, b = { l: px, r: px + W }; for (const q of blockers('#hero-1,#power-1,#mana-1')) if (hits({ ...b, t, b: t + Hh }, q)) t = q.b + 8; for (const q of blockers('#hero-0,#power-0,#mana-0')) if (hits({ ...b, t, b: t + Hh }, q)) t = q.t - 8 - Hh; return { px, t, bad: blockers('#hero-1,#power-1,#mana-1').some((q) => hits({ ...b, t, b: t + Hh }, q)) }; };
+        const opt = [x, R.l - GAP - W, R.r + GAP].filter((px) => px >= 12 && px + W <= 1588).map(put), best = opt.find((o) => !o.bad) || opt[0]; if (best) { x = best.px; y = best.t; }
+      }
     }
-    pv.style.left = Math.max(12, Math.min(1588 - W, x)) + 'px';
-    pv.style.top = Math.max(12, Math.min(888 - Hh, y)) + 'px';
+    if (k1 < 1) { pv.style.transformOrigin = '0 0'; pv.style.transform = `scale(${k1.toFixed(3)})`; }
+    pv.style.left = Math.max(12, Math.min(1588 - W * k1, x)) + 'px';
+    pv.style.top = Math.max(12, Math.min(888 - Hh * k1, y)) + 'px';
   }
   function hidePreview() { V.pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); const b = $('#pvBig'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }
   // phones: the stage is scaled to ~0.45, so an inspected minion / Hero Power / quest is drawn in real screen px —
@@ -192,7 +209,7 @@ export function mountPreview(X) {
     let x = r.right + GAP; if (x + W > vw - 8) x = r.left - GAP - W; if (x < 8) x = Math.max(8, Math.min(vw - W - 8, r.left + r.width / 2 - W / 2));
     b.style.left = x + 'px'; b.style.top = Math.max(8, Math.min(vh - Hh - 8, r.top + r.height / 2 - Hh / 2)) + 'px';
   }
-  const PV_SEL = '#hand .card[data-hand], .minion, .power, .quest-badge.on';
+  const PV_SEL = '#hand .card[data-hand], .minion, .power, .quest-badge.on, #log .log-card[data-card]';
   let pvTouchT = 0;
   stage.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse' || e.buttons) return;

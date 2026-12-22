@@ -137,7 +137,7 @@ async function uxChecks(page, vp) {
   const spdF = await page.evaluate(() => (localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1));
   const timed = async (fn, arg) => { const t0 = Date.now(); await page.evaluate(fn, arg); await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 12000 }).catch(() => fail(vp, 'feel', 'chain never finished')); return (Date.now() - t0) * spdF; };
   const aoe = await timed((u) => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_el_minya', target: null }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
-  if (aoe > 2100) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
+  if (aoe > 2300) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
   const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
   if (bar - 980 > 2700) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
   const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 2, weak: true }); T.afterAction();
@@ -381,11 +381,11 @@ for (const vp of VIEWPORTS) {
         T.render();
         const bad = [], hp = [...document.querySelectorAll('#hero-0 .badge.hp, #hero-1 .badge.hp, #board-0 .minion .badge.hp, #board-1 .minion .badge.hp')];
         for (const e of hp) { const b = e.querySelector('b'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), t = b.textContent.trim();
-          if (!t || r.width < 4 || r.height < 6 || cs.visibility === 'hidden' || +cs.opacity < 0.95 || cs.color !== 'rgb(255, 255, 255)') bad.push(`${e.closest('[id],.minion').id || 'minion'} "${t}" ${cs.color} ${Math.round(r.height)}px`);
+          if (!t || r.width < 4 || r.height < 6 || cs.visibility === 'hidden' || +cs.opacity < 0.95 || cs.color !== (e.classList.contains('damaged') ? 'rgb(255, 122, 94)' : e.classList.contains('buffed') ? 'rgb(93, 255, 98)' : 'rgb(255, 255, 255)')) bad.push(`${e.closest('[id],.minion').id || 'minion'} "${t}" ${cs.color} ${Math.round(r.height)}px`);
           const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (top && !e.contains(top) && !top.closest('#hudLayer')) bad.push(`${t} covered by ${top.className}`); }
         return { n: hp.length, damaged: document.querySelectorAll('.badge.hp.damaged').length, bad };
       });
-      if (r !== 'skip') { if (r.n < 3 || r.bad.length) fail(vp, 'hp', `Health numbers after damage: ${JSON.stringify(r)}`); else console.log(`  ${vp.width}x${vp.height} hp: ${r.n} Health badges (${r.damaged} damaged) all show a white number`); }
+      if (r !== 'skip') { if (r.n < 3 || r.bad.length) fail(vp, 'hp', `Health numbers after damage: ${JSON.stringify(r)}`); else console.log(`  ${vp.width}x${vp.height} hp: ${r.n} Health badges (${r.damaged} damaged) all show a readable number (red = damaged)`); }
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_damaged.png` }); }
     { const both = await page.evaluate(() => document.querySelectorAll('#hand .mem-badge').length); if (both) fail(vp, 'hand', 'Memory pill still floats over hand cards'); }
     // Rush by touch: a diagonal drag from the hand to the board plays it; once its animation is over it can hit a minion

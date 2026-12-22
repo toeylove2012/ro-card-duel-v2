@@ -87,6 +87,7 @@ button,input,textarea,select{font-family:inherit}
   background:radial-gradient(ellipse at 50% 40%,#3a2a18 0,#1c120a 55%,#0b0704 100%);font-family:Georgia,'Noto Sans Thai',serif}
 .hwb-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:clamp(10px,6vw,120px);display:flex;align-items:center;gap:8px;z-index:3}
 .dz .hwb-ver{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:3;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#e9d7b0;font:700 12px system-ui,'Noto Sans Thai',sans-serif;cursor:pointer;opacity:.9}
+@media (min-width:1100px){.dz .hwb-ver{left:calc(clamp(48px,4.6vw,96px) + 18px);bottom:14px}} /* clear of the wooden pillar */
 .dz .hwb-ver:hover{opacity:1;border-color:#d6a33c}
 .hwb-res{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #8a6a3a;color:#fde68a;font:700 13px system-ui,'Noto Sans Thai',sans-serif}
 .dz .hwb-pill.install{background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;border-color:#fff0b0;box-shadow:0 0 12px #ffcf5a88}
@@ -207,6 +208,8 @@ export function mountHub(root) {
   hub();
 
   // Thai glyphs come from a web font: once it has loaded, redraw the Hub so its buttons never keep fallback-blank text
+  // the browser fetches a font only when a page first shows its letters, so ask for the Thai one now (switching language is then instant)
+  if (document.fonts && document.fonts.load) for (const w of [400, 700, 900]) document.fonts.load(`${w} 16px "Noto Sans Thai"`, 'ไทย').catch(() => {});
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }).catch(() => {});
   function hub() {
     if (!offInstall) offInstall = onInstallChange(() => { if (box.isConnected && box.querySelector('.hwb') && box.style.display !== 'none') hub(); }); // show/hide the Install pill
@@ -216,8 +219,8 @@ export function mountHub(root) {
     const questsOpen = loadEcon().quests.some((q) => !q.done);
     // Hearthstone wooden box: 3 main modes in the box, 4 meta buttons on the bar under it, resources + language + sound in the corner
     box.innerHTML = `<div class="hwb">
-      <div class="hwb-corner"><span class="hwb-res" title="Gold">💰 <b>${s.gold}</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
-        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${isMuted() ? '🔇' : '🔊'}</button>${canInstall() ? `<button id="bInstall" class="hwb-pill install" type="button">📲 ${L('Install', 'ติดตั้งแอป')}</button>` : ''}</div>
+      <div class="hwb-corner">${canInstall() ? `<button id="bInstall" class="hwb-pill install" type="button">📲 ${L('Install', 'ติดตั้งแอป')}</button>` : ''}<span class="hwb-res" title="Gold">💰 <b>${s.gold} G</b></span><span class="hwb-res" title="Arcane Dust">✨ <b>${s.dust || 0}</b></span>
+        <button id="bLang" class="hwb-pill" type="button">🌐 ${isTH() ? 'ไทย' : 'EN'}</button><button id="bMute" class="hwb-pill" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${isMuted() ? '🔇' : '🔊'}</button></div>
       <button id="bVer" class="hwb-ver" type="button" title="${L('Check for updates', 'ตรวจหาอัปเดต')}">${versionLabel()} <span aria-hidden="true">⟳</span></button>
       <div class="hwb-box">
         <div class="hwb-title">RO CARD DUEL</div>

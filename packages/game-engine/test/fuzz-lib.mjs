@@ -50,13 +50,13 @@ export function legalActions(g) {
   return acts;
 }
 // `games` matches of random legal play. Returns { games, bad: [text], trace } (trace: a fingerprint of everything that happened)
-export function fuzz(games, { seed = 42, human1 = false } = {}) {
+export function fuzz(games, { seed = 42, human1 = false, onGame = null } = {}) {
   const rnd = E.createSeededRng(seed), one = (a) => a[Math.floor(rnd() * a.length)], bad = [];
   let trace = 0; const mix = (str) => { for (let i = 0; i < str.length; i++) trace = (Math.imul(trace, 31) + str.charCodeAt(i)) | 0; };
   for (let i = 0; i < games && bad.length < 20; i++) {
     const deck = () => Array.from({ length: 30 }, () => one(POOL)), h0 = one(SELECTABLE), h1 = rnd() < 0.3 ? one(BOSSES) : one(SELECTABLE);
     const g = newGame(h0, h1, i + 1, { deck0: rnd() < 0.5 ? deck() : undefined, deck1: rnd() < 0.5 && !HEROES[h1].boss ? deck() : undefined });
-    g.human1 = human1;
+    g.human1 = human1; if (onGame) onGame(g);
     let steps = 0, where = 'start', seen = new Set();
     while (!g.over && steps++ < 3000) {
       try {

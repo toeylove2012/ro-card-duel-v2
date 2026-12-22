@@ -295,11 +295,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // Desktop / large screens: the hand always sits at the bottom centre, ready to play (below the hero, clear of the Hero Power).
   // Small touch screens (phones): docked bottom-right -> tap to expand at the bottom centre.
   const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
-  const DESK = { scale: 0.92, lift: 30, hover: 1.9, span: 511 }; // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
+  const DESK = { scale: 0.92, lift: 10, hover: 1.9, span: 494 }; // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
   function handLayout(n) {
     const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
     const phoneOpen = V.COMPACT_ON && V.handOpen; // phones, expanded: a gentle Hearthstone arc
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.25 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : n > 6 ? 1.6 : 2.4) }; };
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.12 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : desk ? (n > 6 ? 1 : 1.8) : n > 6 ? 1.6 : 2.4) }; };
   }
   V.handOpen = false;
   function setHandOpen(v) {

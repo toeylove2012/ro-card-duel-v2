@@ -44,7 +44,8 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     const ids = new Set(), both = [...g.players[1].hand, ...g.players[1].deck, ...g.players[0].hand, ...g.players[0].deck].map((c) => c.id); // yours last = kept longest by the image cache
     for (const id of both) { ids.add(id); if (cards[id]) relatedIds(cards[id], cards, ids); }
     for (const id of [...ids]) if (cards[id]) relatedIds(cards[id], cards, ids); // one more level (a token's own token)
-    preloadImages([...ids].map((id) => artOf(cards[id] || {})), 20000);
+    for (const id of [...ids]) { const q = cards[id] && g.quests[cards[id].questId]; if (q) for (const k of [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)]) if (k) { ids.add(E.jobCardId(k)); if (q.reward && q.reward.token) ids.add(q.reward.token); } } // the Job Cards a quest shows on hover
+    preloadImages([...ids].map((id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }), 20000); // a Job Card shows its class portrait
   }, 400);
   preloadImages([asset(manifest.BOARDS.prontera), asset(manifest.BOARDS.endless_tower), asset(manifest.BOARDS.lugunica), portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
   goLandscape(); document.body.classList.add('in-duel');

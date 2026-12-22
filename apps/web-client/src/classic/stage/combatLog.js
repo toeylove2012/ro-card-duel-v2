@@ -19,21 +19,21 @@ export function mountCombatLog(X) {
     const pw0 = E.heroPower(g, 0)?.name || '', pw1 = E.heroPower(g, 1)?.name || '';
     const key = [p0, p1, pw0, pw1].join('|');
     if (logRx && logRxKey === key) return logRx;
-    const cls = new Map();
-    for (const id in cards) { const n = cards[id] && cards[id].name; if (n && n.length > 2) cls.set(n, 'log-card'); }
-    for (const n of [pw0, pw1]) if (n) cls.set(n, 'log-card');
+    const cls = new Map(), ids = new Map();
+    for (const id in cards) { const n = cards[id] && cards[id].name; if (n && n.length > 2 && (!ids.has(n) || /tok_/.test(ids.get(n)))) { cls.set(n, 'log-card'); ids.set(n, id); } }
+    for (const n of [pw0, pw1]) if (n && !cls.has(n)) cls.set(n, 'log-pw'); // Hero Powers have no card to show
     if (p1) cls.set(p1, 'foe');
     if (p0) cls.set(p0, 'you');
     const names = [...cls.keys()].sort((a, b) => b.length - a.length);
     logRxKey = key;
-    logRx = { rx: new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls }; // whole names only
+    logRx = { rx: new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls, ids }; // whole names only
     return logRx;
   }
   function logLine(g, raw) {
     const text = String(raw).replace(/<[^>]+>/g, '');
     const type = LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
     const m = logMatcher(g);
-    const body = trMsg(text).replace(m.rx, (n) => `<span class="${m.cls.get(n)}">${n}</span>`);
+    const body = trMsg(text, g.heroes).replace(m.rx, (n) => { const c = m.cls.get(n); return `<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; });
     return `<li${type ? ` class="${type}"` : ''}>${body}</li>`;
   }
   function setLogToggleLabel() {

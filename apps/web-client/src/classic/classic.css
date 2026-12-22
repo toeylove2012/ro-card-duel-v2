@@ -224,9 +224,10 @@ button{font-family:inherit;cursor:pointer}
 .fs-start-btn.fs-on{border-color:#7cffef;color:#c8fff9;box-shadow:0 0 12px rgba(100,255,240,.4)}
 .icon-btn svg{width:22px;height:22px}
 #turnInfo{padding:6px 14px;border-radius:16px;background:#0a0e16cc;border:1px solid #d9b46a55;font:700 14px Georgia,'Noto Sans Thai',serif;color:#f3e1b6;text-shadow:0 1px 2px #000}
-#logPanel{position:absolute;left:14px;top:140px;width:214px;z-index:30}
+#logPanel{position:absolute;left:14px;top:140px;width:264px;z-index:30}
+#logPanel.collapsed{width:214px}
 #logToggle{width:100%;height:32px;border-radius:8px;border:2px solid var(--gold2);background:linear-gradient(#3c2a16,#1f150a);color:#f3e1b6;font:700 13px Georgia,'Noto Sans Thai',serif;text-align:left;padding:0 10px;box-shadow:0 4px 10px #000a}
-#log{list-style:none;margin-top:6px;height:410px;overflow-y:auto;background:#0a0e16e0;border:1px solid #d9b46a55;border-radius:8px;padding:6px;font-size:12px;line-height:1.35;backdrop-filter:blur(4px)}
+#log{list-style:none;margin-top:6px;height:410px;overflow-y:auto;background:#0a0e16f5;border:1px solid #d9b46a55;border-radius:8px;padding:6px;font-size:15px;line-height:1.35;color:#fff8e6;backdrop-filter:blur(4px)}
 #logPanel.collapsed #log{display:none}
 #log{overscroll-behavior:contain;touch-action:pan-y}
 #log li{padding:4px 6px;border-bottom:1px solid #ffffff12;animation:logIn .25s ease}
@@ -234,8 +235,10 @@ button{font-family:inherit;cursor:pointer}
 #log .you{color:#7fd3ff;font-weight:700}
 #log .foe{color:#ff9a7a;font-weight:700}
 #log em{color:#ffe28a;font-style:normal}
-#log .log-card{color:#ffe694;border-bottom:1px dotted #ffe69488;cursor:help}
-#log li.sys{color:#9ca8bc;font-style:italic}
+#log .log-card{color:#ffe694;border-bottom:1px dotted #ffe694aa;cursor:help}
+#log .log-card:hover{color:#fff;border-bottom-style:solid}
+#log .log-pw{color:#ffe694}
+#log li.sys{color:#c9d3e4}
 #log li.turn{color:#f0cb7e;font-weight:700;text-align:center;background:#ffffff0d;border-radius:4px}
 #log li.quest{color:#ffe888;font-weight:700;background:#ffb8331c;border-left:3px solid #ffd35a}
 
@@ -1497,7 +1500,10 @@ button{font-family:inherit;cursor:pointer}
 .c-art,.pw-face,.hero-frame,.m-body{background-color:#1d2540}
 .c-art img,.pw-face img,.hero-frame img{background:radial-gradient(circle at 50% 40%,#3a4a7a,#141a2c 70%)}
 #clsModal .mrow .card.mc{box-shadow:0 8px 18px #000c!important}
-#clsModal .mrow .card.mc.marked{box-shadow:0 0 0 4px #4cc9ff,0 0 24px 8px #4cc9ffaa!important;opacity:.6}
+#clsModal .mrow .card.mc.marked{box-shadow:0 0 0 4px #ff4a3d,0 0 22px 6px #ff3b2e88!important}
+.card.mc.marked>*:not(.mull-x){filter:brightness(.5) saturate(.55)}
+.mull-x{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:12;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#d3190f;border:4px solid #fff;color:#fff;font:900 34px/1 system-ui,sans-serif;font-style:normal;box-shadow:0 4px 14px #000c;pointer-events:none;animation:mullX .2s cubic-bezier(.2,1.5,.4,1)}
+@keyframes mullX{from{transform:translate(-50%,-50%) scale(2);opacity:0}}
 /* === HEARTHSTONE HAND: docked bottom-right (right of the Hero Power, above the mana bar) -> click to open at the bottom centre === */
 #hand{left:400px;top:680px;width:800px;height:200px;transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.85,.25,1)}
 #hand.docked{transform:translate(600px,34px) scale(.55);z-index:20;cursor:pointer}
@@ -1779,8 +1785,8 @@ button{font-family:inherit;cursor:pointer}
    The 21:9 board puts your Hero's alcove near the bottom edge, so a centred hand would cover the Hero.
    Desktop hand: always open, ~120px cards fanned right of the Hero Power (hover = lift + enlarge);
    mana + Memory + Combo move to the bottom-left, clear of the hand. */
-#hand.desk{left:990px;top:714px;width:511px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
-#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 30px),0) scale(1.9) rotate(0deg)!important;z-index:100!important}
+#hand.desk{left:1006px;top:700px;width:494px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
+#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 10px),0) scale(1.9) rotate(0deg)!important;z-index:100!important}
 #clsRoot:not(.compact) #mana-0{left:250px;top:834px}
 #clsRoot:not(.compact) #mem-0{right:auto;left:250px;top:788px}
 #clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
@@ -1976,3 +1982,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes esHit{0%{transform:translate(.5em,-.2em) scale(2.6);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:none;opacity:1}}
 @keyframes esDrop{0%{transform:translateY(-.9em);opacity:0}70%{transform:translateY(.06em);opacity:1}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.endscreen *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.es-bits{display:none}}
+
+/* desktop: the enemy hand hangs at the top right, clear of the toolbar (top left), its hero and its mana */
+#clsRoot:not(.compact) #enemyHand{left:1214px}
+#clsRoot:not(.compact) #enemyHandCount{left:1394px;transform:translateX(-50%);white-space:nowrap}

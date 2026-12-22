@@ -4,9 +4,10 @@ import { trMsg as trMsgBase } from './i18n_data.js';
 export { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH };
 const LOGR = [
   [/^The duel begins! (.+) vs (.+)\.$/, 'การดวลเริ่มต้น! $1 พบ $2'], [/^Your turn · Turn (\d+)$/, 'ตาของคุณ · เทิร์น $1'], [/^(.+)'s turn$/, 'เทิร์นของ $1'],
-  [/^(.+) plays (.+)\.$/, '$1 เล่น $2'], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],
+  [/^(.+)'s hand is full — (.+) burned\.$/, 'มือของ $1 เต็ม — $2 ถูกเผาทิ้ง'], [/^(.+) arms a Secret Trap!$/, '$1 วางกับดักลับ!'],
+  [/^(.+) plays (.+?)( \(targeted\))?( \(COMBO!\))?\.$/, (m, a, b, t, c) => `${a} เล่น ${b}${t ? ' (เลือกเป้า)' : ''}${c ? ' (คอมโบ!)' : ''}`], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],
   [/^(.+) strikes (.+) with (.+) \((\d+) dmg\)!$/, '$1 ฟัน $2 ด้วย $3 ($4 ดาเมจ)!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
-  [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! /, 'กับดักทำงาน! '],
+  [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! (.+?)'s (.+) springs!$/, 'กับดักทำงาน! $2 ของ $1'],
   [/^QUEST COMPLETE! (.+) receives the (.+) Job Card\.$/, 'เควสต์สำเร็จ! $1 ได้รับการ์ดอาชีพ $2'],
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
   [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!'],
@@ -15,10 +16,13 @@ const LOGR = [
   [/^(.+) predicts the top (\d+) cards?\.$/, '$1 มองอนาคตการ์ด $2 ใบบนสุด'], [/^(.+) remembers: draws the chosen card and takes 1 damage\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือกและรับดาเมจ 1'],
   [/^(.+) reveals (.+) in (.+)'s hand\.$/, '$1 เปิดเผย $2 บนมือของ $3'], [/^(.+) is erased from the timeline\.$/, '$1 ถูกลบออกจากเส้นเวลา'], [/^(.+) equips (.+)!$/, '$1 สวม $2!']
 ];
-export function trMsg(txt) {
+// heroes: the match's hero table (a boss's second phase has its Thai text there)
+export function trMsg(txt, heroes = null) {
   if (!txt || !isTH()) return txt;
   const raw = String(txt).replace(/<[^>]+>/g, '');
-  for (const [rx, rep] of LOGR) if (rx.test(raw)) return raw.replace(rx, rep);
+  const p2 = heroes && /^⚠ .+ POWER UP!/.test(raw) && Object.values(heroes).find((h) => h.p2Desc && raw.endsWith(h.p2Desc) && raw.includes(h.name));
+  if (p2) return `⚠ ${p2.p2NameTH || p2.p2Name} — ${p2.name} เข้าสู่เฟส 2! ${(p2.p2DescTH || p2.p2Desc).replace(/ ?Power Up!/i, '')}`;
+  for (const [rx, rep] of LOGR) if (rx.test(raw)) return raw.replace(rx, rep).replace(/\bthe enemy hero\b/g, 'ฮีโร่ศัตรู').replace(/\byour hero\b/g, 'ฮีโร่ของคุณ').replace(/\ba minion\b/g, 'มินเนี่ยน');
   return trMsgBase(txt);
 }
 
