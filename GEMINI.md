@@ -98,3 +98,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `audio/anime/` = the anime combat pack, cut so that the blow is at the start, levelled to the older set. `SFX.cue(name, opt, fallback)` plays one for a technique; `weapons` in `audio-manifest.json` gives a card its own cut. Shared moments: attack whoosh, big-number hit, Divine Shield, blade equip, VS slam, defeat.
 - `audio/magic/` = the magic and epic pack (`CAST` in `sound.js` gives each element its wind-up). Its shock, boom and quake replace three clips of the anime pack, because the pack marks them as free of voices.
 - HD art goes in an `hd/` folder next to the small picture.
+
+## 2p. MVP card drop
+- Two rolls: `RO_MVP_CARD_DROP_RATE` (0.01%, RO), then `MVP_GOLDEN_RATE` (50%) only when a card dropped. `grantMvpCard` keeps one copy; a golden one replaces the normal one.
+- Scene: `match/mvpDrop.js` (times in `T`). A normal drop must never tease a golden one: it just ends. Try it at `?demo=mvp` (`ui/mvpDemo.js`, never touches the save).

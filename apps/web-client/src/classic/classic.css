@@ -1466,37 +1466,6 @@ button{font-family:inherit;cursor:pointer}
 .card.is-hero{border-color:#ffd55a;box-shadow:0 8px 20px #000c,0 0 16px 2px #ffcf4a88}
 .card.is-hero .c-type{color:#3a2410;background:linear-gradient(180deg,#ffe89e,#d9a73a)}
 
-/* === MVP LEGENDARY CARD DROP (RO Classic style) === */
-#mvpDrop{position:absolute;inset:0;z-index:620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;animation:mdIn .35s ease-out}
-#mvpDrop.out{animation:mdOut .38s ease-in forwards}
-@keyframes mdIn{from{opacity:0}to{opacity:1}}@keyframes mdOut{to{opacity:0;transform:scale(1.04)}}
-#mvpDrop .md-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(40,22,4,.55),rgba(3,4,10,.92) 70%);backdrop-filter:blur(7px)}
-#mvpDrop .md-pillar{position:absolute;left:50%;bottom:-40px;width:260px;height:130%;transform:translateX(-50%) scaleY(0);transform-origin:50% 100%;background:linear-gradient(0deg,rgba(255,170,40,.0),rgba(255,196,64,.55) 22%,rgba(255,236,170,.9) 52%,rgba(255,196,64,.35) 82%,rgba(255,170,40,0));filter:blur(6px);animation:mdPillar 1.1s cubic-bezier(.2,.9,.3,1) .05s forwards,mdPillarPulse 1.6s ease-in-out 1.2s infinite}
-@keyframes mdPillar{to{transform:translateX(-50%) scaleY(1)}}
-@keyframes mdPillarPulse{0%,100%{opacity:.85}50%{opacity:1;filter:blur(9px)}}
-#mvpDrop .md-rays{position:absolute;left:50%;top:50%;width:1300px;height:1300px;margin:-650px 0 0 -650px;background:conic-gradient(from 0deg,rgba(255,190,60,.18) 0 6deg,transparent 6deg 24deg,rgba(255,220,120,.14) 24deg 30deg,transparent 30deg 48deg,rgba(255,190,60,.18) 48deg 54deg,transparent 54deg 72deg,rgba(255,220,120,.14) 72deg 78deg,transparent 78deg 96deg,rgba(255,190,60,.18) 96deg 102deg,transparent 102deg 120deg,rgba(255,220,120,.14) 120deg 126deg,transparent 126deg 144deg,rgba(255,190,60,.18) 144deg 150deg,transparent 150deg 168deg,rgba(255,220,120,.14) 168deg 174deg,transparent 174deg 192deg,rgba(255,190,60,.18) 192deg 198deg,transparent 198deg 216deg,rgba(255,220,120,.14) 216deg 222deg,transparent 222deg 240deg,rgba(255,190,60,.18) 240deg 246deg,transparent 246deg 264deg,rgba(255,220,120,.14) 264deg 270deg,transparent 270deg 288deg,rgba(255,190,60,.18) 288deg 294deg,transparent 294deg 312deg,rgba(255,220,120,.14) 312deg 318deg,transparent 318deg 336deg,rgba(255,190,60,.18) 336deg 342deg,transparent 342deg);opacity:0;animation:mdRaysIn .8s ease-out .6s forwards,mdSpin 22s linear .6s infinite}
-@keyframes mdRaysIn{to{opacity:1}}@keyframes mdSpin{to{transform:rotate(360deg)}}
-#mvpDrop .md-banner{position:relative;z-index:3;padding:8px 34px;border-radius:999px;background:linear-gradient(180deg,#5a2c04f0,#2a1302f5);border:2.5px solid #ffd36a;box-shadow:0 0 34px #ffb02e,inset 0 0 14px #ff9a1a88;font:900 34px/1.1 Georgia,'Noto Sans Thai',serif;letter-spacing:3px;color:#fff1b8;text-shadow:0 0 16px #ffae2a,0 3px 0 #4a2200;text-align:center;opacity:0;transform:scale(.6);animation:mdBanner .5s cubic-bezier(.2,1.4,.4,1) .5s forwards}
-#mvpDrop .md-banner small{display:block;font:800 13px/1.4 system-ui,'Noto Sans Thai',sans-serif;letter-spacing:1.5px;color:#ffd79a;text-shadow:none}
-@keyframes mdBanner{to{opacity:1;transform:scale(1)}}
-#mvpDrop .md-card-wrap{position:relative;z-index:3;width:221px;height:310px;perspective:1200px;animation:mdFloat 3s ease-in-out 2s infinite}
-@keyframes mdFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-#mvpDrop .md-aura{position:absolute;inset:-60px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,80,.75) 0%,rgba(255,140,20,.45) 38%,rgba(255,120,0,0) 70%);filter:blur(10px);opacity:0;animation:mdAura 1.2s ease-out .9s forwards,mdPillarPulse 1.8s ease-in-out 2.1s infinite}
-@keyframes mdAura{to{opacity:1}}
-#mvpDrop .md-flip{position:absolute;inset:0;transform-style:preserve-3d;transform:translateY(240px) rotateY(540deg) scale(.4);opacity:0;animation:mdRise 1.5s cubic-bezier(.16,.9,.28,1) .7s forwards}
-@keyframes mdRise{0%{opacity:0;transform:translateY(240px) rotateY(540deg) scale(.4)}25%{opacity:1}100%{opacity:1;transform:translateY(0) rotateY(0deg) scale(1)}}
-#mvpDrop .md-back,#mvpDrop .md-front{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px}
-#mvpDrop .md-back{transform:rotateY(180deg);background:url("./assets/cardback.webp") center/cover;border:3px solid #ffd36a;box-shadow:0 0 30px #ffb02e}
-#mvpDrop .md-front .card{position:absolute;left:0;top:0;transform:scale(1.6);transform-origin:top left;cursor:default;box-shadow:0 0 0 3px #ffcf5a,0 0 46px 14px #ff9d1eaa}
-#mvpDrop .md-sparks{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
-#mvpDrop .md-sparks i{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff3c4;box-shadow:0 0 10px 3px #ffc53d;opacity:0;animation:mdSpark 1.6s ease-out calc(1.3s + var(--t)) infinite}
-@keyframes mdSpark{0%{opacity:0;transform:rotate(var(--a)) translateX(30px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(1.1)}}
-#mvpDrop .md-name{position:relative;z-index:3;font:900 24px Georgia,'Noto Sans Thai',serif;color:#ffe9a8;text-shadow:0 0 12px #ff9d1e,0 2px 0 #3a1a00;opacity:0;animation:mdBanner .4s ease-out 1.9s forwards;display:flex;align-items:center;gap:10px}
-#mvpDrop .md-gem{font:900 11px/1 system-ui,'Noto Sans Thai',sans-serif;letter-spacing:1.2px;padding:4px 10px;border-radius:999px;color:#3a1a00;background:linear-gradient(180deg,#ffe58a,#ff9d1e);border:1.5px solid #fff3c4;box-shadow:0 0 12px #ffb02e;text-shadow:none}
-#mvpDrop .md-saved{position:relative;z-index:3;font:700 13px system-ui,'Noto Sans Thai',sans-serif;color:#9dffb4;opacity:0;animation:mdBanner .4s ease-out 2.1s forwards}
-#mvpDrop .md-collect{position:relative;z-index:3;cursor:pointer;padding:11px 34px;border-radius:12px;border:2.5px solid #fff1b8;background:linear-gradient(180deg,#ffd36a,#e08a12);color:#3a1a00;font:900 18px Georgia,'Noto Sans Thai',serif;box-shadow:0 0 26px #ffb02e,0 6px 14px #000c;opacity:0;animation:mdBanner .4s ease-out 2.2s forwards}
-#mvpDrop .md-collect:hover{filter:brightness(1.12)}
-#mvpDrop .md-card-wrap{margin-top:26px}
 
 /* === GOLDEN CARDS (hand) & GOLDEN MINIONS (board) — burnished antique gold, no sheen over the art === */
 #hand .card.golden{box-shadow:0 8px 18px #000c,0 0 0 1.5px #2a1802,0 0 14px 2px rgba(200,143,34,.55)}
@@ -1893,8 +1862,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot > #locCutscene > .lc-sigil,#clsRoot > #locCutscene > .lc-wave,#clsRoot > #locCutscene > .lc-typo,#clsRoot > #locCutscene > .lc-skip{zoom:var(--sc,1)}
 #clsRoot > #locCutscene > .lc-cutin{height:calc(330px * var(--sc,1))}
 #clsRoot > #locCutscene .lc-cutin-bg{inset:calc(-44px * var(--sc,1))}
-#clsRoot > #mvpDrop{position:fixed;inset:0;width:100vw;height:100dvh;z-index:13}
-#clsRoot > #mvpDrop > .md-banner,#clsRoot > #mvpDrop > .md-card-wrap,#clsRoot > #mvpDrop > .md-name,#clsRoot > #mvpDrop > .md-saved,#clsRoot > #mvpDrop > .md-collect{zoom:var(--sc,1)}
+#clsRoot > #mvpDrop{z-index:13} /* match/mvpDrop.js */
 
 /* persistent ground decals (scorch / frost / cracks): under the minions, shakes with the board */
 #vfxDecal{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:4}
@@ -2049,7 +2017,7 @@ button{font-family:inherit;cursor:pointer}
    A backdrop blur re-reads the whole screen every frame anything under it moves, and a filter on an animated element is
    re-rendered every frame. The panels get a denser background instead, glows become plain opacity. */
 @media (pointer:coarse){
-.overlay,#discoverOverlay,#dvInspect,#refineModal,#log,.rf-wpn-plate,#mvpDrop .md-bg{backdrop-filter:none!important}
+.overlay,#discoverOverlay,#dvInspect,#refineModal,#log,.rf-wpn-plate{backdrop-filter:none!important}
 .overlay{background:radial-gradient(ellipse at center,#0e1421f2,#04060bfa)}
 #discoverOverlay:not(.peek),#dvInspect{background:rgba(5,8,16,.9)}
 #refineModal{background:radial-gradient(ellipse at center,rgba(10,12,24,.93),rgba(4,5,12,.98))}

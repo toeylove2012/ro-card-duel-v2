@@ -2,13 +2,14 @@
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
 import manifest from '@shared/assets-manifest.json';
-import { PACK_COST_GOLD, PITY_TIMERS, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop } from '@shared/economy.js';
+import { PACK_COST_GOLD, PITY_TIMERS, THREE_WIN_GOLD, DAILY_WIN_GOLD_CAP, ARCANE_DUST, getCardRarity, rollHearthstonePack, rollMvpCardDrop, rollMvpGolden, grantMvpCard } from '@shared/economy.js';
 import { DECK_SIZE, maxCopies, cardAllowedIn as cardAllowed } from '@shared/deckRules.js';
 import { loadUnifiedStore, saveUnifiedStore, exportSaveCode, importSaveCode } from '../store/useGameStore.js';
 import { audioCtx, isMuted, out, primeAudio, SFX } from '../match/sound.js';
 import { isTH, onLang } from '../classic/i18n.js';
 import { packBurst, packShake, calmFx, CHARGE } from './packFx.js';
 import packCss from './packs.css?raw';
+import { playMvpDrop } from '../match/mvpDrop.js';
 import { ic } from './icons.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
 import { elementOf } from '@engine/index.js';
@@ -212,7 +213,7 @@ export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
     const g = prev === 0 ? (milestone ? 50 : 25) : 5; r.gold += g; r.items.push({ k: 'tower', g });
     s.etCleared = s.etCleared || {}; s.etCleared[oppKey] = (s.etCleared[oppKey] || 0) + 1;
     const cid = BOSS_TO_MVP_CARD[oppKey];
-    if (cid && rollMvpCardDrop()) { const a = addCardCapped(s, cid, false); r.mvpCard = cid; r.mvpDust = a.dust; } // saved to the collection right here
+    if (cid && rollMvpCardDrop()) { const golden = rollMvpGolden(), a = grantMvpCard(s, cid, golden); Object.assign(r, { mvpCard: cid, mvpGolden: golden, mvpDust: a.dust, mvpUpgraded: a.upgraded }); } // saved to the collection right here
   }
   for (const q of s.quests) {
     if (q.done) continue;
@@ -232,8 +233,10 @@ export function formatReward(r) {
     lines.push(`🪙 +${r.gold} G (${notes.join(' · ')}) · ${L('Total', 'รวม')} ${r.total} G`);
   } else if (!r.threeWinCapped) lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`));
   if (r.threeWinCapped) lines.push(L(`3-win bonus: today's cap of ${DAILY_WIN_GOLD_CAP} G is reached (resets tomorrow)`, `โบนัสชนะ 3 ครั้ง: วันนี้ครบเพดาน ${DAILY_WIN_GOLD_CAP} G แล้ว (รีเซ็ตพรุ่งนี้)`));
-  if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} — มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
-  else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} เข้าคอลเลกชันแล้ว 🌟`));
+  const gold = r.mvpGolden ? L('Golden ', 'สีทอง ') : '';
+  if (r.mvpCard && cards[r.mvpCard] && r.mvpUpgraded) lines.push(L(`🌟 MVP CARD DROP (0.01%)! Golden ${cards[r.mvpCard].name} replaces your normal copy: +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} สีทอง แทนใบธรรมดาที่มีอยู่: ได้ +${r.mvpDust} Arcane Dust`));
+  else if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} ${gold}— มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
+  else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} ${gold}เข้าคอลเลกชันแล้ว 🌟`));
   return lines.join('\n');
 }
 
@@ -305,6 +308,8 @@ export function getActiveDeck(heroKey) {
 export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; let ch = false; for (const id of ids) if (s.newCards[id]) { delete s.newCards[id]; ch = true; } if (ch) saveEcon(s); }
 
 const CMK = makeCardMarkup({ elementOf, manifest, asset });
+// the MVP drop scene for one card (match/mvpDrop.js); resolves when the player collects it
+export function mvpDropScene(host, id, o) { ensureMetaCardCss(); const c = cards[id]; return playMvpDrop(host, { ...o, name: c.name, boss: String(o.boss || '').replace(/^MVP\s+/i, ''), card: CMK.cardHTML(c), goldCard: CMK.cardHTML(c, {}, 'golden') }); }
 
 export function mountMeta(box, screen, back) {
   ensureMetaTheme();

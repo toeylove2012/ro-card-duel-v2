@@ -2,10 +2,9 @@
 import { HEROES, L, esc, portrait } from './shared.js';
 import { endingHTML } from './ending.js';
 import { hd } from '../classic/hd.js';
-import { mvpDropSfx } from './sound.js';
 import { isTH } from '../classic/i18n.js';
 import { keepWords } from '../classic/cardText.js';
-import { formatReward, formatCountdown, towerRunInfo } from '../ui/meta.js';
+import { formatReward, formatCountdown, towerRunInfo, mvpDropScene } from '../ui/meta.js';
 
 export function mountModals(M) {
   const { g, st, S, cards, opts, opp } = M;
@@ -63,22 +62,12 @@ export function mountModals(M) {
   }
   // ---------- MVP legendary card drop (Endless Tower) ----------
   function showMvpDrop(cid) {
-    const d = cards[cid]; if (!d) { st.mvpDrop = null; return; }
-    const sparks = Array.from({ length: 22 }, (_, i) => `<i style="--a:${(i * 360) / 22}deg;--d:${120 + (i % 5) * 26}px;--t:${(i % 7) * 0.17}s"></i>`).join('');
-    const ov = document.createElement('div'); ov.id = 'mvpDrop';
-    ov.innerHTML = `<div class="md-bg"></div><div class="md-pillar"></div><div class="md-rays"></div>
-      <div class="md-banner">${L('MVP CARD DROP!', 'ดรอปการ์ด MVP!')}<small>${esc(HEROES[opp].name)} · 0.01%</small></div>
-      <div class="md-card-wrap"><div class="md-aura"></div><div class="md-flip"><div class="md-back"></div><div class="md-front">${S.cardEl(cid)}</div></div><div class="md-sparks">${sparks}</div></div>
-      <div class="md-name">${esc(d.name)}<span class="md-gem">${L('LEGENDARY', 'ระดับตำนาน')}</span></div>
-      <div class="md-saved">&#10004; ${st.reward && st.reward.mvpDust ? L(`Already owned (max 1): +${st.reward.mvpDust} Arcane Dust`, `มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${st.reward.mvpDust} Arcane Dust`) : L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว')}</div>
-      <button id="mdCollect" class="md-collect">${L('Collect', 'เก็บเข้าคอลเลกชัน')}</button>`;
-    S.$('#stage').parentElement.appendChild(ov); // viewport-level (outside the scaled stage): edge to edge on 21:9
-    mvpDropSfx();
-    ov.querySelector('#mdCollect').onclick = () => {
-      ov.classList.add('out'); setTimeout(() => ov.remove(), 380);
+    if (!cards[cid]) { st.mvpDrop = null; return; } const r = st.reward || {};
+    // viewport-level (outside the scaled stage): edge to edge on 21:9
+    mvpDropScene(S.$('#stage').parentElement, cid, { boss: HEROES[opp].name, golden: !!r.mvpGolden, dust: r.mvpDust, upgraded: r.mvpUpgraded }).then(() => {
       st.mvpDrop = null; M.render();
       if (st.afterMvp) { const f = st.afterMvp; st.afterMvp = null; f(); }
-    };
+    });
   }
   return { modalHTML, showMvpDrop };
 }

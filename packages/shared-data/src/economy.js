@@ -3,6 +3,7 @@ export const PACK_COST_GOLD = 100;
 export const THREE_WIN_GOLD = 10;
 export const DAILY_WIN_GOLD_CAP = 100;
 export const RO_MVP_CARD_DROP_RATE = 0.0001; // Authentic classic RO 0.01% MVP drop rate
+export const MVP_GOLDEN_RATE = 0.5; // a second roll, only when an MVP card has dropped: is it golden? (0.005% of kills in all)
 
 export const PITY_TIMERS = {
   EPIC_MAX_PACKS: 10,
@@ -104,4 +105,14 @@ export function rollHearthstonePack(state, cardsMap, rand = Math.random) {
 
 export function rollMvpCardDrop(rand = Math.random) {
   return rand() < RO_MVP_CARD_DROP_RATE;
+}
+export const rollMvpGolden = (rand = Math.random) => rand() < MVP_GOLDEN_RATE;
+
+// Puts a dropped MVP card into the collection (max 1 copy). A golden one takes the place of a normal copy, which becomes dust;
+// anything else over the cap becomes dust itself. MVP cards cannot be crafted, so a golden drop is never turned into dust while the player only has the normal one.
+export function grantMvpCard(s, id, golden) {
+  const e = (s.collection[id] = s.collection[id] || { normal: 0, golden: 0 }), D = ARCANE_DUST.disenchant.legend, add = (n) => { s.dust = (s.dust || 0) + n; return n; };
+  if (!e.normal && !e.golden) { e[golden ? 'golden' : 'normal']++; (s.newCards = s.newCards || {})[id] = 1; return { dust: 0, upgraded: false }; }
+  if (golden && !e.golden) { e.normal--; e.golden++; return { dust: add(D.normal), upgraded: true }; }
+  return { dust: add(golden ? D.golden : D.normal), upgraded: false };
 }
