@@ -96,7 +96,10 @@
     "film_singularity": "../sfx/film/film_singularity.mp3",
     "film_furnace_roar": "../sfx/film/film_furnace_roar.mp3",
     "film_shrine_bell": "../sfx/film/film_shrine_bell.mp3",
-    "film_awaken": "../sfx/film/film_awaken.mp3"
+    "film_awaken": "../sfx/film/film_awaken.mp3",
+    "film_crest": "../sfx/film/film_crest.mp3",
+    "film_breath": "../sfx/film/film_breath.mp3",
+    "film_skyfall": "../sfx/film/film_skyfall.mp3"
   },
   "weapons": {
     "rz_rem": "chain",

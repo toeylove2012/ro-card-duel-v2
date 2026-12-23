@@ -133,5 +133,13 @@ export function createRoSkills({ ready, kit, add, run, after, times, safe, sfx, 
       else { const o = sprite(RO.firstAid, p.x, p.y + 40, 80, { life: 0.95, env: [0.15, 0.55], layer: 3 }); run(0.9, (u) => { if (o) o.y = p.y + 40 - 44 * u; }); stars(p.x, p.y + 30, 10, 'heal', { r: 46, speed: 150, angle: -Math.PI / 2, spread: 0.6 }); }
     }
   }
-  return { aura, has: (kind) => !!T[kind], play: (kind, from, pts, o) => (T[kind] && ready(RO.asura) ? T[kind](from, pts, o) : null) };
+  // ---------- an ultimate's film has torn open: the blow on the real board, and what hangs in the air for two seconds after it ----------
+  function burst(kind, pts, stop) {
+    const P = (pts || []).filter((p) => p && Number.isFinite(p.x)); if (!P.length) return; const c = mid(P), row = P.length > 1, w = row ? reach(P, 130, 190, 340) : 190, pal = { asura: 'gold', meteor: 'fire', sonic: 'shadow' }[kind], pic = { asura: RO.asura, meteor: RO.magnumBreak, sonic: RO.sonicBlow + WIPE }[kind]; base.stageDim(0.5, 1.5, 0.02, 0.8);
+    if (ready(RO.asura)) { sprite(pic, c.x, c.y, w, { life: 0.85, grow: 1.3, squash: row ? 0.66 : 1, env: [0, 0.4], layer: 3 }); if (kind === 'meteor') P.forEach((p) => sprite(RO.meteor, p.x, p.y, 120, { life: 0.4, env: [0, 0.3], layer: 2 })); if (kind === 'sonic') P.forEach((p, i) => after(0.05 + i * 0.03, () => sprite(RO.sonicBlow + WIPE, p.x, p.y, 120, { rot: 1.6, life: 0.45, env: [0, 0.4], layer: 3 }))); }
+    glow(c.x, c.y, w * 1.5, pal, 0.22, { grow: 1.3 }); ring(c.x, c.y, row ? 90 : 54, pal, 0.4, { squash: row ? 0.6 : 0.9 }); P.forEach((p) => { chunks(p.x, p.y + 24, row ? 5 : 12, 'stone', { size: 11, speed: 460, up: 280 }); sparks(p.x, p.y, row ? 9 : 22, pal, { speed: 660, len: 16 }); }); mark(P, kind === 'meteor' ? 'scorch' : 'crack', 100); if (kind !== 'sonic') fissure({ x: c.x, y: c.y + 34 }, 7, w * 1.1, 'fire', 0.5); shake(14); camera(c, 1.3); if (stop) stop(75, 0.08);
+    light(c.x, c.y, 1100, pal, 2, 0.26); let acc = 0; run(2, (u, dt) => { acc += dt * 26 * (1 - u); while (acc > 1) { acc -= 1; const x = c.x + rnd(-620, 620), y = c.y + rnd(-150, 260);
+      if (kind === 'asura') add(K.star, x, y, { w: rnd(4, 9), pal, vy: rnd(-90, -40), vx: rnd(-20, 20), life: rnd(0.8, 1.4), add: 0.9, env: [0.2, 0.5] }); else if (kind === 'meteor') add(K.ball, x, y - 220, { w: rnd(2, 4.5), pal, vy: rnd(90, 170), vx: rnd(-60, -10), life: rnd(0.9, 1.5), env: [0.15, 0.6], layer: 2 }); else smoke(x, y, rnd(26, 50), { pal: 'shadow', alpha: 0.32, vx: rnd(30, 90), vy: rnd(-30, -8), life: rnd(0.8, 1.4) }); } });
+  }
+  return { aura, burst, has: (kind) => !!T[kind], play: (kind, from, pts, o) => (T[kind] && ready(RO.asura) ? T[kind](from, pts, o) : null) };
 }

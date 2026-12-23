@@ -6,7 +6,7 @@ import { cardKeywords, kwTip } from '../classic/keywords.js';
 import { skinOf } from '../classic/cardSkin.js';
 import { dustFx } from './dustFx.js';
 import { ensureMetaTheme } from './metaKit.js';
-import { previewFilm, filmOfCard } from '../classic/stage/film.js';
+import { previewFilm, filmOfCard, filmHero } from '../classic/stage/film.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import cards from '@shared/cards.json';
 import heroesData from '@shared/heroes.json';
@@ -99,7 +99,7 @@ export function openInspect(host, id, { onClose } = {}) {
         </div>
         <aside class="ins-parch">
           <h3>${esc(c.name)}</h3>
-          ${filmOfCard(c) ? `<button type="button" class="ins-film">&#9654; ${L('Watch the final skill', 'ดูท่าใหญ่')}</button>` : ''}
+          ${filmOfCard({ ...c, id }) ? `<button type="button" class="ins-film">&#9654; ${L('Watch the final skill', 'ดูท่าใหญ่')}</button>` : ''}
           ${skinOf(c) ? `<button type="button" class="ins-peek">${goldNow ? L('See the normal card', 'ดูแบบปกติ') : L('See the golden card', 'ดูแบบทอง')}</button>` : ''}
           ${lore ? `<p class="ins-flavor">${esc(lore)}</p>` : ''}
           <div class="ins-text">${keepWords(isTH() ? (c.textTH || thCardText(c.text || '')) : c.text || '')}</div>
@@ -132,7 +132,7 @@ export function openInspect(host, id, { onClose } = {}) {
     };
     const pb = $('.ins-peek'); if (pb) pb.onclick = (ev) => { ev.stopPropagation(); peek = goldNow ? 'normal' : 'gold'; render(); };
     const fb = $('.ins-film'); if (fb) primeAudio(); // the recorded sounds load while the card is being read
-    if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; primeAudio(); const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: c, art: CM.cardArtImg(c), hero: asset(manifest.PORTRAITS[c.cardClass]), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
+    if (fb) fb.onclick = (ev) => { ev.stopPropagation(); fb.disabled = true; primeAudio(); const art = (k) => CM.cardArtImg(cards[k]); previewFilm({ card: { ...c, id }, art: CM.cardArtImg(c), hero: asset(manifest.PORTRAITS[filmHero(filmOfCard({ ...c, id }))] || manifest.PORTRAITS[c.cardClass]), targets: [art('neu_ktullanux'), art('sw_peco'), art('mvp_card_moonlight'), art('mvp_card_ifrit'), art('mvp_card_baphomet')], sfx: SFX }).then(() => { fb.disabled = false; }); };
     const u = $('.ins-undo'); if (u) u.onclick = () => {
       const p = undo.pop(); if (!p) return; const st = loadEcon();
       if (p.entry) st.collection[id] = { ...p.entry }; else delete st.collection[id];

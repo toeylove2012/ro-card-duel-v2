@@ -19,7 +19,7 @@ const MIX = {
   shock: { vol: 0.75 }, thud: { vol: 0.72 }, boom: { vol: 0.85 }, quake: { vol: 0.7 }, epic_rise: { vol: 0.62 }, seal: { vol: 0.6 }, glass: { vol: 0.42 }, frost_aoe: { vol: 0.62 }, frost_hit: { vol: 0.6 }, frost_gust: { vol: 0.42 },
   bell: { vol: 0.36 }, choir: { vol: 0.45 }, harp_heal: { vol: 0.42 }, spell_cast: { vol: 0.4 }, swish: { vol: 0.45 }, whoosh: { vol: 0.55 }, glitter: { vol: 0.4 }, sparkle: { vol: 0.4 }, ping: { vol: 0.4 }, portal: { vol: 0.4 }, pop: { vol: 0.42 },
   // made for the finisher films (tools/make_film_sfx.py). Blows that are not at the start: iai 0.155 s, time_stops 0.86 s, singularity 0.9 s
-  film_iai: { vol: 0.62 }, film_cut_wave: { vol: 0.95 }, film_glass_world: { vol: 0.9 }, film_time_stops: { vol: 0.9 }, film_singularity: { vol: 0.95 }, film_furnace_roar: { vol: 0.85 }, film_shrine_bell: { vol: 0.95 }, film_awaken: { vol: 0.8 },
+  film_iai: { vol: 0.62 }, film_cut_wave: { vol: 0.95 }, film_glass_world: { vol: 0.9 }, film_time_stops: { vol: 0.9 }, film_singularity: { vol: 0.95 }, film_furnace_roar: { vol: 0.85 }, film_shrine_bell: { vol: 0.95 }, film_awaken: { vol: 0.8 }, film_crest: { vol: 0.7 }, film_breath: { vol: 0.85 }, film_skyfall: { vol: 0.85 },
   dark_surge: { vol: 0.5 }, dark_portal: { vol: 0.6 }, quest_done: { vol: 0.55 }, victory_harp: { vol: 0.5 }
 };
 

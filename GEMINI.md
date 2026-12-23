@@ -155,3 +155,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Sixteen supplied pictures in one 4x4 sheet (`assets/vfx/vfx_ro_atlas.webp`, texture unit 3, cells `RO.*` = 32-47 in `gl.js`; order from `ro-vfx-manifest.json`), loaded 3.5 s after a duel starts. The JJK/Sukuna sheet is separate; never merge them (iOS limit 2048 px).
 - Every skill is three beats (gather, contact, what stays on the ground) and its promise resolves AT contact. Card id or `power:<hero>` -> skill: `STRIKE` in `helpers.js`; heals and blessings: `AURA` in `ro.js`. While the sheet is not loaded the card uses its ordinary effect.
 - In a barrage each shot calls the skill once with `k` < 0.7: the big picture is drawn once per volley (`volleyAt`).
+
+## 2aa. RO ultimates (`ro_asura`, `ro_meteor`, `ro_sonic`)
+- `lib` films in `fx/films.js`: crest over the greyed board, the Hero's face, one held breath, then the picture breaks onto the live board (glass, a burning rift, seven ribbons). Full 2.3 s the first time in a duel, when it kills, and in Inspect; `brief` (about 1.3 s, damage at 0.7 s) for a repeat (`seen` in `stage/film.js`, keyed by the duel).
+- The face comes from `spec.hero` (a 1536 px `hd/` portrait), not from the caster; new ones need the two eye positions. The title is the card's own name on a slanted banner, `sub` in EN and TH.
+- At the hit, `VFX.ultBurst(spec.burst, points)` plays the painted skill on the board, a ground mark, 75 ms of slow particles (`G.hitstop`) and two seconds of embers, cinders or shadow. When bolts strike at random (Tetra Vortex) the film opens and the bolts then fall one by one.
+- Sounds: `make_film_sfx.py` (crest, breath, skyfall, chi_fist, ribbons) and our own packs. Sound packs whose own manifest names another game as the source are not used.

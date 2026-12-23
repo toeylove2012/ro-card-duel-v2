@@ -4,7 +4,7 @@
 //
 // layer: { file under public/assets, delayMs from the start, gain, rate: [min, max] picked at random on every play, hp: high-pass in Hz, lenMs: cut short }
 // hit: the moment the blow is heard. Layers well before it are the wind-up: the game starts them early, so the blow lands on the frame it is seen.
-const A = (n) => `sfx/action/sfx_${n}.mp3`, S = (n) => `sfx/special/sfx_sp_${n}.mp3`, U = (n) => `sfx/anime_ult/sfx_ult_${n}.mp3`, OLD = (n) => `audio/${n}.mp3`;
+const A = (n) => `sfx/action/sfx_${n}.mp3`, S = (n) => `sfx/special/sfx_sp_${n}.mp3`, U = (n) => `sfx/anime_ult/sfx_ult_${n}.mp3`, OLD = (n) => `audio/${n}.mp3`, F = (n) => `sfx/film/film_${n}.mp3`;
 const R = [0.95, 1.05], LOW = [0.96, 1.04];
 export const RECIPES = {
   gunshot: { name: ['Gunshot', 'ยิงปืน'], when: ['Gunslinger attacks, Desperado, Tracking Shot', 'Gunslinger โจมตี, Desperado, Tracking Shot'], hit: 110, layers: [
@@ -76,6 +76,14 @@ export const RECIPES = {
     { file: S('glass_shatter_04'), delayMs: 0, gain: 0.8, rate: R, hp: 260 }, { file: U('element_burst_19'), delayMs: 0, gain: 1.3, rate: LOW }] },
   meteor: { name: ['Meteor', 'อุกกาบาต'], when: ['Fire Ball, Dark Lord\'s meteors', 'Fire Ball, อุกกาบาตของ Dark Lord'], hit: 0, layers: [
     { file: S('heavy_crunch_13'), delayMs: 0, gain: 0.7, rate: R }, { file: OLD('sfx/sfx_fire'), delayMs: 0, gain: 0.6, rate: R }, { file: U('meteor_slam_05'), delayMs: 0, gain: 1.05, rate: LOW }] },
+  ro_ult_open: { name: ['RO Ultimate opens', 'เปิดอัลติเมต RO'], when: ['The crest of an RO ultimate', 'ตราประจำคลาสตอนเปิดอัลติเมต'], hit: 0, layers: [
+    { file: F('crest'), delayMs: 0, gain: 0.85, rate: LOW }, { file: S('glitch_zap_05'), delayMs: 10, gain: 0.35, rate: R, hp: 300 }] },
+  ro_asura_ult: { name: ['Asura Strike, ultimate', 'Asura Strike อัลติเมต'], when: ['The Asura Strike film', 'หนัง Asura Strike'], hit: 0, layers: [
+    { file: F('chi_fist'), delayMs: 0, gain: 1.25, rate: LOW }, { file: S('heavy_crunch_13'), delayMs: 0, gain: 0.7, rate: R, hp: 120 }, { file: F('glass_world'), delayMs: 60, gain: 0.8, rate: R, hp: 260 }] },
+  ro_meteor_ult: { name: ['Meteor, ultimate', 'อุกกาบาต อัลติเมต'], when: ['The Fire Ball and Tetra Vortex film', 'หนัง Fire Ball และ Tetra Vortex'], hit: 0, layers: [
+    { file: U('meteor_slam_05'), delayMs: 0, gain: 1.2, rate: LOW }, { file: F('furnace_roar'), delayMs: 20, gain: 0.9, rate: LOW, hp: 160 }, { file: S('heavy_crunch_13'), delayMs: 0, gain: 0.6, rate: R, hp: 120 }] },
+  ro_sonic_ult: { name: ['Sonic Blow, ultimate', 'Sonic Blow อัลติเมต'], when: ['The Sonic Blow film', 'หนัง Sonic Blow'], hit: 0, layers: [
+    { file: F('ribbons'), delayMs: 0, gain: 1.1, rate: LOW }, { file: S('blade_cut_10'), delayMs: 0, gain: 0.8, rate: R, hp: 140 }, { file: U('sonic_parry_15'), delayMs: 6, gain: 0.7, rate: R, hp: 200 }] },
   dragon_breath: { name: ['Dragon Breath', 'ลมหายใจมังกร'], when: ['Dragon Breath, Exploding Dragon, Ifrit', 'Dragon Breath, Exploding Dragon, Ifrit'], hit: 0, layers: [
     { file: OLD('sfx/sfx_fire'), delayMs: 0, gain: 0.7, rate: [0.86, 0.94] }, { file: U('beam_roar_16'), delayMs: 0, gain: 1.05, rate: LOW }] },
   final_strike: { name: ['Final Strike', 'Final Strike'], when: ['Final Strike, Meltdown', 'Final Strike, Meltdown'], hit: 0, layers: [

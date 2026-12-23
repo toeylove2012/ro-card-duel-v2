@@ -61,6 +61,23 @@ def awaken():  # eyes open: two heartbeats and a glint
     x = moving(noise(.55), lambda t: 700 + 7600 * (t / .55) ** 2, 3) * (T(.55) / .55) ** 2; at(y, x / np.abs(x).max(), .0, .3); at(y, steel(.75, 3130, tau=.3, beat=4), .50, .42); at(y, crack(.05, 4000, 15000, .006), .50, .3); return hall(y, 1.3, .35, 9000)
 
 
+def crest():  # the crest opens: a low chord that blooms, with a bright edge
+    y = np.zeros(int(SR * 1.5)); t = T(1.4); b = sum(np.sin(2 * np.pi * 73.4 * r * t + i) * g for i, (r, g) in enumerate(((1, 1), (1.5, .7), (2, .6), (3, .35), (4.02, .2)))) * (1 - np.exp(-t / .03)) * np.exp(-t / .38); at(y, drive(b, 1.5), 0, .8); at(y, steel(1.2, 1760, tau=.34, beat=3), .02, .4); x = moving(noise(.5), lambda q: 500 + 6000 * q / .5, 2) * np.sin(np.pi * T(.5) / .5) ** 2; at(y, x / np.abs(x).max(), 0, .35); return hall(y, 1.4, .4, 7000)
+def breath():  # all the air leaves the room in a fifth of a second, a tick, and then nothing at all
+    y = np.zeros(int(SR * .62)); s = .21; u = T(s) / s; x = moving(noise(s), lambda q: 300 + 7000 * (q / s) ** 2, 1.5) * u ** 2.6; at(y, x / np.abs(x).max(), 0, .9); at(y, np.sin(2 * np.pi * np.cumsum(60 + 340 * u ** 2) / SR) * u ** 3, 0, .5); at(y, crack(.04, 2600, 12000, .004), s, .55); at(y, steel(.3, 2640, tau=.07), s, .3); return y
+def skyfall():  # something very big, coming down: 0.30 s to the ground
+    s = .34; y = np.zeros(int(SR * .5)); u = np.minimum(T(s) / .30, 1); x = moving(noise(s), lambda q: 2600 - 2100 * np.minimum(q / .3, 1), 1.1) * u ** 2; at(y, x / np.abs(x).max(), 0, .9); at(y, drive(np.sin(2 * np.pi * np.cumsum(150 - 70 * u) / SR) + .6 * band(noise(s), 60, 400), 2) * u ** 2, 0, .8); return y
+def chi_fist():  # one blow with everything in it: skin, wood, ground, and gold ringing after
+    y = np.zeros(int(SR * 2.1)); at(y, crack(.2, 500, 9000, .018), 0, 1.0); at(y, crack(.25, 180, 1400, .05), .003, .9); at(y, drive(boom(1.4, 210, 38, .045, .42), 3.0), .002, 1.15)
+    for i, f in enumerate((196, 293.7, 392, 587.3)): at(y, steel(1.8, f, tau=.8 - .1 * i, beat=1.1), .012 + i * .012, .30 - .04 * i)
+    for _ in range(46): d = rng.exponential(.16); at(y, crack(.03, 1500, 8000, .005), .05 + min(d, .9), rng.uniform(.06, .3) * np.exp(-d * 2))
+    return hall(y, 1.7, .34, 5200)
+def ribbons():  # the cuts are remembered: a drop of the floor, sheets of air sliding off, steel far away
+    y = np.zeros(int(SR * 1.8)); at(y, crack(.15, 1800, 13000, .010), 0, .7); at(y, drive(boom(1.3, 130, 31, .07, .4), 2.0), 0, 1.0)
+    for i in range(7): s = .30; x = moving(noise(s), lambda q: 5200 - 3800 * q / s - 260 * i, 1.8) * np.sin(np.pi * T(s) / s) ** 1.5; at(y, x / np.abs(x).max(), .01 + i * .036, .34); at(y, steel(.8, 1320 + 170 * i, tau=.22), .008 + i * .036, .16)
+    return hall(y, 1.6, .4, 8000)
+
+
 def rms_top(x, ms=50):
     n = int(SR * ms / 1000); p = np.concatenate([[0], np.cumsum(x ** 2)]); return 10 * np.log10(max(((p[n:] - p[:-n]) / n).max(), 1e-14))
 def render(name, y):
@@ -69,4 +86,4 @@ def render(name, y):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for f in (iai, cut_wave, glass_world, time_stops, singularity, furnace_roar, shrine_bell, awaken): render(f.__name__, f())
+for f in (iai, cut_wave, glass_world, time_stops, singularity, furnace_roar, shrine_bell, awaken, crest, breath, skyfall, chi_fist, ribbons): render(f.__name__, f())
