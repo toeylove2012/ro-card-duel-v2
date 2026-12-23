@@ -4,7 +4,7 @@ import { adaptAfterHit } from './jjk.js';
 import { trackQuest } from './quests.js';
 import { recordFriendlyDeath } from './returner.js';
 import { GAME_RULES, ELEMENT_ADVANTAGE } from './rules.js';
-import { MAX_BOARD, elementOf, emit, note, pick, foe, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen } from './state.js';
+import { MAX_BOARD, elementOf, emit, note, tally, withSource, pick, foe, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen } from './state.js';
 
 // ---------- damage / heal ----------
 function heroElem(g, side) { return g.heroes[g.players[side].heroId].elem || null; }
@@ -20,23 +20,23 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
   let dealt = 0, targetSide; // events carry Health / Armor before (hp0, armor0) and after the hit, so the UI can show each hit land
   { // Falling Blossom Emotion: this side ignores the first points of the current action
     const f = ref.kind === 'minion' ? findMinion(g, ref.uid) : null, P = ref.kind === 'hero' ? g.players[ref.side] : f && g.players[f.side];
-    if (P && P.guard > 0) { const a = Math.min(P.guard, amt); P.guard -= a; amt -= a; if (amt <= 0) return 0; }
+    if (P && P.guard > 0) { const a = Math.min(P.guard, amt); P.guard -= a; amt -= a; if (amt <= 0) { tally(g, ref, 0); return 0; } }
   }
   if (ref.kind === 'hero') {
     targetSide = ref.side; const p = g.players[ref.side], hp0 = p.hp, armor0 = p.armor; let rem = amt;
-    if (p.infinityShield && !opts.pierceInfinity) { p.infinityShield = false; emit(g, 'infinity', { side: ref.side, on: false }); return 0; } // Infinity: one whole hit, whatever its size
+    if (p.infinityShield && !opts.pierceInfinity) { p.infinityShield = false; emit(g, 'infinity', { side: ref.side, on: false }); tally(g, ref, 0); return 0; } // Infinity: one whole hit, whatever its size
     if (p.armor > 0 && !opts.pierce) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
     p.hp -= rem; dealt = amt;
-    emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor, ...(adv && { adv }) });
+    emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor, ...(adv && { adv }) }); tally(g, ref, -amt, armor0 - p.armor);
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;
-    if (m.shield && !opts.pierce) { m.shield = false; emit(g, 'pop', { uid: m.uid }); return 0; }
+    if (m.shield && !opts.pierce) { m.shield = false; emit(g, 'pop', { uid: m.uid }); tally(g, ref, 0); return 0; }
     const hp0 = m.hp; m.hp -= amt;
     const hp = m.hp;
     if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
     if (opts.freeze && m.hp > 0) setFrozen(g, m);
-    dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp, ...(adv && { adv }) });
+    dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp, ...(adv && { adv }) }); tally(g, ref, -amt);
     adaptAfterHit(g, m);
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
@@ -47,9 +47,9 @@ export function heal(g, ref, amt, srcSide = null) {
   let ent, ts;
   if (ref.kind === 'hero') { ent = g.players[ref.side]; ts = ref.side; } else { const f = findMinion(g, ref.uid); if (!f) return 0; ent = f.m; ts = f.side; }
   const gain = Math.max(0, Math.min(amt, ent.maxHp - ent.hp)), over = amt > gain;
-  const hp0 = ent.hp; ent.hp += gain; emit(g, 'heal', { ref, amt: gain, hp0, hp: ent.hp });
+  const hp0 = ent.hp; ent.hp += gain; emit(g, 'heal', { ref, amt: gain, hp0, hp: ent.hp }); if (gain) tally(g, ref, gain);
   if (srcSide !== null && ts === srcSide) trackQuest(g, srcSide, 'heal_or_buff', 1);
-  if (over && ref.kind === 'minion' && ent.overheal && ent.hp > 0) { emit(g, 'overheal', { uid: ent.uid, side: ts }); runEffect(g, ent.overheal, ts, MR(ent), MR(ent), false, false); }
+  if (over && ref.kind === 'minion' && ent.overheal && ent.hp > 0) { emit(g, 'overheal', { uid: ent.uid, side: ts }); withSource(g, ent.name, () => runEffect(g, ent.overheal, ts, MR(ent), MR(ent), false, false)); }
   return gain;
 }
 export function silenceMinion(g, ref) {
@@ -114,7 +114,8 @@ function slotAfterDeath(board, row, m, born) {
   }
   return 0;
 }
-function runDeathrattle(g, m, s, at) {
+function runDeathrattle(g, m, s, at) { return withSource(g, m.name, () => deathrattle(g, m, s, at)); }
+function deathrattle(g, m, s, at) {
   const d = m.dr, prevGold = g.goldCtx; g.goldCtx = !!m.golden;
   emit(g, 'deathrattle', { uid: m.uid, side: s, id: m.id });
   const from = g.events.length;
@@ -146,7 +147,9 @@ function checkBossPhase2(g) { // true when Phase 2 just started
   p.enraged = true;
   note(g, `⚠ ${h.p2Name || 'PHASE 2'} — ${h.name} POWER UP! ${h.p2Desc || ''}`);
   emit(g, 'phase2', {});
-  const fx = h.p2Effect || {};
+  withSource(g, h.name, () => phase2(g, h.p2Effect || {}, p, e)); return true;
+}
+function phase2(g, fx, p, e) {
   if (fx.stripWeapon && e.weapon) { e.weapon = null; e.heroAttacks = 0; emit(g, 'weaponbreak', { side: e.side }); }
   if (fx.destroyLocations) e.board = e.board.filter((m) => !m.isLocation);
   if (fx.heal) heal(g, R(1), fx.heal, 1);
@@ -157,5 +160,4 @@ function checkBossPhase2(g) { // true when Phase 2 just started
   if (fx.aoe) liveMinions(g, 0).forEach((m) => dealDamage(g, MR(m), fx.aoe, 1, { elem: fx.elem || 'shadow' }));
   if (fx.heroDmg) dealDamage(g, R(0), fx.heroDmg, 1, { elem: fx.elem || 'shadow' });
   if (fx.summonToken) enterBoard(g, 1, makeMinion(g, fx.summonToken, 1));
-  return true;
 }

@@ -123,3 +123,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `SFX.playRecipe(id, { hitIn, part })`: the wind-up starts early and the blow plays on contact, so a layer never makes a hit late (`lunge` plays the lead, `blow` the rest). While a clip is missing the old single sound plays.
 - New clips: `tools/prepare_sfx.py <pack>` (cuts the wait before the blow, levels, mono), then `tools/analyze_sfx.py` -> `tools/sfx-catalog.json`. Read the catalogue, not the file name: `sword_ring_19` is a boom (the same recording as `cannon_boom_08`). The test wants something crisp in every recipe and never two heavy low layers.
 - Cards with a `cut_*` sound keep it. `spells` in `audio-manifest.json` gives a card's wind-up a recipe. The master ends in a limiter and a soft clipper (`out()` in `sound.js`).
+
+## 2u. Numbers in the Combat Log, and room around cards
+- The engine writes every point of damage and healing: `withSource(g, name, fn)` names the cause, `dealDamage` / `heal` call `tally()` (`state.js`). An attack writes onto its own line, `Marin attacks Poring (-3, takes -1).`; everything else gets `↳ Magnum Break: Poring -2`. New code that deals damage outside a card, power or attack must be wrapped too; `log-thai.test.mjs` compares the log with the `dmg` / `heal` events of 120 matches. New kinds of line need their Thai pattern in `classic/i18n.js`.
+- Hand on large screens: 2-5 cards show both numbers of every card (`DESK.span`, `--hpx`); from 6 cards the Health is under the next card, like Hearthstone. `--hsx` / `DESK.maxX` keep the enlarged card on the screen.
+- The start of a duel is an opaque curtain, and the corner buttons are hidden while it is closed. The enemy's card stands right of the open log.
+- `#mulliganCards`, `#mulliganOverlay` and `.mull-flag` in `classic.css` are leftovers of the old build: the live Mulligan is `.mull-panel` / `.mull-x` (`match/modals.js`).

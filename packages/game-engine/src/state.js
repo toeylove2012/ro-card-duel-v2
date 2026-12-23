@@ -34,7 +34,34 @@ export function buildJobCards(heroes, quests) {
   return out;
 }
 // logSeq counts every line ever written: the log itself is capped, so its length alone cannot tell the UI that it changed
-export function note(g, msg) { g.log.push(msg); g.logSeq = (g.logSeq || 0) + 1; if (g.log.length > 120) g.log.shift(); }
+function write(g, msg) { g.log.push(msg); g.logSeq = (g.logSeq || 0) + 1; if (g.log.length > 120) g.log.shift(); }
+export function note(g, msg) { flushHits(g); write(g, msg); }
+// Every point of damage and healing reaches the log, under the name of what caused it. withSource() names the cause while `fn` runs
+// (null: the line above already gives the number); dealDamage / heal call tally(). An attack writes onto its own line instead:
+// "Marin attacks Poring (-3, takes -1).", everything else gets a line of its own: "↳ Magnum Break: Poring -2, your hero +1".
+export function refName(g, r) { if (r.kind === 'hero') return r.side === 0 ? 'your hero' : 'the enemy hero'; const f = findMinion(g, r.uid); return f ? f.m.name : 'a minion'; }
+export function withSource(g, name, fn, attack = null) { // attack: { line: logSeq of its line, from, to }
+  flushHits(g); const prev = g.src; g.src = { name, hits: [], ...attack, ...(attack && { toName: refName(g, attack.to) }) };
+  try { return fn(); } finally { flushHits(g); g.src = prev; }
+}
+export function tally(g, ref, n, armor = 0) { // n: -damage, +healing, 0 = blocked
+  const s = g.src; if (s && s.name === null) return;
+  const key = ref.kind === 'hero' ? 'h' + ref.side : 'm' + ref.uid, hits = s ? s.hits : [], old = hits.find((h) => h.key === key && Math.sign(h.n) === Math.sign(n));
+  if (old) { old.n += n; old.armor += armor; } else hits.push({ key, ref, name: refName(g, ref), n, armor });
+  if (!s) write(g, `↳ ${hits.map(hitText).join(', ')}`);
+}
+const amount = (h) => (h.n ? `${h.n > 0 ? '+' : ''}${h.n}${h.armor ? ` [Armor ${h.armor}]` : ''}` : 'blocked'), hitText = (h) => `${h.name} ${amount(h)}`;
+function flushHits(g) {
+  const s = g.src; if (!s || !s.hits.length) return; let rest = s.hits; s.hits = [];
+  const on = (r) => (h) => h.n <= 0 && sameRef(h.ref, r), line = (name, l) => { if (l.length) write(g, `↳ ${name}: ${l.map(hitText).join(', ')}`); };
+  if (s.to) {
+    const back = rest.filter(on(s.from)), main = rest.filter(on(s.to)), at = g.log.length - 1 - (g.logSeq - s.line); rest = rest.filter((h) => !back.includes(h));
+    if (main.length && s.line && at >= 0) { // the first flush of the attack: its own line is still open
+      const own = [...main.map(amount), ...back.map((h) => `takes ${h.n ? amount(h) : 0}`)].join(', '); g.log[at] = g.log[at].replace(/([.!])$/, (m) => ` (${own})${m}`); s.line = 0; rest = rest.filter((h) => !main.includes(h));
+    } else line(s.toName, back);
+  }
+  line(s.name, rest);
+}
 // a choice the human has to make (Discover / Predict / job path). Several can come from one action: they are asked one by one.
 export const isHuman = (g, side) => (side === 0 ? !g.ai0 : !!g.human1);
 export function askPlayer(g, pd) { if (g.pending) g.pendingQ.push(pd); else g.pending = pd; }

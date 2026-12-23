@@ -191,12 +191,13 @@ export function mountHub(root) {
         <div class="mm-row wl-row"><button class="mt-btn" data-lang type="button">${ic('globe')}<span>${isTH() ? 'EN' : 'ไทย'}</span></button><button class="mt-btn" data-skip type="button">${L('Skip', 'ข้าม')}</button><button class="mt-btn gold" data-go type="button">${ic('sword')}<span>${L('Start', 'เริ่มเลย')}</span></button></div>` });
     m.el.querySelector('[data-go]').onclick = () => { go = true; m.close(); tutorial(); }; m.el.querySelector('[data-skip]').onclick = () => m.close(); m.el.querySelector('[data-lang]').onclick = () => { go = true; m.close(); toggleLang(); welcome(); };
   }
-  function settings() {
+  // after: what to redraw when the window closes (the Hub, or the screen it was opened from)
+  function settings(after = () => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }) {
     const timer = () => { try { return localStorage.getItem('ro_turn_timer_v1') === '1'; } catch { return false; } }, row = (id, icon, name, on) => `<button class="st-row" data-set="${id}" type="button" ${on == null ? '' : `role="switch" aria-checked="${on}"`}>${ic(icon)}<span>${name}</span>${on == null ? '<em class="st-go" aria-hidden="true"></em>' : `<em class="st-sw${on ? ' on' : ''}" aria-hidden="true"></em>`}</button>`;
     const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}`;
-    const m = modal({ title: L('Settings', 'ตั้งค่า'), body: `<div class="st-list">${body()}</div>`, onClose: () => { if (box.isConnected && box.querySelector('#bDuel')) hub(); } }), list = m.el.querySelector('.st-list');
+    const m = modal({ title: L('Settings', 'ตั้งค่า'), body: `<div class="st-list">${body()}</div>`, onClose: after }), list = m.el.querySelector('.st-list');
     list.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set;
-      if (k === 'tut') { m.close(); return tutorial(); } if (k === 'lang') { m.close(); toggleLang(); return settings(); }
+      if (k === 'tut') { m.close(); return tutorial(); } if (k === 'lang') { m.close(); toggleLang(); return settings(after); }
       if (k === 'snd') toggleMuted(); else if (k === 'bgm') { toggleBgm(); bgmPlay(false); } else { try { localStorage.setItem('ro_turn_timer_v1', timer() ? '0' : '1'); } catch {} } list.innerHTML = body(); list.querySelector(`[data-set="${k}"]`).focus(); };
   }
 
@@ -211,6 +212,7 @@ export function mountHub(root) {
         const opps = Object.keys(HEROES).filter((k) => HEROES[k].selectable && k !== deck.classId);
         startMatch(deck.classId, opps[Math.floor(Math.random() * opps.length)], { deckIds: ids });
       },
+      openSettings: (redraw) => settings(redraw),
       onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: (id) => collectionBook(id || undefined),
       // empty deck slot: pick a class -> its Starter Original (selected, back here ready to Play) or an empty deck to build
       newDeck: (m) => pickClass((k, how) => { if (how === 'starter') { createStarterDeck(k); playScreen(m, towerBoss); } else { const d = createDeck(k, L(`Custom ${HEROES[k].name}`, `เด็ค ${HEROES[k].name}`)); collectionBook(d && d.id); } }, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => playScreen(m, towerBoss), { newDeck: true }), openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))

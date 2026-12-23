@@ -91,7 +91,7 @@ export function mountCompactHud(X) {
     const k = V.COMPACT_ON ? (0.62 * window.innerHeight) / (CARD_H * V.SCALE) : 2.1;
     const left = V.COMPACT_ON ? Math.max(6, (62 - V.LEFT) / V.SCALE) : 84; // just right of the History rail
     rootEl.style.setProperty('--rv-k', k.toFixed(3)); rootEl.style.setProperty('--rv-left', left.toFixed(0) + 'px');
-    rootEl.style.setProperty('--mk', (V.COMPACT_ON ? Math.min((0.55 * window.innerHeight) / (CARD_H * V.SCALE), 1500 / 4 / CARD_W) : 1).toFixed(3)); // Mulligan / Predict cards ~55% of the screen
+    rootEl.style.setProperty('--mk', (V.COMPACT_ON ? Math.min((0.55 * window.innerHeight) / (CARD_H * V.SCALE), 1330 / 4 / CARD_W) : 1).toFixed(3)); // Mulligan / Predict cards ~55% of the screen
     rootEl.style.setProperty('--hk', (V.COMPACT_ON ? (0.56 * window.innerHeight) / CARD_H : 1.5).toFixed(3)); // History pop card size
   }
   function applyCompact() {

@@ -4,7 +4,7 @@ import { jjkTurnStart, jjkTurnEnd } from './jjk.js';
 import { resolveQuests } from './quests.js';
 import { isReturner, returnerTurnStart } from './returner.js';
 import { createSeededRng } from './rng.js';
-import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, shuffle, foe, mk, R, makePlayer } from './state.js';
+import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
 
 export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
   const rng = createSeededRng(seed);
@@ -27,7 +27,7 @@ export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero
 // ---------- draw / turns ----------
 export function draw(g, side, silent) {
   const p = g.players[side];
-  if (!p.deck.length) { p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${p.fatigue} damage.`); emit(g, 'fatigue', { side, dmg: p.fatigue }); dealDamage(g, R(side), p.fatigue, null, {}); return null; }
+  if (!p.deck.length) { p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${p.fatigue} damage.`); emit(g, 'fatigue', { side, dmg: p.fatigue }); withSource(g, null, () => dealDamage(g, R(side), p.fatigue, null, {})); return null; }
   const card = p.deck.pop();
   if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); emit(g, 'burn', { side, id: card.id }); return null; } // burned cards are shown to both players
   p.hand.push(card);

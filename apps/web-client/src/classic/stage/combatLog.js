@@ -31,9 +31,10 @@ export function mountCombatLog(X) {
   }
   function logLine(g, raw) {
     const text = String(raw).replace(/<[^>]+>/g, '');
-    const type = LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
+    const hits = /^↳ | attacks | strikes /.test(text), type = /^↳/.test(text) ? 'log-sub' : LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
     const m = logMatcher(g);
-    const body = trMsg(text, g.heroes).replace(m.rx, (_, pre, n) => { const c = m.cls.get(n); return `${pre}<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; });
+    const body = trMsg(text, g.heroes).replace(m.rx, (_, pre, n) => { const c = m.cls.get(n); return `${pre}<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; })
+      .replace(/([ (])([-+]\d+)(?=[,).!]| \[|$)/g, (m, a, n) => (hits ? `${a}<b class="${n[0] === '-' ? 'dm' : 'hl'}">${n}</b>` : m)); // -3 red, +3 green
     return `<li${type ? ` class="${type}"` : ''}>${body}</li>`;
   }
   function setLogToggleLabel() {

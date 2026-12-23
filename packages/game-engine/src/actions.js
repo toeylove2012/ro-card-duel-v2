@@ -5,7 +5,7 @@ import { jjkPay, isDamageSpell, afterMinionAttack, afterHeroAttack } from './jjk
 import { effectiveCost, plainCost, targetSpec, validTargets, attackTargets, canPlay } from './queries.js';
 import { trackQuest, resolveQuests, giveJobCard, finishJobChange } from './quests.js';
 import { memoryActive, spendMemory, applyPredict } from './returner.js';
-import { MAX_HAND, elementOf, emit, note, pick, foe, mk, R, MR, sameRef, heroPower, makeMinion, findMinion } from './state.js';
+import { MAX_HAND, elementOf, emit, note, refName, withSource, pick, foe, mk, R, MR, sameRef, heroPower, makeMinion, findMinion } from './state.js';
 
 // ---------- secrets ----------
 function triggerSecrets(g, defSide, kind, ctx = {}) {
@@ -20,7 +20,7 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
     const d = g.cards[sec.id];
     note(g, `TRAP ACTIVATED! ${D.name}'s ${d.name} springs!`);
     emit(g, 'secret', { side: defSide, id: sec.id });
-    { const prevGold = g.goldCtx; g.goldCtx = !!sec.golden; try { runEffect(g, d.secret.effect, defSide, ctx.target || null, null, false, true); } finally { g.goldCtx = prevGold; } }
+    { const prevGold = g.goldCtx; g.goldCtx = !!sec.golden; try { withSource(g, d.name, () => runEffect(g, d.secret.effect, defSide, ctx.target || null, null, false, true)); } finally { g.goldCtx = prevGold; } }
     resolveDeaths(g);
   }
 }
@@ -30,7 +30,7 @@ const dropGuard = (g) => { for (const p of g.players) p.guard = 0; }; // Falling
 export function playCard(g, side, idx, target, pos) {
   const inst = g.players[side].hand[idx], prev = g.goldCtx;
   g.goldCtx = !!(inst && inst.golden);
-  try { return playCardInner(g, side, idx, target, pos); } finally { g.goldCtx = prev; dropGuard(g); }
+  try { return withSource(g, inst ? g.cards[inst.id].name : '', () => playCardInner(g, side, idx, target, pos)); } finally { g.goldCtx = prev; dropGuard(g); }
 }
 function playCardInner(g, side, idx, target, pos) {
   if (!canPlay(g, side, idx)) return false;
@@ -94,7 +94,7 @@ function onSpellCast(g, side) {
   for (const m of p.board) {
     if (m.hp <= 0) continue;
     if (m.spellGrow) { m.atk++; m.hp++; m.maxHp++; }
-    if (m.spellShuriken) { const t = pick(g, [...g.players[foe(side)].board.filter((x) => x.hp > 0 && !x.isLocation).map(MR), R(foe(side))]); if (t) dealDamage(g, t, 2, side, {}); }
+    if (m.spellShuriken) { const t = pick(g, [...g.players[foe(side)].board.filter((x) => x.hp > 0 && !x.isLocation).map(MR), R(foe(side))]); if (t) withSource(g, m.name, () => dealDamage(g, t, 2, side, {})); }
   }
 }
 export function powerUsable(g, side) {
@@ -111,7 +111,7 @@ export function usePower(g, side, target) {
   emit(g, 'power', { side, target: pw.target ? target : null });
   // cosmetic: a Golden Hero's Hero Power summons golden tokens (makeMinion reads g.goldCtx)
   const prevGold = g.goldCtx; g.goldCtx = !!p.goldenHero;
-  try { runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell); } finally { g.goldCtx = prevGold; }
+  try { withSource(g, pw.name, () => runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell)); } finally { g.goldCtx = prevGold; }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -133,7 +133,7 @@ export function useTitan(g, side, uid, k) {
   note(g, `${m.name} uses ${s.name}.`);
   emit(g, 'titan', { side, uid, id: m.id, k, last: !!s.last });
   const prevGold = g.goldCtx; g.goldCtx = !!m.golden;
-  try { runEffect(g, s.effect, side, s.self ? MR(m) : null, MR(m), false, false, undefined, d.elem); } finally { g.goldCtx = prevGold; }
+  try { withSource(g, s.name, () => runEffect(g, s.effect, side, s.self ? MR(m) : null, MR(m), false, false, undefined, d.elem)); } finally { g.goldCtx = prevGold; }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -163,11 +163,12 @@ function attackInner(g, side, attackerRef, target) {
   a.attacks--; a.attackedTurn = g.turn; g.players[side].attackTurn = g.turn; a.stealth = false;
   trackQuest(g, side, 'attack'); trackQuest(g, side, 'attack_or_buff');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
-  note(g, `${a.name} attacks ${refName(g, target)}.`);
+  note(g, `${a.name} attacks ${refName(g, target)}.`); const line = g.logSeq;
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a) });
   if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); resolveQuests(g); return true; } // the trap stopped it; the attack still counted for quests
   emit(g, 'attack', { from: attackerRef, to: target }); // after traps, so the UI shows the trap before the swing
   const ae = elementOf(g.cards[a.id]), pierce = !!g.cards[a.id].pierceAttack && !a.silenced;
+  withSource(g, a.name, () => {
   if (target.kind === 'hero') dealDamage(g, target, a.atk, side, { elem: ae, lifesteal: a.lifesteal, pierce });
   else {
     const tf = findMinion(g, target.uid);
@@ -183,6 +184,7 @@ function attackInner(g, side, attackerRef, target) {
       afterMinionAttack(g, side, a, target);
     }
   }
+  }, { line, from: MR(a), to: target });
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -193,16 +195,18 @@ function heroAttack(g, side, target) {
   p.heroAttacks--; p.heroAttacked = true; p.attackTurn = g.turn;
   trackQuest(g, side, 'attack');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
-  note(g, `${p.name} strikes ${refName(g, target)} with ${w.name} (${w.atk} dmg)!`);
+  note(g, `${p.name} strikes ${refName(g, target)} with ${w.name}!`); const line = g.logSeq;
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: R(side) });
   if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); resolveQuests(g); return true; }
   emit(g, 'attack', { from: R(side), to: target });
+  withSource(g, w.name, () => {
   if (target.kind === 'hero') dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
     if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
   }
   afterHeroAttack(g, side, w.id);
+  }, { line, from: R(side), to: target });
   w.durability--;
   if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; emit(g, 'weaponbreak', { side }); }
   resolveDeaths(g); resolveQuests(g);
@@ -216,7 +220,7 @@ export function activateLocation(g, side, uid, target) {
   if (d.locTarget) { const vt = validTargets(g, side, d.locTarget); if (!target || !vt.some((r) => sameRef(r, target))) return false; }
   m.durability--; m.hp = m.durability; m.cooldown = 2;
   note(g, `${g.players[side].name} activates ${m.name} (${m.durability} left).`);
-  runEffect(g, d.locEffect, side, d.locTarget ? target : null, MR(m), false, false, undefined, d.elem);
+  withSource(g, m.name, () => runEffect(g, d.locEffect, side, d.locTarget ? target : null, MR(m), false, false, undefined, d.elem));
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -233,8 +237,4 @@ export function resolvePending(g, choice) {
   if (!g.pending && g.pendingQ.length) g.pending = g.pendingQ.shift(); // the next choice of the same action
   resolveDeaths(g); resolveQuests(g);
   return true;
-}
-function refName(g, r) {
-  if (r.kind === 'hero') return r.side === 0 ? 'your hero' : 'the enemy hero';
-  const f = findMinion(g, r.uid); return f ? f.m.name : 'a minion';
 }

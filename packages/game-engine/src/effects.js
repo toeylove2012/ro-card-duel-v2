@@ -4,7 +4,7 @@ import { validTargets } from './queries.js';
 import { trackQuest } from './quests.js';
 import { predict, runReturner } from './returner.js';
 import { runJjk, JJK_POWERS } from './jjk.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
 import { draw } from './turns.js';
 
 export const UNSUPPORTED = new Set();
@@ -185,7 +185,7 @@ const EFFECTS = {
         const eo = vt.filter((r) => r.side === foe(side));
         tg = pick(g, d.effect.kind === 'damage' && eo.length ? eo : vt);
       }
-      runEffect(g, d.effect, side, tg, source, false, true);
+      withSource(g, d.name, () => runEffect(g, d.effect, side, tg, source, false, true));
     }
   },
   noviceLuck({ g, side, source, p }) {

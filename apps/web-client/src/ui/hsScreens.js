@@ -75,7 +75,7 @@ export function mountPlayScreen(box, ctx) {
         <span class="hp-medal"><img src="${powerArt(d.classId)}" alt=""></span>${isStarterDeck(d) ? `<span class="hp-starter">${L('Starter', 'ต้นฉบับ')}</span>` : ''}${ok ? '' : `<span class="hp-warn" title="${L('Deck is not complete', 'เด็คยังไม่ครบ')}">!</span>`}<span class="hp-count">${n}/${DECK_SIZE}</span><span class="hp-edit" data-editdeck="${d.id}" role="button" title="${L('Edit deck', 'แก้ไขเด็ค')}">${ic('craft')}</span></button>`; };
     const empties = Math.max(0, DECKS_PER_PAGE - shown.length);
     const w = sel ? wins[sel.classId] || 0 : 0, m = mastery(w), h = sel && HEROES[sel.classId], ready = sel && deckCount(sel) === DECK_SIZE;
-    box.innerHTML = `<div class="hp-screen hs-wood meta-stage bg-hub${entering(box, '.hp-screen')}">${topbar({ title: L('Choose Your Deck', 'เลือกเด็คของคุณ'), icon: 'sword', s: loadEcon(), back: 'hpBack', lang: 'hpLang' })}
+    box.innerHTML = `<div class="hp-screen hs-wood meta-stage bg-hub${entering(box, '.hp-screen')}">${topbar({ title: L('Choose Your Deck', 'เลือกเด็คของคุณ'), icon: 'sword', s: loadEcon(), back: 'hpBack', lang: 'hpLang', gear: true })}
       <section class="hp-left">
         <div class="hp-grid">${shown.map(slot).join('')}${Array.from({ length: empties }, (_, i) => list.length < MAX_DECKS && i === 0 && ctx.newDeck ? `<button type="button" class="hp-deck empty new" data-newslot="1" aria-label="${L('New Deck', 'เด็คใหม่')}"><span class="hp-slotin"></span><span class="hp-plus">＋ ${L('New Deck', 'เด็คใหม่')}</span></button>` : '<div class="hp-deck empty" aria-hidden="true"><span class="hp-slotin"></span></div>').join('')}</div>
         <div class="hp-pager">${pages > 1 ? `<button id="hpPrev" class="hs-arrow" ${page ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button><span>${L('Page', 'หน้า')} ${page + 1} / ${pages}</span><button id="hpNext" class="hs-arrow" ${page < pages - 1 ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button>` : ''}</div>
@@ -101,7 +101,7 @@ export function mountPlayScreen(box, ctx) {
     const pv = box.querySelector('#hpPrev'), nx = box.querySelector('#hpNext');
     if (pv) pv.onclick = () => { page--; render.moved = true; render(); };
     if (nx) nx.onclick = () => { page++; render.moved = true; render(); };
-    wireTopbar(box, { back: 'hpBack', lang: 'hpLang', onBack: () => { setMetaRerender(null); ctx.onBack(); } });
+    wireTopbar(box, { back: 'hpBack', lang: 'hpLang', onGear: () => ctx.openSettings(render), onBack: () => { setMetaRerender(null); ctx.onBack(); } });
     box.querySelector('#hpCollection').onclick = () => { setMetaRerender(null); ctx.openCollection(null); };
     box.querySelector('#hpQuests').onclick = () => { setMetaRerender(null); ctx.openJournal(); };
     const df = box.querySelector('#hpDiff'); if (df) df.onclick = () => { ctx.setDiff(ctx.getDiff() === 'mvp' ? 'normal' : 'mvp'); render(); };

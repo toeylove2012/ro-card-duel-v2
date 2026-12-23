@@ -28,9 +28,12 @@ export const skinImages = (asset) => [...['golden', 'neutral', ...CLASSES, 'mvp'
 // <img decoding="sync">, not CSS backgrounds: the browser paints a big background a few frames after the card itself. `golden` is a class on the card, so both frames are there
 const frameImg = (src, cls = '') => `<img class="f2-frame${cls}" src="${src}" alt="" draggable="false" decoding="sync">`;
 export function skinLayers(asset, k) { setup(asset); return frameImg(frameUrl(asset, k)) + frameImg(frameUrl(asset, 'golden'), ' au') + '<i class="f2-gl a"></i><i class="f2-gl b"></i><i class="f2-gl c"></i><i class="f2-gl d"></i>'; }
+// widths of the title font (Bitter 900, in 1/100 em), so a long title gets the biggest size that really fits its ribbon
+const WIDE = { ' ': 16, '-': 44, "'": 27, ',': 26, '.': 25, ':': 25, '!': 31, '(': 32, ')': 32, '&': 66, I: 37, J: 35, M: 86, W: 102, f: 39, i: 33, j: 31, l: 33, m: 95, r: 49, s: 51, t: 42, w: 86, 1: 45 };
+const widthOf = (t) => [...t].reduce((a, c) => a + (WIDE[c] || (/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(c) ? 0 : c >= '\u0E00' && c <= '\u0E7F' ? 60 : c >= 'A' && c <= 'Z' ? 68 : 59)), 0) / 100;
 export function skinName(name, esc) {
-  const plain = String(name).replace(/&[a-z#0-9]+;/gi, 'x'), thai = /[\u0E00-\u0E7F]/.test(plain), cw = thai ? 0.52 : 0.6, room = 98;
-  const fs = Math.max(6.4, Math.min(11.6, room / Math.max(1, plain.length * cw))), squeeze = plain.length * cw * fs > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
+  const w = Math.max(1, widthOf(String(name).replace(/&amp;/gi, '&').replace(/&[a-z#0-9]+;/gi, 'x'))), room = w > 11 ? 103 : 98; // a long title may use the ribbon to its ends
+  const fs = Math.max(6.9, Math.min(11.6, room / w)), squeeze = w * fs > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
   return `<svg class="c-name-svg" viewBox="0 0 138 194" aria-hidden="true"><text font-size="${fs.toFixed(2)}"><textPath href="#roNameArc2" startOffset="50%" text-anchor="middle"${squeeze}>${esc(name)}</textPath></text></svg>`;
 }
 export const skinPips = () => '<i class="f2-pips" aria-hidden="true"><b></b><b></b><b></b></i>'; // a Titan's three skills

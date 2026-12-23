@@ -133,8 +133,8 @@ export function mountPreview(X) {
     if (isHand) { // desktop: beside the lifted card (right, or left with .flip near the right edge), below the minion lanes
       const hr = rectOf($('#hand')), k = DESK.scale, wl = CARD_W * k * DESK.hover, hl = CARD_H * k * DESK.hover;
       const liftBottom = hr.t + (+el.style.getPropertyValue('--hy').replace('px', '') || 0) * k + (CARD_H - DESK.lift) * k, liftTop = liftBottom - hl;
-      x = R.cx + wl / 2 + GAP;
-      if (x + W > 1588) { x = R.cx - wl / 2 - GAP - W; pv.classList.add('flip'); }
+      const cx = hr.l + (parseFloat(el.style.getPropertyValue('--hsx')) + CARD_W / 2) * k; x = cx + wl / 2 + GAP; // --hsx: where the enlarged card stands
+      if (x + W > 1588) { x = cx - wl / 2 - GAP - W; pv.classList.add('flip'); }
       const lanes = rectOf($('#board-0'));
       y = Math.max(liftTop, lanes.b + 8);
       // several reward cards are wide: when the group would lie on your Hero, Hero Power, mana or gear, it moves to the

@@ -5,7 +5,7 @@
 import { dealDamage, heal, silenceMinion, summonN, resolveDeaths } from './combat.js';
 import { UNSUPPORTED, runEffect } from './effects.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_HAND, emit, note, pick, shuffle, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, spellBonus } from './state.js';
+import { MAX_HAND, emit, note, withSource, pick, shuffle, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, spellBonus } from './state.js';
 import { draw } from './turns.js';
 
 export const SIX_EYES_MAX = GAME_RULES.SIX_EYES_MAX, FINGERS_MAX = GAME_RULES.CURSED_FINGERS_MAX;
@@ -56,10 +56,10 @@ export function jjkTurnStart(g, side) {
 // end of `side`'s turn: minions with an `endTurn` effect, then the Shrine cuts again. Returns true when the duel ended here.
 export function jjkTurnEnd(g, side) {
   const p = g.players[side]; p.bindingVowDiscount = 0;
-  for (const m of [...p.board]) { const d = g.cards[m.id]; if (d && d.endTurn && !m.silenced && m.hp > 0) runEffect(g, d.endTurn, side, null, MR(m), false, false); }
+  for (const m of [...p.board]) { const d = g.cards[m.id]; if (d && d.endTurn && !m.silenced && m.hp > 0) withSource(g, m.name, () => runEffect(g, d.endTurn, side, null, MR(m), false, false)); }
   if (p.shrineTurns > 0 && p.shrineCastTurn !== g.turn) {
     p.shrineTurns--; note(g, `Malevolent Shrine cuts again (${p.shrineTurns} left).`); emit(g, 'shrine', { side, left: p.shrineTurns });
-    shrineCut(g, side, spellBonus(g, side));
+    withSource(g, g.cards.sk_malevolent_shrine.name, () => shrineCut(g, side, spellBonus(g, side)));
   }
   resolveDeaths(g);
   return g.over;

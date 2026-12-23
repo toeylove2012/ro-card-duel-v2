@@ -234,7 +234,7 @@ button{font-family:inherit;cursor:pointer}
 #logPanel{position:absolute;left:14px;top:140px;width:264px;z-index:30}
 #logPanel.collapsed{width:214px}
 #logToggle{width:100%;height:32px;border-radius:8px;border:2px solid var(--gold2);background:linear-gradient(#3c2a16,#1f150a);color:#f3e1b6;font:700 13px Georgia,'Noto Sans Thai',serif;text-align:left;padding:0 10px;box-shadow:0 4px 10px #000a}
-#log{list-style:none;margin-top:6px;height:410px;overflow-y:auto;background:#0a0e16f5;border:1px solid #d9b46a55;border-radius:8px;padding:6px;font-size:15px;line-height:1.35;color:#fff8e6;backdrop-filter:blur(4px)}
+#log{list-style:none;margin-top:6px;height:372px;overflow-y:auto;background:#0a0e16f5;border:1px solid #d9b46a55;border-radius:8px;padding:6px;font-size:15px;line-height:1.35;color:#fff8e6;backdrop-filter:blur(4px)}
 #logPanel.collapsed #log{display:none}
 #log{overscroll-behavior:contain;touch-action:pan-y}
 #log li{padding:4px 6px;border-bottom:1px solid #ffffff12;animation:logIn .25s ease}
@@ -246,6 +246,7 @@ button{font-family:inherit;cursor:pointer}
 #log .log-card:hover{color:#fff;border-bottom-style:solid}
 #log .log-pw{color:#ffe694}
 #log li.sys{color:#c9d3e4}
+#log li.log-sub{padding-left:18px;color:#dfe6f2;font-size:.94em}#log .dm{color:#ff8b7a;font-weight:800}#log .hl{color:#7dffa0;font-weight:800}
 #log li.turn{color:#f0cb7e;font-weight:700;text-align:center;background:#ffffff0d;border-radius:4px}
 #log li.quest{color:#ffe888;font-weight:700;background:#ffb8331c;border-left:3px solid #ffd35a}
 
@@ -1486,6 +1487,8 @@ button{font-family:inherit;cursor:pointer}
 #clsModal .mrow .card.mc.marked{box-shadow:0 0 0 4px #ff4a3d,0 0 22px 6px #ff3b2e88!important}
 .card.mc.marked>*:not(.mull-x){filter:brightness(.5) saturate(.55)}
 .mull-x{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:12;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#d3190f;border:4px solid #fff;color:#fff;font:900 34px/1 system-ui,sans-serif;font-style:normal;box-shadow:0 4px 14px #000c;pointer-events:none;animation:mullX .2s cubic-bezier(.2,1.5,.4,1)}
+#clsModal .mull-x svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:4.4;stroke-linecap:round}
+#clsModal .mull-panel .mrow{gap:32px;margin-top:26px}
 @keyframes mullX{from{transform:translate(-50%,-50%) scale(2);opacity:0}}
 /* === HEARTHSTONE HAND: docked bottom-right (right of the Hero Power, above the mana bar) -> click to open at the bottom centre === */
 #hand{left:400px;top:680px;width:800px;height:200px;transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.85,.25,1)}
@@ -1601,6 +1604,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact #mana-1{top:104px}
 /* === Mobile Battlefield UX (compact only) + enemy reveal + History card pops ========================= */
 /* enemy plays: big readable card on the LEFT (size/offset from syncReveal() in stage.js) */
+#clsRoot:not(.compact) .log-open #reveal{left:292px!important} /* beside the open Combat Log */
 #reveal{left:var(--rv-left,84px);top:calc((900px - 194px * var(--rv-k,2.1)) / 2);width:calc(138px * var(--rv-k,2.1));height:calc(194px * var(--rv-k,2.1))}
 #reveal .card{transform:scale(var(--rv-k,2.1));filter:drop-shadow(0 18px 30px #000d)}
 #reveal.show{animation:revealIn 1.4s ease forwards}
@@ -1691,7 +1695,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .mull-panel,#clsRoot.compact .predict-panel{padding:calc(8px * var(--inv,2)) calc(14px * var(--inv,2));max-width:1560px;box-sizing:border-box;border-radius:calc(12px * var(--inv,2))}
 #clsRoot.compact .mull-panel .modal-title,#clsRoot.compact .predict-panel .modal-title{font-size:calc(17px * var(--inv,2));line-height:1.15;margin:0}
 #clsRoot.compact .mull-panel .modal-sub,#clsRoot.compact .predict-panel .modal-sub{font-size:calc(11px * var(--inv,2));line-height:1.25;margin:calc(2px * var(--inv,2)) 0 0}
-#clsRoot.compact .mull-panel .mrow,#clsRoot.compact .predict-panel .mrow{flex-wrap:nowrap;gap:calc(8px * var(--inv,2));margin:calc(10px * var(--inv,2)) 0 calc(8px * var(--inv,2))}
+#clsRoot.compact .mull-panel .mrow,#clsRoot.compact .predict-panel .mrow{flex-wrap:nowrap;gap:calc(16px * var(--inv,2));margin:calc(16px * var(--inv,2)) 0 calc(8px * var(--inv,2))}
 #clsRoot.compact .mull-panel .card.mc,#clsRoot.compact .predict-panel .card.mc{zoom:var(--mk,1)}
 #clsRoot.compact .mull-panel .mrow:has(> :nth-child(5)) .card.mc{zoom:calc(var(--mk,1) * .8)}
 #clsRoot.compact .predict-panel .pred-slot small{font-size:calc(11px * var(--inv,2))}
@@ -1765,8 +1769,8 @@ button{font-family:inherit;cursor:pointer}
    The 21:9 board puts your Hero's alcove near the bottom edge, so a centred hand would cover the Hero.
    Desktop hand: always open, ~120px cards fanned right of the Hero Power (hover = lift + enlarge);
    mana + Memory + Combo move to the bottom-left, clear of the hand. */
-#hand.desk{left:1006px;top:700px;width:494px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
-#hand.desk .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 10px),0) scale(1.9) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
+#hand.desk{left:996px;top:700px;width:636px;height:200px;transform:scale(.92);transform-origin:0 0;z-index:40}
+#hand.desk .card:hover{transform:translate3d(var(--hsx,var(--hx)),calc(var(--hy) - 10px),0) scale(1.9) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 #clsRoot:not(.compact) #mana-0{left:250px;top:834px}
 #clsRoot:not(.compact) #mem-0{right:auto;left:250px;top:788px}
 #clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
@@ -2101,8 +2105,10 @@ button{font-family:inherit;cursor:pointer}
 .deck-tip{position:absolute;right:78%;top:50%;translate:0 -50%;padding:7px 13px;border-radius:9px;background:#0e121cf2;border:1px solid #c99d56;color:#f5ebd6;font:600 15px system-ui,'Noto Sans Thai',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:40;box-shadow:0 6px 18px #000b}.deck:hover .deck-tip{opacity:1}
 .deck.empty .deck-pile .stack{opacity:1!important;filter:none!important;background:linear-gradient(180deg,#1a0a0c,#0b0508)!important;border:4px solid #7d6a55;box-shadow:inset 0 0 26px #ff2a1c66,0 0 16px #ff2a1c44;animation:deckWarn 2.2s ease-in-out infinite}@keyframes deckWarn{50%{box-shadow:inset 0 0 38px #ff2a1caa,0 0 24px #ff2a1c77}}
 /* the opening */
+/* the start of a duel is a closed curtain: the buttons in the corners go with the first frame, not when the circle reaches them */
+#clsRoot:has(#matchIntro:not(.away):not(.out)) :is(#topbar,#hudLayer,#logPanel,#historyBar){visibility:hidden}
 #matchIntro{position:absolute;inset:0;z-index:400;overflow:hidden;cursor:pointer;transition:opacity .18s}#matchIntro.out{opacity:0;pointer-events:none}
-.mi-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2c1f0eee 0%,#0d0a0cf5 55%,#050406 100%)}.mi-stage{position:absolute;inset:0}
+.mi-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2c1f0e 0%,#0d0a0c 55%,#050406 100%)}.mi-stage{position:absolute;inset:0}
 .mi-hero{position:absolute;top:50%;width:min(31vw,48vh);display:flex;flex-direction:column;align-items:center;gap:2.2vh}.mi-hero.l{right:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}.mi-hero.r{left:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}
 .mi-hero span{display:block;width:100%;aspect-ratio:.86;border-radius:50% 50% 14px 14px/42% 42% 10px 10px;overflow:hidden;border:5px solid #e8c476;box-shadow:0 0 0 4px #2a1806,0 0 40px #ffb54a66,0 20px 40px #000}.mi-hero.boss span{border-color:#e2503c;box-shadow:0 0 0 4px #2a0806,0 0 46px #ff3a2a88,0 20px 40px #000}
 .mi-hero img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}.mi-hero b{font:900 clamp(18px,3.1vw,40px)/1.1 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffeec4;text-shadow:0 3px 5px #000;text-align:center;transition:opacity .12s}

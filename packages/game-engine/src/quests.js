@@ -1,7 +1,7 @@
 // RO Job Quests: progress, job path choice, job card, job change.
 import { resolveDeaths } from './combat.js';
 import { runEffect } from './effects.js';
-import { MAX_HAND, emit, jobCardId, note, isHuman, askPlayer, foe, mk, R } from './state.js';
+import { MAX_HAND, emit, jobCardId, note, withSource, isHuman, askPlayer, foe, mk, R } from './state.js';
 
 // ---------- quests ----------
 export function trackQuest(g, side, ev, amount = 1) {
@@ -43,6 +43,7 @@ export function finishJobChange(g, side, q, branch) {
   const nh = g.heroes[p.heroId]; p.name = nh.name;
   note(g, `JOB CHANGE! ${old} evolved to ${nh.name}! Hero Power upgraded to ${nh.power.name}.`);
   emit(g, 'jobchange', { side, to: p.heroId });
+  withSource(g, nh.name, () => {
   if (branch && branch.sigs && branch.sigs.length) {
     for (const cid of branch.sigs) if (g.cards[cid] && p.hand.length < MAX_HAND) p.hand.push(mk(g, cid));
   } else if (q.reward) {
@@ -51,4 +52,5 @@ export function finishJobChange(g, side, q, branch) {
     else if (r.kind === 'heal' && r.selfHero) runEffect(g, { kind: 'heal', amount: r.amount }, side, R(side), null, false, false);
     else runEffect(g, r, side, null, null, false, false);
   }
+  });
 }

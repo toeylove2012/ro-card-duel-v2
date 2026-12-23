@@ -2,7 +2,7 @@
 import { dealDamage, heal, silenceMinion, enterBoard, summonN, sweepDeaths } from './combat.js';
 import { UNSUPPORTED } from './effects.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, setFrozen, grantWindfury } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, setFrozen, grantWindfury } from './state.js';
 import { draw } from './turns.js';
 
 // ---------- Returner (RE:ZERO class, Balanced Draft 2.1) ----------
@@ -33,7 +33,7 @@ export function spendMemory(g, side, x) {
   // Beatrice: the first time you spend Memory each turn -> restore 3 Health to your hero and gain +1/+1 (each Beatrice once per turn)
   for (const m of p.board) {
     if (m.hp <= 0 || m.silenced || !(g.cards[m.id] || {}).rzBeatrice || m.beaTurn === g.turn) continue;
-    m.beaTurn = g.turn; heal(g, R(side), 3, side); m.atk += 1; m.hp += 1; m.maxHp += 1;
+    m.beaTurn = g.turn; withSource(g, m.name, () => heal(g, R(side), 3, side)); m.atk += 1; m.hp += 1; m.maxHp += 1;
   }
   return true;
 }
@@ -90,7 +90,7 @@ export function applyPredict(g, side, uids, chosenIdx, hook = {}) {
     case 'gospel': if (chosen) chosen.costMod = (chosen.costMod || 0) - 1; break;
     case 'otto': if (p.memory >= 2 && p.deck.length) draw(g, side); break;
     case 'remember':
-      if (hook.drawInstead && chosen) { draw(g, side); note(g, `${p.name} remembers: draws the chosen card and takes 1 damage.`); dealDamage(g, R(side), 1, null, {}); }
+      if (hook.drawInstead && chosen) { draw(g, side); note(g, `${p.name} remembers: draws the chosen card and takes 1 damage.`); withSource(g, null, () => dealDamage(g, R(side), 1, null, {})); }
       break;
     default: break;
   }

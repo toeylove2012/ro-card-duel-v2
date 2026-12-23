@@ -3,10 +3,11 @@ import { setLangRaw, isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from './i18n_da
 import { trMsg as trMsgBase } from './i18n_data.js';
 export { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH };
 const LOGR = [
+  [/^↳ /, '↳ '],
   [/^The duel begins! (.+) vs (.+)\.$/, 'การดวลเริ่มต้น! $1 พบ $2'], [/^Your turn · Turn (\d+)$/, 'ตาของคุณ · เทิร์น $1'], [/^(.+)'s turn$/, 'เทิร์นของ $1'],
   [/^(.+)'s hand is full — (.+) burned\.$/, 'มือของ $1 เต็ม — $2 ถูกเผาทิ้ง'], [/^(.+) arms a Secret Trap!$/, '$1 วางกับดักลับ!'],
   [/^(.+) plays (.+?)( \(targeted\))?( \(COMBO!\))?\.$/, (m, a, b, t, c) => `${a} เล่น ${b}${t ? ' (เลือกเป้า)' : ''}${c ? ' (คอมโบ!)' : ''}`], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],
-  [/^(.+) strikes (.+) with (.+) \((\d+) dmg\)!$/, '$1 ฟัน $2 ด้วย $3 ($4 ดาเมจ)!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
+  [/^(.+) strikes (.+) with (.+?)( \([^()]*\))?!$/, '$1 ฟัน $2 ด้วย $3$4!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
   [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! (.+?)'s (.+) springs!$/, 'กับดักทำงาน! $2 ของ $1'],
   [/^QUEST COMPLETE! (.+) receives the (.+) Job Card\.$/, 'เควสต์สำเร็จ! $1 ได้รับการ์ดอาชีพ $2'],
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
@@ -25,7 +26,8 @@ export function trMsg(txt, heroes = null) {
   const raw = String(txt).replace(/<[^>]+>/g, '');
   const p2 = heroes && /^⚠ .+ POWER UP!/.test(raw) && Object.values(heroes).find((h) => h.p2Desc && raw.endsWith(h.p2Desc) && raw.includes(h.name));
   if (p2) return `⚠ ${p2.p2NameTH || p2.p2Name} — ${p2.name} เข้าสู่เฟส 2! ${(p2.p2DescTH || p2.p2Desc).replace(/ ?Power Up!/i, '')}`;
-  for (const [rx, rep] of LOGR) if (rx.test(raw)) return raw.replace(rx, rep).replace(/\bthe enemy hero\b/g, 'ฮีโร่ศัตรู').replace(/\byour hero\b/g, 'ฮีโร่ของคุณ').replace(/\ba minion\b/g, 'มินเนี่ยน');
+  for (const [rx, rep] of LOGR) if (rx.test(raw)) return raw.replace(rx, rep).replace(/\bthe enemy hero\b/g, 'ฮีโร่ศัตรู').replace(/\byour hero\b/g, 'ฮีโร่ของคุณ').replace(/\ba minion\b/g, 'มินเนี่ยน')
+    .replace(/\btakes (?=-|0)/g, 'โดนสวน ').replace(/([ (])blocked(?=[,).]|$)/g, '$1กันไว้ได้').replace(/\[Armor (\d+)\]/g, '[เกราะรับ $1]');
   return trMsgBase(txt);
 }
 

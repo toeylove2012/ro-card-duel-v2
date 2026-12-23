@@ -31,7 +31,8 @@ const EXTRA_CSS = `
 #clsModal .mrow{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 #clsModal .card.mc{position:relative;left:auto;top:auto;transform:none;cursor:pointer;flex:none}
 #clsModal .card.mc:hover{transform:scale(1.08)}
-#clsModal .card.mc.marked{box-shadow:0 0 0 4px #ff6a3d,0 0 26px 8px #ff6a3d88;opacity:.55}
+#clsModal .mull-panel .card.mc:hover{transform:none}
+@media (hover:hover){#clsModal .mull-panel .card.mc:hover{transform:translateY(-5px)}}
 #clsModal .panel{max-width:1280px;max-height:840px;overflow:auto}
 #clsModal .pickb{display:inline-block;width:230px;margin:8px;padding:14px;border-radius:14px;border:2px solid #d9b46a;background:linear-gradient(#3c2a16,#1b1208);color:#f3e1b6;cursor:pointer;text-align:left;font-size:14px}
 #clsModal .pickb:hover{filter:brightness(1.2)}
@@ -340,14 +341,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // Desktop / large screens: the hand always sits at the bottom centre, ready to play (below the hero, clear of the Hero Power).
   // Small touch screens (phones): docked bottom-right -> tap to expand at the bottom centre.
   const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
-  const DESK = { scale: 0.92, lift: 10, hover: 1.9, span: 494 }; // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
+  const DESK = { scale: 0.92, lift: 10, hover: 1.9, span: 636, maxX: 446 }; // maxX: a card enlarged under the pointer stays on the screen
+ // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
   function handLayout(n) {
     if (V.COMPACT_ON) { // phones: Hearthstone's fan (V.HSPAN = its width in card units, set by layoutCompactHand)
       const f = V.handOpen ? HS_HAND.open : HS_HAND.dock, u = CARD_W / f.w, span = V.HSPAN || 800, half = Math.max(0.5, (n - 1) / 2);
       const step = n > 1 ? Math.min(f.step * u, (span - CARD_W) / (n - 1)) : 0, drop = f.drop * u * Math.min(1, (2.5 / half) ** 2), rot = Math.min(f.rot, 42 / Math.max(1, n - 1));
       return (i) => { const off = i - (n - 1) / 2; return { x: span / 2 - CARD_W / 2 + off * step, y: off * off * drop, r: off * rot }; };
     }
-    const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
+    const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(desk ? 142 : 118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = desk ? Math.min(40, (span - total) / 2) : span / 2 - total / 2; // desktop: next to the Hero Power, growing to the right
     const phoneOpen = V.COMPACT_ON && V.handOpen; // phones, expanded: a gentle Hearthstone arc
     return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.12 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : desk ? (n > 6 ? 1 : 1.8) : n > 6 ? 1.6 : 2.4) }; };
   }
@@ -381,7 +383,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
       setHTML(el, cardInner(d, handFace(g, c, d, ec))); // Memory-ready = the violet-gold glow (no floating pill)
       el.title = memOn ? memTitle : ready ? U('Empowered', 'เสริมพลังแล้ว') : '';
-      el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
+      el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hsx', Math.min(p.x, DESK.maxX) + 'px'); el.style.setProperty('--hpx', (P.hand.length === 5 ? 87 : 102) + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
     }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
   }

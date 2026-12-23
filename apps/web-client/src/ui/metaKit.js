@@ -15,12 +15,13 @@ export function ensureMetaTheme() {
 export const entering = (box, sel) => (box.querySelector(sel) ? '' : ' enter');
 export const pill = (icon, v, title, cls = '') => `<span class="mt-pill ${cls}" title="${title}">${ic(icon)}<b>${v}</b></span>`;
 // ids: { back, lang } keep each screen's own button ids. s: the save (gold, dust, packs)
-export function topbar({ title, icon = '', s, back = 'mBack', lang = 'mLang', show = ['gold', 'dust', 'packs'] }) {
+export function topbar({ title, icon = '', s, back = 'mBack', lang = 'mLang', show = ['gold', 'dust', 'packs'], gear = false }) {
   return `<header class="meta-topbar"><button id="${back}" class="mt-btn" type="button">${ic('back')}<span>${L('Back', 'กลับ')}</span></button><h2>${icon ? ic(icon) : ''}${esc(title)}</h2>
     <span class="mt-right">${s ? `${show.includes('gold') ? pill('gold', `${s.gold} G`, 'Gold') : ''}${show.includes('dust') ? pill('dust', s.dust || 0, 'Arcane Dust', 'dust') : ''}${show.includes('packs') ? pill('pack', s.packs, L('Packs', 'ซอง')) : ''}` : ''}
-    <button class="mt-btn icon" data-mute type="button" aria-label="${L('Sound', 'เสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="${lang}" class="mt-btn" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button></span></header>`;
+    <button class="mt-btn icon" data-mute type="button" aria-label="${L('Sound', 'เสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="${lang}" class="mt-btn" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button>${gear ? `<button class="mt-btn icon" data-gear type="button" aria-label="${L('Settings', 'ตั้งค่า')}">${ic('gear')}</button>` : ''}</span></header>`;
 }
-export function wireTopbar(box, { back, onBack, lang }) {
+export function wireTopbar(box, { back, onBack, lang, onGear }) {
+  const g = box.querySelector('[data-gear]'); if (g && onGear) g.onclick = onGear;
   box.querySelector('#' + back).onclick = onBack; box.querySelector('#' + lang).onclick = () => toggleLang();
   const m = box.querySelector('[data-mute]'); if (m) m.onclick = () => { toggleMuted(); m.innerHTML = ic(isMuted() ? 'soundOff' : 'soundOn'); };
 }
