@@ -226,14 +226,31 @@ function detach(T) {
   T.cv.remove();
 }
 
-// golden cards that have a real animation (img[data-film]): a muted looping clip over the still picture while the card is in the page
+// Golden cards that have a real animation (img[data-film]): a muted looping clip over the still picture. A clip is only downloaded
+// when its card is on screen, and only a few play at once (a phone has few video decoders); the others show their first picture.
+const FILM_MAX = Math.min(screen.width, screen.height) < 520 ? 4 : 8, filmImgs = new Set();
+const filmOf = (img) => (img.nextElementSibling && img.nextElementSibling.tagName === 'VIDEO' ? img.nextElementSibling : null);
+function startFilm(img) {
+  let v = filmOf(img);
+  if (!v) {
+    v = document.createElement('video'); v.className = 'f2-film'; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true;
+    for (const [ext, type] of [['webm', 'video/webm; codecs="av01.0.01M.08"'], ['mp4', 'video/mp4']]) { const o = document.createElement('source'); o.src = `${img.dataset.film}.${ext}`; o.type = type; v.append(o); }
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true }); img.insertAdjacentElement('afterend', v);
+  }
+  if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+}
+function pickFilms() { // the first FILM_MAX visible ones play, everything else rests
+  let n = 0;
+  for (const img of filmImgs) {
+    if (!img.isConnected) { filmImgs.delete(img); if (filmIO) filmIO.unobserve(img); continue; }
+    if (img._seen && n < FILM_MAX) { n++; startFilm(img); } else { const v = filmOf(img); if (v && !v.paused) v.pause(); }
+  }
+}
+const filmIO = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => { for (const e of es) e.target._seen = e.isIntersecting; pickFilms(); });
 function films() {
-  document.querySelectorAll('.card.golden .c-art > img[data-film]').forEach((img) => {
-    if (img.nextElementSibling && img.nextElementSibling.tagName === 'VIDEO') return;
-    const v = document.createElement('video'); v.className = 'f2-film'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true;
-    for (const [ext, type] of [['webm', 'video/webm'], ['mp4', 'video/mp4']]) { const o = document.createElement('source'); o.src = `${img.dataset.film}.${ext}`; o.type = type; v.append(o); }
-    v.addEventListener('playing', () => v.classList.add('on'), { once: true }); img.insertAdjacentElement('afterend', v); const p = v.play(); if (p && p.catch) p.catch(() => {});
-  });
+  let gone = false; for (const img of filmImgs) if (!img.isConnected) gone = true;
+  document.querySelectorAll('.card.golden .c-art > img[data-film]').forEach((img) => { if (filmImgs.has(img)) return; filmImgs.add(img); if (filmIO) filmIO.observe(img); else { img._seen = true; gone = true; } });
+  if (gone) pickFilms();
 }
 function scan() {
   scanQueued = false; films();

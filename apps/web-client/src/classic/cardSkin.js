@@ -3,7 +3,9 @@
 // Class colours are baked by tools/bake_frames.py from the owner's blank frame. Geometry: a card is 138 x 194 units.
 const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking'];
 // golden copies with a real animation instead of the living-art shader; still: its first picture, sharper than the small card art
-const FILMS = { mvp_card_samurai: { still: '/assets/anim/card_art_samurai_specter.webp', film: '/assets/anim/card_art_samurai_specter' } };
+// made by tools/make_golden_film.sh; only the ones on screen load and play (goldenCardShader.js)
+const film = (n) => ({ still: `/assets/anim/${n}.webp`, film: `/assets/anim/${n}` });
+const FILMS = { mvp_card_samurai: film('card_art_samurai_specter'), mvp_card_baphomet: film('card_art_baphomet') };
 export const skinOf = (d) => (d && d.type && d.type !== 'power' ? (d.mvpDrop ? 'mvp' : CLASSES.includes(d.cardClass) ? d.cardClass : 'neutral') : null);
 export const skinClass = (d) => { const k = skinOf(d); return k ? ` f2 fr-${k}` : ''; };
 export const skinFilm = (d) => (d && FILMS[d.id]) || null;
