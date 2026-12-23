@@ -107,3 +107,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `shaders/goldenCardShader.js` draws a transparent layer over the untouched picture: only fire, magic and lightning in it move, in place, plus light and quiet weather per element. See all of them at `?demo=gold`.
 - Never move, zoom or redraw the whole picture (v2.0.81 did: the owner found it blurry and got motion sick). The layer sits above the frame, cut to its window; below the frame it costs a quarter of the sharpness. Check with a Laplacian against the normal card.
 - New art: add its file name with an effect to `golden-kinds.json` (dust, star, fire, ice, bolt, thunder, holy, mist, blood, venom, wind, petal: choose by looking at the picture), then `python3 tools/make_motion_maps.py`. A test fails when either is missing. Replaced art: `make_motion_maps.py <file>`.
+
+## 2r. Safari / iPhone
+- `src/platform.js` (`IS_IOS`, `IS_WEBKIT`): WebKit kills the page over its GPU or memory limit. There: no OffscreenCanvas hand-over or createImageBitmap, golden effects at 256 px / dpr 1 and at most 8, 2 clips at once, no background download of the whole art set (offline play has only what was already seen).
+- No WebGL context before the first golden picture is on screen. Videos never go in the service worker lists (`pwa-precache.mjs` throws). No regex lookbehind. Tests: `safari.test.mjs`.

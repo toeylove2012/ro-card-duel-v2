@@ -158,7 +158,7 @@ export function createUltimate({ canvas, art, eyes, src, targets, w, h, quality 
     if (t < P.ink) return full('eyes', (t - P.eyes) / T.eyes);
     if (t < P.field) return full('ink', (t - P.ink) / T.ink);
     if (t < P.sheath) {
-      const s = t - P.field, last = P.cuts.at(-1).t, neg = s > last && s < last + 0.09 ? 1 : 0; full('field', s, neg);
+      const s = t - P.field, last = P.cuts[P.cuts.length - 1].t, neg = s > last && s < last + 0.09 ? 1 : 0; full('field', s, neg);
       for (const q of U) { const hit = P.cuts.reduce((m, c) => (s > c.t && Math.abs(c.x - q.x) < 0.01 && Math.abs(c.y - q.y) < 0.01 ? Math.max(m, Math.exp(-(s - c.t) * 16)) : m), 0); token(q, q.x + hit * 0.03 * (Math.random() - 0.5), q.y, q.r * (1 + hit * 0.08), 0, 1, [0.03, 0.03, 0.03]); }
       lines(s, 0);
       if (s < last + T.gap) for (let i = 5; i >= 0; i--) { const d = dash(Math.max(0, s - i * 0.011)); token(S, d.x, d.y, S.r * (1.6 - i * 0.06), i ? 0.35 : 1, i ? 0.34 - i * 0.05 : 1, [0.95, 0.03, 0.09], 0.12); }

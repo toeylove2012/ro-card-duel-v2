@@ -2,6 +2,7 @@
 // "Install app" (Android/desktop prompt, iOS Add-to-Home-Screen help) and the "new version" toast.
 import { isTH, onLang } from './classic/i18n.js';
 import { versionLabel, APP_BUILT } from './version.js';
+import { IS_IOS, IS_WEBKIT } from './platform.js';
 
 const L = (en, th) => (isTH() ? th : en);
 let deferred = null;
@@ -11,8 +12,7 @@ const emit = () => listeners.forEach((f) => { try { f(); } catch { /* ignore */ 
 export const onInstallChange = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
+export const canInstall = () => !isStandalone() && (!!deferred || IS_IOS);
 
 // "Check for updates" (Hub version pill, ⚙ menu): a found update installs and reloads by itself (after the match in a duel)
 export async function checkForUpdate() {
@@ -32,7 +32,7 @@ export async function promptInstall() {
     try { await ev.userChoice; } catch { /* dismissed */ }
     return;
   }
-  if (isIOS()) showIosHelp();
+  if (IS_IOS) showIosHelp();
 }
 
 function toast(html, buttons = []) {
@@ -88,9 +88,10 @@ export function initPwa() {
     // an installed app is usually resumed, not reopened, so look for a new version whenever it comes back
     const check = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false) reg.update().catch(() => {}); };
     document.addEventListener('visibilitychange', check); window.addEventListener('focus', check); window.addEventListener('online', check);
-    // download the whole art set in the background once the page is idle (skipped on Save-Data connections)
+    // download the whole art set in the background once the page is idle (skipped on Save-Data connections, and on Safari / iOS, where it
+    // ran the page out of memory: there each picture and sound is cached when it is first used)
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
-    navigator.serviceWorker.ready.then((r) => idle(() => { if (r.active && !(navigator.connection && navigator.connection.saveData)) r.active.postMessage({ type: 'warm-media' }); }, { timeout: 8000 }));
+    if (!IS_WEBKIT) navigator.serviceWorker.ready.then((r) => idle(() => { if (r.active && !(navigator.connection && navigator.connection.saveData)) r.active.postMessage({ type: 'warm-media' }); }, { timeout: 8000 }));
     setInterval(check, 10 * 60 * 1000);
   });
 }

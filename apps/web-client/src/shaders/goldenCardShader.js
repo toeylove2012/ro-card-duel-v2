@@ -14,6 +14,7 @@
 // The loop only draws frames that are on screen, stops when the tab is hidden, never runs with
 // prefers-reduced-motion, and if WebGL (or the texture) is unavailable the plain <img> simply stays.
 import KIND_OF from '@shared/golden-kinds.json';
+import { IS_IOS, IS_WEBKIT } from '../platform.js';
 
 // name -> [recipe in the shader, its colour]
 const KINDS = {
@@ -34,7 +35,7 @@ precision mediump float;
 #endif
 varying vec2 v_uv;
 uniform sampler2D u_tex, u_map;
-uniform float u_time, u_seed, u_kind, u_aspect; // u_aspect: height / width of the frame
+uniform float u_time, u_seed, u_kind, u_aspect, u_lite; // u_aspect: height / width of the frame; u_lite: small canvas, so never repaint the picture
 uniform vec3 u_tint;
 uniform vec2 u_scale, u_off;                    // object-fit:cover crop (texture uv per canvas uv)
 
@@ -66,7 +67,7 @@ void main(){
 
   // a) energy: moves in place, only inside the light, and not at all at its border, so nothing ghosts
   float m = smoothstep(0.16, 0.5, L) * (1.0 - 0.6 * d);
-  if (m > 0.01) { float up = k == 1 ? 1.5 : 0.8; vec2 w = a * vec2(15.0, 11.0) - dir * t * up;
+  if (m > 0.01 && u_lite < 0.5) { float up = k == 1 ? 1.5 : 0.8; vec2 w = a * vec2(15.0, 11.0) - dir * t * up;
     vec2 off = (dir * (noise(w) - 0.5) * 1.5 + vec2(-dir.y, dir.x) * (noise(w * 1.6 + 7.0) - 0.5)) * 0.02 * m; vec2 px = u_scale * 0.0035, b = a + off;
     vec3 c = tex(b); c += (c * 4.0 - tex(b + vec2(px.x, 0.0)) - tex(b - vec2(px.x, 0.0)) - tex(b + vec2(0.0, px.y)) - tex(b - vec2(0.0, px.y))) * 0.16; // keeps the brush strokes crisp
     float al = smoothstep(0.0, 0.05, m); o = vec4(clamp(c, 0.0, 1.0) * al, al); }
@@ -107,9 +108,13 @@ export const GOLDEN_ART_SELECTOR = [
   '.hp-hero.golden .hp-arch > img'
 ].join(',');
 
-const MAX_PX = 720;           // longest side of one rendered art frame (device px)
+const MAX_PX = IS_IOS ? 256 : 720;     // longest side of one rendered art frame (device px)
+const MAX_DPR = IS_IOS ? 1 : 2;
+const MAX_TEX = IS_WEBKIT ? 24 : 128;  // art pictures kept on the GPU (up to 1.2 MB each)
+// WebKit: OffscreenCanvas + transferToImageBitmap crashes its GPU process, so there the frames are copied with a plain 2D canvas
+const HANDOFF = !IS_WEBKIT && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
 const MIN_AREA = 256 * 260;   // see drawTarget
-const MAX_ACTIVE = 28;        // on-screen frames drawn per tick
+const MAX_ACTIVE = IS_IOS ? 8 : 28;        // on-screen frames drawn per tick
 const FRAME_MS = 1000 / 30;   // 30 fps is plenty for slow flow
 
 const hashSeed = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 1000; };
@@ -129,9 +134,8 @@ function initGL() {
   try {
     // OffscreenCanvas + transferToImageBitmap hands each frame to its on-screen canvas without a GPU readback;
     // browsers without it fall back to a hidden <canvas> + 2D drawImage.
-    const offscreen = typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
-    const canvas = offscreen ? new OffscreenCanvas(256, 256) : document.createElement('canvas');
-    if (!offscreen) { canvas.width = 256; canvas.height = 256; }
+    const canvas = HANDOFF ? new OffscreenCanvas(256, 256) : document.createElement('canvas');
+    if (!HANDOFF) { canvas.width = 256; canvas.height = 256; }
     const opts = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: true };
     const gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
     if (!gl) throw new Error('no webgl');
@@ -152,10 +156,10 @@ function initGL() {
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     const loc = {};
-    ['u_tex', 'u_map', 'u_time', 'u_seed', 'u_scale', 'u_off', 'u_kind', 'u_aspect', 'u_tint'].forEach((n) => { loc[n] = gl.getUniformLocation(prog, n); });
-    gl.uniform1i(loc.u_tex, 0); gl.uniform1i(loc.u_map, 1);
+    ['u_tex', 'u_map', 'u_time', 'u_seed', 'u_scale', 'u_off', 'u_kind', 'u_aspect', 'u_tint', 'u_lite'].forEach((n) => { loc[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(loc.u_tex, 0); gl.uniform1i(loc.u_map, 1); gl.uniform1f(loc.u_lite, IS_IOS ? 1 : 0);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); teardown(true); });
-    glState = { gl, canvas, prog, loc, texCache: new Map(), bitmap: offscreen };
+    glState = { gl, canvas, prog, loc, texCache: new Map() };
   } catch {
     glFailed = true; glState = null;
   }
@@ -173,7 +177,7 @@ function uploadTexture(key, source, flipHere) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipHere);
   try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); }
   catch { gl.deleteTexture(tex); texCache.set(key, false); return; }   // tainted / decode error -> keep the <img>
-  if (texCache.size > 128) { const [k, old] = texCache.entries().next().value; if (old) gl.deleteTexture(old); texCache.delete(k); }
+  if (texCache.size > MAX_TEX) { const [k, old] = texCache.entries().next().value; if (old) gl.deleteTexture(old); texCache.delete(k); }
   texCache.set(key, tex);
 }
 
@@ -185,7 +189,7 @@ function textureFor(img) {
   const tex = texCache.get(key);
   if (tex !== undefined) return tex;            // texture, false (failed) or null (decoding)
   if (!img.complete || !img.naturalWidth) return null;
-  if (typeof createImageBitmap === 'function') {
+  if (!IS_WEBKIT && typeof createImageBitmap === 'function') { // WebKit: flipping a bitmap is unreliable there, the <img> goes up directly
     texCache.set(key, null);
     createImageBitmap(img, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
       .then((bmp) => { if (glState) { texCache.delete(key); uploadTexture(key, bmp, false); } bmp.close(); })
@@ -246,7 +250,7 @@ function attach(img) {
   // picture and frame as separate layers, and that alone cost the picture a quarter of its sharpness.
   const wrap = host.classList.contains('c-art') ? document.createElement('i') : null;
   if (wrap) { wrap.className = 'golden-art-wrap'; wrap.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv); host.insertAdjacentElement('afterend', wrap); } else img.insertAdjacentElement('afterend', cv);
-  const bctx = glState.bitmap ? cv.getContext('bitmaprenderer') : null;
+  const bctx = HANDOFF ? cv.getContext('bitmaprenderer') : null;
   const ctx = bctx || cv.getContext('2d', { alpha: true });
   const holder = img.closest('[data-id],[data-card],[data-uid],.card,.minion,.hero,.power,.cs-arch,.hp-hero');
   const id = (holder && (holder.dataset.id || holder.dataset.card || holder.dataset.uid)) || img.getAttribute('src') || '';
@@ -265,7 +269,7 @@ function detach(T) {
 
 // Golden cards that have a real animation (img[data-film]): a muted looping clip over the still picture. A clip is only downloaded
 // when its card is on screen, and only a few play at once (a phone has few video decoders); the others show their first picture.
-const FILM_MAX = Math.min(screen.width, screen.height) < 520 ? 4 : 8, filmImgs = new Set();
+const FILM_MAX = IS_IOS ? 2 : Math.min(screen.width, screen.height) < 520 ? 4 : 8, filmImgs = new Set();
 const filmOf = (img) => (img.nextElementSibling && img.nextElementSibling.tagName === 'VIDEO' ? img.nextElementSibling : null);
 function startFilm(img) {
   let v = filmOf(img);
@@ -292,7 +296,7 @@ function films() {
 function scan() {
   scanQueued = false; films();
   for (const T of targets) if (!T.img.isConnected || !T.img.matches(GOLDEN_ART_SELECTOR)) detach(T);
-  document.querySelectorAll(GOLDEN_ART_SELECTOR).forEach(attach);
+  if (!glFailed) document.querySelectorAll(GOLDEN_ART_SELECTOR).forEach(attach);
   if (targets.size && !raf) raf = requestAnimationFrame(tick);
 }
 const queueScan = () => { if (!scanQueued) { scanQueued = true; requestAnimationFrame(scan); } };
@@ -301,10 +305,10 @@ function drawTarget(T, now) {
   const { gl, canvas, loc } = glState;
   const r = T.cv.getBoundingClientRect();
   if (r.width < 4 || r.height < 4) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   let w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
   // keep >= 256x256 px of area: Chrome keeps smaller canvases on the CPU, which would force a GPU readback per frame
-  const k = Math.min(MAX_PX / Math.max(w, h), Math.max(1, Math.sqrt(MIN_AREA / (w * h)))); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
+  const k = Math.min(MAX_PX / Math.max(w, h), IS_IOS ? 1 : Math.max(1, Math.sqrt(MIN_AREA / (w * h)))); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
   const tex = textureFor(T.img), map = mapFor(T.img);
   if (!tex || map === null) return; // both, or the plain picture stays
   if (T.bitmap) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } }
@@ -336,7 +340,8 @@ let prev = 0, yielded = 0;
 const anyVisible = () => { for (const T of targets) if (T.visible) return true; return false; };
 function tick(now) {
   raf = 0;
-  if (!glState || document.hidden || !anyVisible()) { prev = 0; return; } // nothing on screen: the observer / scan wakes the loop again
+  if (document.hidden || !anyVisible()) { prev = 0; return; } // nothing on screen: the observer / scan wakes the loop again
+  if (!initGL()) return teardown(true); // the WebGL context is only made now, with the first golden picture on screen
   raf = requestAnimationFrame(tick);
   const late = prev && now - prev > 24; prev = now;
   if (now - last < FRAME_MS || (late && ++yielded < 6)) return; // the game itself is dropping frames: living art waits its turn
@@ -346,7 +351,7 @@ function tick(now) {
   for (const T of targets) {
     if (!T.visible) continue;
     if (n++ >= MAX_ACTIVE) break;
-    drawTarget(T, now);
+    try { drawTarget(T, now); } catch { return teardown(true); } // any trouble: back to the plain pictures
   }
 }
 
@@ -358,9 +363,9 @@ function teardown(lost) {
 
 // Starts the auto-hook once (idempotent). Returns true when living art is active, false = plain <img> fallback.
 export function startGoldenArt() {
-  if (started) return !!glState;
+  if (started) return !glFailed;
   started = true;
-  if (typeof window === 'undefined' || reducedMotion() || !initGL()) return false;
+  if (typeof window === 'undefined' || reducedMotion() || typeof WebGLRenderingContext === 'undefined') return false;
   if (!document.getElementById('goldenArtCss')) {
     const st = document.createElement('style'); st.id = 'goldenArtCss';
     st.textContent = `.golden-art-wrap{position:absolute;z-index:3;overflow:hidden;pointer-events:none}.card.f2 .golden-art-wrap{clip-path:polygon(${WINDOW})}.golden-art-canvas{position:absolute;display:block;pointer-events:none;opacity:0;transition:opacity .3s;margin:0;padding:0}.golden-art-canvas.on{opacity:1}`;

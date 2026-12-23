@@ -4,7 +4,7 @@ const BUILD = '__BUILD__';
 const SHELL = [/*__SHELL__*/];
 const MEDIA = [/*__MEDIA__*/];
 const SHELL_CACHE = 'ro-shell-' + BUILD;   // new every deploy (hashed JS/CSS)
-const MEDIA_CACHE = 'ro-media-v8';         // kept across deploys; bump when an image is replaced in place
+const MEDIA_CACHE = 'ro-media-v9';         // kept across deploys; bump when an image is replaced in place
 const FONT_CACHE = 'ro-fonts-v1';
 const KEEP = [SHELL_CACHE, MEDIA_CACHE, FONT_CACHE];
 const isMedia = (u) => /\.(webp|png|jpe?g|gif|svg|mp3|ogg|wav)$/i.test(u.pathname);
@@ -50,7 +50,8 @@ async function staleWhileRevalidate(req, name) {
 }
 async function navigate(req) {
   try {
-    const res = await fetch(req, { cache: 'no-cache' }); // revalidate: the HTTP cache must not serve an old index.html (old JS)
+    let res = await fetch(req, { cache: 'no-cache' }); // revalidate: the HTTP cache must not serve an old index.html (old JS)
+    if (res.redirected) res = new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }); // Safari refuses a redirected answer to a page load
     if (res.ok) (await caches.open(SHELL_CACHE)).put('./', res.clone());
     return res;
   } catch {

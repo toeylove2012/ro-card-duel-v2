@@ -26,14 +26,14 @@ export function mountCombatLog(X) {
     if (p0) cls.set(p0, 'you');
     const names = [...cls.keys()].sort((a, b) => b.length - a.length);
     logRxKey = key;
-    logRx = { rx: new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls, ids }; // whole names only
+    logRx = { rx: new RegExp(`(^|[^A-Za-z0-9_])(${names.map(reEsc).join('|')})(?![A-Za-z0-9_])`, 'g'), cls, ids }; // whole names only (no lookbehind: Safari before 16.4 cannot read it)
     return logRx;
   }
   function logLine(g, raw) {
     const text = String(raw).replace(/<[^>]+>/g, '');
     const type = LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
     const m = logMatcher(g);
-    const body = trMsg(text, g.heroes).replace(m.rx, (n) => { const c = m.cls.get(n); return `<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; });
+    const body = trMsg(text, g.heroes).replace(m.rx, (_, pre, n) => { const c = m.cls.get(n); return `${pre}<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; });
     return `<li${type ? ` class="${type}"` : ''}>${body}</li>`;
   }
   function setLogToggleLabel() {
