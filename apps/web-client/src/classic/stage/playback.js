@@ -153,7 +153,7 @@ export function mountPlayback(X) {
           lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
         const blow = evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'dmg' && x.dr === undefined && sameRef(x.ref, e.to)), pow = blow ? blow.amt : 2; // how heavy the blow is
         act(aId ? cards[aId] : (snap.weapons && cards[snap.weapons[e.from.side]]) || null, true); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
-        const home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow);
+        const home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow, !!(blow && e.to.kind === 'hero' && blow.hp !== undefined && blow.hp <= 0));
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
         const edge = !!(sfx.blade && sfx.blade()); // only a blade leaves cut lines; claws, clubs and fists hit blunt

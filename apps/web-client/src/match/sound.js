@@ -1,5 +1,5 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
-import { play as playSample, loadSamples, weaponOf, speak } from './samples.js';
+import { play as playSample, playLayers, loadSamples, weaponOf, spellOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; }
@@ -8,7 +8,11 @@ export function audioCtx() {
 const OUT = new WeakMap();
 export function out(ac) {
   let n = OUT.get(ac); if (n) return n;
-  n = ac.createDynamicsCompressor(); n.threshold.value = -7; n.knee.value = 5; n.ratio.value = 12; n.attack.value = 0.002; n.release.value = 0.16; n.connect(ac.destination); OUT.set(ac, n); return n;
+  n = ac.createDynamicsCompressor(); n.threshold.value = -7; n.knee.value = 5; n.ratio.value = 12; n.attack.value = 0.002; n.release.value = 0.16;
+  // the limiter needs 2 ms to react, and a layered blow is over the top before that: a soft clipper rounds those peaks off (straight up to 0.8, never past 1)
+  const pre = ac.createGain(), clip = ac.createWaveShaper(), N = 2049, c = new Float32Array(N); pre.gain.value = 0.5; // the curve covers -2 .. 2
+  for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); c[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); }
+  clip.curve = c; n.connect(pre); pre.connect(clip); clip.connect(ac.destination); OUT.set(ac, n); return n;
 }
 export const primeAudio = () => loadSamples(audioCtx()); // starts loading the recorded sounds (match, pack opening)
 const flag = (key) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
@@ -171,44 +175,59 @@ const or = (name, synth, opt) => (...a) => { if (!rec(name, opt)) synth && synth
 const MELEE = ['sword', 'hammer', 'dagger', 'chain', 'lance', 'windblade', 'martial', 'claw', 'cut_quick', 'cut_ring', 'cut_snap', 'cut_heavy', 'cut_multi', 'cut_wind'], SHOT = ['bow', 'gun', 'shuriken'];
 const ELEMENT = { fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy', heal: 'heal', poison: 'poison', shadow: 'shadow', wind: 'windblade' };
 const CAST = { ice: 'frost_gust', holy: 'bell', heal: 'bell', shadow: 'dark_surge', arcane: 'spell_cast', other: 'spell_cast' };
-let theme = null; // the weapon of whoever is acting now: set by playback before each action
+// a layered recipe (recipes.js). true: it plays (or the game is muted); false: not loaded yet, so the caller uses the single sound
+export const playRecipe = (id, opt) => { const ac = acx(); return !ac || playLayers(ac, out(ac), id, opt); };
+export const playLayer = (id, only) => { const ac = acx(); return !ac || playLayers(ac, out(ac), id, { only, gap: 0 }); }; // one clip of a recipe alone (?demo=sfx)
+let theme = null, actor = null; // the weapon of whoever is acting now, and the card itself: set by playback before each action
+let swing = null, heavyAt = 0; // the attack in the air: its recipe is picked when it starts, its blow is heard on contact
+const GUN = () => theme === 'gun', FIST = () => theme === 'martial', EDGE = () => ['sword', 'dagger'].includes(theme); // the cut_* themes are a card's own voice: they stay
+const swingOf = (pow, fatal) => (fatal ? 'fatal' : GUN() ? 'gunshot' : FIST() ? (pow > 3 ? 'fist' : 'fist_light') : EDGE() ? (pow >= 6 ? 'heavy_slash' : 'slash') : pow >= 6 ? 'heavy_trade' : null);
+const boss = () => !!(actor && (actor.mvpDrop || actor.titan));
 const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun', limitless: 'martial', curseking: 'claw' };
 const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
 export const SFX = {
-  ...SYNTH,
+  ...SYNTH, playRecipe,
   // d: the card that acts (a minion, a spell, the hero's weapon). attack: a body blow, so a minion without its own weapon uses claws or its class weapon
   theme(d, attack = false) {
-    theme = null; if (!d) return; theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
+    theme = null; actor = d || null; if (!d) return; theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
     if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
-    else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) ? CLASS_WEAPON[d.cardClass] || null : null;
+    else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) || (!d.tribe && ['swordsman', 'archer', 'taekwon', 'ninja', 'gunslinger'].includes(d.cardClass)) ? CLASS_WEAPON[d.cardClass] || null : null; // no tribe in these classes = a person of that class
   },
   blade: () => ['sword', 'dagger', 'windblade'].includes(theme) || /^cut_/.test(theme || ''), // does whoever acts now hold an edge?
   // one named sound of a technique; `back` ([name, ...args]) is what plays while the recording is not loaded
   cue(name, opt, back) { if (rec(name, opt)) return true; if (back && SFX[back[0]]) SFX[back[0]](...back.slice(1)); return false; },
-  cast(style) { const n = CAST[style]; if (!n || !rec(n, { gap: 0.7 })) SYNTH.cast(style); }, // the wind-up of a spell (it is called twice for one card: heard once)
-  charge(hit = 0.6) { if (!rec('epic_rise', { rate: 0.6 / hit, jitter: 0 })) SYNTH.charge(); }, // swells until a Legendary lands, `hit` seconds from now
+  cast(style) { const own = actor && spellOf(actor.id); if (own ? playRecipe(own, { gap: 0.7 }) : (GUN() || style === 'bullet') && playRecipe('gun_ready', { gap: 0.7 })) return; const n = CAST[style]; if (!n || !rec(n, { gap: 0.7 })) SYNTH.cast(style); }, // the wind-up of a spell (it is called twice for one card: heard once)
+  charge(hit = 0.6) { playRecipe(boss() ? 'boss_entry' : 'legend_entry', { part: 'lead', hitIn: hit }); if (!rec('epic_rise', { rate: 0.6 / hit, jitter: 0 })) SYNTH.charge(); }, // swells until a Legendary lands, `hit` seconds from now
   toy(k, x) { if (k === 'pop' ? !rec('pop', { rate: 0.95 + 0.06 * (x || 1), gap: 0.03 }) : k !== 'crystal' || !rec('ping')) SYNTH.toy(k, x); },
   quest: or('quest_done', SYNTH.quest, { jitter: 0 }),
-  crit() { rec(SFX.blade() ? 'cut_ring' : 'thud', { vol: 0.5, gap: 0.2 }); }, // under the big number
-  lunge(t = 0) { rec('cut_whoosh', { delay: Math.max(0, t - 0.17), rate: 1.15, gap: 0.12 }); }, // t: seconds until contact
-  throw(style) { const n = SHOT.includes(theme) ? theme : style === 'arrow' ? 'bow' : style === 'bullet' ? 'gun' : style === 'wind' ? 'swish' : null; if (!n || !rec(n)) SYNTH.throw(style); },
+  crit() { if (Date.now() - heavyAt < 400) return; rec(SFX.blade() ? 'cut_ring' : 'thud', { vol: 0.5, gap: 0.2 }); }, // under the big number
+  // t: seconds until contact, pow: its damage, fatal: it kills the Hero
+  lunge(t = 0, pow = 2, fatal = false) { const id = swingOf(pow, fatal); swing = { id, pow, until: Date.now() + t * 1000 + 600 }; if (!id || !playRecipe(id, { part: 'lead', hitIn: t })) rec('cut_whoosh', { delay: Math.max(0, t - 0.17), rate: 1.15, gap: 0.12 }); },
+  throw(style) { if ((GUN() || (!theme && style === 'bullet')) ? playRecipe('gunshot', { part: 'hit', vol: 0.9 }) : style === 'lightning' && playRecipe('thunder', { part: 'lead', hitIn: 0.2 })) return; const n = SHOT.includes(theme) ? theme : style === 'arrow' ? 'bow' : style === 'bullet' ? 'gun' : style === 'wind' ? 'swish' : null; if (!n || !rec(n)) SYNTH.throw(style); },
   impact(style, k = 1) {
-    const vol = Math.min(1.3, 0.55 + 0.45 * k);
+    const vol = Math.min(1.3, 0.55 + 0.45 * k), own = FIST() ? (k >= 1 ? 'fist' : 'fist_light') : EDGE() ? (k >= 1.2 ? 'heavy_slash' : 'slash') : !MELEE.includes(theme) && style === 'lightning' && k >= 0.8 ? 'thunder' : !theme && style === 'ice' && k >= 1.15 ? 'ice_shatter' : null;
+    if (own && playRecipe(own, { hitIn: 0, part: own === 'thunder' ? 'hit' : 'all', vol: Math.min(1.1, vol) })) { heavyAt = Date.now(); return; }
     if (MELEE.includes(theme) && rec(theme, { vol })) { if (!hitBy(k)) SYNTH.impact('physical', k); return; }
     if (style === 'ice' && k >= 1.15 && rec('frost_hit', { vol })) return;
     if (ELEMENT[style] ? !rec(ELEMENT[style], { vol }) : !['arrow', 'bullet', 'physical'].includes(style) || !hitBy(k)) SYNTH.impact(style, k);
   },
   aoe(style, p = 1) { // the wave arrives 0.42 s after the call; the sweep's own crest is at 0.28 s
     if (!rec('aoe_sweep', { delay: 0.14 })) return SYNTH.aoe(style, p);
+    if (GUN() || style === 'bullet') { let ok = true; for (const t of [0.2, 0.31, 0.42]) ok = playRecipe('gunshot', { part: 'hit', hitIn: t, vol: 0.75, low: t > 0.4 ? 1 : 0 }) && ok; if (ok) return; }
+    if (style === 'lightning' && playRecipe('thunder', { part: 'hit', hitIn: 0.42, vol: 0.8 + 0.25 * p })) return;
     if (p >= 1) rec('shock', { delay: 0.4, vol: 0.8 });
     if (style === 'wind') rec('cut_wind', { delay: 0.3, vol: 1.1 }); else if (style === 'ice') rec('frost_aoe', { vol: 0.8 + 0.4 * p, jitter: 0 }); else if (style === 'shadow') rec('dark_portal', { delay: 0.38, vol: 0.8 + 0.3 * p }); else if (ELEMENT[style]) rec(ELEMENT[style], { delay: 0.34, vol: 0.8 + 0.4 * p, gap: 0 }); else rec('hit_heavy', { delay: 0.36, gap: 0 });
   },
-  blow(k = 1) { if (theme) rec(theme, { vol: Math.min(1.2, 0.6 + 0.4 * k) }); if (!hitBy(k)) SYNTH.blow(k); },
-  land(k = 1) { if (!(k >= 2 ? rec('legendary_slam') : rec('minion_slam', { vol: Math.min(1.25, 0.6 + 0.35 * k), rate: 1.12 - 0.1 * k }))) SYNTH.land(k); },
+  blow(k = 1) {
+    const s = swing && Date.now() < swing.until ? swing : null; swing = null;
+    if (s && s.id && playRecipe(s.id, { part: 'hit', vol: Math.min(1.1, 0.72 + 0.045 * s.pow), low: Math.min(1, 0.35 + 0.13 * s.pow) })) { heavyAt = Date.now(); return; }
+    if (theme) rec(theme, { vol: Math.min(1.2, 0.6 + 0.4 * k) }); if (!hitBy(k)) SYNTH.blow(k);
+  },
+  land(k = 1) { if (!(k >= 2 ? playRecipe(boss() ? 'boss_entry' : 'legend_entry', { part: 'hit' }) || rec('legendary_slam') : rec('minion_slam', { vol: Math.min(1.25, 0.6 + 0.35 * k), rate: 1.12 - 0.1 * k }))) SYNTH.land(k); },
   hit: or('hit_light', SYNTH.hit), die: or('minion_die', SYNTH.die, { gap: 0.09 }), play: or('card_play', SYNTH.play), draw: or('card_draw', null), hover: or('card_hover', null, { gap: 0.07, jitter: 0.1 }), shuffle: or('card_shuffle', SYNTH.play, { gap: 0.1 }),
-  mend: or('heal', SYNTH.mend, { gap: 0.12 }), heal: or('heal', SYNTH.heal, { gap: 0.12 }), buff: or('buff', SYNTH.buff, { gap: 0.12 }), silence: or('silence', SYNTH.silence, { gap: 0.09 }), freeze: or('freeze', () => SYNTH.impact('ice', 0.8), { gap: 0.09 }),
-  shatter: () => { if (!rec('shield_break')) SYNTH.shatter(); rec('glass', { gap: 0.15 }); }, weaponBreak: () => { if (!rec('weapon_break')) SYNTH.shatter(); rec('glass', { vol: 0.7, rate: 0.85 }); }, equip: () => { if (!rec('weapon_equip')) SYNTH.play(); if (SFX.blade()) rec('cut_sheath', { delay: 0.06 }); }, shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
-  coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', null), secretArm: or('secret_arm', SYNTH.play), trapTrigger: or('secret_trigger', SYNTH.trapTrigger),
+  mend: or('heal', SYNTH.mend, { gap: 0.12 }), heal: or('heal', SYNTH.heal, { gap: 0.12 }), buff: or('buff', SYNTH.buff, { gap: 0.12 }), silence: () => { if (!playRecipe('curse', { gap: 0.12 }) && !rec('silence', { gap: 0.09 })) SYNTH.silence(); }, freeze: or('freeze', () => SYNTH.impact('ice', 0.8), { gap: 0.09 }),
+  shatter: () => { if (playRecipe('shatter')) return; if (!rec('shield_break')) SYNTH.shatter(); rec('glass', { gap: 0.15 }); }, weaponBreak: () => { if (!rec('weapon_break')) SYNTH.shatter(); rec('glass', { vol: 0.7, rate: 0.85 }); }, equip: () => { if (GUN() ? playRecipe('gun_ready') : SFX.blade() && playRecipe('weapon_ready')) return; if (!rec('weapon_equip')) SYNTH.play(); if (SFX.blade()) rec('cut_sheath', { delay: 0.06 }); }, shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
+  coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', null), secretArm: or('secret_arm', SYNTH.play), trapTrigger: () => { if (!playRecipe('secret') && !rec('secret_trigger')) SYNTH.trapTrigger(); },
   cutin: (legend) => { if (!legend || !rec('legendary_fanfare', { jitter: 0 })) SYNTH.cutin(); }, win: () => { if (!rec('victory_fanfare', { jitter: 0 })) SYNTH.win(); rec('victory_harp', { delay: 1.85, jitter: 0 }); }, lose: or('defeat_stinger', SYNTH.lose, { jitter: 0 }),
   packRip: or('pack_rip', null), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); if (!rec('slam', { jitter: 0 })) rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
   filmCut: (i) => { SYNTH.filmCut(i); if (!rec(['cut_quick', 'cut_snap', 'cut_heavy', 'cut_ring'][i % 4], { gap: 0.03 })) rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmSheath: () => { SYNTH.filmSheath(); rec('cut_sheath', { vol: 0.8, rate: 0.9 }); }, filmBlast: () => { SYNTH.filmBlast(); if (!rec('boom', { rate: 0.95 })) rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },

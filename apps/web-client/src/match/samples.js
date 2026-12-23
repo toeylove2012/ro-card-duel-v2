@@ -1,8 +1,9 @@
 // Recorded sounds (public/assets/audio, listed in audio-manifest.json). play() returns false while a sound is not loaded,
 // missing or broken, and the caller then uses the built-in synth in sound.js, so the game is never silent.
 import { asset } from './shared.js';
+import { RECIPES, isLead, recipeFiles } from './recipes.js';
 
-const DIR = 'assets/audio/', NONE = { sfx: {}, weapons: {}, voices: {} };
+const DIR = 'assets/audio/', NONE = { sfx: {}, weapons: {}, spells: {}, voices: {} };
 let manifest = NONE, started = false, live = 0;
 const bufs = new Map(), last = new Map();
 // level per sound (they are all recorded about equally loud) and `skip`: seconds of wind-up cut off, so a blow is heard on the frame it lands
@@ -20,21 +21,28 @@ const MIX = {
   dark_surge: { vol: 0.5 }, dark_portal: { vol: 0.6 }, quest_done: { vol: 0.55 }, victory_harp: { vol: 0.5 }
 };
 
-async function get(path, as) { const r = await fetch(asset(DIR + path)); if (!r.ok) throw new Error(path + ' ' + r.status); return r[as](); }
+async function get(path, as, dir = DIR) { const r = await fetch(asset(dir + path)); if (!r.ok) throw new Error(path + ' ' + r.status); return r[as](); }
 export async function loadSamples(ac) { // once, in the background; six files at a time
   if (started || !ac) return; started = true;
   try { manifest = { ...NONE, ...(await get('audio-manifest.json', 'json')) }; } catch { started = false; return; }
   const list = Object.entries(manifest.sfx).sort((a, b) => (b[0] === 'slam') - (a[0] === 'slam')); // the VS slam is the first thing a match needs
   const next = async () => { for (let e; (e = list.shift());) try { bufs.set(e[0], await ac.decodeAudioData(await get(e[1], 'arrayBuffer'))); } catch { /* this one stays a synth sound */ } };
   await Promise.all(Array.from({ length: 6 }, next));
+  // then the layers of the recipes (a clip both use is decoded once); until they are in, the single sounds above play
+  const known = new Map(Object.entries(manifest.sfx).map(([k, f]) => ['audio/' + f, k])), files = recipeFiles();
+  const layer = async () => { for (let f; (f = files.shift());) try { bufs.set(f, bufs.get(known.get(f)) || await ac.decodeAudioData(await get(f, 'arrayBuffer', 'assets/'))); } catch { /* recipes that need it fall back */ } };
+  await Promise.all(Array.from({ length: 6 }, layer));
 }
 export const weaponOf = (id) => manifest.weapons[id] || null;
+export const spellOf = (id) => manifest.spells[id] || null; // a card whose wind-up is a recipe of its own
 export const loadedCount = () => bufs.size;
 
-function start(ac, out, buf, { vol, rate = 1, delay = 0, skip = 0 }) {
+function start(ac, out, buf, { vol, rate = 1, delay = 0, skip = 0, hp = 0, len = 0 }) {
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.004 + delay;
   s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(skip ? 0.0001 : vol, t); if (skip) g.gain.linearRampToValueAtTime(vol, t + 0.004);
-  s.connect(g); g.connect(out); live++; s.onended = () => { live--; g.disconnect(); }; s.start(t, skip); return s;
+  let f = null; if (hp) { f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; s.connect(f); f.connect(g); } else s.connect(g);
+  if (len) { g.gain.setValueAtTime(vol, t + Math.max(0.005, len - 0.03)); g.gain.linearRampToValueAtTime(0.0001, t + len); }
+  g.connect(out); live++; s.onended = () => { live--; g.disconnect(); if (f) f.disconnect(); }; s.start(t, skip); if (len) s.stop(t + len + 0.01); return s;
 }
 // vol / rate multiply the mix table; the same sound twice within `gap` seconds counts as one; no two plays have quite the same pitch
 export function play(ac, out, name, { vol = 1, rate = 1, delay = 0, gap = 0.05, jitter = 0.04 } = {}) {
@@ -42,6 +50,21 @@ export function play(ac, out, name, { vol = 1, rate = 1, delay = 0, gap = 0.05, 
   const at = ac.currentTime + delay, was = last.get(name); if (was !== undefined && Math.abs(at - was) < gap) return true;
   if (live >= 14) return true; last.set(name, at);
   const m = MIX[name] || {}; start(ac, out, buf, { vol: vol * (m.vol || 0.6), rate: rate * (1 + (Math.random() * 2 - 1) * jitter), delay, skip: m.skip || 0 }); return true;
+}
+
+// A layered sound (recipes.js). hitIn: seconds until its blow has to be heard (what does not fit before now is skipped into, so the blow is never late);
+// null: from the top. part: 'lead' only the wind-up, 'hit' only the blow, 'all'. Returns false while a clip of the blow is missing.
+const recent = new Map();
+export function playLayers(ac, out, id, { hitIn = null, part = 'all', vol = 1, low = 1, gap = 0.06, only = null } = {}) {
+  const r = RECIPES[id]; if (!r || r.layers.some((l) => !isLead(r, l) && !bufs.has(l.file))) return false;
+  const base = hitIn === null ? 0 : hitIn * 1000 - r.hit, key = id + part, at = ac.currentTime + base / 1000, was = recent.get(key);
+  if (was !== undefined && Math.abs(at - was) < gap) return true; recent.set(key, at);
+  r.layers.forEach((l, i) => {
+    const lead = isLead(r, l), buf = bufs.get(l.file); if (!buf || (only !== null && only !== i) || (part === 'lead' && !lead) || (part === 'hit' && lead)) return;
+    const deep = i > 0 && i === r.layers.length - 1 && !lead; if (live >= (deep ? 12 : 16)) return; // a crowded moment loses its low layers first
+    const [a, b] = l.rate, ms = only === null ? base + l.delayMs : 0, skip = Math.max(0, -ms) / 1000; if (skip > buf.duration - 0.03) return;
+    start(ac, out, buf, { vol: l.gain * vol * (deep ? low : 1), rate: a + Math.random() * (b - a), delay: Math.max(0, ms) / 1000, skip, hp: l.hp, len: l.lenMs ? Math.max(0, l.lenMs / 1000 - skip) : 0 });
+  }); return true;
 }
 
 // Voice lines: one at a time (a new one is dropped while another is speaking); `duck` lowers the music meanwhile

@@ -518,12 +518,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
   const striking = new Map(); // row -> attackers in the air
   function raiseRow(el, up) { const row = up ? (el._row = el.closest && el.closest('.board')) : el._row; if (!row) return; if (!up) el._row = null; const n = Math.max(0, (striking.get(row) || 0) + (up ? 1 : -1)); striking.set(row, n); row.classList.toggle('striking', n > 0); }
-  async function lunge(aEl, tEl, power = 2) {
+  async function lunge(aEl, tEl, power = 2, fatal = false) {
     if (!aEl || !tEl || !aEl.animate) return null;
     const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50'; raiseRow(aEl, true);
     // lifts off the board, draws back, holds for a breath, then strikes in a few frames (heavier attackers draw back further)
     const l = Math.hypot(dx, dy) || 1, bk = 26 + 7 * Math.min(8, power), bx = (-dx / l) * bk, by = (-dy / l) * bk, tilt = Math.max(-9, Math.min(9, dx / 40)), T = 250 + 14 * Math.min(8, power);
-    sfx.lunge && sfx.lunge(T / 1000 / V.SPEED);
+    sfx.lunge && sfx.lunge(T / 1000 / V.SPEED, power, fatal);
     const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
   }

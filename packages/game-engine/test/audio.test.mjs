@@ -3,13 +3,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CARDS, HEROES } from '../../shared-data/src/index.js';
+import { RECIPES, isLead } from '../../../apps/web-client/src/match/recipes.js';
 
 const DIR = new URL('../../../apps/web-client/public/assets/audio/', import.meta.url), M = JSON.parse(fs.readFileSync(new URL('audio-manifest.json', DIR)));
 test('audio manifest: files exist, weapons and voices point at real cards and sounds', () => {
   const bad = [], powers = new Set(Object.values(HEROES).map((h) => h.power && h.power.artKey));
   for (const [k, f] of Object.entries(M.sfx)) if (!fs.existsSync(new URL(f, DIR))) bad.push(`${k}: ${f}`);
   for (const [id, k] of Object.entries(M.weapons)) if ((!CARDS[id] && !powers.has(id)) || !M.sfx[k]) bad.push(`weapon ${id}: ${k}`);
+  for (const [id, k] of Object.entries(M.spells)) if (!CARDS[id] || !RECIPES[k]) bad.push(`spell ${id}: ${k}`);
   for (const [id, v] of Object.entries(M.voices)) { if (!CARDS[id] && !HEROES[id]) bad.push(`voice ${id}`); for (const f of Object.values(v)) if (!fs.existsSync(new URL(f, DIR))) bad.push(`voice ${id}: ${f}`); }
+  assert.deepEqual(bad, []);
+});
+test('layered recipes: built from measured clips, with one heavy low layer at most', () => {
+  const root = new URL('../../../', import.meta.url), pub = new URL('apps/web-client/public/assets/', root), cat = new Map(JSON.parse(fs.readFileSync(new URL('tools/sfx-catalog.json', root))).map((c) => [c.file, c])), bad = [];
+  const have = ['sfx', 'audio'].flatMap((d) => fs.readdirSync(new URL(d + '/', pub), { recursive: true }).filter((f) => f.endsWith('.mp3')).map((f) => `${d}/${f.replace(/\\/g, '/')}`));
+  assert.deepEqual([have.filter((f) => !cat.has(f)), [...cat.keys()].filter((f) => !have.includes(f))], [[], []], 'run python3 tools/analyze_sfx.py');
+  for (const [id, r] of Object.entries(RECIPES)) {
+    const L = r.layers, heavy = L.filter((l) => cat.get(l.file)?.sub_ratio >= 0.45 && !(l.hp >= 80)).map((l) => l.gain).sort((a, b) => b - a), blow = L.filter((l) => !isLead(r, l));
+    if (L.length < 2 || L.length > 3 || L[0].delayMs !== 0 || r.name.length !== 2 || r.when.length !== 2) bad.push(`${id}: shape`);
+    for (const l of L) { if (!cat.has(l.file)) bad.push(`${id}: ${l.file}`); if (!(l.gain > 0 && l.gain <= 1.5 && l.rate[0] >= 0.8 && l.rate[1] <= 1.2 && l.rate[1] - l.rate[0] >= 0.06 && l.rate[1] - l.rate[0] <= 0.121)) bad.push(`${id}: gain or rate`); }
+    if (!blow.length || Math.min(...blow.map((l) => l.delayMs)) !== r.hit) bad.push(`${id}: hit is not where the blow starts`);
+    if (heavy[1] > 0.7) bad.push(`${id}: two heavy low layers`);
+    if (!L.some((l) => cat.get(l.file)?.centroid_hz > 2500)) bad.push(`${id}: nothing crisp`);
+  }
   assert.deepEqual(bad, []);
 });
 test('no monster Size anywhere: cards and Hero Powers have no Big bonus', () => {

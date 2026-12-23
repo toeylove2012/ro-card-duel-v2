@@ -6,6 +6,7 @@ import { boot } from './ui/boot.js';
 mountHub(document.getElementById('app'));
 boot();
 startGoldenArt(); // one shared WebGL context: living art on golden cards / Golden Hero / Golden Hero Power (falls back to <img>)
-const demo = new URLSearchParams(location.search).get('demo'); // ?demo=mvp: the drop scene, ?demo=gold: every golden card
+const demo = new URLSearchParams(location.search).get('demo'); // ?demo=mvp: the drop scene, ?demo=gold: every golden card, ?demo=sfx: every layered sound
 if (demo === 'mvp' || demo === 'gold') import('./ui/mvpDemo.js').then((m) => (demo === 'mvp' ? m.openMvpDemo() : m.openGoldDemo()));
+if (demo === 'sfx') import('./ui/sfxLab.js').then((m) => m.openSfxLab());
 initPwa(); // service worker (offline), install button, update toast

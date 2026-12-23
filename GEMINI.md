@@ -117,3 +117,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Frames are `<img decoding="sync">` inside the card, not CSS backgrounds: Chrome paints a big background some frames after the element, which is why golden frames popped in. `.dz img` has a placeholder colour, so a picture with holes needs `background:none`.
 - Match: the VS opening hides this board, both heroes and both hands; then the decks; then tokens. The enemy reveal waits for its own picture (900 ms at most).
 - Collection: a card whose art is missing shows its back (`.hb-card.late`), never an empty frame. The neighbouring pages load when the reader stops; pages flipped past stop loading (`dropPending`).
+
+## 2t. Layered sounds (recipes)
+- `match/recipes.js` is the only place a recipe is written: 2-3 clips with `delayMs`, `gain`, `rate`, optional `hp` (high-pass) and `lenMs`. `hit` = when the blow is heard. Hear them all at `?demo=sfx` (`ui/sfxLab.js`).
+- `SFX.playRecipe(id, { hitIn, part })`: the wind-up starts early and the blow plays on contact, so a layer never makes a hit late (`lunge` plays the lead, `blow` the rest). While a clip is missing the old single sound plays.
+- New clips: `tools/prepare_sfx.py <pack>` (cuts the wait before the blow, levels, mono), then `tools/analyze_sfx.py` -> `tools/sfx-catalog.json`. Read the catalogue, not the file name: `sword_ring_19` is a boom (the same recording as `cannon_boom_08`). The test wants something crisp in every recipe and never two heavy low layers.
+- Cards with a `cut_*` sound keep it. `spells` in `audio-manifest.json` gives a card's wind-up a recipe. The master ends in a limiter and a soft clipper (`out()` in `sound.js`).

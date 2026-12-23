@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "readme": "Paths are relative to this file. Replace a file (same name) or point a key to another .mp3/.ogg to change a sound; a missing or broken file falls back to the built-in synth. weapons: card id (or a Hero Power artKey) -> sfx key used when that card attacks or deals damage. voices: hero id or card id -> { play, attack, death, emote }, for example \"rz_rem\": { \"play\": \"voices/rz_rem_play.mp3\" }.",
+  "readme": "Paths are relative to this file. Replace a file (same name) or point a key to another .mp3/.ogg to change a sound; a missing or broken file falls back to the built-in synth. weapons: card id (or a Hero Power artKey) -> sfx key used when that card attacks or deals damage. spells: card id -> the layered recipe (src/match/recipes.js) that plays while it is cast. voices: hero id or card id -> { play, attack, death, emote }, for example \"rz_rem\": { \"play\": \"voices/rz_rem_play.mp3\" }.",
   "sfx": {
     "aoe_sweep": "sfx/sfx_aoe_sweep.mp3",
     "armor_gain": "sfx/sfx_armor_gain.mp3",
@@ -124,7 +124,14 @@
     "rz_wilhelm": "cut_quick",
     "th_sonic_b": "cut_multi",
     "nj_final_s": "cut_heavy",
-    "art_suk_dismantle": "cut_quick"
+    "art_suk_dismantle": "cut_quick",
+    "sig_asura_strike": "martial",
+    "tk_roundh": "martial",
+    "tk_torn_st": "martial"
+  },
+  "spells": {
+    "rz_tok_rbd": "return_by_death",
+    "rz_final_loop": "return_by_death"
   },
   "voices": {}
 }
