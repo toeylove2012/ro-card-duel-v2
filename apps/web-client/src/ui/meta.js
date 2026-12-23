@@ -308,6 +308,7 @@ export function getActiveDeck(heroKey) {
 export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; let ch = false; for (const id of ids) if (s.newCards[id]) { delete s.newCards[id]; ch = true; } if (ch) saveEcon(s); }
 
 const CMK = makeCardMarkup({ elementOf, manifest, asset });
+export function goldenCard(id) { ensureMetaCardCss(); return CMK.cardHTML(cards[id], {}, 'golden'); }
 // the MVP drop scene for one card (match/mvpDrop.js); resolves when the player collects it
 export function mvpDropScene(host, id, o) { ensureMetaCardCss(); const c = cards[id]; return playMvpDrop(host, { ...o, name: c.name, boss: String(o.boss || '').replace(/^MVP\s+/i, ''), card: CMK.cardHTML(c), goldCard: CMK.cardHTML(c, {}, 'golden') }); }
 

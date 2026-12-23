@@ -4,5 +4,6 @@ import { initPwa } from './pwa.js';
 
 mountHub(document.getElementById('app'));
 startGoldenArt(); // one shared WebGL context: living art on golden cards / Golden Hero / Golden Hero Power (falls back to <img>)
-if (new URLSearchParams(location.search).get('demo') === 'mvp') import('./ui/mvpDemo.js').then((m) => m.openMvpDemo());
+const demo = new URLSearchParams(location.search).get('demo'); // ?demo=mvp: the drop scene, ?demo=gold: every golden card
+if (demo === 'mvp' || demo === 'gold') import('./ui/mvpDemo.js').then((m) => (demo === 'mvp' ? m.openMvpDemo() : m.openGoldDemo()));
 initPwa(); // service worker (offline), install button, update toast

@@ -38,7 +38,7 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 ## 2f. Painted card frames
 - Every card uses the painted frames in `assets/frames/` (`classic/cardSkin.js` + the PAINTED FRAMES block of `cardFrame.css`): one frame per class (its colour in the stone and the cracks), black stone and lava for MVP cards, ornate gold for golden copies, sculpted Mana / ATK / HP / Durability badges. The art lies behind the frame's window.
 - Class frames are baked from the blank frame: `python3 tools/bake_frames.py <kit/frames> apps/web-client/public/assets/frames`. Never paint numbers or text into a frame.
-- A golden card can have a real animation: add it to `FILMS` in `cardSkin.js` (muted webm + mp4 + a still in `assets/anim/`). All others use the living-art shader. Make the files with `tools/make_golden_film.sh` (AV1 + H.264, 440x404, no sound, about 0.3 MB each); a clip loads only when its card is on screen, and 4 (phone) / 8 play at once.
+- A golden card can have a real animation: add it to `FILMS` in `cardSkin.js` (muted webm + mp4 + a still in `assets/anim/`). All others use the living-art shader (section 2q). Make the files with `tools/make_golden_film.sh` (AV1 + H.264, 440x404, no sound, about 0.3 MB each); a clip loads only when its card is on screen, and 4 (phone) / 8 play at once.
 
 2g. **Damage effects are shared by KIND and read off the card's art** (`STRIKE` in `classic/helpers.js` → `classic/fx/strikes.js`): what is it holding, what is it doing, in which colour. A ball and chain / axe / club is swung (and sweeps the row when it hits all), dragons breathe, Freeze is always cold blue. No per-card signature moves. Damage number: the red burst for everybody, the black ink cut (`.float.dmg.cut`) only for blades. Painted sprites (`assets/vfx/vfx_atlas.webp`, 4 x 2 cells, `SPR` in `fx/gl.js`) are quads inside the same particle system: spin, wipe and erode them, never paste one still.
 
@@ -102,3 +102,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2p. MVP card drop
 - Two rolls: `RO_MVP_CARD_DROP_RATE` (0.01%, RO), then `MVP_GOLDEN_RATE` (50%) only when a card dropped. `grantMvpCard` keeps one copy; a golden one replaces the normal one.
 - Scene: `match/mvpDrop.js` (times in `T`). A normal drop must never tease a golden one: it just ends. Try it at `?demo=mvp` (`ui/mvpDemo.js`, never touches the save).
+
+## 2q. Golden cards without a clip
+- `shaders/goldenCardShader.js`: a slow camera between near and far, paint that streams along its own strokes, breathing light, and weather per element. See all of them at `?demo=gold`.
+- New art: add its file name with an effect to `golden-kinds.json` (dust, star, fire, ice, bolt, thunder, holy, mist, blood, venom, wind, petal: choose by looking at the picture), then `python3 tools/make_motion_maps.py`. A test fails when either is missing. Replaced art: `make_motion_maps.py <file>`.
