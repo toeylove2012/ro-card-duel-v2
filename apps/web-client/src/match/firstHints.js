@@ -1,5 +1,5 @@
 // Three short hints for a first real match (for players who skipped the lesson): play a card, attack, use the Hero Power.
-// Each one goes away by itself when it has been done. It lies in the gap between the two rows and never takes a click, except its x.
+// Each one goes away by itself when it has been done. It lies at the bottom left, clear of the rows, and never takes a click, except its x.
 import { L } from './shared.js';
 const KEY = 'ro_first_hints_v1';
 export const hintsSeen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
