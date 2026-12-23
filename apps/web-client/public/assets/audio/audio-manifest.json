@@ -88,7 +88,15 @@
     "swish": "magic/magic_swish.mp3",
     "thud": "magic/magic_thud.mp3",
     "victory_harp": "magic/magic_victory_harp.mp3",
-    "whoosh": "magic/magic_whoosh.mp3"
+    "whoosh": "magic/magic_whoosh.mp3",
+    "film_iai": "../sfx/film/film_iai.mp3",
+    "film_cut_wave": "../sfx/film/film_cut_wave.mp3",
+    "film_glass_world": "../sfx/film/film_glass_world.mp3",
+    "film_time_stops": "../sfx/film/film_time_stops.mp3",
+    "film_singularity": "../sfx/film/film_singularity.mp3",
+    "film_furnace_roar": "../sfx/film/film_furnace_roar.mp3",
+    "film_shrine_bell": "../sfx/film/film_shrine_bell.mp3",
+    "film_awaken": "../sfx/film/film_awaken.mp3"
   },
   "weapons": {
     "rz_rem": "chain",

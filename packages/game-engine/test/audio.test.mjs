@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CARDS, HEROES } from '../../shared-data/src/index.js';
 import { RECIPES, isLead } from '../../../apps/web-client/src/match/recipes.js';
+import { FILM_SPECS, planFilm } from '../../../apps/web-client/src/classic/fx/films.js';
 
 const DIR = new URL('../../../apps/web-client/public/assets/audio/', import.meta.url), M = JSON.parse(fs.readFileSync(new URL('audio-manifest.json', DIR)));
 test('audio manifest: files exist, weapons and voices point at real cards and sounds', () => {
@@ -44,4 +45,14 @@ test('painted cards: every picture a skin names exists, and no two cards share a
     [...src.matchAll(/still: '\/([^']+)', film: '\/([^']+)'/g)].flatMap((m) => [m[1], m[2] + '.webm', m[2] + '.mp4']));
   assert.ok(files.length >= 20); assert.deepEqual(files.filter((f) => !fs.existsSync(new URL('public/' + f, root))), []);
   const mvp = Object.entries(CARDS).filter(([k]) => k.startsWith('mvp_card_')); assert.deepEqual(mvp.filter(([k, d]) => Object.entries(CARDS).some(([j, e]) => j !== k && e.name === d.name)).map(([k]) => k), []);
+});
+test('finisher films: every film belongs to a real card, runs in order, and every sound it calls exists', () => {
+  const src = fs.readFileSync(new URL('../../../apps/web-client/src/classic/stage/film.js', import.meta.url), 'utf8'), of = [...src.match(/FILM_OF = \{(.*?)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]), bad = [];
+  for (const [id, film] of of) if (!CARDS[id] || !HEROES[FILM_SPECS[film]?.hero]) bad.push(id);
+  assert.deepEqual(of.map(([, f]) => f).sort(), Object.keys(FILM_SPECS).sort());
+  for (const id of Object.keys(FILM_SPECS)) {
+    const P = planFilm(id); if (!(P.name < P.unname && P.last < P.open && P.open <= P.hit + 0.2 && P.hit < P.end && P.end < 5.5)) bad.push(`${id}: order`); // under five and a half seconds
+    for (const [t, name, key] of P.cues) if (!(t >= 0 && t < P.end) || (name === 'playRecipe' && !RECIPES[key]) || (name === 'cue' && !M.sfx[key])) bad.push(`${id}: ${name} ${key} at ${t}`);
+  }
+  assert.deepEqual(bad, []);
 });

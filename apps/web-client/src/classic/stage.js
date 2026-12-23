@@ -25,7 +25,7 @@ import { mountCompactHud } from './stage/compactHud.js';
 import { mountFpsMeter } from './stage/fpsMeter.js';
 import { setHTML } from './stage/patch.js';
 import { deskMode, boardUrl } from './boardPick.js';
-import { mountFilm } from './stage/film.js';
+import { mountFilm, FILM_OF } from './stage/film.js';
 
 const EXTRA_CSS = `
 #clsRoot{position:fixed;inset:0;z-index:9000;background:#06080e;overflow:hidden}
@@ -374,7 +374,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!P.hand.length && V.handOpen) setHandOpen(false);
     reconcile($('#hand'), P.hand, (c) => c.uid, (c) => { const el = document.createElement('div'); el.dataset.kind = 'hand'; el.dataset.uid = c.uid; return el; }, (el, c, i) => {
       el.style.visibility = pendingDraws.has(String(c.uid)) ? 'hidden' : ''; // not drawn yet (its animation is queued)
-      const d = cards[c.id], p = L(i); if (H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) warm(cardArtImg(d)); else if (d.type === 'hero') warm(portraitOf(String(c.id).replace(/^job_/, '')));
+      const d = cards[c.id], p = L(i); if (H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) { warm(cardArtImg(d)); if (FILM_OF[d.id]) warm(portraitOf(d.cardClass)); } else if (d.type === 'hero') warm(portraitOf(String(c.id).replace(/^job_/, '')));
       const cls = ['card', 'is-' + d.type, 'cls-' + H.cardClassOf(d) + H.skinClass(d)];
       if (d.isSecret) cls.push('is-secret'); if (H.rarityOf(d) === 'legend') cls.push('is-legend'); if (c.golden) cls.push('golden');
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');

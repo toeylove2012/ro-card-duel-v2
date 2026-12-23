@@ -18,6 +18,8 @@ const MIX = {
   // the magic pack. Crests that are not at the start: frost_aoe 0.45 s, whoosh 0.5 s, epic_rise 0.6 s
   shock: { vol: 0.75 }, thud: { vol: 0.72 }, boom: { vol: 0.85 }, quake: { vol: 0.7 }, epic_rise: { vol: 0.62 }, seal: { vol: 0.6 }, glass: { vol: 0.42 }, frost_aoe: { vol: 0.62 }, frost_hit: { vol: 0.6 }, frost_gust: { vol: 0.42 },
   bell: { vol: 0.36 }, choir: { vol: 0.45 }, harp_heal: { vol: 0.42 }, spell_cast: { vol: 0.4 }, swish: { vol: 0.45 }, whoosh: { vol: 0.55 }, glitter: { vol: 0.4 }, sparkle: { vol: 0.4 }, ping: { vol: 0.4 }, portal: { vol: 0.4 }, pop: { vol: 0.42 },
+  // made for the finisher films (tools/make_film_sfx.py). Blows that are not at the start: iai 0.155 s, time_stops 0.86 s, singularity 0.9 s
+  film_iai: { vol: 0.62 }, film_cut_wave: { vol: 0.95 }, film_glass_world: { vol: 0.9 }, film_time_stops: { vol: 0.9 }, film_singularity: { vol: 0.95 }, film_furnace_roar: { vol: 0.85 }, film_shrine_bell: { vol: 0.95 }, film_awaken: { vol: 0.8 },
   dark_surge: { vol: 0.5 }, dark_portal: { vol: 0.6 }, quest_done: { vol: 0.55 }, victory_harp: { vol: 0.5 }
 };
 
@@ -29,7 +31,7 @@ export async function loadSamples(ac) { // once, in the background; six files at
   const next = async () => { for (let e; (e = list.shift());) try { bufs.set(e[0], await ac.decodeAudioData(await get(e[1], 'arrayBuffer'))); } catch { /* this one stays a synth sound */ } };
   await Promise.all(Array.from({ length: 6 }, next));
   // then the layers of the recipes (a clip both use is decoded once); until they are in, the single sounds above play
-  const known = new Map(Object.entries(manifest.sfx).map(([k, f]) => ['audio/' + f, k])), files = recipeFiles();
+  const known = new Map(Object.entries(manifest.sfx).map(([k, f]) => [f.startsWith('../') ? f.slice(3) : 'audio/' + f, k])), files = recipeFiles();
   const layer = async () => { for (let f; (f = files.shift());) try { bufs.set(f, bufs.get(known.get(f)) || await ac.decodeAudioData(await get(f, 'arrayBuffer', 'assets/'))); } catch { /* recipes that need it fall back */ } };
   await Promise.all(Array.from({ length: 6 }, layer));
 }
@@ -54,11 +56,11 @@ export function play(ac, out, name, { vol = 1, rate = 1, delay = 0, gap = 0.05, 
 }
 
 // A layered sound (recipes.js). hitIn: seconds until its blow has to be heard (what does not fit before now is skipped into, so the blow is never late);
-// null: from the top. part: 'lead' only the wind-up, 'hit' only the blow, 'all'. Returns false while a clip of the blow is missing.
+// null: from the top, or the blow right now for part 'hit'. part: 'lead' only the wind-up, 'hit' only the blow, 'all'. Returns false while a clip of the blow is missing.
 const recent = new Map();
 export function playLayers(ac, out, id, { hitIn = null, part = 'all', vol = 1, low = 1, gap = 0.06, only = null } = {}) {
   const r = RECIPES[id]; if (!r || r.layers.some((l) => !isLead(r, l) && !bufs.has(l.file))) return false;
-  const base = hitIn === null ? 0 : hitIn * 1000 - r.hit, key = id + part, at = ac.currentTime + base / 1000, was = recent.get(key);
+  const land = hitIn === null && part === 'hit' ? 0 : hitIn, base = land === null ? 0 : land * 1000 - r.hit, key = id + part, at = ac.currentTime + base / 1000, was = recent.get(key);
   if (was !== undefined && Math.abs(at - was) < gap) return true; recent.set(key, at);
   r.layers.forEach((l, i) => {
     const lead = isLead(r, l), buf = bufs.get(l.file); if (!buf || (only !== null && only !== i) || (part === 'lead' && !lead) || (part === 'hit' && lead)) return;

@@ -140,3 +140,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2w. Ultimate sounds
 - `assets/sfx/anime_ult/` holds the one blow (or the rise into it) cut out of each 2-9 s scene (`tools/prepare_sfx.py`, table `anime_ult`). `audio-manifest.json` -> `hits`: card id -> the recipe heard when its spell or skill lands; the painted techniques in `fx/jjk.js` call theirs with `land(id, fallback)`.
 - A card that is still arriving never uses its own `hits` sound (`enteringUntil`), so an entrance is not mixed up with the skill after it.
+
+## 2x. Finisher films
+- `stage/film.js` is the projector: it plays a plan (cues, jolts, name, `open`, `hit`) and `draw(t)`. `fx/ultimate.js` = the Samurai Specter, `fx/films.js` = Hollow Purple, Unlimited Void, Fuga, World Cutting Slash, Malevolent Shrine (`FILM_OF` card id -> film, `FILM_SPECS`). A film replaces the Legendary cut-in, the wind-up and the wave; the damage of the spell lands when the picture tears open on the real board.
+- A film is made from our own card art (`hd/`) and portrait plus shaders. Never cut pictures or sounds out of anime, films or other games: references are for rhythm and ideas only. The film sounds are synthesised by `python3 tools/make_film_sfx.py`.
+- New film: scenes in `SCENES`, a spec in `FILM_SPECS`, the id in `FILM_OF`, a character in `GLYPH`. Under 5.5 s, tap to skip, no more than three full-screen flashes in any second, `prefers-reduced-motion` gets the normal cast. The test `finisher films` checks order and sounds. It can be watched from the card screen in My Collection.
+- `playRecipe(id, { part: 'hit' })` plays the blow now; before v2.0.88 it came late by the length of the wind-up.

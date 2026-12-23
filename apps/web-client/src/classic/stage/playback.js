@@ -4,6 +4,7 @@ import { RO_LOCATION_LORE } from '../lore.js';
 import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
+import { FILM_OF } from './film.js';
 import { preloadImages } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
@@ -11,7 +12,7 @@ export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
     cardArtImg, cardSrc, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, impactFrame, recoil, cutIn,
     minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
-    playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
+    canFilm, playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
   const ICON = { fire: '\u{1F525}', water: '\u2744', wind: '\u26A1', holy: '\u2728', shadow: '\u263E' }; // same marks as H.ELEM_META
   const STYLE_COL = { fire: '#ff7a2a', ice: '#7fd8ff', lightning: '#a9b8ff', holy: '#ffe06a', heal: '#7dff9a', poison: '#a4f04a', shadow: '#b45cff', arrow: '#c8f08a', bullet: '#ffa94a', physical: '#ffcf7a', arcane: '#c08cff' };
@@ -89,7 +90,8 @@ export function mountPlayback(X) {
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d && !d.id ? { ...d, id: e.id } : d); // (signature cards carry no id of their own)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { await Promise.all([telegraph(), preloadImages([cardSrc(d)], 900, true)]); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
-        if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
+        const filmed = !hidden && canFilm(d); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
+        if (d && !hidden && !filmed && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);
         const tgt = !hidden && e.target ? tgtOf(g, e.target, snap) : null;
@@ -98,6 +100,11 @@ export function mountPlayback(X) {
           detail: hidden ? U('Set a hidden Secret Trap', 'วางกับดักลับที่ซ่อนอยู่') : d && d.type === 'minion' ? U('Played a minion', 'ลงมินเนี่ยน') : d && d.type === 'weapon' ? U('Equipped a weapon', 'สวมอาวุธ') : d && d.isSecret ? U('Armed a Secret Trap', 'วางกับดักลับ') : U('Cast a spell', 'ร่ายเวท') });
         if (isSpell) { // wind-up at the caster for EVERY spell (secrets included), then the effect resolves
           const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
+          if (filmed) {
+            const has = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d), foe = 1 - e.side, hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg').map((x) => x.ref) : [], lane = stage.getBoundingClientRect();
+            const show = playFilm({ film: FILM_OF[d.id], card: d, hero: portraitOf(d.cardClass), from: { kind: 'hero', side: e.side }, targets: hits.map((ref) => ({ ref })), at: { x: lane.left + lane.width / 2, y: lane.top + lane.height * (foe ? 0.36 : 0.56) }, title: d.name, sub: cardTextOf(d).replace(/<[^>]+>/g, '') });
+            if (show) { aoeSides = null; if (has) hitMode = 'aoe'; await show.impact; X.syncDomain(g); continue; } // the film was the wave: everyone is hit at once
+          }
           VFX.castWindup(heroPt(e.side), style);
           if ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend') VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim
           await pace(420); if (d.vfx) X.needTechniques();
