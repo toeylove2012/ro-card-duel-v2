@@ -9,6 +9,7 @@ import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
 import { mountCombatLog } from './stage/combatLog.js';
+import { mountDomain } from './stage/domain.js';
 import { mountAmbient } from './stage/ambient.js';
 import { mountPreview } from './stage/preview.js';
 import { mountHistory } from './stage/history.js';
@@ -237,7 +238,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
     const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
-    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${P.infinityShield ? '<i class="inf-bubble" aria-hidden="true"></i>' : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
     windPhase(el);
   }
   function renderWeapon(g, st, o, active) {
@@ -252,12 +253,32 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderRes(g, o) {
     const P = g.players[o], el = $('#res-' + o);
     const sd = P.board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
+    if (E.isJjk(g, o) || P.sixEyes || P.fingers || P.infinityShield || P.shrineTurns || P.castBlue || P.castRed || P.castDismantle || P.castCleave) return renderJjk(g, o, el, sd);
     const isM = P.baseHeroId === 'merchant' || P.zeny > 0, isG = P.baseHeroId === 'gunslinger' || P.coins > 0, parts = [];
     if (isM) parts.push(`&#128176; Zeny: <b>${P.zeny}</b>`);
     if (isG) parts.push(`&#129689; Coins: <b>${P.coins}</b>`);
     if (sd > 0) parts.push(`&#10024; Spell Dmg: <b>+${sd}</b>`);
     if (!parts.length) { el.classList.remove('on'); return; }
     el.className = 'res-badge on' + (isG && !isM ? ' coins' : ''); setHTML(el, parts.join(' &middot; '));
+  }
+  // Gojo: Six Eyes, Blue / Red, Infinity. Sukuna: Cursed Fingers, Dismantle / Cleave, Binding Vow, the Shrine. Same pill as Zeny and Coins
+  const jjkLast = [null, null];
+  function renderJjk(g, o, el, sd) {
+    const P = g.players[o], eyes = E.isLimitless(g, o) || (!E.isCurseKing(g, o) && (P.sixEyes || P.castBlue || P.castRed)), pips = (n, max, c) => `<span class="jr-pips ${c}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}"></i>`).join('')}</span>`, dot = (c, on, t) => `<i class="jr-mark ${c}${on ? ' on' : ''}">${t}</i>`, parts = [], tips = [];
+    if (eyes) {
+      const max = E.SIX_EYES_MAX, up = E.purpleReady(P); parts.push(`<span class="jr-lbl">Six Eyes</span><b>${P.sixEyes}/${max}</b>${pips(P.sixEyes, max, 'eye')}<span class="jr-duo${up ? ' up' : ''}">${dot('blue', P.castBlue, 'B')}${dot('red', P.castRed, 'R')}</span>`);
+      tips.push(U(`Six Eyes ${P.sixEyes}/${max}`, `Six Eyes ${P.sixEyes}/${max}`), U(`Blue ${P.castBlue ? 'cast' : 'not yet'}, Red ${P.castRed ? 'cast' : 'not yet'}${up ? ': Hollow Purple deals 10' : ''}`, `Blue ${P.castBlue ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Red ${P.castRed ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': Purple ดาเมจ 10' : ''}`));
+    }
+    if (E.isCurseKing(g, o) || P.fingers || P.castDismantle || P.castCleave) {
+      const max = E.FINGERS_MAX, up = E.fugaReady(P); parts.push(`<span class="jr-lbl">${U('Fingers', 'นิ้วคำสาป')}</span><b>${P.fingers}/${max}</b>${pips(P.fingers, max, 'fin')}<span class="jr-duo cut${up ? ' up' : ''}">${dot('dis', P.castDismantle, 'D')}${dot('cle', P.castCleave, 'C')}</span>`);
+      tips.push(U(`Cursed Fingers ${P.fingers}/${max}`, `นิ้วคำสาป ${P.fingers}/${max}`), U(`Dismantle ${P.castDismantle ? 'cast' : 'not yet'}, Cleave ${P.castCleave ? 'cast' : 'not yet'}${up ? ': Fuga deals 9' : ''}`, `Dismantle ${P.castDismantle ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Cleave ${P.castCleave ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': Fuga ดาเมจ 9' : ''}`));
+    }
+    if (P.infinityShield) { parts.push('<i class="jr-tag inf">&infin;</i>'); tips.push(U('Infinity: the next damage hit is negated', 'โล่มุเก็น: ดาเมจครั้งถัดไปเป็น 0')); }
+    if (P.bindingVowDiscount) { parts.push(`<i class="jr-tag vow">-${P.bindingVowDiscount}</i>`); tips.push(U('Binding Vow: the next spell costs less', 'พันธสัญญา: เวทใบถัดไปลดค่ามานา')); }
+    if (P.shrineTurns) { parts.push(`<i class="jr-tag shr">&#9961; ${P.shrineTurns}</i>`); tips.push(U(`Malevolent Shrine cuts ${P.shrineTurns} more time(s)`, `อารามคำสาปฟันซ้ำอีก ${P.shrineTurns} ครั้ง`)); }
+    if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
+    el.className = `res-badge on jjk ${eyes ? 'lim' : 'cur'}${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = tips.join(' \u00b7 ');
+    const v = P.sixEyes + P.fingers; if (jjkLast[o] !== null && v > jjkLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); jjkLast[o] = v;
   }
   function renderQuest(g, o) {
     const P = g.players[o], el = $('#quest-' + o);
@@ -354,11 +375,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
       const ec = E.effectiveCost(g, 0, c), memOn = E.memoryUpgradeActive(g, 0, c);
+      if (d.vfx) needTechniques(); const ready = E.jjkReady(g, 0, c.id); if (ready) cls.push(E.isCurseKing(g, 0) ? 'jjk-on cur' : 'jjk-on');
       if (memOn) cls.push('mem-on'); if (d.outcast && cls.includes('playable') && E.isOutcast(g.players[0], i)) cls.push('out-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
       setHTML(el, cardInner(d, handFace(g, c, d, ec))); // Memory-ready = the violet-gold glow (no floating pill)
-      el.title = memOn ? memTitle : '';
+      el.title = memOn ? memTitle : ready ? U('Empowered', 'เสริมพลังแล้ว') : '';
       el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
     }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
@@ -372,6 +394,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
     $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
+  let techAsked = false; const needTechniques = () => { if (techAsked || !VFX.extraSprites) return; techAsked = true; VFX.extraSprites(asset); }; X.needTechniques = needTechniques; // the eight painted techniques: only when such a card can be cast
   const memLast = [null, null];
   function renderMemory(g, o) {
     const P = g.players[o], el = $('#mem-' + o); if (!el) return;
@@ -457,7 +480,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull && !st.pendingFx;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
-    applyHold();
+    applyHold(); if (!S.animating) X.syncDomain(g); if (!techAsked && (E.isJjk(g, 0) || E.isJjk(g, 1))) needTechniques();
     V.lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
     const et = $('#endTurn'); et.disabled = !active; { const mine = g.active === 0 || g.over; setHTML(et, `<span class="et-in"><span class="et-face f">${g.over ? U('GAME OVER', 'จบเกม') : U('END TURN', 'จบเทิร์น')}</span><span class="et-face b">${U('ENEMY TURN', 'เทิร์นศัตรู')}</span></span>`); et.classList.toggle('foe', !mine); et.classList.toggle('wait', mine && !active); }
@@ -500,6 +523,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50'; raiseRow(aEl, true);
     // lifts off the board, draws back, holds for a breath, then strikes in a few frames (heavier attackers draw back further)
     const l = Math.hypot(dx, dy) || 1, bk = 26 + 7 * Math.min(8, power), bx = (-dx / l) * bk, by = (-dy / l) * bk, tilt = Math.max(-9, Math.min(9, dx / 40)), T = 250 + 14 * Math.min(8, power);
+    sfx.lunge && sfx.lunge(T / 1000 / V.SPEED);
     const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
@@ -633,7 +657,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
-  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
+  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const playIntro = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);

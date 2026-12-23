@@ -168,20 +168,24 @@ const SYNTH = {
 // ---- what the game calls: the recorded sound when it is loaded, else the synth above ----
 const rec = (name, opt) => { const ac = acx(); return !ac || playSample(ac, out(ac), name, opt); }; // true: handled (or muted)
 const or = (name, synth, opt) => (...a) => { if (!rec(name, opt)) synth && synth(...a); };
-const MELEE = ['sword', 'hammer', 'dagger', 'chain', 'lance', 'windblade', 'martial', 'claw'], SHOT = ['bow', 'gun', 'shuriken'];
+const MELEE = ['sword', 'hammer', 'dagger', 'chain', 'lance', 'windblade', 'martial', 'claw', 'cut_quick', 'cut_ring', 'cut_snap', 'cut_heavy', 'cut_multi', 'cut_wind'], SHOT = ['bow', 'gun', 'shuriken'];
 const ELEMENT = { fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy', heal: 'heal', poison: 'poison', shadow: 'shadow', wind: 'windblade' };
 let theme = null; // the weapon of whoever is acting now: set by playback before each action
-const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun' };
+const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun', limitless: 'martial', curseking: 'claw' };
 const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
 export const SFX = {
   ...SYNTH,
   // d: the card that acts (a minion, a spell, the hero's weapon). attack: a body blow, so a minion without its own weapon uses claws or its class weapon
   theme(d, attack = false) {
-    theme = null; if (!d) return; theme = weaponOf(d.id); if (theme) return;
+    theme = null; if (!d) return; theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
     if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
     else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) ? CLASS_WEAPON[d.cardClass] || null : null;
   },
-  blade: () => ['sword', 'dagger', 'windblade'].includes(theme), // does whoever acts now hold an edge?
+  blade: () => ['sword', 'dagger', 'windblade'].includes(theme) || /^cut_/.test(theme || ''), // does whoever acts now hold an edge?
+  // one named sound of a technique; `back` ([name, ...args]) is what plays while the recording is not loaded
+  cue(name, opt, back) { if (!rec(name, opt) && back && SFX[back[0]]) SFX[back[0]](...back.slice(1)); },
+  crit() { rec(SFX.blade() ? 'cut_ring' : 'bass_hit', { vol: 0.5, gap: 0.2 }); }, // under the big number
+  lunge(t = 0) { rec('cut_whoosh', { delay: Math.max(0, t - 0.17), rate: 1.15, gap: 0.12 }); }, // t: seconds until contact
   throw(style) { const n = SHOT.includes(theme) ? theme : style === 'arrow' ? 'bow' : style === 'bullet' ? 'gun' : null; if (!n || !rec(n)) SYNTH.throw(style); },
   impact(style, k = 1) {
     const vol = Math.min(1.3, 0.55 + 0.45 * k);
@@ -190,17 +194,17 @@ export const SFX = {
   },
   aoe(style, p = 1) { // the wave arrives 0.42 s after the call; the sweep's own crest is at 0.28 s
     if (!rec('aoe_sweep', { delay: 0.14 })) return SYNTH.aoe(style, p);
-    if (ELEMENT[style]) rec(ELEMENT[style], { delay: 0.34, vol: 0.8 + 0.4 * p, gap: 0 }); else rec('hit_heavy', { delay: 0.36, gap: 0 });
+    if (style === 'wind') rec('cut_wind', { delay: 0.3, vol: 1.1 }); else if (ELEMENT[style]) rec(ELEMENT[style], { delay: 0.34, vol: 0.8 + 0.4 * p, gap: 0 }); else rec('hit_heavy', { delay: 0.36, gap: 0 });
   },
   blow(k = 1) { if (theme) rec(theme, { vol: Math.min(1.2, 0.6 + 0.4 * k) }); if (!hitBy(k)) SYNTH.blow(k); },
   land(k = 1) { if (!(k >= 2 ? rec('legendary_slam') : rec('minion_slam', { vol: Math.min(1.25, 0.6 + 0.35 * k), rate: 1.12 - 0.1 * k }))) SYNTH.land(k); },
   hit: or('hit_light', SYNTH.hit), die: or('minion_die', SYNTH.die, { gap: 0.09 }), play: or('card_play', SYNTH.play), draw: or('card_draw', null), hover: or('card_hover', null, { gap: 0.07, jitter: 0.1 }), shuffle: or('card_shuffle', SYNTH.play, { gap: 0.1 }),
   mend: or('heal', SYNTH.mend, { gap: 0.12 }), heal: or('heal', SYNTH.heal, { gap: 0.12 }), buff: or('buff', SYNTH.buff, { gap: 0.12 }), silence: or('silence', SYNTH.silence, { gap: 0.09 }), freeze: or('freeze', () => SYNTH.impact('ice', 0.8), { gap: 0.09 }),
-  shatter: or('shield_break', SYNTH.shatter), weaponBreak: or('weapon_break', SYNTH.shatter), equip: or('weapon_equip', SYNTH.play), shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
+  shatter: () => { if (!rec('shield_break')) SYNTH.shatter(); rec('cut_spark', { vol: 0.7, gap: 0.15 }); }, weaponBreak: or('weapon_break', SYNTH.shatter), equip: () => { if (!rec('weapon_equip')) SYNTH.play(); if (SFX.blade()) rec('cut_sheath', { delay: 0.06 }); }, shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
   coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', null), secretArm: or('secret_arm', SYNTH.play), trapTrigger: or('secret_trigger', SYNTH.trapTrigger),
   cutin: (legend) => { if (!legend || !rec('legendary_fanfare', { jitter: 0 })) SYNTH.cutin(); }, win: or('victory_fanfare', SYNTH.win, { jitter: 0 }), lose: or('defeat_stinger', SYNTH.lose, { jitter: 0 }),
-  packRip: or('pack_rip', null), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
-  filmCut: (i) => { SYNTH.filmCut(i); rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmBlast: () => { SYNTH.filmBlast(); rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },
+  packRip: or('pack_rip', null), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); if (!rec('slam', { jitter: 0 })) rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
+  filmCut: (i) => { SYNTH.filmCut(i); if (!rec(['cut_quick', 'cut_snap', 'cut_heavy', 'cut_ring'][i % 4], { gap: 0.03 })) rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmSheath: () => { SYNTH.filmSheath(); rec('cut_sheath', { vol: 0.8, rate: 0.9 }); }, filmBlast: () => { SYNTH.filmBlast(); if (!rec('blast', { rate: 0.95 })) rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },
   // voice lines, when the manifest lists one: id = hero or card id, hook = play | attack | death | emote
   voice(id, hook) { const ac = acx(); if (ac && id) speak(ac, out(ac), id, hook, (on) => { if (BGM) { const g = BGM.g.gain; g.cancelScheduledValues(ac.currentTime); g.linearRampToValueAtTime(on ? 0.014 : 0.05, ac.currentTime + 0.25); } }); }
 };

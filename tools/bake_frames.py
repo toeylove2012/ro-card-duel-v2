@@ -3,7 +3,7 @@ import sys, numpy as np
 from PIL import Image
 src, out = sys.argv[1:3]
 CLASS = {'swordsman':(236,58,40),'magician':(70,132,255),'archer':(72,214,110),'acolyte':(255,236,176),'thief':(176,226,54),'merchant':(255,158,44),'novice':(255,128,206),
-         'taekwon':(255,104,34),'ninja':(120,136,255),'gunslinger':(222,140,84),'returner':(164,96,255),'neutral':(206,214,226)}
+         'taekwon':(255,104,34),'ninja':(120,136,255),'gunslinger':(222,140,84),'returner':(164,96,255),'limitless':(92,214,255),'curseking':(214,16,62),'neutral':(206,214,226)}
 im = np.asarray(Image.open(f'{src}/frame_normal.webp').convert('RGBA')).astype(np.float32); rgb, a = im[..., :3], im[..., 3:]
 R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]; lum = (R * .3 + G * .59 + B * .11)
 vein = np.clip((R - G - 52) / 80, 0, 1) * np.clip((R - 70) / 60, 0, 1)            # the glowing cracks

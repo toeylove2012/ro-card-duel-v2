@@ -257,10 +257,10 @@ test('Returner AI (look-ahead) only takes legal actions and beats the simple heu
 });
 
 test('AUTO (player side) uses the look-ahead AI for every class and beats the classic enemy AI', () => {
-  const classes = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
+  const classes = Object.keys(HEROES).filter((k) => HEROES[k].selectable), smart = ['returner', 'limitless', 'curseking']; // these look ahead as the enemy too: not the classic AI
   let wins = 0, games = 0;
-  for (const hero of classes) for (let seed = 1; seed <= 3; seed++) {
-    const opp = classes[(classes.indexOf(hero) + seed) % classes.length];
+  for (const hero of classes) for (let seed = 1; seed <= 8; seed++) {
+    const foes = classes.filter((k) => k !== hero && !smart.includes(k)), opp = foes[(classes.indexOf(hero) + seed) % foes.length];
     const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: hero, hero1: opp, seed: seed * 104729 + hero.length });
     g.ai0 = true; let guard = 200;
     while (!g.over && guard-- > 0) E.aiTurn(g, g.active);

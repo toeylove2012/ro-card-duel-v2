@@ -20,13 +20,13 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
-uniform sampler2D u_n; uniform sampler2D u_s;
+uniform sampler2D u_n; uniform sampler2D u_s; uniform float u_rows;
 vec4 N(vec2 p){ return texture2D(u_n, p); }
 float h1(float x){ return fract(sin(x * 91.345) * 47453.5453); }
 void main(){
   float k = v_m.x, u = v_m.y, s = v_m.z, q = v_m.w; vec2 p = v_uv; float d = length(p); vec3 col = v_mid; float a = 0.0;
-  if (k > 22.5) {                                   // 23 SPRITE: a painted picture of the atlas (q = cell; + 8: drawn stroke by stroke along x)
-    float c = mod(q, 8.0), wipe = step(7.5, q); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, 2.0); vec4 t = texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
+  if (k > 22.5) {                                   // 23 SPRITE: a painted picture of the atlas (q = cell; + 16: drawn stroke by stroke along x)
+    float c = mod(q, 16.0), wipe = step(15.5, q); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, u_rows); vec4 t = texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
     float along = (p.y + 1.0) * 0.5 + (N(p * 0.35 + s).r - 0.5) * 0.25; if (wipe > 0.5) a *= smoothstep(0.0, 0.12, u * 4.6 - along) * smoothstep(0.0, 0.2, along + 1.0 - max(0.0, u - 0.35) * 3.2);
     else a *= smoothstep(0.0, 0.25, 1.15 - N(p * 0.5 + s * 3.0).g - max(0.0, u - 0.45) * 2.1);   // it breaks up as it fades
     col = t.rgb * mix(1.35, 1.0, min(1.0, u * 5.0));
@@ -167,7 +167,10 @@ const TONES = {
 const RIMS = { gold: [0.97, 0.84, 0.42], taunt: [1, 0.88, 0.35], loc: [0.37, 0.86, 0.83], plain: [0.71, 0.55, 0.32] };
 
 export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16, ice: 17, mace: 18, chain: 19, shuriken: 20, hammer: 21, moon: 22, sprite: 23 };
-export const SPR = { storm: 0, blast: 1, bolt: 2, flail: 3, wind: 4, cross: 5, dark: 6, venom: 7 }; // cells of vfx_atlas.webp (4 x 2)
+export const SPR = { storm: 0, blast: 1, bolt: 2, flail: 3, wind: 4, cross: 5, dark: 6, venom: 7, // cells of vfx_atlas.webp (4 x 2)
+  blue: 8, red: 9, purple: 10, blackFlash: 11, dismantle: 12, cleave: 13, fuga: 14, worldSlash: 15 }; // two more rows, only loaded when a Gojo / Sukuna card is around
+export const EXTRA = ['vfx_jjk_blue', 'vfx_jjk_red', 'vfx_jjk_purple', 'vfx_jjk_black_flash', 'vfx_sk_dismantle', 'vfx_sk_cleave', 'vfx_sk_fuga', 'vfx_sk_world_slash']; // in cell order
+export const WIPE = 16; // SPR.x + WIPE: the picture is drawn stroke by stroke
 // name -> [core, mid, edge]
 const PALETTES = {
   fire: ['#fffcd6', '#ffc62a', '#ee4a08'], ice: ['#ffffff', '#86dcff', '#1f74e0'], lightning: ['#ffffff', '#8cc4ff', '#3a48ff'], holy: ['#fffef2', '#ffe481', '#f2a21c'],
@@ -209,8 +212,8 @@ export function createGL(canvas) {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('fx shader: ' + gl.getShaderInfoLog(o)); return o; };
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
     ['a_pos', 'a_uv', 'a_m', 'a_c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(prog));
-    gl.useProgram(prog); U = { pal: gl.getUniformLocation(prog, 'u_pal'), n: gl.getUniformLocation(prog, 'u_n'), s: gl.getUniformLocation(prog, 'u_s') };
-    gl.uniform3fv(U.pal, new Float32Array(Object.values(PALETTES).flat().flatMap(hex))); gl.uniform1i(U.n, 0); gl.uniform1i(U.s, 2);
+    gl.useProgram(prog); U = { pal: gl.getUniformLocation(prog, 'u_pal'), n: gl.getUniformLocation(prog, 'u_n'), s: gl.getUniformLocation(prog, 'u_s'), rows: gl.getUniformLocation(prog, 'u_rows') };
+    gl.uniform3fv(U.pal, new Float32Array(Object.values(PALETTES).flat().flatMap(hex))); gl.uniform1i(U.n, 0); gl.uniform1i(U.s, 2); gl.uniform1f(U.rows, 2);
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, bakeNoise(128));
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
@@ -226,13 +229,23 @@ export function createGL(canvas) {
     return true;
   }
   // the painted sprites load in the background; until they are here (or if they never come) the drawn shapes do the work alone
-  let atlas = null, sprites = false;
+  let atlas = null, sprites = false, extra = 0, atlasTex = null, extraAsked = false; // extra: the second sheet is part of the atlas
   function uploadAtlas() {
-    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    if (atlasTex && !lost) gl.deleteTexture(atlasTex); const t = atlasTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-    gl.activeTexture(gl.TEXTURE0); sprites = true;
+    gl.activeTexture(gl.TEXTURE0); gl.useProgram(prog); gl.uniform1f(U.rows, extra ? 4 : 2); sprites = true;
   }
   function loadSprites(url) { if (atlas || typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { atlas = im; if (good && !lost) try { uploadAtlas(); } catch { sprites = false; } }; im.src = url; }
+  // eight more pictures, painted under the first sheet: one texture, so nothing changes for the drawing itself
+  function loadExtra(urls) {
+    if (extraAsked || typeof Image === 'undefined') return; extraAsked = true;
+    const pic = (u) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
+    const base = new Promise((ok) => { const t = setInterval(() => { if (atlas) { clearInterval(t); ok(); } }, 120); setTimeout(() => clearInterval(t), 30000); });
+    Promise.all([Promise.all(urls.map(pic)), base]).then(([ims]) => {
+      const cv = document.createElement('canvas'), W = Math.round((atlas.naturalWidth || atlas.width) * (BASE < 1 ? 0.67 : 1)), S = W / 4; cv.width = W; cv.height = S * 4; const c = cv.getContext('2d'); c.drawImage(atlas, 0, 0, W, S * 2); ims.forEach((im, i) => c.drawImage(im, (i % 4) * S + S * 0.012, (2 + (i >> 2)) * S + S * 0.012, S * 0.976, S * 0.976));
+      atlas = cv; extra = 1; if (good && !lost) try { uploadAtlas(); } catch { sprites = false; }
+    }).catch(() => { extraAsked = false; }); // a missing file: the particles do the work alone
+  }
   function layout() { let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; }); }
   // ---------- portraits that break ----------
   let shrink = null; // the art is cropped and shrunk on the CPU first: a small upload while the portrait still burns, no hitch when it breaks
@@ -335,5 +348,5 @@ export function createGL(canvas) {
     else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
   function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { ok: () => good && !lost, loadSprites, sprites: () => sprites, add, run, after, step, draw, adapt, preparePortrait, breakPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  return { ok: () => good && !lost, loadSprites, loadExtra, sprites: (i = 0) => sprites && (i % 16 < 8 || !!extra), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

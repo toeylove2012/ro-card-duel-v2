@@ -1,10 +1,10 @@
-// Starter Original decks — the canonical 30-card list of every playable class (10 RO classes + Returner).
+// Starter Original decks — the canonical 30-card list of every playable class (10 RO classes + the crossover classes).
 // SSOT: the recipes are the `deck` field of each selectable hero in heroes.json (the AI plays the same list);
 // this module derives STARTER_DECK_RECIPES from it and holds the rules around them (pure functions, no I/O).
 import { getCardRarity } from './economy.js';
 
 export const STARTER_DECK_SIZE = 30;
-export const STARTER_CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner'];
+export const STARTER_CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking'];
 
 // { classId: { cardId: copies } } — frozen copies of heroes.json decks
 export function buildStarterRecipes(HEROES) {

@@ -86,3 +86,14 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `match/tutorial.js`: a scripted two-turn fight (Swordsman against Archer) offered in a welcome window on a save nobody has played on. The rules are the real engine; `tutorialRules` only limits which move may come next. It gives no gold and no stats. `tutorialDone` is in the v2 save; replay it from Settings (gear on the main menu).
 - Each step is one short title and one short line (EN + TH). A new step = an entry in `STEPS` plus where to point in `aimOf`.
 - Browser tests on fresh saves set `localStorage ro_qa_no_tutorial`; `qa/tutorial-qa.mjs` plays the lesson itself.
+
+## 2n. Gojo and Sukuna
+- Classes `limitless` and `curseking`; every rule lives in `game-engine/src/jjk.js` (tests: `test/jjk.test.mjs`), limits in `rules.js` (`SIX_EYES_MAX`, `CURSED_FINGERS_MAX`, `SHRINE_ECHOES`).
+- One Six Eyes is spent by itself on the next Limitless spell for (1) less (on Reverse Cursed Technique: for the draw). Infinity negates one hit to the Hero, whatever its size; only World Cutting Slash goes through it, and Domain Amplification tears it.
+- Sukuna's minion stats are above the supplied kit on purpose: the kit's own numbers won about 31 %. Measure with `pnpm sim:balance starters` before touching them.
+- Resource pill: `renderJjk` in `stage.js` (it moves left when a weapon is equipped). Painted techniques: `fx/jjk.js`, sprite cells 8-15, loaded only when one of the classes is in the match. Domains: `stage/domain.js`.
+- `setHTML` compares the whole child list before touching anything; keep it that way (patching half a list emptied the finger pips).
+
+## 2o. Sounds
+- `audio/anime/` = the anime combat pack, cut so that the blow is at the start, levelled to the older set. `SFX.cue(name, opt, fallback)` plays one for a technique; `weapons` in `audio-manifest.json` gives a card its own cut. Shared moments: attack whoosh, big-number hit, Divine Shield, blade equip, VS slam, defeat.
+- HD art goes in an `hd/` folder next to the small picture.

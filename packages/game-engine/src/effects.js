@@ -3,6 +3,7 @@ import { dealDamage, heal, silenceMinion, enterBoard, summonN, lowerAtk, sweepDe
 import { validTargets } from './queries.js';
 import { trackQuest } from './quests.js';
 import { predict, runReturner } from './returner.js';
+import { runJjk, JJK_POWERS } from './jjk.js';
 import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
 import { draw } from './turns.js';
 
@@ -302,6 +303,7 @@ const EFFECTS = {
     gainZeny(g, p, 2); gainCoins(g, p, 2);
     const t = pick(g, enemyCands(g, side)); if (t) hit(t, 2, { elem: 'fire' });
   },
+  jjk(ctx) { runJjk(ctx); }, ...JJK_POWERS,
   rz({ g, e, side, target, source, isSpell, sd, elem }) { runReturner(g, e, side, target, source, isSpell, elem, sd); },
   rzRemember({ g, side }) { const P = g.players[side]; predict(g, side, 2, { kind: 'remember', drawInstead: !!P.minionDiedSinceLastTurn }); },
 };

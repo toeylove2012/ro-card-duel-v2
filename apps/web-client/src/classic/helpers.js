@@ -11,11 +11,17 @@ const STRIKE = {
   nj_shurik: ['shadow', 'shuriken'], nj_huuma: ['physical', 'shuriken'], sw_dragon_br: ['fire', 'breath', 'fire'], nj_exp_drg: ['fire', 'breath', 'fire'], mvp_card_ifrit: ['fire', 'breath', 'fire'],
   mvp_card_dark_lord: ['fire', 'meteor', 'fire'], mg_fire_ball: ['fire', 'meteor', 'fire'], mvp_card_maya: ['heal', 'crystal', 'heal'], mvp_card_turtle_gen: ['physical', 'crystal', 'stone'],
   th_grimtooth: ['shadow', 'crystal', 'shadow'], rz_el_minya: ['arcane', 'crystal', 'arcane'], mc_arm_can: ['lightning', 'beam', 'lightning'], gs_round_t: ['holy', 'beam', 'holy'],
+  // Gojo / Sukuna: painted techniques (fx/jjk.js); their fighters use the shared kinds, read off the art like everyone else's
+  jjk_blue: ['lightning', 'jjkBlue', 'lightning'], jjk_red: ['fire', 'jjkRed', 'red'], jjk_hollow_purple: ['shadow', 'purple', 'shadow'], jjk_black_flash: ['physical', 'blackFlash', 'red'], sk_dismantle: ['physical', 'dismantle', 'red'], art_suk_dismantle: ['physical', 'dismantle', 'red'],
+  sk_cleave: ['physical', 'cleaveWeb', 'red'], sk_fuga: ['fire', 'fuga', 'fire'], sk_world_slash: ['physical', 'worldSlash', 'red'], sk_malevolent_shrine: ['physical', 'shrineCuts', 'red'], art_jjk_six_eyes: ['lightning', 'beam', 'lightning'],
+  jjk_nobara: ['physical', 'axe', 'ice'], jjk_nanami: ['holy', 'slash', 'gold'], jjk_02s_domain: ['arcane', 'crystal', 'arcane'], jjk_simple_domain: ['ice', 'crystal', 'frost'], sk_domain_amp: ['ice', 'crystal', 'frost'], sk_jogo: ['fire', 'breath', 'fire'], sk_nue: ['lightning'],
   gs_spread: ['bullet'], gs_heat_b: ['bullet'], gs_firednc: ['lightning'], mg_lov: ['lightning'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
 };
-export const strikeOf = (d) => { const k = d && STRIKE[d.id]; return k && k[1] ? k : null; };
+export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
+export const BIG_HIT = new Set(['purple', 'fuga', 'worldSlash', 'shrineCuts']); // the finishers: black-and-white frame, hard camera, long shake
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
+  if (!STRIKE[d.id] && /^art_(jjk|suk)_/.test(d.artKey || '')) return STRIKE[d.artKey][0];
   if (STRIKE[d.id]) return STRIKE[d.id][0];
   const n = (d.name||'').toLowerCase(), ic = d.art ? d.art.icon : '', el = { fire: 'fire', water: 'ice', wind: 'lightning', holy: 'holy', shadow: 'shadow' }[d.elem]; // el: when neither name nor icon says it, its element does
   if (ic==='frost' || ic==='wave' || /cold|ice|storm gust|watery|snare|sandman/.test(n)) return 'ice';

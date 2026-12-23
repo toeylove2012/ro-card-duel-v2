@@ -1,7 +1,8 @@
 // The choreography of every effect, built on the GPU layer (gl.js). Each spell reads in four beats:
 //   gather (energy pulls in at the caster) -> travel (a body with a tail) -> impact (flash, shape, light on the board) -> aftermath
 // Same function names as the 2D engine (vfx.js), which stays as the fallback and still draws decals, the stage dim and motes.
-import { K, SPR } from './gl.js';
+import { K, SPR, WIPE, EXTRA } from './gl.js';
+import { createTechniques } from './jjk.js';
 import { createStrikes } from './strikes.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -44,7 +45,8 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const cross = (x, y, w, pal, rot = -0.6, spread = 1.35) => { blade(x, y, w, pal, rot); blade(x, y, w * 0.72, pal, rot + spread, 0.03); };
   const slash = (x, y, w, pal, rot, o = {}) => add(K.slash, x, y, { w, h: w * 0.5, pal, rot, life: 0.3, q: 0.34, add: 0.25, layer: 2, ...o });
 
-  const strikes = createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
+  const tech = createTechniques({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, fissure, blade: (...a) => blade(...a), flame, arc, sprite: (...a) => sprite(...a) });
+  const strikes = createStrikes({ tech, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
 
   // ---------- 1. gather ----------
   function castWindup(pt, style = 'arcane') {
@@ -103,10 +105,10 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
 
   // ---------- 3. impact + 4. aftermath ----------
   // a painted picture from the atlas; returns null while it is not loaded, so callers keep their drawn version
-  const sprite = (i, x, y, w, o = {}) => (G.sprites() ? add(K.sprite, x, y, { w, q: i, pal: 'physical', life: 0.5, env: [0.08, 0.7], layer: 2, ...o }) : null);
+  const sprite = (i, x, y, w, o = {}) => (G.sprites(i) ? add(K.sprite, x, y, { w, q: i, pal: 'physical', life: 0.5, env: [0.08, 0.7], layer: 2, ...o }) : null);
   const HIT = { fire: (x, y, k) => sprite(SPR.blast, x, y - 8 * k, 92 * k, { grow: 1.45, life: 0.5 }), lightning: (x, y, k) => sprite(SPR.bolt, x, y - 40 * k, 104 * k, { grow: 1.12, life: 0.42, add: 0.35 }),
     holy: (x, y, k) => sprite(SPR.cross, x, y - 46 * k, 124 * k, { grow: 1.1, life: 0.85, layer: 3, env: [0.1, 0.65] }), poison: (x, y, k) => sprite(SPR.venom, x, y, 88 * k, { grow: 1.4, life: 0.55, rot: rnd(-0.5, 0.5) }),
-    shadow: (x, y, k) => sprite(SPR.dark + 8, x, y, 112 * k, { grow: 1.1, life: 0.42, rot: rnd(-0.35, 0.25) }) };
+    shadow: (x, y, k) => sprite(SPR.dark + WIPE, x, y, 112 * k, { grow: 1.1, life: 0.42, rot: rnd(-0.35, 0.25) }) };
   function impact(p, style = 'arcane', k = 1) { // k: size (0.6 a small hit of a sweep, 1 a spell, 1.5 heavy)
     if (!ok(p)) return; if (style === 'wind') return strikes.windCut(p, k); const s = G2(style), { x, y } = p; sfx('impact', s, k);
     glow(x, y, 96 * k, s, 0.16, { grow: 1.5, alpha: 1 }); light(x, y, 360 * k, s, 0.5, 0.4); if (HIT[s]) HIT[s](x, y, k);
@@ -278,6 +280,6 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     else { light(x, y, 280, 'ice', 0.6, 0.5); crystals(x, y, 9, 'frost', { speed: 220 }); stars(x, y, 16, 'ice', { r: 54 }); add(K.ring, x, y, { w: 40, grow: 2.6, q: 0.08, pal: 'ice', life: 0.45, add: 0.6 }); }
   }
 
-  const api = { toy, blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
+  const api = { toy, extraSprites: (asset) => G.loadExtra(EXTRA.map((n) => asset(`/assets/vfx/${n}.webp`))), wheel: (p) => ok(p) && tech.wheel(p), mote: (p, pal) => ok(p) && tech.mote(p, pal), infinity: (p, on) => ok(p) && tech.infinity(p, on), blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
   return api;
 }

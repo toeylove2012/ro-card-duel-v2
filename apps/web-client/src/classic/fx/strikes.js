@@ -3,12 +3,12 @@
 // colour is read off its ART (what does it hold, what is it doing): STRIKE in classic/helpers.js.
 // Each one: a body with weight -> contact on the targets themselves -> what it leaves behind. The promise resolves AT contact,
 // so the number, the knock-back and the sound land on the same frame.
-import { SPR, K } from './gl.js';
+import { SPR, K, WIPE } from './gl.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 
-export function createStrikes({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
+export function createStrikes({ tech, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
   let big = true; const zoom = (p, z) => { if (big) camera(p, z); }; // the camera only leans in for a heavy hit
   // ---------- ice ----------
   // one crystal that shoots up out of the ground, leaning by `rot`
@@ -92,7 +92,7 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
   const gust = (x, y, dir, n, r, pal) => times(n, () => { const o = rnd(-r, r); add(K.streak, x - Math.sin(dir) * o, y + Math.cos(dir) * o, { w: rnd(26, 74), h: rnd(2, 4), rot: dir, vx: Math.cos(dir) * 700, vy: Math.sin(dir) * 700, pal, life: rnd(0.14, 0.26), add: 0.4, alpha: 0.7, env: [0.2, 0.5] }); });
   function windCut(p, k = 1, pal = 'wind') {
     const { x, y } = p, air = pal === 'wind'; sfx('impact', air ? 'wind' : pal === 'ice' || pal === 'fire' ? pal : 'physical', k); glow(x, y, 100 * k, pal, 0.15); light(x, y, 320 * k, pal, 0.35, 0.36);
-    if (air) sprite(SPR.wind + 8, x, y, 116 * k, { rot: rnd(2.2, 2.9), life: 0.42, grow: 1.12 }); else if (pal === 'red' || pal === 'shadow') sprite(SPR.dark + 8, x, y, 124 * k, { rot: rnd(-0.3, 0.3), life: 0.46, grow: 1.1 });
+    if (air) sprite(SPR.wind + WIPE, x, y, 116 * k, { rot: rnd(2.2, 2.9), life: 0.42, grow: 1.12 }); else if (pal === 'red' || pal === 'shadow') sprite(SPR.dark + WIPE, x, y, 124 * k, { rot: rnd(-0.3, 0.3), life: 0.46, grow: 1.1 });
     [-0.75, 0.55, -0.15].forEach((r, i) => blade(x, y, (200 - i * 26) * k, pal, r + rnd(-0.1, 0.1), i * 0.045)); base.addDecal(x, y + 26, pal === 'fire' ? 'scorch' : pal === 'ice' ? 'frost' : 'crack', 48 * k);
     if (pal === 'fire' || pal === 'red') times(12 * k, () => { const a = rnd(0, TAU), v = rnd(60, 300) * k; flame(x, y, rnd(26, 46) * k, { h: rnd(18, 28) * k, rot: a, pal: pal === 'fire' ? 'fire' : 'red', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, drag: 0.88, grav: -140, life: rnd(0.3, 0.6) }); });
     if (pal === 'ice') crystals(x, y, 12 * k, 'frost');
@@ -167,7 +167,7 @@ export function createStrikes({ add, run, after, times, safe, sfx, base, shake, 
     if (kind === 'crystal') return eruption(from, pts, { pal });
     if (kind === 'beam') return Promise.all(pts.map((p) => beam(from, p, { pal, k: sweep ? 0.85 : k })));
     if (kind === 'shuriken') return Promise.all(pts.map((p) => shuriken(from, p, k)));
-    return null;
+    return tech ? tech.play(kind, from, pts, { pal, k, power }) : null; // the painted techniques of Gojo and Sukuna
   }
   return { iceStorm, iceBurst, strike, blunt, windCut, charge };
 }

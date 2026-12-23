@@ -1,7 +1,8 @@
 // Player actions: play a card, Hero Power, attack, use a Location, answer a choice; Secrets trigger here.
 import { dealDamage, enterBoard, resolveDeaths } from './combat.js';
 import { runEffect } from './effects.js';
-import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay } from './queries.js';
+import { jjkPay, isDamageSpell, afterMinionAttack, afterHeroAttack } from './jjk.js';
+import { effectiveCost, plainCost, targetSpec, validTargets, attackTargets, canPlay } from './queries.js';
 import { trackQuest, resolveQuests, giveJobCard, finishJobChange } from './quests.js';
 import { memoryActive, spendMemory, applyPredict } from './returner.js';
 import { MAX_HAND, elementOf, emit, note, pick, foe, mk, R, MR, sameRef, heroPower, makeMinion, findMinion } from './state.js';
@@ -10,7 +11,7 @@ import { MAX_HAND, elementOf, emit, note, pick, foe, mk, R, MR, sameRef, heroPow
 function triggerSecrets(g, defSide, kind, ctx = {}) {
   if (g.over) return;
   const D = g.players[defSide];
-  const matching = D.secrets.filter((s) => { const d = g.cards[s.id]; if (!d || !d.secret) return false; const tr = d.secret.trigger; return tr === kind || (kind === 'hero_attacked' && tr === 'enemy_attack'); });
+  const matching = D.secrets.filter((s) => { const d = g.cards[s.id]; if (!d || !d.secret) return false; const tr = d.secret.trigger; return tr === kind || (kind === 'hero_attacked' && tr === 'enemy_attack') || (tr === 'hero_or_spell' && (kind === 'hero_attacked' || kind === 'enemy_damage_spell')); });
   for (const sec of matching) {
     if (g.over) break;
     const i = D.secrets.findIndex((x) => x.uid === sec.uid); if (i < 0) continue;
@@ -25,10 +26,11 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
 }
 // ---------- actions ----------
 export const isOutcast = (p, idx) => idx === 0 || idx === p.hand.length - 1; // Outcast: the left- or right-most card of the hand
+const dropGuard = (g) => { for (const p of g.players) p.guard = 0; }; // Falling Blossom Emotion covers one action only
 export function playCard(g, side, idx, target, pos) {
   const inst = g.players[side].hand[idx], prev = g.goldCtx;
   g.goldCtx = !!(inst && inst.golden);
-  try { return playCardInner(g, side, idx, target, pos); } finally { g.goldCtx = prev; }
+  try { return playCardInner(g, side, idx, target, pos); } finally { g.goldCtx = prev; dropGuard(g); }
 }
 function playCardInner(g, side, idx, target, pos) {
   if (!canPlay(g, side, idx)) return false;
@@ -37,18 +39,18 @@ function playCardInner(g, side, idx, target, pos) {
   if (spec) { const vt = validTargets(g, side, spec, c.type === 'spell'); if (vt.length) { if (!target || !vt.some((r) => sameRef(r, target))) return false; useTarget = target; } }
   const combo = p.played > 0, outer = !!c.outcast && isOutcast(p, idx);
   const memUp = memoryActive(g, side, c); // decided before paying, so the badge in hand always matches what happens
-  p.mana -= effectiveCost(g, side, inst); p.hand.splice(idx, 1); p.played++;
+  const before = plainCost(g, side, inst); p.mana -= effectiveCost(g, side, inst); p.hand.splice(idx, 1); p.played++;
   note(g, c.isSecret && (side === 1 || g.human1) ? `${p.name} arms a Secret Trap!` : `${p.name} plays ${c.name}${useTarget ? ' (targeted)' : ''}${combo && c.combo ? ' (COMBO!)' : ''}.`);
   // an enemy Secret stays hidden in the event stream too (the UI shows 'Set a Secret (?)' until it triggers)
   emit(g, 'play', c.isSecret && side === 1 && !g.human1 ? { side, id: null, hidden: true } : { side, id: inst.id, target: useTarget || null, ...(outer && { outcast: true }) });
   if (c.overload) p.overload += c.overload;
   if (memUp) spendMemory(g, side, c.memory);
-  const prevUp = g.rzUp; g.rzUp = memUp;
+  const prevUp = g.rzUp, prevEyes = g.eyesUp; g.rzUp = memUp; g.eyesUp = jjkPay(g, side, c, before);
   try {
     const ok = playResolve(g, side, p, inst, c, useTarget, combo, pos);
     if (outer && !g.over) { runEffect(g, c.outcast, side, useTarget, null, combo, c.type === 'spell', undefined, c.elem); resolveDeaths(g); resolveQuests(g); }
     return ok;
-  } finally { g.rzUp = prevUp; }
+  } finally { g.rzUp = prevUp; g.eyesUp = prevEyes; }
 }
 function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   if (c.type === 'quest') { p.quest = { id: c.questId, progress: 0 }; return true; }
@@ -80,6 +82,7 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
     if (m.hp > 0 && !g.over) triggerSecrets(g, foe(side), 'enemy_play_minion', { target: MR(m) });
   } else {
     trackQuest(g, side, 'play_spell');
+    if (isDamageSpell(c)) { triggerSecrets(g, foe(side), 'enemy_damage_spell', { target: R(side) }); if (g.over) return true; }
     runEffect(g, c.effect, side, useTarget, null, combo, true, undefined, c.elem);
     onSpellCast(g, side);
   }
@@ -150,32 +153,34 @@ export function minionTargets(g, m) {
   if (m.sick && m.rush && !m.charge) t = t.filter((r) => r.kind === 'minion');
   return t;
 }
-export function attack(g, side, attackerRef, target) {
+export function attack(g, side, attackerRef, target) { try { return attackInner(g, side, attackerRef, target); } finally { dropGuard(g); } }
+function attackInner(g, side, attackerRef, target) {
   if (g.over || g.pending || g.active !== side) return false;
   if (attackerRef.kind === 'hero') return heroAttack(g, side, target);
   const f = findMinion(g, attackerRef.uid); if (!f || f.side !== side) return false;
   const a = f.m; if (!minionCanAttack(g, a)) return false;
   if (!minionTargets(g, a).some((r) => sameRef(r, target))) return false;
-  a.attacks--; a.attackedTurn = g.turn; a.stealth = false;
+  a.attacks--; a.attackedTurn = g.turn; g.players[side].attackTurn = g.turn; a.stealth = false;
   trackQuest(g, side, 'attack'); trackQuest(g, side, 'attack_or_buff');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${a.name} attacks ${refName(g, target)}.`);
   triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a) });
   if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); resolveQuests(g); return true; } // the trap stopped it; the attack still counted for quests
   emit(g, 'attack', { from: attackerRef, to: target }); // after traps, so the UI shows the trap before the swing
-  const ae = elementOf(g.cards[a.id]);
-  if (target.kind === 'hero') dealDamage(g, target, a.atk, side, { elem: ae, lifesteal: a.lifesteal });
+  const ae = elementOf(g.cards[a.id]), pierce = !!g.cards[a.id].pierceAttack && !a.silenced;
+  if (target.kind === 'hero') dealDamage(g, target, a.atk, side, { elem: ae, lifesteal: a.lifesteal, pierce });
   else {
     const tf = findMinion(g, target.uid);
     if (tf) {
       const dm = tf.m, atkA = a.atk, atkB = dm.atk;
-      dealDamage(g, target, atkA, side, { poison: a.poison, freeze: a.freezeAttacker, elem: ae, lifesteal: a.lifesteal });
+      dealDamage(g, target, atkA, side, { poison: a.poison, freeze: a.freezeAttacker, elem: ae, lifesteal: a.lifesteal, pierce });
       if (a.cleave) {
         const eb = g.players[tf.side].board;
         [eb[tf.idx - 1], eb[tf.idx + 1]].forEach((adj) => { if (adj && adj.hp > 0 && !adj.isLocation) dealDamage(g, MR(adj), atkA, side, { poison: a.poison, elem: ae }); });
       }
       if (atkB > 0) dealDamage(g, MR(a), atkB, foe(side), { poison: dm.poison, freeze: dm.freezeAttacker, elem: elementOf(g.cards[dm.id]) });
       if (dm.counter > 0 && a.hp > 0) dealDamage(g, MR(a), dm.counter, foe(side), {});
+      afterMinionAttack(g, side, a, target);
     }
   }
   resolveDeaths(g); resolveQuests(g);
@@ -185,7 +190,7 @@ function heroAttack(g, side, target) {
   if (!canHeroAttack(g, side)) return false;
   if (!attackTargets(g, side).some((r) => sameRef(r, target))) return false;
   const p = g.players[side], w = p.weapon;
-  p.heroAttacks--; p.heroAttacked = true;
+  p.heroAttacks--; p.heroAttacked = true; p.attackTurn = g.turn;
   trackQuest(g, side, 'attack');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${p.name} strikes ${refName(g, target)} with ${w.name} (${w.atk} dmg)!`);
@@ -197,6 +202,7 @@ function heroAttack(g, side, target) {
     const tf = findMinion(g, target.uid);
     if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
   }
+  afterHeroAttack(g, side, w.id);
   w.durability--;
   if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; emit(g, 'weaponbreak', { side }); }
   resolveDeaths(g); resolveQuests(g);

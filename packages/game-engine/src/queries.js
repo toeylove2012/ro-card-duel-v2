@@ -1,13 +1,16 @@
 // Read-only questions about the state: cost, targets, what can be played.
+import { jjkCost } from './jjk.js';
 import { memoryActive } from './returner.js';
 import { MAX_BOARD, foe, R, MR, liveMinions } from './state.js';
 
 // ---------- queries ----------
-export function effectiveCost(g, side, card) {
+// before Binding Vow and Six Eyes, which are used up by the spell they make cheaper
+export function plainCost(g, side, card) {
   const c = g.cards[card.id]; const p = g.players[side];
   const mod = (card.costMod || 0) + (card.tmpCostMod && card.tmpCostTurn === g.turn ? card.tmpCostMod : 0);
   return Math.max(0, c.cost - (c.type === 'spell' ? p.spellDiscount : 0) + mod);
 }
+export const effectiveCost = (g, side, card) => jjkCost(g, side, g.cards[card.id], plainCost(g, side, card));
 const tauntOf = (g, side) => g.players[side].board.filter((m) => !m.isLocation && m.hp > 0 && m.taunt && !m.stealth);
 export function targetSpec(c, g, side) {
   // Memory (X) cards may change (or drop) their target once the upgrade is active: `memTarget` (null = no target)

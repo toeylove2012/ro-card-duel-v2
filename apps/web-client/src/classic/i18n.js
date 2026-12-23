@@ -12,6 +12,8 @@ const LOGR = [
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
   [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!'],
   // Returner (RE:ZERO)
+  [/^(.+): Six Eyes (\d+)\/(\d+)\.$/, '$1: Six Eyes $2/$3'], [/^(.+): Cursed Fingers (\d+)\/(\d+)\.$/, '$1: นิ้วคำสาป $2/$3'], [/^Malevolent Shrine cuts again \((\d+) left\)\.$/, 'อารามคำสาปฟันซ้ำ (เหลืออีก $1 ครั้ง)'],
+  [/^(.+) adapts: \+(\d+)\/\+(\d+) and Divine Shield\.$/, '$1 ปรับตัว: รับ +$2/+$3 และโล่ศักดิ์สิทธิ์'], [/^(.+) copies a spell\.$/, '$1 ก๊อปปี้เวท 1 ใบ'], [/^(.+) copies (.+)\.$/, '$1 ก๊อปปี้ $2'], [/^(.+) is transfigured\.$/, '$1 ถูกแปลงร่าง'],
   [/^(.+) gains (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ได้รับความทรงจำ $2 ($3/$4)'], [/^(.+) spends (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ใช้ความทรงจำ $2 ($3/$4)'],
   [/^(.+) predicts the top (\d+) cards?\.$/, '$1 มองอนาคตการ์ด $2 ใบบนสุด'], [/^(.+) remembers: draws the chosen card and takes 1 damage\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือกและรับดาเมจ 1'],
   [/^(.+) gives (\d+) card\(s\) in hand \+(\d+)\/\+(\d+)\.$/, '$1 เพิ่ม +$3/+$4 ให้การ์ดบนมือ $2 ใบ'],

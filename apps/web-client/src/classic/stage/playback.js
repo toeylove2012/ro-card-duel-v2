@@ -3,6 +3,7 @@ import * as H from '../helpers.js';
 import { RO_LOCATION_LORE } from '../lore.js';
 import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
+import { DOMAINS } from './domain.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPlayback(X) {
@@ -20,7 +21,7 @@ export function mountPlayback(X) {
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other
@@ -43,14 +44,14 @@ export function mountPlayback(X) {
     };
     let castStyle = null, castSide = 0, castCard = null, cur = null, acted = false; const drawQ = []; V.snap0 = snap;
     let lsFrom = null, lsOn = false; // Lifesteal: where the last hit landed, and whether its source has Lifesteal
+    const STOP_ACT = ['play', 'attack', 'power', 'turn', 'titan', 'shrine', 'weaponfx'];
     // the events one action produced: up to the next play / attack / power / turn
-    const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !['play', 'attack', 'power', 'turn', 'titan'].includes(evs[k].type)) k++; return k; };
+    const groupEnd = (i) => { let k = i + 1; while (k < evs.length && !STOP_ACT.includes(evs[k].type)) k++; return k; };
     // how a spell's damage is shown: 'single' (projectile per hit), 'aoe' (one sweep over the hit sides, hits land together),
     // 'barrage' (random multi-hit like Final Loop: brisk ~140ms missiles)
     let hitMode = 'single', hitLast = -1, aoeSides = null, hitSrc = null, strike = null, windup = null;
     // ONE classifier for every action that deals damage (spell, minion Battlecry / Arrival, Deathrattle, Secret, Hero Power):
     // style + origin point + how its hits are shown. `stops` = event types that end this action's damage group.
-    const STOP_ACT = ['play', 'attack', 'power', 'turn', 'titan'];
     const styleOf = (d, fb = 'arcane') => { try { return (d && H.vfxStyleOf(d)) || fb; } catch { return fb; } };
     function classifyHits(i, style, src, stops = STOP_ACT, card = null) { // card: whose art says how it strikes (a weapon, a breath, a storm...)
       const ends = typeof stops === 'function' ? stops : (x) => stops.includes(x.type);
@@ -69,8 +70,10 @@ export function mountPlayback(X) {
       const k = groupEnd(i); for (let j = i + 1; j < k; j++) if (evs[j].type === 'summon') { const el = $(`.minion[data-uid="${evs[j].uid}"]`); if (el) return centerOf(el); }
       return heroPt(side);
     };
+    const mote = (p, pal) => (VFX.mote ? VFX.mote(p, pal) : VFX.summonPop(p, '#ffe08a')); // a resource lights up in its pill
     const gpu = () => VFX.stats().gpu, sizeOf = (n) => Math.min(1.5, 0.72 + n * 0.08); // sounds come with the GPU effects; size of an impact from its damage
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
+    let extraPt = null; // a unit a sweep must also pass through although it takes no damage of its own
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
     let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
     for (let i = 0; i < evs.length; i++) {
@@ -96,9 +99,11 @@ export function mountPlayback(X) {
           const style = castStyle || (d.isSecret ? 'shadow' : 'arcane');
           VFX.castWindup(heroPt(e.side), style);
           if ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend') VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim
-          await pace(420);
+          await pace(420); if (d.vfx) X.needTechniques();
+          if (DOMAINS[d.id]) { await X.openDomain(d.id, heroPt(e.side)); if (d.id === 'jjk_unlimited_void') { impactFrame({ x: 800, y: 420 }, 120); VFX.camera && VFX.camera({ x: 800, y: 420 }, 2.4); triggerShake(16); await pace(420); } }
           const k = groupEnd(i), grp = evs.slice(i + 1, k);
           const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d);
+          if (hasDmg && strike && strike[1] === 'worldSlash') { hitMode = 'aoe'; aoeSides = [1 - e.side]; extraPt = e.target ? ptOfRef(e.target) || snap[e.target.uid] || null : null; } // one line through the minion it destroys and the Hero
           if (!hasDmg) {
             // a spell with no damage still lands visibly, in its own colour: Freeze / Silence / Poison show their own
             // burst on their status events; heals glow green; everything else (buffs, draws, summons) is a gold aura
@@ -122,7 +127,7 @@ export function mountPlayback(X) {
         if (pp) VFX.buffAura(pp, false);
         if (pp && e.target) { // aimed Hero Power: a styled bolt from the button to its target
           const tp = ptOfRef(e.target); let st = 'arcane'; try { st = H.vfxStyleOf(pw) || 'arcane'; } catch {}
-          if (tp) await VFX.castProjectile(pp, tp, st);
+          if (tp) await VFX.castProjectile(pp, tp, st, 1, H.strikeOf(pw));
         } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
@@ -163,12 +168,12 @@ export function mountPlayback(X) {
           const el = $(`.minion[data-uid="${windup}"]`); windup = null;
           if (el && from) { const t = tp || from, l = Math.hypot(t.x - from.x, t.y - from.y) || 1, ux = ((t.x - from.x) / l) * 20, uy = ((t.y - from.y) / l) * 20; el.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${-ux * 0.6}px,${-uy * 0.6}px) scale(.93)`, filter: 'brightness(1.25)', offset: 0.42, easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translate(${ux}px,${uy}px) scale(1.13)`, filter: 'brightness(1.6)', offset: 0.58 }, { transform: 'none', filter: 'none' }], { duration: 620 / V.SPEED, easing: 'ease-out' }); if (gpu()) await VFX.arrivalCharge(from, castStyle); }
         }
-        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
+        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { const shot = VFX.castProjectile(from, tp, castStyle, 0.62, strike); if (gpu()) await Promise.race([shot, pace(125)]); else { await pace(140); VFX.hitSpark(tp, castStyle); } }
         else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (!gpu()) VFX.hitSpark(tp, castStyle); }
         const weakTxt = e.weak ? `${e.adv ? `${ICON[e.adv.ae]}\u25B6${ICON[e.adv.te]} ` : ''}${U('WEAK!', 'แพ้ธาตุ!')} ${e.adv && e.adv.base === 1 ? '+1' : '\u00D71.5'}` : ''; // the reason stays readable on the hit itself
         const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
-        if (burst) VFX.critBurst(tp, weakTxt || 'CRITICAL!', V.SPEED);
+        if (burst) { VFX.critBurst(tp, weakTxt || 'CRITICAL!', V.SPEED); sfx.crit && sfx.crit(); }
         if (e.ref.kind === 'minion') V.killStyle.set(e.ref.uid, spellHit ? castStyle : swing ? swing.style : null);
         const own = swing && sameRef(e.ref, swing.ref); // the attacker is flying home: only its target is knocked back
         if (own) flashRef(e.ref); else recoil(e.ref, spellHit ? (hitMode === 'aoe' ? null : from) : swing ? swing.at : null, e.amt);
@@ -216,6 +221,25 @@ export function mountPlayback(X) {
         if (p) VFX.silenceWave(p);
         if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1 }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, offset: 0.3 }, { filter: 'hue-rotate(260deg) saturate(1.4) brightness(.7) blur(3px)', opacity: 0 }], { duration: 500 / V.SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); } // in place, like a death: no spin, no jump
         if (!evs[i + 1] || !['die', 'exile', 'deathrattle'].includes(evs[i + 1].type)) await releaseHold();
+      } else if (e.type === 'sixeyes' || e.type === 'finger') {
+        const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); if (e.delta > 0) { mote(p, e.type === 'finger' ? 'red' : 'ice'); await pace(180); }
+      } else if (e.type === 'mark') {
+        const [en, th, col] = { castBlue: ['Blue', 'Blue', 'ice'], castRed: ['Red', 'Red', 'red'], castDismantle: ['Dismantle', 'Dismantle', 'red'], castCleave: ['Cleave', 'Cleave', 'red'] }[e.key], m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side);
+        mote(p, col); floatText({ kind: 'mark', side: e.side }, U(`${en} marked`, `บันทึก ${th}`), 'info', p); await pace(220);
+      } else if (e.type === 'infinity') {
+        const p = heroPt(e.side), r = { kind: 'hero', side: e.side }; refresh(); if (e.on) { VFX.infinity ? VFX.infinity(p, true) : VFX.buffAura(p, false); await pace(320); } else { VFX.infinity ? VFX.infinity(p, false) : VFX.shieldBreak(p); flashRef(r); floatText(r, e.torn ? U('Infinity torn!', 'มุเก็นแตก!') : U('INFINITY', 'มุเก็น!'), 'info', p); await pace(420); }
+      } else if (e.type === 'guard') {
+        const p = heroPt(e.side); sfx.cue && sfx.cue('cut_parry'); VFX.infinity ? VFX.infinity(p, true) : VFX.buffAura(p, false); floatText({ kind: 'hero', side: e.side }, U('Prevents 3', 'กัน 3'), 'info', p); await pace(260);
+      } else if (e.type === 'adapt') {
+        const r = { kind: 'minion', side: e.side, uid: e.uid }, p = ptOfRef(r); refresh(); if (p) { VFX.wheel ? VFX.wheel(p) : VFX.buffAura(p, false); floatText(r, `+${e.n}/+${e.n}`, 'buff', p); await pace(420); }
+      } else if (e.type === 'manalock') {
+        const m = $('#mana-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); VFX.silenceWave(p); floatText({ kind: 'mark', side: e.side }, U(`-${e.n} Mana next turn`, `เทิร์นหน้ามานา -${e.n}`), 'info', p); await pace(420);
+      } else if (e.type === 'vow') {
+        const p = heroPt(e.side); mote(p, 'red'); floatText({ kind: 'mark', side: e.side }, U('Next spell -3 Mana', 'เวทถัดไป -3 มานา'), 'info', p); refresh(); await pace(300);
+      } else if (e.type === 'shrine') { // the domain cuts again at the end of its owner's turn
+        const d = cards.sk_malevolent_shrine; X.needTechniques(); castSide = e.side; castCard = null; acted = true; lsOn = false; lsFrom = null; act(d); X.pulseDomain();
+        cur = pushHistory({ owner: e.side, kind: 'spell', img: cardArtImg(d), card: d, title: d.name, detail: U(`Cuts again (${e.left} left)`, `ฟันซ้ำ (เหลือ ${e.left} ครั้ง)`) }); banner && banner(U('Malevolent Shrine', 'อารามคำสาป'), ''); await pace(300); classifyHits(i, 'physical', () => heroPt(e.side), STOP_ACT, d);
+      } else if (e.type === 'weaponfx') { act(cards[e.id]); const at = heroPt(e.side); classifyHits(i, styleOf(cards[e.id], 'lightning'), () => at, STOP_ACT, cards[e.id]);
       } else if (e.type === 'memory') {
         const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
       } else if (e.type === 'predict') {

@@ -1,5 +1,6 @@
 // Damage, healing, Silence, summoning, deaths, boss Phase 2 and who won.
 import { runEffect } from './effects.js';
+import { adaptAfterHit } from './jjk.js';
 import { trackQuest } from './quests.js';
 import { recordFriendlyDeath } from './returner.js';
 import { GAME_RULES, ELEMENT_ADVANTAGE } from './rules.js';
@@ -17,20 +18,26 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     if (te && ELEMENT_ADVANTAGE[ae] === te) { adv = { ae, te, base: amt }; amt = Math.max(amt + 1, Math.ceil(amt * 1.5)); weak = true; }
   }
   let dealt = 0, targetSide; // events carry Health / Armor before (hp0, armor0) and after the hit, so the UI can show each hit land
+  { // Falling Blossom Emotion: this side ignores the first points of the current action
+    const f = ref.kind === 'minion' ? findMinion(g, ref.uid) : null, P = ref.kind === 'hero' ? g.players[ref.side] : f && g.players[f.side];
+    if (P && P.guard > 0) { const a = Math.min(P.guard, amt); P.guard -= a; amt -= a; if (amt <= 0) return 0; }
+  }
   if (ref.kind === 'hero') {
     targetSide = ref.side; const p = g.players[ref.side], hp0 = p.hp, armor0 = p.armor; let rem = amt;
-    if (p.armor > 0) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
+    if (p.infinityShield && !opts.pierceInfinity) { p.infinityShield = false; emit(g, 'infinity', { side: ref.side, on: false }); return 0; } // Infinity: one whole hit, whatever its size
+    if (p.armor > 0 && !opts.pierce) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
     p.hp -= rem; dealt = amt;
     emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor, ...(adv && { adv }) });
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;
-    if (m.shield) { m.shield = false; emit(g, 'pop', { uid: m.uid }); return 0; }
+    if (m.shield && !opts.pierce) { m.shield = false; emit(g, 'pop', { uid: m.uid }); return 0; }
     const hp0 = m.hp; m.hp -= amt;
     const hp = m.hp;
     if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
     if (opts.freeze && m.hp > 0) setFrozen(g, m);
     dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp, ...(adv && { adv }) });
+    adaptAfterHit(g, m);
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
   if (dealt > 0 && srcSide !== null && srcSide !== undefined && targetSide !== srcSide) trackQuest(g, srcSide, 'damage_dealt', dealt);

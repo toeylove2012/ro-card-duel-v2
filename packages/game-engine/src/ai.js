@@ -1,9 +1,10 @@
-// The two AIs: the classic scoring AI (opponent) and the look-ahead AI (AUTO, enemy Returner).
+// The two AIs: the classic scoring AI (opponent) and the look-ahead AI (AUTO, and the crossover classes Returner, Gojo, Sukuna).
 import { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, resolvePending, titanReady, useTitan } from './actions.js';
 import { previewCopy } from './preview.js';
+import { isJjk, purpleReady, fugaReady, shrineDamage } from './jjk.js';
 import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
-import { MAX_BOARD, pick, foe, R, MR, heroPower, findMinion } from './state.js';
+import { MAX_BOARD, pick, foe, R, MR, sameRef, heroPower, findMinion } from './state.js';
 import { endTurn } from './turns.js';
 
 // ---------- AI (scoring ported from the classic) ----------
@@ -157,10 +158,12 @@ function classicChoose(g, side) {
         }
         const spec = targetSpec(d, g, side);
         if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
+        if (target === null && bc && bc.kind === 'jjk' && spec) { const vt = validTargets(g, side, spec), t = damageTarget(3, false, false); target = vt.some((r) => sameRef(r, t.ref)) ? t.ref : vt[0] || null; if (target) score += 4; } // a Gojo / Sukuna minion another class got hold of
         if (target === null && spec && validTargets(g, side, spec).length) return;
         consider(score, A(target));
       } else {
         const e = d.effect; if (!e) return; const k = e.kind;
+        if (k === 'jjk') { const a = simulatedChoice(g, side, i); if (a) consider(12 + a.gain * 2, A(a.target)); return; }
         if (k === 'rz') { const a = rzSpellChoice(g, side, d, e, { damageTarget, aoeValue, buffTarget, val }); if (a) consider(a.score, A(a.target)); return; }
         if (k === 'gainZeny' || k === 'gainCoins' || k === 'gainManaAndZeny') consider(18, A(null));
         else if (['damage', 'spendZenyDmg', 'spendCoinsDmg', 'damageAndMulti', 'asuraStrike', 'acidDemo'].includes(k)) {
@@ -258,13 +261,19 @@ function rzSpellChoice(g, side, d, e, h) {
     default: return null;
   }
 }
+// a card the score table does not know: try it on a copy, for each target; { target, gain } or null when it does not help
+function simulatedChoice(g, side, i) {
+  const spec = needsTarget(g, side, i), base = rzEval(previewCopy(g, side, 5), side); let best = null;
+  for (const target of spec ? validTargets(g, side, spec, true).slice(0, 10) : [null]) { const v = rzSimulate(g, side, { type: 'play', i, target }, 101, 1); if (v !== null && v > base + 0.5 && (!best || v - base > best.gain)) best = { target, gain: v - base }; }
+  return best;
+}
 export function aiStep(g, side) {
   if (g.over || g.active !== side) return false;
   if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
   if (g.pending) return false;
   if (titanStep(g, side)) return true;
-  // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the Returner (Memory/Predict/Contract)
-  if (side === 0 || isReturner(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
+  // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the crossover classes, whose cards build on each other
+  if (side === 0 || isReturner(g, side) || isJjk(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;
   return doAiAction(g, side, act);
@@ -314,14 +323,23 @@ function rzEval(c, side) {
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
-    - 1.6 * (me.overload || 0) + rzClassResources(c, me) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
+    - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
 // class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
 function rzClassResources(c, me) {
-  let v = (me.secrets ? me.secrets.length * 2.5 : 0) + (me.zeny || 0) * 0.3 + (me.coins || 0) * 0.4;
+  let v = (me.secrets || []).reduce((n, x) => n + 2.5 + 1.8 * Math.max(0, c.cards[x.id].cost - 2), 0) + (me.zeny || 0) * 0.3 + (me.coins || 0) * 0.4;
   if (me.quest) { const q = c.quests[me.quest.id]; v += 4 + (q && q.goal ? (3 * me.quest.progress) / q.goal : 0); }
   if (me.heroId !== me.baseHeroId) v += 9;   // job changed (better Hero Power)
   return v;
+}
+// Gojo / Sukuna: charges, the marks that empower a finisher, Infinity, and the cuts the Shrine still owes
+function jjkResources(me, en) {
+  const holds = (id) => me.hand.some((c) => c.id === id) || me.deck.some((c) => c.id === id); // its own deck list, not the order
+  let v = me.sixEyes * 1.1 + me.fingers * 0.9 + (me.infinityShield ? 3.5 : 0) - (en.infinityShield ? 3.5 : 0);
+  if (holds('jjk_hollow_purple')) v += (me.castBlue ? 1.5 : 0) + (me.castRed ? 1.5 : 0) + (purpleReady(me) ? 1.5 : 0);
+  if (holds('sk_fuga')) v += (me.castDismantle ? 1.5 : 0) + (me.castCleave ? 1.5 : 0) + (fugaReady(me) ? 1.5 : 0);
+  const cuts = (p, o) => p.shrineTurns * shrineDamage(p) * (1 + 0.6 * o.board.filter((m) => !m.isLocation && m.hp > 0).length);
+  return v + cuts(me, en) - cuts(en, me);
 }
 function rzCandidates(g, side) {
   const p = g.players[side], acts = [];
@@ -356,11 +374,12 @@ function rzApply(c, side, act) {
 }
 // value of an action = eval after it, or after the best follow-up mana play (2-step plan, so the AI does not
 // spend 2 mana on a filler when a 7-mana play was possible, and sees "Witch's Scent, then attack" lines)
+// A Binding Vow is worth only what follows it, so its plan is always read to the end
 function rzSimulate(g, side, act, seed, depth) {
   const c = previewCopy(g, side, seed); c.ai0 = true;
   if (!rzApply(c, side, act)) return null;
   let v = rzEval(c, side);
-  if (depth > 1 && !c.over && (act.type === 'play' || act.type === 'power')) {
+  if ((depth > 1 || c.players[side].bindingVowDiscount > 0) && !c.over && (act.type === 'play' || act.type === 'power')) {
     for (const nx of rzCandidates(c, side)) {
       if (nx.type !== 'play' && nx.type !== 'power') continue;
       const c2 = previewCopy(c, side, seed + 1); c2.ai0 = true;

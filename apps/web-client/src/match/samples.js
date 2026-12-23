@@ -10,14 +10,17 @@ const MIX = {
   card_hover: { vol: 0.16 }, card_draw: { vol: 0.5 }, card_play: { vol: 0.5 }, card_shuffle: { vol: 0.45 }, coin: { vol: 0.3 }, mana_tick: { vol: 0.3 }, end_turn: { vol: 0.5 },
   buff: { vol: 0.4 }, heal: { vol: 0.42 }, shield_up: { vol: 0.4 }, armor_gain: { vol: 0.42 }, armor_hit: { vol: 0.42 }, minion_slam: { vol: 0.62 }, minion_die: { vol: 0.5 }, hit_light: { vol: 0.6 }, hit_heavy: { vol: 0.72 },
   legendary_slam: { vol: 0.8 }, legendary_fanfare: { vol: 0.55 }, victory_fanfare: { vol: 0.75 }, defeat_stinger: { vol: 0.75 }, aoe_sweep: { vol: 0.6 }, ice: { skip: 0.035 }, freeze: { vol: 0.5 }, silence: { vol: 0.5 },
-  bow: { skip: 0.1 }, chain: { skip: 0.17 }, dagger: { skip: 0.06 }, shuriken: { skip: 0.1 }, sword: { skip: 0.03 }, windblade: { skip: 0.05 }, lance: { skip: 0.03 }, claw: { skip: 0.03 }
+  bow: { skip: 0.1 }, chain: { skip: 0.17 }, dagger: { skip: 0.06 }, shuriken: { skip: 0.1 }, sword: { skip: 0.03 }, windblade: { skip: 0.05 }, lance: { skip: 0.03 }, claw: { skip: 0.03 },
+  // the anime pack: cuts and big techniques, already trimmed so that the blow is at the start (charge_up and cut_rift build up: crest at 0.95 s / 0.42 s)
+  cut_quick: { vol: 0.55 }, cut_ring: { vol: 0.55 }, cut_snap: { vol: 0.58, skip: 0.02 }, cut_heavy: { vol: 0.62 }, cut_multi: { vol: 0.58 }, cut_wind: { vol: 0.55, skip: 0.28 }, cut_rift: { vol: 0.85 }, cut_parry: { vol: 0.6 }, cut_sheath: { vol: 0.42 }, cut_spark: { vol: 0.5 }, cut_whoosh: { vol: 0.4 },
+  slam: { vol: 0.8 }, bass_hit: { vol: 0.75 }, blast: { vol: 0.85 }, burst: { vol: 0.6 }, charge_up: { vol: 0.6 }, cosmic: { vol: 0.62 }, sub_drop: { vol: 0.7 }, finisher: { vol: 0.8 }
 };
 
 async function get(path, as) { const r = await fetch(asset(DIR + path)); if (!r.ok) throw new Error(path + ' ' + r.status); return r[as](); }
 export async function loadSamples(ac) { // once, in the background; six files at a time
   if (started || !ac) return; started = true;
   try { manifest = { ...NONE, ...(await get('audio-manifest.json', 'json')) }; } catch { started = false; return; }
-  const list = Object.entries(manifest.sfx);
+  const list = Object.entries(manifest.sfx).sort((a, b) => (b[0] === 'slam') - (a[0] === 'slam')); // the VS slam is the first thing a match needs
   const next = async () => { for (let e; (e = list.shift());) try { bufs.set(e[0], await ac.decodeAudioData(await get(e[1], 'arrayBuffer'))); } catch { /* this one stays a synth sound */ } };
   await Promise.all(Array.from({ length: 6 }, next));
 }

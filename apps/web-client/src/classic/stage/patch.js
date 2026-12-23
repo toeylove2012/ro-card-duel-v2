@@ -7,10 +7,10 @@ function attrs(a, b) {
 }
 function patch(a, b) {
   const x = a.childNodes, y = b.childNodes;
-  if (x.length !== y.length) { a.replaceChildren(...y); return; }
+  // decided before anything is touched: a child patched below may already have given its own children away
+  if (x.length !== y.length || [...y].some((q, i) => !same(x[i], q))) { a.replaceChildren(...y); return; }
   for (let i = 0; i < y.length; i++) {
     const p = x[i], q = y[i];
-    if (!same(p, q)) { a.replaceChildren(...y); return; }
     if (p.nodeType !== 1) { if (p.data !== q.data) p.data = q.data; } else if (!p.isEqualNode(q)) { attrs(p, q); patch(p, q); }
   }
 }

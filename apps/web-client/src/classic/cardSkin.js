@@ -1,7 +1,7 @@
 // The painted card frames (assets/frames): one blank frame per class with an open art window, one for the MVPs (black stone and
 // lava) and the ornate gold one for every golden copy; sculpted badges hold the live numbers. The art sits BEHIND the frame.
 // Class colours are baked by tools/bake_frames.py from the owner's blank frame. Geometry: a card is 138 x 194 units.
-const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner'];
+const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking'];
 // golden copies with a real animation instead of the living-art shader; still: its first picture, sharper than the small card art
 const FILMS = { mvp_card_samurai: { still: '/assets/anim/card_art_samurai_specter.webp', film: '/assets/anim/card_art_samurai_specter' } };
 export const skinOf = (d) => (d && d.type && d.type !== 'power' ? (d.mvpDrop ? 'mvp' : CLASSES.includes(d.cardClass) ? d.cardClass : 'neutral') : null);

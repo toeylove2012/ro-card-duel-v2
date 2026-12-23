@@ -3124,6 +3124,112 @@
         }
       },
       "returner": true
+    },
+    "limitless": {
+      "faction": "jjk",
+      "selectable": true,
+      "tier": 1,
+      "name": "Satoru Gojo",
+      "nameTH": "โกโจ ซาโตรุ",
+      "className": "Limitless",
+      "classNameTH": "ไร้ขีดจำกัด",
+      "path": "Limitless · Jujutsu Kaisen",
+      "tags": [
+        "Six Eyes",
+        "Infinity",
+        "Blue + Red → Purple"
+      ],
+      "limitless": true,
+      "deck": {
+        "jjk_yuji": 2,
+        "jjk_megumi": 2,
+        "jjk_nobara": 2,
+        "jjk_infinity": 2,
+        "jjk_black_flash": 2,
+        "jjk_blue": 2,
+        "jjk_maki": 2,
+        "jjk_inumaki": 2,
+        "jjk_rct": 2,
+        "jjk_nanami": 2,
+        "jjk_red": 2,
+        "jjk_todo": 2,
+        "jjk_simple_domain": 1,
+        "jjk_02s_domain": 1,
+        "jjk_yuta": 1,
+        "jjk_gojo_awakened": 1,
+        "jjk_hollow_purple": 1,
+        "jjk_unlimited_void": 1
+      },
+      "power": {
+        "name": "Six Eyes",
+        "nameTH": "ดวงตาริคุกัน",
+        "cost": 2,
+        "text": "Deal 1 damage to an enemy. Gain 1 <b>Six Eyes</b>.",
+        "textTH": "ดาเมจ 1 ใส่ศัตรู รับ <b>Six Eyes</b> 1",
+        "target": "enemy",
+        "artKey": "art_jjk_six_eyes",
+        "effect": {
+          "kind": "gojoSixEyes"
+        },
+        "art": {
+          "icon": "eye",
+          "c1": "#7dd3fc",
+          "c2": "#0c1e3d"
+        }
+      }
+    },
+    "curseking": {
+      "faction": "jjk",
+      "selectable": true,
+      "tier": 1,
+      "name": "Ryomen Sukuna",
+      "nameTH": "เรียวเม็ง สุคุนะ",
+      "className": "King of Curses",
+      "classNameTH": "ราชาคำสาป",
+      "path": "King of Curses · Jujutsu Kaisen",
+      "tags": [
+        "Cursed Fingers",
+        "Dismantle + Cleave → Fuga",
+        "Binding Vow"
+      ],
+      "curseking": true,
+      "deck": {
+        "sk_finger": 2,
+        "sk_finger_bearer": 2,
+        "sk_binding_vow": 2,
+        "sk_dismantle": 2,
+        "sk_nue": 2,
+        "sk_rabbit_escape": 2,
+        "sk_cleave": 2,
+        "sk_domain_amp": 2,
+        "sk_uraume": 2,
+        "sk_kamutoke": 2,
+        "sk_mahito": 2,
+        "sk_hanami": 2,
+        "sk_jogo": 1,
+        "sk_agito": 1,
+        "sk_mahoraga": 1,
+        "sk_fuga": 1,
+        "sk_world_slash": 1,
+        "sk_malevolent_shrine": 1
+      },
+      "power": {
+        "name": "Dismantle",
+        "nameTH": "ไค (ตัดเฉือน)",
+        "cost": 2,
+        "text": "Deal 1 damage to an enemy, or 2 if it is damaged.",
+        "textTH": "ดาเมจ 1 ใส่ศัตรู ถ้าบาดเจ็บอยู่ ดาเมจ 2 แทน",
+        "target": "enemy",
+        "artKey": "art_suk_dismantle",
+        "effect": {
+          "kind": "sukunaDismantle"
+        },
+        "art": {
+          "icon": "slash",
+          "c1": "#f87171",
+          "c2": "#2a060b"
+        }
+      }
     }
   },
   "MVP_BOSSES": [

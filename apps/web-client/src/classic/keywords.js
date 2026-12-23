@@ -30,7 +30,12 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   elusive: ['Elusive', 'Cannot be targeted by Spells or Hero Powers (attacks still can).'],
   overload: ['Overload', 'Overload (X): X of your Mana is locked next turn.'],
   outcast: ['Outcast', 'Bonus if it is the left- or right-most card in your hand.'],
-  overheal: ['Overheal', 'Triggers when it is healed past its full Health.'] });
+  overheal: ['Overheal', 'Triggers when it is healed past its full Health.'],
+  sixEyes: ['Six Eyes', 'Gojo\'s charges (0–3). Each Limitless spell you cast spends 1 to cost (1) less, or to add the bonus written on it.'],
+  infinity: ['Infinity', 'The next damage hit to your Hero is negated completely.'],
+  finger: ['Cursed Finger', 'Sukuna\'s resource (0–5). Every 2 make Malevolent Shrine deal 1 more damage.'],
+  pierce: ['Piercing', 'Ignores Armor and Divine Shield.'],
+  mark: ['Marks', 'Remembered for the rest of the match. Blue + Red empower Hollow Purple; Dismantle + Cleave empower Fuga.'] });
 const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
   silence: ['ใบ้ (Silence)', 'ล้างเอฟเฟกต์ บัฟ และคีย์เวิร์ดทั้งหมดบนเป้าหมาย'], freeze: ['แช่แข็ง (Freeze)', 'เป้าหมายพลาดการโจมตีครั้งถัดไป 1 ครั้ง'],
   hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'],
@@ -42,16 +47,22 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   elusive: ['หลบหลีก (Elusive)', 'ตกเป็นเป้าเวทมนตร์และ Hero Power ไม่ได้ (ตีธรรมดาได้)'],
   overload: ['โอเวอร์โหลด (Overload)', 'เทิร์นหน้าจะมีมานาถูกล็อกตามจำนวนในวงเล็บ'],
   outcast: ['ขอบมือ (Outcast)', 'ได้โบนัสถ้าใบนี้ถืออยู่ซ้ายสุดหรือขวาสุดในมือ'],
-  overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'] };
+  overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'],
+  sixEyes: ['Six Eyes (ริคุกัน)', 'ชาร์จของโกโจ (0–3) เวท Limitless แต่ละใบใช้ 1 ชาร์จเพื่อลดค่ามานา (1) หรือเพื่อรับโบนัสที่เขียนบนการ์ด'],
+  infinity: ['โล่มุเก็น (Infinity)', 'ดาเมจครั้งถัดไปที่ฮีโร่โดนเป็น 0'],
+  finger: ['นิ้วคำสาป (Cursed Finger)', 'ทรัพยากรของสุคุนะ (0–5) ทุก 2 นิ้ว อารามคำสาปแรงขึ้น 1'],
+  pierce: ['ทะลวง (Piercing)', 'ไม่สนเกราะและโล่ศักดิ์สิทธิ์'],
+  mark: ['บันทึก (Marks)', 'จำไว้ตลอดแมตช์: Blue + Red ทำให้ Purple แรงขึ้น, Dismantle + Cleave ทำให้ Fuga แรงขึ้น'] };
 export const kwOf = (k, th = isTH()) => (th ? KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k] : KW_EN[k]); // [name, definition]
 export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
 // canonical keyword detection: never from translated text
 export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
   ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
-  ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
+  ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave(?!\\.| this)', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Counter', 'counter'],
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
   ['Reborn', 'reborn'], ['Elusive', 'elusive'], ['Overload', 'overload'], ['Outcast', 'outcast'], ['Overheal', 'overheal'],
-  ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract']];
+  ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract'],
+  ['Six Eyes', 'sixEyes'], ['Infinity', 'infinity'], ['Cursed Fingers?', 'finger'], ['Piercing', 'pierce'], ['Marks', 'mark']]; // 'Cleave' is also Sukuna's spell: "Marks Cleave." and "Dismantle and Cleave this match" are not the keyword
 function effectKws(e, out) {
   if (!e || typeof e !== 'object') return;
   if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');

@@ -4,11 +4,12 @@ const BY_ID = {
   mvp_card_eddga: 'burrow', mvp_card_gtb: 'dive', mvp_card_mistress: 'thunder', mvp_card_maya: 'burrow', mvp_card_drake: 'grave', mvp_card_moonlight: 'petals', mvp_card_white_lady: 'petals',
   mvp_card_turtle_gen: 'burrow', mvp_card_samurai: 'rift', mvp_card_osiris: 'grave', mvp_card_pharaoh: 'burrow', mvp_card_snake_lord: 'burrow', mvp_card_doppel: 'rift', mvp_card_atroce: 'thunder',
   mvp_card_orc_hero: 'meteor', mvp_card_dark_lord: 'meteor', mvp_card_baphomet: 'rift', mvp_card_hibram: 'grave', mvp_card_ifrit: 'meteor', mvp_card_valkyrie: 'descend', mvp_card_beelzebub: 'dive',
-  mvp_card_entweihen: 'grave', mvp_card_naght: 'rift', neu_ktullanux: 'glacier', rz_emilia: 'glacier', rz_satella: 'rift', rz_reinhard: 'blade'
+  mvp_card_entweihen: 'grave', mvp_card_naght: 'rift', neu_ktullanux: 'glacier', rz_emilia: 'glacier', rz_satella: 'rift', rz_reinhard: 'blade',
+  jjk_gojo_awakened: 'descend', jjk_yuta: 'rift', sk_mahoraga: 'grave'
 };
 const BY_TRIBE = { Angel: 'descend', Dragon: 'dive', Insect: 'dive', Undead: 'grave', Demon: 'rift', Plant: 'burrow' };
 const PAL = { fire: 'fire', water: 'ice', wind: 'lightning', holy: 'holy', shadow: 'shadow' };
-const PAL_OF = { rz_satella: 'shadow', mvp_card_moonlight: 'blood', mvp_card_white_lady: 'holy' };
+const PAL_OF = { rz_satella: 'shadow', mvp_card_moonlight: 'blood', mvp_card_white_lady: 'holy', jjk_gojo_awakened: 'holy', jjk_yuta: 'ice', sk_mahoraga: 'gold' };
 const HIT = { dive: 520, burrow: 620, grave: 640, rift: 560, meteor: 560, glacier: 660, thunder: 560, blade: 560, petals: 620, descend: 760 }; // ms until the body arrives
 
 // { kind, hit (ms), pal, big }; kind 'drop' = the ordinary landing

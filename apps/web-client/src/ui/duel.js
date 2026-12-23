@@ -252,7 +252,7 @@ export function mountHub(root) {
     detail(chosen);
     // symmetric rows for the real class count: the most columns that fit, preferring a count that divides evenly
     const balance = () => { const grid = box.querySelector('.cs-grid'); if (!grid) return; const cs = getComputedStyle(grid), w = parseFloat(cs.getPropertyValue('--w')) || 148, gx = parseFloat(cs.getPropertyValue('--gx')) || 18;
-      const avail = grid.parentElement.clientWidth - (window.innerWidth > 820 ? 318 : 0) - 8, fit = Math.max(1, Math.min(6, Math.floor((avail + gx) / (w + gx)))), n = ids.length;
+      const avail = grid.parentElement.clientWidth - (window.innerWidth > 820 ? 318 : 0) - 8, fit = Math.max(1, Math.min(7, Math.floor((avail + gx) / (w + gx)))), n = ids.length;
       let per = fit; for (let c = fit; c >= 2; c--) if (n % c === 0) { per = c; break; } if (n % per !== 0) per = Math.ceil(n / Math.ceil(n / fit));
       grid.style.setProperty('--per', per); };
     balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);

@@ -1,4 +1,5 @@
 // Game state building blocks: constants, players, minions, references, small status helpers. No rules that change turns.
+import { jjkState } from './jjk.js';
 import { GAME_RULES } from './rules.js';
 
 export const MAX_HAND = GAME_RULES.MAX_HAND, MAX_BOARD = GAME_RULES.MAX_BOARD, MAX_MANA = GAME_RULES.MAX_MANA;
@@ -56,7 +57,8 @@ export function makePlayer(g, side, heroId, customDeck) {
     mana: 0, maxMana: 0, deck, hand: [], board: [], graveyard: [], secrets: [], weapon: null, quest: null,
     powerUsed: false, fatigue: 0, heroAttacks: 0, heroAttacked: false, played: 0, zeny: 0, coins: 0, spellDiscount: 0, enraged: false, overload: 0, overloaded: 0, // overload: Mana locked next turn; overloaded: locked now
     // Returner (Re:Zero) state — kept for every player so effects never read undefined; only a Returner hero gains Memory from deaths
-    memory: 0, memoryGainedThisTurn: false, minionDiedSinceLastTurn: false, totalMemorySpent: 0, healthAtStartOfLastTurn: hp, deadFriendlyHistory: []
+    memory: 0, memoryGainedThisTurn: false, minionDiedSinceLastTurn: false, totalMemorySpent: 0, healthAtStartOfLastTurn: hp, deadFriendlyHistory: [],
+    ...jjkState() // Gojo / Sukuna (jjk.js)
   };
 }
 export const heroPower = (g, side) => { const h = g.heroes[g.players[side].heroId]; return g.players[side].enraged && h.phase2Power ? h.phase2Power : h.power; };

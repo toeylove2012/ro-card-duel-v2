@@ -6346,5 +6346,914 @@
     "atk": 5,
     "durability": 2,
     "immuneAttack": true
+  },
+  "jjk_yuji": {
+    "id": "jjk_yuji",
+    "name": "Yuji Itadori - Divergent Fist",
+    "nameTH": "ยูจิ อิทาโดริ - หมัดไสยเวทเหลื่อมเวลา",
+    "type": "minion",
+    "artKey": "jjk_yuji",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "<b>Rush</b>. After this attacks a minion, deal 1 damage to it again.",
+    "textTH": "<b>จู่โจม</b> หลังโจมตีมินเนี่ยน ดาเมจ 1 ใส่มันซ้ำอีกครั้ง",
+    "art": {
+      "icon": "warlord",
+      "c1": "#7fd8ff",
+      "c2": "#12304e"
+    },
+    "atk": 2,
+    "hp": 1,
+    "rush": true,
+    "afterAttack": 1,
+    "tribe": "Demi-Human"
+  },
+  "jjk_megumi": {
+    "id": "jjk_megumi",
+    "name": "Megumi Fushiguro - Divine Dogs",
+    "nameTH": "เมงุมิ ฟุชิงุโระ - สุนัขศักดิ์สิทธิ์",
+    "type": "minion",
+    "artKey": "jjk_megumi",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "<b>Arrival:</b> Summon a 1/1 Divine Dog with <b>Rush</b>.",
+    "textTH": "<b>ลงสนาม:</b> อัญเชิญสุนัขศักดิ์สิทธิ์ 1/1 ที่มี<b>จู่โจม</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#b9c4ff",
+      "c2": "#1b1c3a"
+    },
+    "atk": 2,
+    "hp": 3,
+    "battlecry": {
+      "kind": "summon",
+      "token": "jjk_tok_divine_dog"
+    },
+    "relatedCard": "jjk_tok_divine_dog",
+    "tribe": "Demi-Human"
+  },
+  "jjk_nobara": {
+    "id": "jjk_nobara",
+    "name": "Nobara Kugisaki - Resonance",
+    "nameTH": "โนบาระ คุงิซากิ - สั่นพ้อง",
+    "type": "minion",
+    "artKey": "jjk_nobara",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "<b>Arrival:</b> Deal 1 damage to an enemy minion and 1 to the enemy Hero.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 1 ใส่มินเนี่ยนศัตรู และ 1 ใส่ฮีโร่ศัตรู",
+    "art": {
+      "icon": "hammer",
+      "c1": "#7fe6ff",
+      "c2": "#3a1a10"
+    },
+    "atk": 3,
+    "hp": 2,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "nobara",
+      "target": "enemyMinion"
+    },
+    "tribe": "Demi-Human"
+  },
+  "jjk_infinity": {
+    "id": "jjk_infinity",
+    "name": "Limitless: Infinity",
+    "nameTH": "ไร้ขีดจำกัด: มุเก็น",
+    "type": "spell",
+    "artKey": "jjk_infinity",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "Gain 4 Armor, <b>Infinity</b> and 1 <b>Six Eyes</b>.",
+    "textTH": "รับเกราะ 4 <b>โล่มุเก็น</b> และ <b>Six Eyes</b> 1",
+    "art": {
+      "icon": "sunshield",
+      "c1": "#9ff4ff",
+      "c2": "#0c2a3e"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "infinity"
+    }
+  },
+  "jjk_black_flash": {
+    "id": "jjk_black_flash",
+    "name": "Black Flash",
+    "nameTH": "ประกายทมิฬ (โคคุเซ็น)",
+    "type": "spell",
+    "artKey": "jjk_black_flash",
+    "cost": 2,
+    "rarity": "rare",
+    "cardClass": "limitless",
+    "text": "Deal 2 damage to an enemy. <b>Combo</b>, or if you attacked this turn: Deal 4 and gain 1 <b>Six Eyes</b>.",
+    "textTH": "ดาเมจ 2 ใส่ศัตรู <b>คอมโบ</b> หรือโจมตีไปแล้วเทิร์นนี้: ดาเมจ 4 แทน และรับ <b>Six Eyes</b> 1",
+    "art": {
+      "icon": "bolt",
+      "c1": "#ff5a5a",
+      "c2": "#1a0508"
+    },
+    "vfx": "vfx_jjk_black_flash",
+    "target": "enemy",
+    "effect": {
+      "kind": "jjk",
+      "key": "black_flash"
+    }
+  },
+  "jjk_blue": {
+    "id": "jjk_blue",
+    "name": "Cursed Technique Lapse: Blue",
+    "nameTH": "ไสยเวทหมุนตาม: อาโอะ (น้ำเงิน)",
+    "type": "spell",
+    "artKey": "jjk_blue",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "limitless",
+    "text": "Deal 3 damage to an enemy minion and 1 to its neighbors. Marks Blue.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรู และ 1 ใส่ตัวข้างเคียง (บันทึก Blue)",
+    "art": {
+      "icon": "nova",
+      "c1": "#7fc4ff",
+      "c2": "#081c44"
+    },
+    "vfx": "vfx_jjk_blue",
+    "target": "enemyMinion",
+    "effect": {
+      "kind": "jjk",
+      "key": "blue"
+    }
+  },
+  "jjk_maki": {
+    "id": "jjk_maki",
+    "name": "Maki Zenin - Playful Cloud",
+    "nameTH": "มากิ เซนิน - ยูอุน",
+    "type": "minion",
+    "artKey": "jjk_maki",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "limitless",
+    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Divine Shield</b>.",
+    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่ศักดิ์สิทธิ์</b>",
+    "art": {
+      "icon": "lance",
+      "c1": "#ff9a9a",
+      "c2": "#2a1010"
+    },
+    "atk": 4,
+    "hp": 3,
+    "rush": true,
+    "pierceAttack": true,
+    "tribe": "Demi-Human"
+  },
+  "jjk_inumaki": {
+    "id": "jjk_inumaki",
+    "name": "Toge Inumaki - Don't Move!",
+    "nameTH": "โทเกะ อินุมากิ - จงหยุดนิ่ง!",
+    "type": "minion",
+    "artKey": "jjk_inumaki",
+    "cost": 3,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "<b>Arrival:</b> <b>Freeze</b> an enemy minion. It loses <b>Taunt</b> until your next turn. Take 1 damage.",
+    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรู มันเสีย<b>ยั่วยุ</b>จนถึงเทิร์นหน้าของคุณ คุณรับดาเมจ 1",
+    "art": {
+      "icon": "scroll",
+      "c1": "#d8c4ff",
+      "c2": "#1a1838"
+    },
+    "atk": 2,
+    "hp": 4,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "inumaki",
+      "target": "enemyMinion"
+    },
+    "tribe": "Demi-Human"
+  },
+  "jjk_rct": {
+    "id": "jjk_rct",
+    "name": "Reverse Cursed Technique",
+    "nameTH": "ไสยเวทย้อนกลับ (RCT)",
+    "type": "spell",
+    "artKey": "jjk_rct",
+    "cost": 3,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "Restore 6 Health to your Hero and unfreeze it. Spend 1 <b>Six Eyes</b>: Draw a card.",
+    "textTH": "ฟื้นฟูฮีโร่เรา 6 และล้างแช่แข็ง ใช้ <b>Six Eyes</b> 1: จั่วการ์ด 1 ใบ",
+    "art": {
+      "icon": "heal",
+      "c1": "#ffe9a0",
+      "c2": "#2a240c"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "rct"
+    }
+  },
+  "jjk_nanami": {
+    "id": "jjk_nanami",
+    "name": "Kento Nanami - Ratio 7:3",
+    "nameTH": "เคนโตะ นานามิ - วิชาสัดส่วน 7:3",
+    "type": "minion",
+    "artKey": "jjk_nanami",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "limitless",
+    "text": "<b>Arrival:</b> Deal 3 damage to an enemy minion, or 5 if its Health is even.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 3 ใส่มินเนี่ยนศัตรู ถ้าเลือดเป็นเลขคู่ ดาเมจ 5 แทน",
+    "art": {
+      "icon": "blade",
+      "c1": "#ffe08a",
+      "c2": "#3a2a10"
+    },
+    "atk": 4,
+    "hp": 4,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "nanami",
+      "target": "enemyMinion"
+    },
+    "tribe": "Demi-Human"
+  },
+  "jjk_red": {
+    "id": "jjk_red",
+    "name": "Cursed Technique Reversal: Red",
+    "nameTH": "ไสยเวทหมุนทวน: อากะ (แดง)",
+    "type": "spell",
+    "artKey": "jjk_red",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "limitless",
+    "text": "Deal 4 damage to an enemy minion and 2 to the enemy Hero. Marks Red.",
+    "textTH": "ดาเมจ 4 ใส่มินเนี่ยนศัตรู และ 2 ใส่ฮีโร่ศัตรู (บันทึก Red)",
+    "art": {
+      "icon": "nova",
+      "c1": "#ff7a6a",
+      "c2": "#3e0808"
+    },
+    "vfx": "vfx_jjk_red",
+    "target": "enemyMinion",
+    "targetOptional": true,
+    "effect": {
+      "kind": "jjk",
+      "key": "red"
+    }
+  },
+  "jjk_todo": {
+    "id": "jjk_todo",
+    "name": "Aoi Todo - Boogie Woogie",
+    "nameTH": "อาโออิ โทโด - บูกี้วูกี้",
+    "type": "minion",
+    "artKey": "jjk_todo",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "limitless",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Swap an enemy minion's Attack and Health. Gain +1/+2.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> สลับพลังโจมตีกับเลือดของมินเนี่ยนศัตรู แล้วรับ +1/+2",
+    "art": {
+      "icon": "warlord",
+      "c1": "#9ff0ff",
+      "c2": "#2a1c10"
+    },
+    "atk": 5,
+    "hp": 5,
+    "taunt": true,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "todo",
+      "target": "enemyMinion"
+    },
+    "tribe": "Demi-Human"
+  },
+  "jjk_simple_domain": {
+    "id": "jjk_simple_domain",
+    "name": "Falling Blossom Emotion",
+    "nameTH": "อารมณ์บุปผาร่วงโรย",
+    "type": "spell",
+    "artKey": "jjk_simple_domain",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "limitless",
+    "text": "<b>Secret Trap:</b> When an enemy attacks your Hero or casts a damage spell, prevent 3 and deal 3 back.",
+    "textTH": "<b>กับดักลับ:</b> เมื่อศัตรูโจมตีฮีโร่หรือร่ายเวทดาเมจ กันดาเมจ 3 และสะท้อนกลับ 3",
+    "art": {
+      "icon": "sunshield",
+      "c1": "#9fe8ff",
+      "c2": "#0c2438"
+    },
+    "isSecret": true,
+    "secret": {
+      "trigger": "hero_or_spell",
+      "color": "sapphire",
+      "effect": {
+        "kind": "jjk",
+        "key": "blossom"
+      }
+    }
+  },
+  "jjk_02s_domain": {
+    "id": "jjk_02s_domain",
+    "name": "0.2-Second Domain",
+    "nameTH": "กางอาณาเขต 0.2 วินาที",
+    "type": "spell",
+    "artKey": "jjk_02s_domain",
+    "cost": 6,
+    "rarity": "epic",
+    "cardClass": "limitless",
+    "text": "<b>Freeze</b> ALL enemy minions and deal 2 damage to them. Draw a card.",
+    "textTH": "<b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด และดาเมจ 2 ใส่ทุกตัว จั่วการ์ด 1 ใบ",
+    "art": {
+      "icon": "nova",
+      "c1": "#d8b0ff",
+      "c2": "#1c1040"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "flash_domain"
+    }
+  },
+  "jjk_yuta": {
+    "id": "jjk_yuta",
+    "name": "Yuta Okkotsu & Rika",
+    "nameTH": "ยูตะ อคคตสึ และ ริกะ",
+    "type": "minion",
+    "artKey": "jjk_yuta",
+    "cost": 6,
+    "rarity": "legend",
+    "cardClass": "limitless",
+    "text": "<b>Arrival:</b> Copy a random spell of the enemy's class. It costs (2) less.",
+    "textTH": "<b>ลงสนาม:</b> ก๊อปปี้เวทสุ่มจากคลาสของศัตรู 1 ใบ ลดค่ามานา (2)",
+    "art": {
+      "icon": "blade",
+      "c1": "#c0f4ff",
+      "c2": "#142a3a"
+    },
+    "atk": 5,
+    "hp": 6,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "yuta"
+    },
+    "tribe": "Demi-Human"
+  },
+  "jjk_gojo_awakened": {
+    "id": "jjk_gojo_awakened",
+    "name": "Honored One - Satoru Gojo",
+    "nameTH": "ผู้ทรงเกียรติหนึ่งเดียว - โกโจ",
+    "type": "minion",
+    "artKey": "jjk_gojo_awakened",
+    "cost": 7,
+    "rarity": "legend",
+    "cardClass": "limitless",
+    "text": "<b>Divine Shield</b>. <b>Spell Damage +2</b>. <b>Arrival:</b> Add Blue and Red to your hand.",
+    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>พลังเวท +2</b> <b>ลงสนาม:</b> เพิ่ม Blue และ Red ขึ้นมือ",
+    "art": {
+      "icon": "sun",
+      "c1": "#fff2c0",
+      "c2": "#3a2c5a"
+    },
+    "atk": 6,
+    "hp": 7,
+    "shield": true,
+    "spellDmg": 2,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "honored"
+    },
+    "relatedCard": "jjk_blue",
+    "tribe": "Demi-Human"
+  },
+  "jjk_hollow_purple": {
+    "id": "jjk_hollow_purple",
+    "name": "Hollow Technique: Purple",
+    "nameTH": "ไสยเวทไร้สภาพ: มุราซากิ (ม่วง)",
+    "type": "spell",
+    "artKey": "jjk_hollow_purple",
+    "cost": 8,
+    "rarity": "legend",
+    "cardClass": "limitless",
+    "text": "Deal 6 <b>Piercing</b> damage to ALL enemies. If you cast Blue and Red this match, deal 10 instead.",
+    "textTH": "ดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Blue และ Red ในแมตช์นี้ ดาเมจ 10 แทน",
+    "art": {
+      "icon": "nova",
+      "c1": "#e09aff",
+      "c2": "#22083e"
+    },
+    "vfx": "vfx_jjk_purple",
+    "effect": {
+      "kind": "jjk",
+      "key": "purple"
+    }
+  },
+  "jjk_unlimited_void": {
+    "id": "jjk_unlimited_void",
+    "name": "Domain Expansion: Unlimited Void",
+    "nameTH": "กางอาณาเขต: พรมแดนไร้เขตแดน",
+    "type": "spell",
+    "artKey": "jjk_unlimited_void",
+    "cost": 9,
+    "rarity": "legend",
+    "cardClass": "limitless",
+    "text": "<b>Freeze</b> ALL enemy minions. Lock 2 enemy Mana next turn. Gain 3 <b>Six Eyes</b>. Draw 2 cards.",
+    "textTH": "<b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด ล็อกมานาศัตรู 2 ในเทิร์นหน้า รับ <b>Six Eyes</b> 3 จั่วการ์ด 2 ใบ",
+    "art": {
+      "icon": "nova",
+      "c1": "#c8f0ff",
+      "c2": "#04060e"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "void"
+    }
+  },
+  "sk_finger": {
+    "id": "sk_finger",
+    "name": "Sukuna's Finger",
+    "nameTH": "นิ้วของสุคุนะ",
+    "type": "spell",
+    "artKey": "sk_finger",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "Gain 1 <b>Cursed Finger</b>. Draw a card. Deal 1 damage to your Hero.",
+    "textTH": "รับ<b>นิ้วคำสาป</b> 1 จั่วการ์ด 1 ใบ คุณรับดาเมจ 1",
+    "art": {
+      "icon": "dagger",
+      "c1": "#ff7a7a",
+      "c2": "#1c0608"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "finger"
+    }
+  },
+  "sk_finger_bearer": {
+    "id": "sk_finger_bearer",
+    "name": "Finger Bearer",
+    "nameTH": "คำสาปผู้ถือนิ้ว",
+    "type": "minion",
+    "artKey": "sk_finger_bearer",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "<b>Last Breath:</b> Gain 1 <b>Cursed Finger</b>.",
+    "textTH": "<b>เสียงสุดท้าย:</b> รับ<b>นิ้วคำสาป</b> 1",
+    "art": {
+      "icon": "hornskull",
+      "c1": "#f0d8e0",
+      "c2": "#2a0810"
+    },
+    "atk": 2,
+    "hp": 2,
+    "deathrattle": {
+      "kind": "jjk",
+      "key": "finger_bearer"
+    },
+    "tribe": "Demon"
+  },
+  "sk_binding_vow": {
+    "id": "sk_binding_vow",
+    "name": "Binding Vow",
+    "nameTH": "พันธสัญญาผูกมัด",
+    "type": "spell",
+    "artKey": "sk_binding_vow",
+    "cost": 1,
+    "rarity": "rare",
+    "cardClass": "curseking",
+    "text": "Take 3 damage. Your next spell this turn costs (3) less.",
+    "textTH": "คุณรับดาเมจ 3 เวทใบถัดไปในเทิร์นนี้ลดค่ามานา (3)",
+    "art": {
+      "icon": "scroll",
+      "c1": "#ff6a5a",
+      "c2": "#2a0a08"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "vow"
+    }
+  },
+  "sk_dismantle": {
+    "id": "sk_dismantle",
+    "name": "Dismantle (Kai)",
+    "nameTH": "ตัดเฉือน (ไค)",
+    "type": "spell",
+    "artKey": "sk_dismantle",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "Deal 2 damage to 2 random enemies. Marks Dismantle.",
+    "textTH": "ดาเมจ 2 ใส่ศัตรูแบบสุ่ม 2 เป้าหมาย (บันทึก Dismantle)",
+    "art": {
+      "icon": "blade",
+      "c1": "#ff8a8a",
+      "c2": "#200408"
+    },
+    "vfx": "vfx_sk_dismantle",
+    "effect": {
+      "kind": "jjk",
+      "key": "dismantle"
+    }
+  },
+  "sk_nue": {
+    "id": "sk_nue",
+    "name": "Nue - Thunder Shikigami",
+    "nameTH": "นุเอะ - ชิกิงามิสายฟ้า",
+    "type": "minion",
+    "artKey": "sk_nue",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "<b>Rush</b>. <b>Arrival:</b> Deal 1 damage to a random enemy.",
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> ดาเมจ 1 ใส่ศัตรูแบบสุ่ม",
+    "art": {
+      "icon": "bolt",
+      "c1": "#ffe890",
+      "c2": "#1c1a2a"
+    },
+    "atk": 3,
+    "hp": 2,
+    "rush": true,
+    "elem": "wind",
+    "battlecry": {
+      "kind": "randomEnemyDamage",
+      "amount": 1
+    },
+    "tribe": "Brute"
+  },
+  "sk_rabbit_escape": {
+    "id": "sk_rabbit_escape",
+    "name": "Rabbit Escape",
+    "nameTH": "ฝูงกระต่ายเงา",
+    "type": "spell",
+    "artKey": "sk_rabbit_escape",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "Summon three 1/1 Shadow Rabbits with <b>Taunt</b>.",
+    "textTH": "อัญเชิญกระต่ายเงา 1/1 ที่มี<b>ยั่วยุ</b> 3 ตัว",
+    "art": {
+      "icon": "beast",
+      "c1": "#e6f4ff",
+      "c2": "#18283a"
+    },
+    "effect": {
+      "kind": "summon",
+      "token": "sk_tok_rabbit",
+      "n": 3
+    },
+    "relatedCard": "sk_tok_rabbit"
+  },
+  "sk_cleave": {
+    "id": "sk_cleave",
+    "name": "Cleave (Hachi)",
+    "nameTH": "ผ่าแยก (ฮาจิ)",
+    "type": "spell",
+    "artKey": "sk_cleave",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "curseking",
+    "text": "Deal 4 damage to an enemy minion, or 6 if it is damaged. Marks Cleave.",
+    "textTH": "ดาเมจ 4 ใส่มินเนี่ยนศัตรู ถ้าบาดเจ็บอยู่ ดาเมจ 6 แทน (บันทึก Cleave)",
+    "art": {
+      "icon": "blade",
+      "c1": "#ff9a90",
+      "c2": "#2a0406"
+    },
+    "vfx": "vfx_sk_cleave",
+    "target": "enemyMinion",
+    "effect": {
+      "kind": "jjk",
+      "key": "cleave"
+    }
+  },
+  "sk_domain_amp": {
+    "id": "sk_domain_amp",
+    "name": "Domain Amplification",
+    "nameTH": "การขยายอาณาเขตต้านเวท",
+    "type": "spell",
+    "artKey": "sk_domain_amp",
+    "cost": 2,
+    "rarity": "rare",
+    "cardClass": "curseking",
+    "text": "<b>Silence</b> an enemy, strip <b>Divine Shield</b> and <b>Infinity</b>, then deal 2 damage to it.",
+    "textTH": "<b>ใบ้</b>ศัตรู ล้าง<b>โล่ศักดิ์สิทธิ์</b>และ<b>โล่มุเก็น</b> แล้วดาเมจ 2 ใส่เป้าหมาย",
+    "art": {
+      "icon": "sunshield",
+      "c1": "#8fe8ff",
+      "c2": "#2a0610"
+    },
+    "target": "enemy",
+    "effect": {
+      "kind": "jjk",
+      "key": "amp"
+    }
+  },
+  "sk_uraume": {
+    "id": "sk_uraume",
+    "name": "Uraume - Frost Calm",
+    "nameTH": "อุราอุเมะ - เยือกแข็งสงบนิ่ง",
+    "type": "minion",
+    "artKey": "sk_uraume",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "curseking",
+    "text": "<b>Arrival:</b> <b>Freeze</b> an enemy minion and its neighbors.",
+    "textTH": "<b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรูและตัวข้างเคียง",
+    "art": {
+      "icon": "frost",
+      "c1": "#d0f8ff",
+      "c2": "#123848"
+    },
+    "atk": 4,
+    "hp": 5,
+    "elem": "water",
+    "battlecry": {
+      "kind": "jjk",
+      "key": "uraume",
+      "target": "enemyMinion"
+    },
+    "tribe": "Demi-Human"
+  },
+  "sk_kamutoke": {
+    "id": "sk_kamutoke",
+    "name": "Kamutoke - Thunder Vajra",
+    "nameTH": "คามุโทเคะ - วัชระสายฟ้า",
+    "type": "weapon",
+    "artKey": "sk_kamutoke",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "curseking",
+    "text": "After your Hero attacks, deal 2 damage to a random enemy minion.",
+    "textTH": "หลังฮีโร่โจมตี ดาเมจ 2 ใส่มินเนี่ยนศัตรูแบบสุ่ม",
+    "art": {
+      "icon": "bolt",
+      "c1": "#ffe890",
+      "c2": "#221a30"
+    },
+    "atk": 4,
+    "durability": 3,
+    "elem": "wind",
+    "afterHeroAttack": 2
+  },
+  "sk_mahito": {
+    "id": "sk_mahito",
+    "name": "Mahito - Idle Transfiguration",
+    "nameTH": "มาฮิโตะ - แปรเปลี่ยนวิญญาณ",
+    "type": "minion",
+    "artKey": "sk_mahito",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "curseking",
+    "text": "<b>Arrival:</b> Transform a damaged enemy minion into a 1/1 Transfigured Human.",
+    "textTH": "<b>ลงสนาม:</b> แปลงร่างมินเนี่ยนศัตรูที่บาดเจ็บเป็นมนุษย์ดัดแปลง 1/1",
+    "art": {
+      "icon": "hornskull",
+      "c1": "#c08aff",
+      "c2": "#1a1430"
+    },
+    "atk": 4,
+    "hp": 5,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "mahito",
+      "target": "damagedEnemyMinion"
+    },
+    "relatedCard": "sk_tok_transfigured",
+    "tribe": "Demon"
+  },
+  "sk_hanami": {
+    "id": "sk_hanami",
+    "name": "Hanami - Cursed Roots",
+    "nameTH": "ฮานามิ - รากไม้คำสาป",
+    "type": "minion",
+    "artKey": "sk_hanami",
+    "cost": 5,
+    "rarity": "rare",
+    "cardClass": "curseking",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Give adjacent minions +1/+2.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> มินเนี่ยนข้างเคียงฝั่งเรารับ +1/+2",
+    "art": {
+      "icon": "bramble",
+      "c1": "#d0a0ff",
+      "c2": "#16241a"
+    },
+    "atk": 5,
+    "hp": 6,
+    "taunt": true,
+    "battlecry": {
+      "kind": "jjk",
+      "key": "hanami"
+    },
+    "tribe": "Demon"
+  },
+  "sk_jogo": {
+    "id": "sk_jogo",
+    "name": "Jogo - Disaster Flames",
+    "nameTH": "โจโกะ - เพลิงพิบัติ",
+    "type": "minion",
+    "artKey": "sk_jogo",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "curseking",
+    "text": "<b>Arrival:</b> Deal 2 damage to ALL other minions.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 2 ใส่มินเนี่ยนอื่นทั้งหมด",
+    "art": {
+      "icon": "flame",
+      "c1": "#ffb040",
+      "c2": "#3a0c04"
+    },
+    "atk": 5,
+    "hp": 5,
+    "elem": "fire",
+    "battlecry": {
+      "kind": "jjk",
+      "key": "jogo"
+    },
+    "tribe": "Demon"
+  },
+  "sk_agito": {
+    "id": "sk_agito",
+    "name": "Merged Beast Agito",
+    "nameTH": "สัตว์อสูรหลอมรวม อากิโตะ",
+    "type": "minion",
+    "artKey": "sk_agito",
+    "cost": 6,
+    "rarity": "epic",
+    "cardClass": "curseking",
+    "text": "<b>Taunt</b>. <b>Lifesteal</b>. At the end of your turn, restore 3 Health to your Hero.",
+    "textTH": "<b>ยั่วยุ</b> <b>ดูดเลือด</b> จบเทิร์นของคุณ ฟื้นฟูฮีโร่เรา 3",
+    "art": {
+      "icon": "drake",
+      "c1": "#ffe8a0",
+      "c2": "#1c1c28"
+    },
+    "atk": 5,
+    "hp": 7,
+    "taunt": true,
+    "lifesteal": true,
+    "endTurn": {
+      "kind": "heal",
+      "selfHero": true,
+      "amount": 3
+    },
+    "tribe": "Brute"
+  },
+  "sk_mahoraga": {
+    "id": "sk_mahoraga",
+    "name": "Mahoraga - Eight-Handled Sword",
+    "nameTH": "มาโฮราก้า - แม่ทัพศักดิ์สิทธิ์",
+    "type": "minion",
+    "artKey": "sk_mahoraga",
+    "cost": 7,
+    "rarity": "legend",
+    "cardClass": "curseking",
+    "text": "Whenever this survives damage, gain +2/+2 and <b>Divine Shield</b>.",
+    "textTH": "ทุกครั้งที่รอดจากดาเมจ รับ +2/+2 และ<b>โล่ศักดิ์สิทธิ์</b>",
+    "art": {
+      "icon": "golem",
+      "c1": "#ffe9a8",
+      "c2": "#2a2a38"
+    },
+    "atk": 6,
+    "hp": 8,
+    "adapt": 2,
+    "tribe": "Brute"
+  },
+  "sk_fuga": {
+    "id": "sk_fuga",
+    "name": "Divine Flame: Furnace (Fuga)",
+    "nameTH": "เพลิงเทพ: เปิดเตา (ฟูกะ)",
+    "type": "spell",
+    "artKey": "sk_fuga",
+    "cost": 7,
+    "rarity": "legend",
+    "cardClass": "curseking",
+    "text": "Deal 5 damage to ALL enemies. If you cast Dismantle and Cleave this match, deal 9 instead.",
+    "textTH": "ดาเมจ 5 ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Dismantle และ Cleave ในแมตช์นี้ ดาเมจ 9 แทน",
+    "art": {
+      "icon": "flame",
+      "c1": "#ffb84a",
+      "c2": "#3a0a02"
+    },
+    "vfx": "vfx_sk_fuga",
+    "elem": "fire",
+    "effect": {
+      "kind": "jjk",
+      "key": "fuga"
+    }
+  },
+  "sk_world_slash": {
+    "id": "sk_world_slash",
+    "name": "World Cutting Slash",
+    "nameTH": "ฟันผ่ามิติ",
+    "type": "spell",
+    "artKey": "sk_world_slash",
+    "cost": 8,
+    "rarity": "legend",
+    "cardClass": "curseking",
+    "text": "Destroy an enemy minion. Deal 6 <b>Piercing</b> damage to the enemy Hero, even through <b>Infinity</b>.",
+    "textTH": "ทำลายมินเนี่ยนศัตรู 1 ตัว และดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ฮีโร่ศัตรู ทะลุแม้<b>โล่มุเก็น</b>",
+    "art": {
+      "icon": "blade",
+      "c1": "#ff9aa8",
+      "c2": "#0c0812"
+    },
+    "vfx": "vfx_sk_world_slash",
+    "target": "enemyMinion",
+    "targetOptional": true,
+    "effect": {
+      "kind": "jjk",
+      "key": "world_slash"
+    }
+  },
+  "sk_malevolent_shrine": {
+    "id": "sk_malevolent_shrine",
+    "name": "Domain Expansion: Malevolent Shrine",
+    "nameTH": "กางอาณาเขต: อารามสงฆ์ซ่อนมาร",
+    "type": "spell",
+    "artKey": "sk_malevolent_shrine",
+    "cost": 9,
+    "rarity": "legend",
+    "cardClass": "curseking",
+    "text": "Deal 3 damage to ALL enemies (+1 per 2 <b>Cursed Fingers</b>). Repeats at the end of your next 2 turns.",
+    "textTH": "ดาเมจ 3 ใส่ศัตรูทั้งหมด (+1 ต่อ<b>นิ้วคำสาป</b> 2) และทำซ้ำตอนจบเทิร์นของคุณอีก 2 เทิร์น",
+    "art": {
+      "icon": "crown",
+      "c1": "#ff6a6a",
+      "c2": "#2a0206"
+    },
+    "effect": {
+      "kind": "jjk",
+      "key": "shrine"
+    }
+  },
+  "jjk_tok_divine_dog": {
+    "id": "jjk_tok_divine_dog",
+    "name": "Divine Dog",
+    "nameTH": "สุนัขศักดิ์สิทธิ์",
+    "type": "minion",
+    "artKey": "jjk_megumi",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "limitless",
+    "text": "<b>Rush</b>.",
+    "textTH": "<b>จู่โจม</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#f0f4ff",
+      "c2": "#1b1c3a"
+    },
+    "token": true,
+    "atk": 1,
+    "hp": 1,
+    "rush": true,
+    "tribe": "Brute"
+  },
+  "sk_tok_rabbit": {
+    "id": "sk_tok_rabbit",
+    "name": "Shadow Rabbit",
+    "nameTH": "กระต่ายเงา",
+    "type": "minion",
+    "artKey": "sk_rabbit_escape",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "<b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#e6f4ff",
+      "c2": "#18283a"
+    },
+    "token": true,
+    "atk": 1,
+    "hp": 1,
+    "taunt": true,
+    "tribe": "Brute"
+  },
+  "sk_tok_transfigured": {
+    "id": "sk_tok_transfigured",
+    "name": "Transfigured Human",
+    "nameTH": "มนุษย์ดัดแปลง",
+    "type": "minion",
+    "artKey": "sk_mahito",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "curseking",
+    "text": "",
+    "textTH": "",
+    "art": {
+      "icon": "golem",
+      "c1": "#c08aff",
+      "c2": "#1a1430"
+    },
+    "token": true,
+    "atk": 1,
+    "hp": 1,
+    "tribe": "Demi-Human"
   }
 }

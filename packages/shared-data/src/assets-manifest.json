@@ -236,7 +236,45 @@
     "art_rz_true_plan": "/assets/rz/true_plan.webp",
     "art_rz_satella": "/assets/rz/satella.webp",
     "art_rz_reinhard": "/assets/rz/reinhard.webp",
-    "art_rz_final_loop": "/assets/rz/final_loop.webp"
+    "art_rz_final_loop": "/assets/rz/final_loop.webp",
+    "art_jjk_six_eyes": "/assets/jjk/art_jjk_six_eyes.webp",
+    "jjk_infinity": "/assets/jjk/card_jjk_infinity.webp",
+    "jjk_blue": "/assets/jjk/card_jjk_blue.webp",
+    "jjk_red": "/assets/jjk/card_jjk_red.webp",
+    "jjk_hollow_purple": "/assets/jjk/card_jjk_hollow_purple.webp",
+    "jjk_unlimited_void": "/assets/jjk/card_jjk_unlimited_void.webp",
+    "jjk_gojo_awakened": "/assets/jjk/card_jjk_gojo_awakened.webp",
+    "jjk_02s_domain": "/assets/jjk/card_jjk_02s_domain.webp",
+    "jjk_black_flash": "/assets/jjk/card_jjk_black_flash.webp",
+    "jjk_rct": "/assets/jjk/card_jjk_rct.webp",
+    "jjk_simple_domain": "/assets/jjk/card_jjk_simple_domain.webp",
+    "jjk_yuji": "/assets/jjk/card_jjk_yuji.webp",
+    "jjk_megumi": "/assets/jjk/card_jjk_megumi.webp",
+    "jjk_nobara": "/assets/jjk/card_jjk_nobara.webp",
+    "jjk_maki": "/assets/jjk/card_jjk_maki.webp",
+    "jjk_inumaki": "/assets/jjk/card_jjk_inumaki.webp",
+    "jjk_nanami": "/assets/jjk/card_jjk_nanami.webp",
+    "jjk_todo": "/assets/jjk/card_jjk_todo.webp",
+    "jjk_yuta": "/assets/jjk/card_jjk_yuta.webp",
+    "art_suk_dismantle": "/assets/sk/art_suk_dismantle.webp",
+    "sk_finger": "/assets/sk/card_sk_finger.webp",
+    "sk_dismantle": "/assets/sk/card_sk_dismantle.webp",
+    "sk_cleave": "/assets/sk/card_sk_cleave.webp",
+    "sk_fuga": "/assets/sk/card_sk_fuga.webp",
+    "sk_malevolent_shrine": "/assets/sk/card_sk_malevolent_shrine.webp",
+    "sk_world_slash": "/assets/sk/card_sk_world_slash.webp",
+    "sk_binding_vow": "/assets/sk/card_sk_binding_vow.webp",
+    "sk_kamutoke": "/assets/sk/card_sk_kamutoke.webp",
+    "sk_mahoraga": "/assets/sk/card_sk_mahoraga.webp",
+    "sk_uraume": "/assets/sk/card_sk_uraume.webp",
+    "sk_finger_bearer": "/assets/sk/card_sk_finger_bearer.webp",
+    "sk_nue": "/assets/sk/card_sk_nue.webp",
+    "sk_mahito": "/assets/sk/card_sk_mahito.webp",
+    "sk_jogo": "/assets/sk/card_sk_jogo.webp",
+    "sk_hanami": "/assets/sk/card_sk_hanami.webp",
+    "sk_agito": "/assets/sk/card_sk_agito.webp",
+    "sk_rabbit_escape": "/assets/sk/card_sk_rabbit_escape.webp",
+    "sk_domain_amp": "/assets/sk/card_sk_domain_amp.webp"
   },
   "PORTRAITS": {
     "swordsman": "/assets/swordsman.webp",
@@ -303,7 +341,9 @@
     "boss_beelzebub": "/assets/card_art_deviruchi.webp",
     "boss_entweihen": "/assets/card_art_entweihen.webp",
     "boss_naght": "/assets/card_art_naght_sieger.webp",
-    "returner": "/assets/rz/hero_subaru.webp"
+    "returner": "/assets/rz/hero_subaru.webp",
+    "limitless": "/assets/jjk/hero_gojo.webp",
+    "curseking": "/assets/sk/hero_sukuna.webp"
   },
   "BOARDS": {
     "prontera": "/assets/board_prontera.webp",
@@ -340,6 +380,58 @@
     "portrait_sorcerer.webp",
     "portrait_soul_linker.webp",
     "portrait_soul_reaper.webp",
-    "portrait_sura.webp"
-  ]
+    "portrait_sura.webp",
+    "hero_gojo.webp",
+    "hero_sukuna.webp",
+    "card_jjk_yuta.webp",
+    "card_jjk_gojo_awakened.webp",
+    "card_jjk_hollow_purple.webp",
+    "card_jjk_unlimited_void.webp",
+    "card_sk_mahoraga.webp",
+    "card_sk_fuga.webp",
+    "card_sk_world_slash.webp",
+    "card_sk_malevolent_shrine.webp"
+  ],
+  "VFX_SPRITES": {
+    "vfx_jjk_blue": {
+      "file": "/assets/vfx/vfx_jjk_blue.webp",
+      "nativeAlpha": true,
+      "description": "Imploding sapphire gravity vortex for Lapse: Blue"
+    },
+    "vfx_jjk_red": {
+      "file": "/assets/vfx/vfx_jjk_red.webp",
+      "nativeAlpha": true,
+      "description": "Explosive crimson shockwave orb for Reversal: Red"
+    },
+    "vfx_jjk_purple": {
+      "file": "/assets/vfx/vfx_jjk_purple.webp",
+      "nativeAlpha": true,
+      "description": "Cataclysmic violet-black spatial lightning orb for Hollow Purple"
+    },
+    "vfx_jjk_black_flash": {
+      "file": "/assets/vfx/vfx_jjk_black_flash.webp",
+      "nativeAlpha": true,
+      "description": "Jagged black-and-crimson spatial lightning impact for Black Flash"
+    },
+    "vfx_sk_dismantle": {
+      "file": "/assets/vfx/vfx_sk_dismantle.webp",
+      "nativeAlpha": true,
+      "description": "Razor-sharp white-and-crimson slash arcs for Dismantle"
+    },
+    "vfx_sk_cleave": {
+      "file": "/assets/vfx/vfx_sk_cleave.webp",
+      "nativeAlpha": true,
+      "description": "Lethal crimson spiderweb grid cut burst for Cleave"
+    },
+    "vfx_sk_fuga": {
+      "file": "/assets/vfx/vfx_sk_fuga.webp",
+      "nativeAlpha": true,
+      "description": "Incandescent solar-crimson thermobaric vortex for Divine Flame: Fuga"
+    },
+    "vfx_sk_world_slash": {
+      "file": "/assets/vfx/vfx_sk_world_slash.webp",
+      "nativeAlpha": true,
+      "description": "Cataclysmic diagonal spatial rift slash for World Cutting Slash"
+    }
+  }
 }

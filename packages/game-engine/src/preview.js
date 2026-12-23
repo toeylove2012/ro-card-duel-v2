@@ -3,6 +3,7 @@ import { playCard, usePower, attack, activateLocation } from './actions.js';
 import { createSeededRng } from './rng.js';
 import { shuffle, foe, sameRef, findMinion, spellBonus } from './state.js';
 import { GAME_RULES } from './rules.js';
+import { shrineDamage } from './jjk.js';
 import { memoryActive } from './returner.js';
 
 // ---------- UI previews (pure: simulate on a throwaway copy, never mutate g) ----------
@@ -82,6 +83,7 @@ const SPELL_NUMBERS = {
   damageAndMulti: (e) => [e.amount, e.hitAmt || e.amount], freezeEnemy: (e) => (e.all && e.amount ? [e.amount] : []), randomMulti: (e) => [e.hits], tetraVortex: (e) => [e.hits || 4], unlimit: (e) => [e.hitAmt || 1],
   asuraStrike: (e) => [e.base || 4], acidDemo: (e) => [e.base || 3], shatterArmor: (e) => [e.amount || 3], divestWeapon: (e) => [e.fallbackDmg || 3],
   spendZenyDmg: (e) => [e.base], spendZenyAoE: (e) => [e.base], spendCoinsAoE: (e) => [e.base], spendCoinsDmg: (e) => [e.base, e.base + e.bonus], spendCoinsMulti: (e) => [e.minHits],
+  jjk: (e) => ({ black_flash: [2, 4], blue: [3, 1], red: [4, 2], flash_domain: [2], purple: [6, 10], dismantle: [2], cleave: [4, 6], amp: [2], fuga: [5, 9], world_slash: [6] })[e.key] || [],
   rz: (e) => ({ el_minya: [3, 5], shamac: [2] })[e.key] || []
 };
 // [{ base, now }] for a card (or Hero Power) as `side` would play it now; empty when it prints no such number
@@ -91,6 +93,7 @@ export function liveNumbers(g, side, d) {
     const spent = g.players[side].totalMemorySpent + (d.memory && memoryActive(g, side, d) ? d.memory : 0);
     return [{ base: GAME_RULES.FINAL_LOOP_BASE, now: Math.min(GAME_RULES.FINAL_LOOP_CAP, GAME_RULES.FINAL_LOOP_BASE + spent) }];
   }
+  if (e.kind === 'jjk' && e.key === 'shrine') return [{ base: 3, now: shrineDamage(g.players[side]) + spellBonus(g, side) }];
   if (d.type !== 'spell' && !e.isSpell) return [];
   const list = SPELL_NUMBERS[e.kind], sd = spellBonus(g, side);
   return list ? list(e).map((base) => ({ base, now: base + sd })) : [];
