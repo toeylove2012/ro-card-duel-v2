@@ -28,7 +28,7 @@ const CSS = `
 .cs-grid{--w:148px;--gx:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:22px var(--gx);padding:12px 4px;margin:0 auto;max-width:calc(var(--per,5) * var(--w) + (var(--per,5) - 1) * var(--gx))}
 .dz .cs-arch{all:unset;box-sizing:border-box;position:relative;width:148px;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:transform .2s;outline:none}
 .cs-arch .cs-frame{position:relative;width:148px;height:184px;border-radius:74px 74px 12px 12px;overflow:hidden;padding:6px;background:linear-gradient(180deg,#fff1b0,#d6a33c 30%,#8a5a14 62%,#f5d27a 100%);box-shadow:0 0 0 2px #3a0610,0 10px 22px #000c,inset 0 2px 0 #fff8d0,inset 0 -2px 0 #5a3408}
-.cs-arch .cs-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 22px #000;filter:saturate(1.05)}
+.cs-arch .cs-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 32%;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 22px #000}
 .cs-arch .cs-frame::after{content:'';position:absolute;inset:6px;border-radius:68px 68px 8px 8px;box-shadow:inset 0 0 24px 6px #000b;pointer-events:none}
 .cs-arch .cs-name{margin-top:-4px;z-index:2;min-width:120px;padding:5px 10px;text-align:center;font:900 14px/1.1 Georgia,'Noto Sans Thai',serif;letter-spacing:.5px;color:#fff;background:linear-gradient(180deg,#2b0610,#14020a);border:2px solid #d6a33c;border-radius:6px;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #000a}
 .cs-arch .cs-prog{margin-top:4px;font:700 11px system-ui,'Noto Sans Thai',sans-serif;color:#ffd79a;text-shadow:0 1px 2px #000}

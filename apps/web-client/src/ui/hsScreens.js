@@ -287,7 +287,7 @@ const CSS = `
 .hs-wood .hp-deck.empty{cursor:default;background:#00000033;border:2px dashed #b8862c55;box-shadow:none}
 .hs-wood .hp-deck:not(.empty):hover{transform:translateY(-3px)}
 .hs-wood .hp-deck .hp-banner{width:100%;flex:1 1 auto;min-height:62px;overflow:hidden;border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,100% 94%,50% 100%,0 94%)}
-.hs-wood .hp-deck .hp-banner img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.hs-wood .hp-deck .hp-banner img{width:100%;height:100%;object-fit:cover;object-position:center 24%}
 .hs-wood .hp-deck .hp-dname{flex:none}
 .hs-wood .hp-deck .hp-dname{margin:6px 8px 20px;text-align:center;font:800 13px/1.15 Georgia,'Noto Sans Thai',serif;color:#fff;text-shadow:0 1px 2px #000;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hs-wood .hp-deck .hp-medal{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #e8b94a;background:#1a0408;box-shadow:0 2px 6px #000}
@@ -303,7 +303,7 @@ const CSS = `
 .hs-wood .hp-mode.on{background:linear-gradient(180deg,#2d6fb5,#163a66);color:#fff;box-shadow:0 0 12px #5cc8ff88}
 .hs-wood .hp-hero{position:relative;margin-top:6px}
 .hs-wood .hp-arch{display:block;width:210px;height:262px;border-radius:105px 105px 14px 14px;overflow:hidden;padding:7px;background:linear-gradient(180deg,#fff1b0,#d6a33c 30%,#8a5a14 62%,#f5d27a);box-shadow:0 0 0 2px #2a1708,0 12px 26px #000c}
-.hs-wood .hp-arch img{width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:98px 98px 9px 9px;display:block}
+.hs-wood .hp-arch img{width:100%;height:100%;object-fit:cover;object-position:center 32%;border-radius:98px 98px 9px 9px;display:block}
 .hs-wood .hp-hero.golden .hp-arch{background:linear-gradient(115deg,transparent 0 46%,rgba(255,250,224,.95) 48%,rgba(255,231,150,.45) 49%,transparent 50.5%) -160% 0/260% 100% no-repeat,linear-gradient(180deg,#fff3b8 0%,#f7d56b 10%,#c88f22 30%,#6b4208 52%,#4a2c04 62%,#c88f22 78%,#f7d56b 92%,#a8721a 100%);box-shadow:0 0 0 2px #2a1708,inset 0 0 0 1.5px #fff3b8,0 0 24px 6px rgba(200,143,34,.6),0 12px 26px #000c;animation:hsGoldSweep 7.5s cubic-bezier(.5,0,.4,1) infinite}
 @keyframes hsGoldSweep{0%,72%{background-position:-160% 0,0 0}100%{background-position:260% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.hs-wood .hp-hero.golden .hp-arch{animation:none}}
@@ -366,7 +366,7 @@ const CSS = `
 .hs-wood .hb-sidehead{font:900 20px Georgia,'Noto Sans Thai',serif;color:#ffe7a8;text-align:center;padding:4px;border-bottom:2px solid #b8862c55}
 .hs-wood .hb-decks{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1}
 .hs-wood .hb-deckrow{all:unset;box-sizing:border-box;cursor:pointer;position:relative;height:52px;border-radius:8px;overflow:hidden;border:2px solid #d6a33c;background:var(--cc);display:flex;align-items:center}
-.hs-wood .hb-deckrow img{position:absolute;right:0;top:0;width:60%;height:100%;object-fit:cover;object-position:center 22%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.hs-wood .hb-deckrow img{position:absolute;right:0;top:0;width:60%;height:100%;object-fit:cover;object-position:center 24%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
 .hs-wood .hb-deckrow .hb-dn{position:relative;z-index:1;padding-left:10px;font:800 14px Georgia,'Noto Sans Thai',serif;color:#fff;text-shadow:0 1px 3px #000;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .hs-wood .hb-deckrow .hb-dc{position:absolute;right:6px;bottom:4px;z-index:1;font:800 10.5px system-ui;background:#000a;color:#fff;border-radius:6px;padding:0 5px}.hs-wood .hb-dc.warn{color:#ffcf6a}
 .hs-wood .hb-deckrow:hover{filter:brightness(1.15)}
@@ -375,7 +375,7 @@ const CSS = `
 .hs-wood .hb-slot{height:52px;border-radius:8px;border:2px dashed #b8862c44}
 .hs-wood .hb-sidefoot{display:flex;justify-content:space-between;align-items:center;gap:6px;font:700 13px system-ui,'Noto Sans Thai',sans-serif;flex-wrap:wrap}
 .hs-wood .hb-edithead{position:relative;height:64px;border-radius:8px;overflow:hidden;border:2px solid #d6a33c;background:var(--cc);display:flex;align-items:flex-end;padding:6px}
-.hs-wood .hb-edithead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:.55}
+.hs-wood .hb-edithead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;opacity:.55}
 .hs-wood .hb-nameinput{position:relative;width:100%;padding:5px 8px;border-radius:6px;border:1.5px solid #ffe7a8;background:#000a;color:#fff;font:800 14px Georgia,'Noto Sans Thai',serif}
 .hs-wood .hb-count{position:relative;height:20px;border-radius:10px;background:#00000066;overflow:hidden}
 .hs-wood .hb-count i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c98a12,#ffd76a)}.hs-wood .hb-count.ok i{background:linear-gradient(90deg,#2f8045,#7bd88a)}
@@ -475,7 +475,7 @@ const CSS = `
 .hs-wood .hp-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;align-content:start;flex:none;gap:36px 18px;padding:6px 4px 0}
 .hs-wood .hp-deck{display:block;min-height:0;aspect-ratio:1.9/1;border-radius:10px;border:3px solid #d6a33c;background:#2a0a10;box-shadow:0 5px 12px #000b,inset 0 0 0 1px #fff3}
 .hs-wood .hp-deck .hp-banner{position:absolute;left:0;right:0;top:0;bottom:30px;min-height:0;height:auto;border-radius:7px 7px 0 0;clip-path:none}
-.hs-wood .hp-deck .hp-banner img{object-position:center 22%}
+.hs-wood .hp-deck .hp-banner img{object-position:center 24%}
 .hs-wood .hp-deck .hp-dname{position:absolute;left:0;right:0;bottom:0;height:30px;margin:0!important;padding:0 10px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,#6a1626,#2c0509);border-top:2px solid #d6a33c;border-radius:0 0 7px 7px;font:800 13px/1 Georgia,'Noto Sans Thai',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
 .hs-wood .hp-deck .hp-medal{bottom:-27px;top:auto;left:50%;transform:translateX(-50%);width:32px;height:32px;border:2.5px solid #e8b94a;z-index:2}

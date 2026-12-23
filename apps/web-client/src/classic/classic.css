@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer}
 .hero{position:absolute;width:152px;height:166px;z-index:8}
 #hero-1{left:724px;top:14px}#hero-0{left:724px;top:622px}
 .hero-frame{position:absolute;left:6px;top:4px;width:140px;height:146px;border-radius:50% 50% 44% 44%/50% 50% 46% 46%;overflow:hidden;border:5px solid var(--gold);box-shadow:0 0 0 3px #2e1d0a,0 12px 26px #000d,inset 0 0 24px #0008;transition:border-color .25s,box-shadow .25s;background:#1a120a}
-.hero-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.hero-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
 .hero-frame::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 18px #00000077;pointer-events:none}
 .hero.tier-2 .hero-frame{border-color:#72c8ff;box-shadow:0 0 0 3px #122d52,0 0 22px 4px #44b0ff77,0 12px 26px #000d}
 .hero.tier-3 .hero-frame{border-color:#f6b8ff;box-shadow:0 0 0 3px #3d1052,0 0 28px 7px #d96aff99,0 12px 26px #000d}
@@ -395,14 +395,14 @@ button{font-family:inherit;cursor:pointer}
 .roster-btn.active{border-color:#ffe082;background:linear-gradient(180deg,#3d2b15f0,#1c130af5);box-shadow:0 0 0 2px #ffd35a55,0 0 28px #ffb83366}
 .rb-img{width:92px;height:92px;border-radius:50%;overflow:hidden;border:3px solid var(--gold2);box-shadow:0 6px 14px #000b;background:#1a120a}
 .roster-btn.active .rb-img{border-color:#ffe48f;box-shadow:0 0 16px #ffb83388}
-.rb-img img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.rb-img img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
 .rb-name{font:800 14.5px Georgia,'Noto Sans Thai',serif;color:#ffe9b0}
 .rb-sub{font:600 10px system-ui,'Noto Sans Thai',sans-serif;color:#9fd8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 .showcase{background:linear-gradient(180deg,#1c140df2,#0e0a07f8);border:2px solid #d9b46a77;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:11px;box-shadow:inset 0 0 30px #0009}
 .sc-top{display:flex;align-items:center;gap:14px}
 .sc-portrait{width:104px;height:104px;flex:0 0 104px;border-radius:50%;overflow:hidden;border:4px solid var(--gold);box-shadow:0 0 24px #ffb83355,0 8px 18px #000c}
-.sc-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.sc-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
 .sc-meta{min-width:0;flex:1;text-align:left}
 .sc-name{font:900 26px Georgia,'Noto Sans Thai',serif;color:#fff0be;line-height:1.1}
 .sc-path{font:700 12.5px system-ui,'Noto Sans Thai',sans-serif;color:#8ad4ff;margin-top:3px}
@@ -913,7 +913,7 @@ button{font-family:inherit;cursor:pointer}
 .ds-hero-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(180deg,#21170ff2,#120c08f8);border:2px solid #d9b46a66;box-shadow:inset 0 0 24px #0008}
 .ds-hero-left{display:flex;align-items:center;gap:14px;min-width:0}
 .ds-portrait{width:64px;height:64px;flex:0 0 64px;border-radius:50%;overflow:hidden;border:3px solid var(--gold);box-shadow:0 4px 14px #000b}
-.ds-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.ds-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 32%}
 .ds-hname{font:900 22px Georgia,'Noto Sans Thai',serif;color:#ffeab5;display:flex;align-items:center;gap:10px}
 .ds-hpath{font:600 12.5px system-ui,'Noto Sans Thai',sans-serif;color:#9fd8ff;margin-top:2px}
 .ds-hpower{font:600 12px system-ui,'Noto Sans Thai',sans-serif;color:#d8c5a0;margin-top:3px}
@@ -985,7 +985,7 @@ button{font-family:inherit;cursor:pointer}
 #jobBranchModal .jb-head{display:flex;align-items:center;gap:12px}
 #jobBranchModal .jb-port{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #eab308;flex:0 0 64px;box-shadow:0 4px 12px #000a}
 #jobBranchModal .jb-card.branch-b .jb-port{border-color:#38bdf8}
-#jobBranchModal .jb-port img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+#jobBranchModal .jb-port img{width:100%;height:100%;object-fit:cover;object-position:center 32%}
 #jobBranchModal .jb-badge{display:inline-block;font:800 10px/1 system-ui,'Noto Sans Thai',sans-serif;letter-spacing:.8px;padding:3px 8px;border-radius:8px;background:rgba(251,191,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.45);margin-bottom:4px}
 #jobBranchModal .jb-card.branch-b .jb-badge{background:rgba(56,189,248,.16);color:#bae6fd;border-color:rgba(56,189,248,.45)}
 #jobBranchModal .jb-name{font:900 20px/1.15 Georgia,'Noto Sans Thai',serif;color:#fff4d2}
@@ -2137,7 +2137,7 @@ button{font-family:inherit;cursor:pointer}
 .mi-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2c1f0eee 0%,#0d0a0cf5 55%,#050406 100%)}.mi-stage{position:absolute;inset:0}
 .mi-hero{position:absolute;top:50%;width:min(31vw,48vh);display:flex;flex-direction:column;align-items:center;gap:2.2vh}.mi-hero.l{right:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}.mi-hero.r{left:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}
 .mi-hero span{display:block;width:100%;aspect-ratio:.86;border-radius:50% 50% 14px 14px/42% 42% 10px 10px;overflow:hidden;border:5px solid #e8c476;box-shadow:0 0 0 4px #2a1806,0 0 40px #ffb54a66,0 20px 40px #000}.mi-hero.boss span{border-color:#e2503c;box-shadow:0 0 0 4px #2a0806,0 0 46px #ff3a2a88,0 20px 40px #000}
-.mi-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}.mi-hero b{font:900 clamp(18px,3.1vw,40px)/1.1 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffeec4;text-shadow:0 3px 5px #000;text-align:center;transition:opacity .12s}
+.mi-hero img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}.mi-hero b{font:900 clamp(18px,3.1vw,40px)/1.1 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffeec4;text-shadow:0 3px 5px #000;text-align:center;transition:opacity .12s}
 .mi-vs{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:3}.mi-vs i{display:grid;place-items:center;width:clamp(74px,11vw,140px);aspect-ratio:1;rotate:45deg;background:linear-gradient(135deg,#fff1ba,#c78b2c 45%,#6e4410);border:4px solid #2a1806;box-shadow:0 0 0 3px #e8c476,0 0 46px #ffb54a;font-size:0}
 .mi-vs i::after{content:'VS';rotate:-45deg;font:900 clamp(30px,5vw,64px)/1 'RO Card',Georgia,serif;color:#2a1405;text-shadow:0 2px 0 #ffe9a8}
 .mi-sparks{position:absolute;left:50%;top:48%}.mi-sparks i{position:absolute;width:26px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffd98a,#fff);opacity:0;transform:rotate(var(--a)) translateX(30px)}#matchIntro.hit .mi-sparks i{animation:miSpark .55s ease-out}@keyframes miSpark{0%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scaleX(.4)}}

@@ -4,7 +4,7 @@ const BUILD = '__BUILD__';
 const SHELL = [/*__SHELL__*/];
 const MEDIA = [/*__MEDIA__*/];
 const SHELL_CACHE = 'ro-shell-' + BUILD;   // new every deploy (hashed JS/CSS)
-const MEDIA_CACHE = 'ro-media-v7';         // kept across deploys; bump when an image is replaced in place
+const MEDIA_CACHE = 'ro-media-v8';         // kept across deploys; bump when an image is replaced in place
 const FONT_CACHE = 'ro-fonts-v1';
 const KEEP = [SHELL_CACHE, MEDIA_CACHE, FONT_CACHE];
 const isMedia = (u) => /\.(webp|png|jpe?g|gif|svg|mp3|ogg|wav)$/i.test(u.pathname);
