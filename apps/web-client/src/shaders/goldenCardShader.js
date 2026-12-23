@@ -3,12 +3,13 @@
 // ONE shared offscreen WebGL context renders every golden art frame; each frame on screen gets a cheap
 // 2D <canvas class="golden-art-canvas"> laid exactly over its <img>, and the shared GL canvas is blitted
 // into it. What moves comes from the art's motion map (assets/motion/<name>.webp, made by tools/make_motion_maps.py):
-//   a) Depth   : the figure is near, the sky is far; a slow camera drifts between them (2.5D, like a window you can look around in).
-//   b) Stream  : fire, magic, storms and brushwork flow without end along their own brush strokes; the figure stays sharp.
-//   c) Light   : the painted light sources breathe and flicker, and light up the edge of the figure.
-//   d) Weather : one recipe per element, half of it behind the figure: embers, snow, lightning, light shafts, fog, spores, wind, gold dust.
+//   The painting itself never moves and is never redrawn: the <img> stays as sharp as on a normal card, and the canvas over it is
+//   transparent except for what is alive. No camera, no zoom, no drift of the whole picture (that blurred it and made people seasick).
+//   a) Energy  : only fire, magic and lightning IN the picture lick and shimmer, in place, along their own brush strokes.
+//   b) Light   : a slow glow travels through those same places.
+//   c) Weather : one quiet recipe per element, mostly behind the figure: embers, snow, a distant flash, light shafts, low fog, leaves, dust.
 //                Which one: golden-kinds.json (per art, because the picture decides, not the card type).
-//   e) Glint   : a gold glint crosses the art now and then.
+//   d) Glint   : a gold glint crosses the art now and then.
 // A new card needs nothing but its art, one run of the tool and a word in golden-kinds.json; without a map it still gets (d) and (e).
 // The loop only draws frames that are on screen, stops when the tab is hidden, never runs with
 // prefers-reduced-motion, and if WebGL (or the texture) is unavailable the plain <img> simply stays.
@@ -59,55 +60,40 @@ float bolt(vec2 q, float x, float k){ float y = q.y * 5.0; float w = (noise(vec2
 
 void main(){
   float t = u_time, s = u_seed; int k = int(u_kind + 0.5);
-  vec2 uv = v_uv, q = vec2(uv.x, uv.y * u_aspect); // q: square units
-  vec2 a0 = u_off + (0.5 + (uv - 0.5) * 0.93) * u_scale; // a little closer than the picture, so that the camera has room
+  vec2 uv = v_uv, q = vec2(uv.x, uv.y * u_aspect), a = u_off + uv * u_scale; // exactly where the <img> shows it. q: square units
+  vec3 F = flowAt(a), D = deepAt(a), tint = u_tint; float d = D.r, L = D.g, back = 1.0 - smoothstep(0.3, 0.65, d);
+  vec2 dir = vec2(F.r - 0.5, 0.5 - F.g) * 2.0; vec4 o = vec4(0.0); // premultiplied: rgb with alpha 0 only adds light
 
-  // a) camera: the far moves one way, the near the other, and the figure breathes towards you
-  vec2 cam = vec2(sin(t * 0.62 + s), 0.55 * sin(t * 0.47 + s * 2.3)) * 0.026 * u_scale; float dolly = 0.5 + 0.5 * sin(t * 0.41 + s * 1.7);
-  float d = deepAt(a0).r; vec2 a = a0 + cam * (0.42 - d); d = deepAt(a).r; vec2 mid = u_off + 0.5 * u_scale;
-  a = a0 + cam * (0.42 - d) - (a0 - mid) * d * 0.035 * dolly;
-  // cloth and hair: the edge of the figure sways, its middle does not
-  float rim = d * (1.0 - d) * 4.0; a += vec2(sin(a.y * 13.0 + t * 1.5 + s), cos(a.x * 11.0 + t * 1.2)) * 0.0042 * rim;
+  // a) energy: moves in place, only inside the light, and not at all at its border, so nothing ghosts
+  float m = smoothstep(0.16, 0.5, L) * (1.0 - 0.6 * d);
+  if (m > 0.01) { float up = k == 1 ? 1.5 : 0.8; vec2 w = a * vec2(15.0, 11.0) - dir * t * up;
+    vec2 off = (dir * (noise(w) - 0.5) * 1.5 + vec2(-dir.y, dir.x) * (noise(w * 1.6 + 7.0) - 0.5)) * 0.02 * m; vec2 px = u_scale * 0.0035, b = a + off;
+    vec3 c = tex(b); c += (c * 4.0 - tex(b + vec2(px.x, 0.0)) - tex(b - vec2(px.x, 0.0)) - tex(b + vec2(0.0, px.y)) - tex(b - vec2(0.0, px.y))) * 0.16; // keeps the brush strokes crisp
+    float al = smoothstep(0.0, 0.05, m); o = vec4(clamp(c, 0.0, 1.0) * al, al); }
 
-  // b) the stream: two copies of the picture slide along the strokes and take turns, so it never ends and never jumps
-  vec3 F = flowAt(a); vec3 D = deepAt(a); float L = D.g; vec2 dir = vec2(F.r - 0.5, 0.5 - F.g) * 2.0;
-  float speed = k == 1 ? 0.62 : k == 3 ? 0.7 : k == 7 ? 0.55 : k == 2 ? 0.42 : 0.33, reach = (k == 1 ? 0.085 : k == 2 || k == 7 ? 0.075 : 0.06) * F.b;
-  if (k == 1) a.x += (noise(vec2(a.x * 13.0, a.y * 8.0 - t * 1.9)) - 0.5) * 0.02 * L;
-  float ph = t * speed + noise(a * 2.6) * 0.6, f1 = fract(ph), f2 = fract(ph + 0.5);
-  vec3 col = mix(tex(a - dir * reach * (f1 - 0.5)), tex(a - dir * reach * (f2 - 0.5)), abs(2.0 * f1 - 1.0));
+  // b) light: a slow glow running along the strokes
+  vec3 base = tex(a); float gain = k == 2 || k == 7 ? 0.35 : k == 0 ? 0.45 : 0.75, breathe = 0.5 + 0.5 * sin(t * 0.9 + s * 5.0), run = smoothstep(0.5, 0.86, noise(a * 7.0 - dir * t * 0.7 + s));
+  o.rgb += base * L * gain * (1.0 - 0.6 * d) * (0.12 * breathe + 0.6 * run);
 
-  // c) light: breathing sources, energy running through them, and their colour on the edge of the figure
-  float flick = k == 1 ? 0.55 + 0.45 * noise(vec2(t * 5.0, s)) : 0.5 + 0.5 * sin(t * 1.7 + s * 5.0), run = smoothstep(0.45, 0.85, noise(a * 9.0 - dir * t * 1.6 + s));
-  float gain = k == 2 || k == 7 ? 0.42 : k == 0 ? 0.5 : k == 4 ? 0.7 : 1.0;
-  if (k != 1) gain *= 1.0 - 0.55 * d; // a pale face is not a lamp
-  col += col * L * gain * (0.12 + 0.34 * flick + 0.75 * run);
-  vec3 tint = u_tint;
-  col += tint * smoothstep(0.55, 1.0, rim) * (0.05 + 0.13 * flick) * (0.4 + col);
+  // c) weather
+  vec3 add = vec3(0.0); float P = 0.0;
+  if (k == 1) { P = specks(q, 8.0, vec2(0.12, 0.85), 0.3, 0.07, 0.36, t, 1.0) * back + specks(q, 5.0, vec2(0.1, 0.7), 0.35, 0.05, 0.2, t, 3.0) * (0.35 + 0.65 * back); add = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.85, 0.45), clamp(P, 0.0, 1.0)) * P; }
+  else if (k == 2) { P = specks(q, 11.0, vec2(-0.35, -0.75), 0.4, 0.1, 0.36, t, 1.0) * 0.6 * back + specks(q, 6.0, vec2(-0.25, -0.55), 0.4, 0.075, 0.26, t, 2.0) * (0.3 + 0.7 * back); add = vec3(0.92, 0.97, 1.0) * P * 0.85; }
+  else if (k == 3) { float beat = floor(t * 0.3 + s), u = fract(t * 0.3 + s) / 0.3, on = exp(-u * 5.0) * smoothstep(0.0, 0.05, u); // one soft, far-off bolt every three seconds or so; the picture never flashes
+    add = tint * bolt(q, 0.12 + 0.76 * hash(vec2(beat, s + 3.0)), beat + s) * on * back * 0.7 + tint * base * L * on * 0.8; P = specks(q, 8.0, vec2(0.15, 0.25), 0.4, 0.05, 0.3, t, 1.0); add += tint * P * 0.7; }
+  else if (k == 4) { vec2 c = q - vec2(0.72, u_aspect * 1.25); float an = atan(c.x, -c.y), ray = smoothstep(0.45, 0.95, noise(vec2(an * 9.0 + t * 0.05, s))); add = vec3(1.0, 0.9, 0.62) * ray * (0.16 + 0.05 * breathe) * smoothstep(0.0, 1.0, uv.y) * back; P = specks(q, 7.0, vec2(0.05, 0.22), 0.3, 0.055, 0.38, t, 1.0) * (0.3 + 0.7 * back); add += tint * P; }
+  else if (k == 5 || k == 6) { float fog = smoothstep(0.42, 0.8, fbm(q * 2.6 + vec2(t * 0.05, -t * 0.03))) * smoothstep(0.42, 0.0, uv.y) * 0.42 * back; o = vec4(o.rgb * (1.0 - fog) + tint * vec3(0.4, 0.34, 0.44) * fog, o.a + fog * (1.0 - o.a));
+    P = specks(q, 7.0, vec2(0.08, 0.4), 0.45, k == 6 ? 0.085 : 0.06, 0.34, t, 1.0) * (0.25 + 0.75 * back); add = tint * P * 0.9; }
+  else if (k == 7) { for (int i = 0; i < 4; i++) { float n = float(i) + s * 3.0, sp = 0.05 + 0.05 * hash(vec2(n, 1.0)), x = fract(t * sp + hash(vec2(n, 2.0))) * 1.3 - 0.15, y = (fract(hash(vec2(n, 3.0)) - t * sp * 0.5) + 0.05 * sin(t * 0.7 + n * 5.0)) * u_aspect; vec2 l = q - vec2(x, y);
+      float an = sin(t * 0.6 + n * 2.0) * 1.2 + n, tip = 0.35 + 0.65 * abs(sin(t * 0.8 + n * 3.0)), big = 0.65 + 0.4 * hash(vec2(n, 6.0)); l = mat2(cos(an), -sin(an), sin(an), cos(an)) * l / big; l.y /= tip;
+      float lf = smoothstep(0.034, 0.03, length(vec2(abs(l.y) + 0.018, l.x))) * 0.92 * (i == 0 ? 1.0 : back); vec3 lc = clamp(tint * (0.5 + 0.45 * hash(vec2(n, 5.0)) + 0.25 * smoothstep(0.004, 0.0, abs(l.y)) + 6.0 * l.y), 0.0, 1.0); o = vec4(o.rgb * (1.0 - lf) + lc * lf, o.a + lf * (1.0 - o.a)); } }
+  else { P = specks(q, 7.0, vec2(0.06, 0.2), 0.35, 0.05, 0.36, t, 1.0) * (0.3 + 0.7 * back); add = tint * P; }
+  o.rgb += add * (1.0 - base * 0.5);
 
-  // d) weather
-  float back = 1.0 - smoothstep(0.35, 0.75, d), P = 0.0; vec3 add = vec3(0.0);
-  if (k == 1) { P = specks(q, 7.0, vec2(0.25, 1.5), 0.35, 0.085, 0.5, t, 1.0) * back + specks(q, 11.0, vec2(-0.3, 2.3), 0.4, 0.09, 0.4, t, 2.0) * back + specks(q, 4.5, vec2(0.2, 1.25), 0.4, 0.06, 0.35, t, 3.0);
-    add = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.85, 0.45), clamp(P, 0.0, 1.0)) * P * 1.05; col *= 0.95 + 0.1 * flick; add += vec3(1.0, 0.35, 0.08) * 0.1 * flick * (1.0 - uv.y) * back; }
-  else if (k == 2) { P = specks(q, 13.0, vec2(-1.1, -1.7), 0.5, 0.13, 0.55, t, 1.0) * 0.55 * back + specks(q, 8.0, vec2(-0.9, -1.45), 0.5, 0.12, 0.5, t, 2.0) * 0.8 * back + specks(q, 4.2, vec2(-0.7, -1.15), 0.5, 0.085, 0.42, t, 3.0);
-    float fog = fbm(vec2(q.x * 2.2 - t * 0.22, q.y * 3.4 + t * 0.05)) * smoothstep(0.62, 0.0, uv.y); col = mix(col, vec3(0.74, 0.88, 0.97), fog * 0.5 * (0.45 + 0.55 * back)); add = vec3(0.92, 0.97, 1.0) * P; }
-  else if (k == 3) { float beat = floor(t * 0.85 + s), u = fract(t * 0.85 + s), r = hash(vec2(beat, s)), on = step(0.25, r) * (exp(-u * 11.0) + 0.7 * step(0.13, u) * exp(-(u - 0.13) * 13.0));
-    add = tint * bolt(q, 0.15 + 0.7 * hash(vec2(beat, s + 3.0)), beat + s) * on * back * 1.1 + tint * on * (0.16 * back + 0.5 * L); P = specks(q, 8.0, vec2(0.4, 0.5), 0.5, 0.06, 0.4, t * 1.6, 1.0); add += vec3(0.85, 0.82, 1.0) * P * 0.7; col *= 1.0 - 0.1 * (1.0 - on) * back; }
-  else if (k == 4) { vec2 c = q - vec2(0.72, u_aspect * 1.25); float an = atan(c.x, -c.y), ray = smoothstep(0.42, 0.9, noise(vec2(an * 9.0 + t * 0.1, s))) * 0.65 + smoothstep(0.5, 0.95, noise(vec2(an * 21.0 - t * 0.16, s + 4.0))) * 0.35;
-    add = vec3(1.0, 0.9, 0.62) * ray * (0.4 + 0.12 * flick) * smoothstep(-0.25, 1.0, uv.y) * (0.35 + 0.65 * back); P = specks(q, 7.0, vec2(0.1, 0.42), 0.4, 0.07, 0.5, t, 1.0) * back + specks(q, 4.5, vec2(-0.08, 0.3), 0.4, 0.05, 0.42, t, 2.0); add += vec3(1.0, 0.88, 0.5) * P; }
-  else if (k == 5 || k == 6) { vec2 w = q * 2.4 + vec2(t * 0.13, -t * 0.09); float fog = fbm(w + vec2(fbm(w + t * 0.12), fbm(w + 4.0 - t * 0.1)) * 1.3), e = max(smoothstep(0.75, 0.0, uv.y), smoothstep(0.26, 0.5, abs(uv.x - 0.5)) * 0.8);
-    fog = smoothstep(0.36, 0.72, fog) * e; vec3 fc = tint * vec3(0.4, 0.34, 0.44); col = mix(col, fc + col * 0.25, fog * 0.72 * (0.3 + 0.7 * back)); add = tint * fog * 0.1 * back;
-    P = specks(q, 8.0, vec2(0.2, 0.75), 0.6, k == 6 ? 0.11 : 0.07, 0.45, t, 1.0) * back + specks(q, 5.0, vec2(-0.15, 0.6), 0.6, k == 6 ? 0.09 : 0.055, 0.4, t, 2.0); add += tint * P * 0.95; }
-  else if (k == 7) { float bend = q.y + 0.05 * sin(q.x * 4.0 - t * 0.9) - q.x * 0.16, st = noise(vec2(q.x * 2.4 - t * 2.4, bend * 46.0 + s)) * noise(vec2(q.x * 1.3 - t * 1.6, bend * 9.0)); add = vec3(0.95, 1.0, 0.96) * smoothstep(0.5, 0.85, st) * (tint.r > 0.9 ? 0.1 : 0.3) * (0.3 + 0.7 * back);
-    for (int i = 0; i < 6; i++) { float n = float(i) + s * 3.0, sp = 0.1 + 0.12 * hash(vec2(n, 1.0)), x = fract(t * sp + hash(vec2(n, 2.0))) * 1.3 - 0.15, y = (fract(hash(vec2(n, 3.0)) - t * sp * 0.45) + 0.07 * sin(t * 1.3 + n * 5.0)) * u_aspect; vec2 l = q - vec2(x, y);
-      float an = sin(t * 1.1 + n * 2.0) * 1.4 + n, tip = 0.35 + 0.65 * abs(sin(t * 1.7 + n * 3.0)), big = 0.75 + 0.5 * hash(vec2(n, 6.0)); l = mat2(cos(an), -sin(an), sin(an), cos(an)) * l / big; l.y /= tip;
-      float lf = smoothstep(0.034, 0.03, length(vec2(abs(l.y) + 0.018, l.x))), vein = smoothstep(0.004, 0.0, abs(l.y)); col = mix(col, tint * (0.5 + 0.45 * hash(vec2(n, 5.0)) + 0.25 * vein + 6.0 * l.y), lf * (mod(float(i), 2.0) < 0.5 ? 0.9 : 0.9 * back)); } }
-  else { P = specks(q, 8.0, vec2(0.15, 0.4), 0.5, 0.06, 0.5, t, 1.0) * back + specks(q, 4.6, vec2(-0.1, 0.32), 0.5, 0.045, 0.42, t, 2.0); add = tint * P; }
-  col += add * (1.0 - col * 0.45);
-
-  // e) the gold glint, wide and soft with a bright core, every 6 seconds
-  float pos = fract(t / 6.0 + s * 0.37) * 3.2 - 0.9, diag = (uv.x + (1.0 - uv.y) * 0.55) / 1.55, gd = abs(diag - pos);
-  col += vec3(1.0, 0.86, 0.5) * ((1.0 - smoothstep(0.0, 0.016, gd)) * 0.3 + (1.0 - smoothstep(0.0, 0.13, gd)) * 0.16) * (0.35 + 0.65 * dot(col, vec3(0.3, 0.6, 0.1)));
-  gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+  // d) the gold glint, thin, every 8 seconds
+  float pos = fract(t / 8.0 + s * 0.37) * 3.6 - 0.9, diag = (uv.x + (1.0 - uv.y) * 0.55) / 1.55, gd = abs(diag - pos);
+  o.rgb += vec3(1.0, 0.86, 0.5) * ((1.0 - smoothstep(0.0, 0.014, gd)) * 0.26 + (1.0 - smoothstep(0.0, 0.09, gd)) * 0.1) * (0.35 + 0.65 * dot(base, vec3(0.3, 0.6, 0.1)));
+  gl_FragColor = vec4(min(o.rgb, vec3(1.0)), min(o.a, 1.0));
 }`;
 
 // Elements that get living art: golden cards (Inspect, packs, hand, collection), golden minions,
@@ -134,6 +120,8 @@ const targets = new Set();    // { img, cv, ctx, seed, round, visible }
 const byImg = new WeakMap();
 let io = null, mo = null, raf = 0, last = 0, scanQueued = false, started = false;
 
+// the opening of frame_golden.webp, in % of the art box
+const WINDOW = '6.7% 22.0%,4.2% 26.6%,3.6% 30.1%,3.6% 89.5%,8.9% 96.5%,27.7% 93.6%,43.6% 92.4%,67.3% 93.0%,79.0% 94.2%,90.8% 96.5%,96.1% 89.5%,96.1% 30.1%,94.4% 24.3%,89.1% 18.2%,81.8% 13.6%,72.1% 9.8%,65.1% 8.1%,52.5% 6.6%,49.4% 9.0%,47.2% 6.6%,34.1% 8.1%,22.1% 11.6%,14.0% 15.6%';
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 function initGL() {
@@ -234,6 +222,7 @@ const pct = (v, dflt) => { const m = /(-?[\d.]+)%/.exec(v || ''); if (m) return 
 
 function placeCanvas(T) {
   const { img, cv } = T;
+  if (T.wrap) { const h = img.parentElement, c = getComputedStyle(h); Object.assign(T.wrap.style, { left: `${h.offsetLeft}px`, top: `${h.offsetTop}px`, width: `${h.offsetWidth}px`, height: `${h.offsetHeight}px`, borderRadius: c.borderRadius }); }
   cv.style.left = img.offsetLeft + 'px';
   cv.style.top = img.offsetTop + 'px';
   cv.style.width = img.offsetWidth + 'px';
@@ -253,12 +242,15 @@ function attach(img) {
   const cv = document.createElement('canvas');
   cv.className = 'golden-art-canvas';
   cv.setAttribute('aria-hidden', 'true');
-  img.insertAdjacentElement('afterend', cv);
+  // On a card the canvas lies over the frame, cut to the frame's window. Under the frame (or inside the art box) it forced the browser to redraw
+  // picture and frame as separate layers, and that alone cost the picture a quarter of its sharpness.
+  const wrap = host.classList.contains('c-art') ? document.createElement('i') : null;
+  if (wrap) { wrap.className = 'golden-art-wrap'; wrap.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv); host.insertAdjacentElement('afterend', wrap); } else img.insertAdjacentElement('afterend', cv);
   const bctx = glState.bitmap ? cv.getContext('bitmaprenderer') : null;
   const ctx = bctx || cv.getContext('2d', { alpha: true });
   const holder = img.closest('[data-id],[data-card],[data-uid],.card,.minion,.hero,.power,.cs-arch,.hp-hero');
   const id = (holder && (holder.dataset.id || holder.dataset.card || holder.dataset.uid)) || img.getAttribute('src') || '';
-  const T = { img, cv, ctx, bitmap: !!bctx, seed: hashSeed(id), posX: 0.5, posY: 0.5, visible: false, drawn: false };
+  const T = { img, cv, wrap, ctx, bitmap: !!bctx, seed: hashSeed(id), posX: 0.5, posY: 0.5, visible: false, drawn: false };
   placeCanvas(T);
   targets.add(T); byImg.set(img, T);
   if (io) io.observe(cv); else T.visible = true;
@@ -268,7 +260,7 @@ function attach(img) {
 function detach(T) {
   targets.delete(T); byImg.delete(T.img);
   if (io) io.unobserve(T.cv);
-  T.cv.remove();
+  (T.wrap || T.cv).remove();
 }
 
 // Golden cards that have a real animation (img[data-film]): a muted looping clip over the still picture. A clip is only downloaded
@@ -371,7 +363,7 @@ export function startGoldenArt() {
   if (typeof window === 'undefined' || reducedMotion() || !initGL()) return false;
   if (!document.getElementById('goldenArtCss')) {
     const st = document.createElement('style'); st.id = 'goldenArtCss';
-    st.textContent = '.golden-art-canvas{position:absolute;display:block;pointer-events:none;opacity:0;transition:opacity .3s;margin:0;padding:0}.golden-art-canvas.on{opacity:1}';
+    st.textContent = `.golden-art-wrap{position:absolute;z-index:3;overflow:hidden;pointer-events:none}.card.f2 .golden-art-wrap{clip-path:polygon(${WINDOW})}.golden-art-canvas{position:absolute;display:block;pointer-events:none;opacity:0;transition:opacity .3s;margin:0;padding:0}.golden-art-canvas.on{opacity:1}`;
     document.head.appendChild(st);
   }
   io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {

@@ -104,5 +104,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Scene: `match/mvpDrop.js` (times in `T`). A normal drop must never tease a golden one: it just ends. Try it at `?demo=mvp` (`ui/mvpDemo.js`, never touches the save).
 
 ## 2q. Golden cards without a clip
-- `shaders/goldenCardShader.js`: a slow camera between near and far, paint that streams along its own strokes, breathing light, and weather per element. See all of them at `?demo=gold`.
+- `shaders/goldenCardShader.js` draws a transparent layer over the untouched picture: only fire, magic and lightning in it move, in place, plus light and quiet weather per element. See all of them at `?demo=gold`.
+- Never move, zoom or redraw the whole picture (v2.0.81 did: the owner found it blurry and got motion sick). The layer sits above the frame, cut to its window; below the frame it costs a quarter of the sharpness. Check with a Laplacian against the normal card.
 - New art: add its file name with an effect to `golden-kinds.json` (dust, star, fire, ice, bolt, thunder, holy, mist, blood, venom, wind, petal: choose by looking at the picture), then `python3 tools/make_motion_maps.py`. A test fails when either is missing. Replaced art: `make_motion_maps.py <file>`.
