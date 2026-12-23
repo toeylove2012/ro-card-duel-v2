@@ -30,7 +30,7 @@ if __name__=='__main__':
         a,b=prep(im,int(rng.integers(72,92))); x,t,k=samples(a,b,9000 if 'bg_' not in f and 'board_' not in f else 14000); X.append(x);Tt.append(t);K.append(k)
     for big in sys.argv[1:]:
         im=cv2.imread(big,1)
-        for q in(75,85): a,b=prep(im,q); x,t,k=samples(a,b,120000); X.append(x);Tt.append(t);K.append(k)
+        for q in(75,85): a,b=prep(im,q); x,t,k=samples(a,b,min(120000,1400000//len(sys.argv))); X.append(x);Tt.append(t);K.append(k)
     X=np.concatenate(X);T=np.concatenate(Tt);K=np.concatenate(K); print(X.shape)
     dims=[X.shape[1],160,96,9]; W=[(rng.standard_normal((a,b))*np.sqrt(2/a)).astype(np.float32) for a,b in zip(dims,dims[1:])]; W[-1]*=.1; B=[np.zeros(b,np.float32) for b in dims[1:]]; par=W+B; M=[np.zeros_like(p) for p in par]; V=[np.zeros_like(p) for p in par]; it=0; bs=512; ep=int(os.environ.get('EP','18')); N=len(X)//bs; t0=time.time(); tot=N*ep
     wt=np.clip(K/.25,.15,1)[:,None]

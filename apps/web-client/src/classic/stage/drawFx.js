@@ -7,7 +7,7 @@ export function mountDrawFx(X) {
 
   // ---------- draw / shuffle / burn / fatigue on #drawLayer (stage units; durations follow the 1x/2x speed) ----------
   const DLAY = () => $('#drawLayer');
-  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) perspective(1100px) scale(${k}) rotateY(${ry}deg)`;
+  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) perspective(1100px) scale(${k}) rotateY(${ry}deg) rotateZ(${ry === STAND ? -90 : 0}deg)`; // in the pile a card stands with its top toward the right
   // cards in a deck stand upright, turned away from you (same angle and size as .deck-pile): a drawn card first slides out like that
   const STAND = 122, STAND_K = 0.8, pulled = (p) => ({ x: p.x - 74, y: p.y });
   const showSpot = (side) => { // where a drawn / burned / shuffled card is shown to be read: right of the board centre

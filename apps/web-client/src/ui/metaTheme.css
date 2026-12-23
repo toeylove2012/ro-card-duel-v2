@@ -237,3 +237,24 @@ html body .ins-peek{border:1px solid #ffedb8;border-radius:9px;background:var(--
 /* a card whose picture is still on its way: its back, then the whole card at once */
 .hb-card.late .card.f2 *{visibility:hidden}.hb-card .card.f2>.hb-back{visibility:visible;position:absolute;left:0;top:-10px;width:138px;height:213px;max-width:none;object-fit:fill;opacity:1;border-radius:9px;z-index:20}.hb-card.came .card.f2{animation:cardCame .22s ease-out}@keyframes cardCame{from{opacity:.25;scale:.94 1}}
 @media (prefers-reduced-motion:reduce){.hb-card.came .card.f2{animation:none}}
+
+/* ---- My Collection and the Deck Builder on a phone: one screen like the Shop, no page scroll. Tabs, one row of large cards, one filter row ---- */
+#hbMore{display:none}
+@media (max-height:520px) and (min-width:600px){
+  html body .hs-wood.hb-screen{height:100dvh;box-sizing:border-box;overflow:hidden;grid-template-columns:minmax(0,1fr) clamp(178px,24vw,226px);grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+  html body .hs-wood .hb-book{min-height:0;overflow:hidden;gap:2px;padding:4px 10px 6px}
+  html body .hs-wood .hb-tabs{flex:none;padding:5px 4px 2px}html body .hs-wood .hb-tab{min-height:44px;padding:2px 11px 2px 5px}
+  html body .hs-wood .hb-page{flex:1;min-height:0;align-items:center;grid-template-columns:44px minmax(0,1fr) 44px!important;column-gap:4px!important}
+  html body .hs-wood .hb-cards{--cw:min(calc((100dvh - 220px)*.711),23.6%);grid-template-columns:repeat(4,var(--cw));justify-content:space-evenly;align-content:center;gap:0!important;padding:4px 0 18px;height:100%;box-sizing:border-box;min-height:0}
+  html body .hs-wood .hb-card{width:100%}html body .hs-wood .hb-card .hb-own{bottom:-15px}
+  html body .hs-wood .hb-pageno{margin:0;font-size:11px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .hs-wood .hb-filters{flex:none;display:flex;flex-wrap:nowrap;gap:6px;padding-top:4px}html body .hs-wood .hb-mana{flex:1 1 auto;min-width:0;gap:0;padding:0}html body .hs-wood .hb-mgem{min-width:44px;padding:0;background-size:auto 36px}html body .hs-wood .hb-mgem[data-mana=all]{padding:0 9px}
+  html body .hs-wood .hb-find{flex:0 1 118px}html body .hs-wood .hb-find .hb-search{padding:0 6px 0 32px;font-size:16px}.hs-wood .hb-find .ui-ic{left:10px}
+  html body .hs-wood #hbCraft{flex:none;font-size:0;gap:0;padding:0;width:44px}html body .hs-wood #hbCraft .ui-ic{font-size:18px}html body .hs-wood .hb-dust{flex:none;font-size:12px}html body .hs-wood .hb-dust small{display:none}
+  html body .hs-wood .hb-side{position:static;height:auto;max-height:none;min-height:0;overflow:hidden;padding:6px;gap:5px}html body .hs-wood .hb-sidehead{font-size:15px;padding:1px}
+  html body .hs-wood .hb-side .hb-decks,html body .hs-wood .hb-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}html body .hs-wood .hb-deckrow,html body .hs-wood .hb-newdeck{height:44px;flex:none}html body .hs-wood .hb-slot{display:none}
+  html body .hs-wood .hb-edithead{min-height:0;height:46px;flex:none;padding:0}html body .hs-wood .hb-nameinput{min-height:0;height:100%;font-size:16px;background:rgba(3,5,10,.45);border:0}html body .hs-wood .hb-count{flex:none;height:17px}html body .hs-wood .hb-count span{line-height:17px}html body .hs-wood .hb-msg{font-size:11px}
+  html body .hs-wood .hb-curve{display:none}html body .hs-wood .hb-li{min-height:44px;padding:2px 7px}
+  html body .hs-wood .hb-editbtns{flex:none;display:grid;grid-template-columns:44px 1fr;gap:5px}html body .hs-wood .hb-editbtns .hs-btn{padding:0 6px;font-size:12px}#hbMore{display:block}html body .hs-wood .hb-side:not(.more) .hb-editbtns>:not(#hbMore):not(#hbDone){display:none}
+  html body .hs-wood .hb-side.more .hb-list{display:none}html body .hs-wood .hb-side.more .hb-editbtns{flex:1;grid-template-columns:1fr 1fr;align-content:start}html body .hs-wood .hb-side.more #hbStarter,html body .hs-wood .hb-side.more #hbDone{grid-column:1/-1}html body .hs-wood .hb-side.more #hbMore{grid-column:1/-1;background:#0006}
+}

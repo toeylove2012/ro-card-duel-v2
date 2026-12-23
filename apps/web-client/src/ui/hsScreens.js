@@ -116,9 +116,9 @@ export function mountPlayScreen(box, ctx) {
 export function mountCollectionBook(box, ctx) {
   ensureCss(); startCardTilt(); primeAudio();
   const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false };
-  const PER = 8;
+  const PHONE = matchMedia('(max-height:520px) and (min-width:600px)'); let PER = PHONE.matches ? 4 : 8; // a phone shows one row of large cards: the whole book fits the screen, nothing to scroll
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.hb-screen')) render(); });
-  const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); fitCards(box); };
+  const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); const per = PHONE.matches ? 4 : 8; if (per !== PER) { st.page = Math.floor((st.page * PER) / per); PER = per; return render(); } fitCards(box); };
   window.addEventListener('resize', onResize);
 
   function editing() { return st.editId ? loadDecks().deckList.find((d) => d.id === st.editId) || null : null; }
@@ -234,7 +234,7 @@ export function mountCollectionBook(box, ctx) {
       ${st.msg ? `<div class="hb-msg">${esc(MSG()[st.msg] || st.msg)}</div>` : ''}
       <div class="hb-list">${rows.map(([id, q]) => `<button type="button" class="hb-li" data-rm="${id}"><span class="hb-lc">${cards[id].cost}</span><span class="hb-ln">${esc(cards[id].name)}</span><span class="hb-lq">${q > 1 ? 'x' + q : ''}</span></button>`).join('') || `<div class="hb-hint">${L('Click cards in the book to add them.', 'คลิกการ์ดในสมุดเพื่อใส่ลงเด็ค')}</div>`}</div>
       ${curve(rows)}
-      <div class="hb-editbtns"><button id="hbStarter" class="hs-btn sm starter"${isStarterDeck(d) ? ' disabled' : ''}>${st.ld ? L('Replace all cards?', 'แทนที่การ์ดทั้งหมด?') : L('Load Starter Original', 'โหลดเด็คต้นฉบับ')}</button><button id="hbAuto" class="hs-btn sm">${L('Auto-fill', 'เติมให้ครบ')}</button><button id="hbImport" class="hs-btn sm">${L('Import', 'นำเข้า')}</button><button id="hbExport" class="hs-btn sm">${L('Export', 'ส่งออก')}</button>
+      <div class="hb-editbtns"><button id="hbMore" class="hs-btn sm" aria-label="${L('More options', 'ตัวเลือกเพิ่ม')}" onclick="this.closest('.hb-side').classList.toggle('more')">&#8943;</button><button id="hbStarter" class="hs-btn sm starter"${isStarterDeck(d) ? ' disabled' : ''}>${st.ld ? L('Replace all cards?', 'แทนที่การ์ดทั้งหมด?') : L('Load Starter Original', 'โหลดเด็คต้นฉบับ')}</button><button id="hbAuto" class="hs-btn sm">${L('Auto-fill', 'เติมให้ครบ')}</button><button id="hbImport" class="hs-btn sm">${L('Import', 'นำเข้า')}</button><button id="hbExport" class="hs-btn sm">${L('Export', 'ส่งออก')}</button>
         <button id="hbDelete" class="hs-btn sm danger">${st.del ? L('Confirm delete?', 'ยืนยันลบ?') : L('Delete', 'ลบ')}</button><button id="hbDone" class="hs-btn done">${L('Done', 'เสร็จสิ้น')}</button></div>`;
   }
   const exportCode = (d) => 'RO1-' + btoa(unescape(encodeURIComponent(`${d.classId}|${Object.entries(d.cards).filter(([, q]) => q > 0).map(([id, q]) => `${id}:${q}`).join(',')}`)));
