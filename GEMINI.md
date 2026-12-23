@@ -96,4 +96,5 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2o. Sounds
 - `audio/anime/` = the anime combat pack, cut so that the blow is at the start, levelled to the older set. `SFX.cue(name, opt, fallback)` plays one for a technique; `weapons` in `audio-manifest.json` gives a card its own cut. Shared moments: attack whoosh, big-number hit, Divine Shield, blade equip, VS slam, defeat.
+- `audio/magic/` = the magic and epic pack (`CAST` in `sound.js` gives each element its wind-up). Its shock, boom and quake replace three clips of the anime pack, because the pack marks them as free of voices.
 - HD art goes in an `hd/` folder next to the small picture.

@@ -123,7 +123,7 @@ export function openInspect(host, id, { onClose } = {}) {
     $('.ins-btn.create').onclick = () => {
       const st = loadEcon(); if (c.mvpDrop || ownedCount(st, id) >= cap || (st.dust || 0) < craft) return;
       undo.push(snap(st)); st.dust -= craft; addCardToCollection(st, id, false); saveEcon(st);
-      msg = L(`Created ${c.name} (-${craft} Dust)`, `สร้าง ${c.name} แล้ว (-${craft} Dust)`); SFX.buff(); dustFx('create', $('.ins-cardwrap')).then(() => { SFX.shieldUp && SFX.shieldUp(); if (ov.isConnected) { render(); flash('create'); } });
+      msg = L(`Created ${c.name} (-${craft} Dust)`, `สร้าง ${c.name} แล้ว (-${craft} Dust)`); SFX.buff(); SFX.cue('pop'); dustFx('create', $('.ins-cardwrap')).then(() => { SFX.shieldUp && SFX.shieldUp(); if (ov.isConnected) { render(); flash('create'); } });
     };
     $('.ins-btn.dis').onclick = () => {
       const st = loadEcon(), en = st.collection[id]; if (!en || en.normal + en.golden <= (STARTER_COPIES[id] || 0)) return;

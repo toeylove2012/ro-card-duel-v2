@@ -396,9 +396,9 @@ export function mountMeta(box, screen, back) {
     };
     const explodeSfx = () => { [[110, 0.35, 'sawtooth', 0.12, 0], [220, 0.3, 'triangle', 0.14, 0.08], [440, 0.25, 'sine', 0.12, 0.16], [70, 0.55, 'sawtooth', 0.22, 0.36], [523.25, 0.45, 'triangle', 0.16, 0.38], [659.25, 0.45, 'triangle', 0.14, 0.41], [783.99, 0.55, 'sine', 0.15, 0.44]].forEach((a) => tone(...a)); };
     const raritySfx = (rar, golden) => {
-      if (rar === 'legend') { SFX.fanfare(); SFX.vsSlam && SFX.vsSlam(); } else if (golden) [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.07, i * 0.055));
+      if (rar === 'legend') { SFX.fanfare(); SFX.vsSlam && SFX.vsSlam(); SFX.cue('sparkle', { delay: 0.45, vol: 0.8 }); } else if (golden && SFX.cue('glitter')) { /* recorded */ } else if (golden) [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.07, i * 0.055));
       if (rar === 'legend') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.75, 'triangle', 0.18, i * 0.07)); tone(261.63, 0.9, 'sawtooth', 0.11, 0.02); }
-      else if (rar === 'epic') [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.48, 'triangle', 0.14, i * 0.06));
+      else if (rar === 'epic' && SFX.cue('sparkle')) { /* recorded */ } else if (rar === 'epic') [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.48, 'triangle', 0.14, i * 0.06));
       else if (rar === 'rare') [392, 493.88, 587.33].forEach((f, i) => tone(f, 0.34, 'sine', 0.13, i * 0.05));
       else tone(golden ? 587.33 : 420, 0.18, 'sine', 0.09);
     };

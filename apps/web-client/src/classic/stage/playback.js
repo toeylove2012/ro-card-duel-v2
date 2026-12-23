@@ -222,7 +222,7 @@ export function mountPlayback(X) {
         if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1 }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, offset: 0.3 }, { filter: 'hue-rotate(260deg) saturate(1.4) brightness(.7) blur(3px)', opacity: 0 }], { duration: 500 / V.SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); } // in place, like a death: no spin, no jump
         if (!evs[i + 1] || !['die', 'exile', 'deathrattle'].includes(evs[i + 1].type)) await releaseHold();
       } else if (e.type === 'sixeyes' || e.type === 'finger') {
-        const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); if (e.delta > 0) { mote(p, e.type === 'finger' ? 'red' : 'ice'); await pace(180); }
+        const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); if (e.delta > 0) { sfx.cue && sfx.cue(e.type === 'finger' ? 'dark_surge' : 'portal', { vol: 0.8, gap: 0.7 }); mote(p, e.type === 'finger' ? 'red' : 'ice'); await pace(180); }
       } else if (e.type === 'mark') {
         const [en, th, col] = { castBlue: ['Blue', 'Blue', 'ice'], castRed: ['Red', 'Red', 'red'], castDismantle: ['Dismantle', 'Dismantle', 'red'], castCleave: ['Cleave', 'Cleave', 'red'] }[e.key], m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side);
         mote(p, col); floatText({ kind: 'mark', side: e.side }, U(`${en} marked`, `บันทึก ${th}`), 'info', p); await pace(220);
@@ -233,9 +233,9 @@ export function mountPlayback(X) {
       } else if (e.type === 'adapt') {
         const r = { kind: 'minion', side: e.side, uid: e.uid }, p = ptOfRef(r); refresh(); if (p) { VFX.wheel ? VFX.wheel(p) : VFX.buffAura(p, false); floatText(r, `+${e.n}/+${e.n}`, 'buff', p); await pace(420); }
       } else if (e.type === 'manalock') {
-        const m = $('#mana-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); VFX.silenceWave(p); floatText({ kind: 'mark', side: e.side }, U(`-${e.n} Mana next turn`, `เทิร์นหน้ามานา -${e.n}`), 'info', p); await pace(420);
+        const m = $('#mana-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); VFX.silenceWave(p); sfx.cue && sfx.cue('seal'); floatText({ kind: 'mark', side: e.side }, U(`-${e.n} Mana next turn`, `เทิร์นหน้ามานา -${e.n}`), 'info', p); await pace(420);
       } else if (e.type === 'vow') {
-        const p = heroPt(e.side); mote(p, 'red'); floatText({ kind: 'mark', side: e.side }, U('Next spell -3 Mana', 'เวทถัดไป -3 มานา'), 'info', p); refresh(); await pace(300);
+        const p = heroPt(e.side); sfx.cue && sfx.cue('seal'); mote(p, 'red'); floatText({ kind: 'mark', side: e.side }, U('Next spell -3 Mana', 'เวทถัดไป -3 มานา'), 'info', p); refresh(); await pace(300);
       } else if (e.type === 'shrine') { // the domain cuts again at the end of its owner's turn
         const d = cards.sk_malevolent_shrine; X.needTechniques(); castSide = e.side; castCard = null; acted = true; lsOn = false; lsFrom = null; act(d); X.pulseDomain();
         cur = pushHistory({ owner: e.side, kind: 'spell', img: cardArtImg(d), card: d, title: d.name, detail: U(`Cuts again (${e.left} left)`, `ฟันซ้ำ (เหลือ ${e.left} ครั้ง)`) }); banner && banner(U('Malevolent Shrine', 'อารามคำสาป'), ''); await pace(300); classifyHits(i, 'physical', () => heroPt(e.side), STOP_ACT, d);
@@ -243,7 +243,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'memory') {
         const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
       } else if (e.type === 'predict') {
-        const dk = $('#deck-' + e.side); if (dk) { dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
+        const dk = $('#deck-' + e.side); if (dk) { sfx.cue && sfx.cue('portal', { gap: 0.3 }); dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
       } else if (e.type === 'weaponbreak') {
         const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
       } else if (e.type === 'over') {
@@ -257,7 +257,7 @@ export function mountPlayback(X) {
         const tp = ptOfRef(e.ref);
         // Lifesteal: the pink bolt flies from the damaged target to the healed hero
         if (lsOn && lsFrom && tp && e.ref.kind === 'hero') { VFX.lifesteal(lsFrom, tp); await pace(260); lsFrom = null; }
-        if (tp) VFX.buffAura(tp, true); if (!gpu()) sfx.heal(); floatText(e.ref, `+${e.amt}`, 'heal');
+        if (tp) VFX.buffAura(tp, true); if (!gpu()) sfx.heal(); if (e.amt >= 5 && sfx.cue) sfx.cue('harp_heal', { gap: 0.4 }); floatText(e.ref, `+${e.amt}`, 'heal');
         if (cur) { cur.heal = (cur.heal || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtHeal = (cur.tgtHeal || 0) + e.amt; renderHistory(); } shown(e); refresh(); await pace(280);
       } else if (e.type === 'summon') {
         // minions summoned one after another by an effect (several tokens, neighbouring Last Breaths) land together, so the
@@ -340,7 +340,7 @@ export function mountPlayback(X) {
     $('#lcLore').textContent = isTH() ? meta.loreTh : meta.loreEn;
     let skipped = false; const onSkip = () => { skipped = true; }; el.addEventListener('click', onSkip, { once: true });
     const waitS = async (ms) => { let t = 0; while (t < ms && !skipped) { await sleep(40); t += 40; } };
-    stage.classList.remove('ult-settle'); stage.classList.add('ult-zoom'); el.className = 'on phase-inhale'; sx.ultInhale && sx.ultInhale(); await waitS(560);
+    stage.classList.remove('ult-settle'); stage.classList.add('ult-zoom'); el.className = 'on phase-inhale'; if (sx.cue) sx.cue('whoosh', { jitter: 0 }, ['ultInhale']); else sx.ultInhale && sx.ultInhale(); await waitS(560);
     if (!skipped) { el.className = 'on phase-slowmo'; await waitS(1720); }
     if (!skipped) { el.className = 'on phase-impact'; await sleep(160); }
     sx.ultBoom && sx.ultBoom();
