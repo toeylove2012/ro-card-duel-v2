@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "readme": "Paths are relative to this file. Replace a file (same name) or point a key to another .mp3/.ogg to change a sound; a missing or broken file falls back to the built-in synth. weapons: card id (or a Hero Power artKey) -> sfx key used when that card attacks or deals damage. spells: card id -> the layered recipe (src/match/recipes.js) that plays while it is cast. voices: hero id or card id -> { play, attack, death, emote }, for example \"rz_rem\": { \"play\": \"voices/rz_rem_play.mp3\" }.",
+  "version": 4,
+  "readme": "Paths are relative to this file. Replace a file (same name) or point a key to another .mp3/.ogg to change a sound; a missing or broken file falls back to the built-in synth. weapons: card id (or a Hero Power artKey) -> sfx key used when that card attacks or deals damage. spells: card id -> the layered recipe (src/match/recipes.js) that plays while it is cast. hits: card id -> the recipe heard when its spell or skill lands. voices: hero id or card id -> { play, attack, death, emote }, for example \"rz_rem\": { \"play\": \"voices/rz_rem_play.mp3\" }.",
   "sfx": {
     "aoe_sweep": "sfx/sfx_aoe_sweep.mp3",
     "armor_gain": "sfx/sfx_armor_gain.mp3",
@@ -132,6 +132,19 @@
   "spells": {
     "rz_tok_rbd": "return_by_death",
     "rz_final_loop": "return_by_death"
+  },
+  "hits": {
+    "sig_asura_strike": "asura",
+    "mg_storm_g": "storm_burst",
+    "sig_diamond_dust": "storm_burst",
+    "mg_fire_ball": "meteor",
+    "mvp_card_dark_lord": "meteor",
+    "sw_dragon_br": "dragon_breath",
+    "nj_exp_drg": "dragon_breath",
+    "mvp_card_ifrit": "dragon_breath",
+    "nj_final_s": "final_strike",
+    "sig_meltdown": "final_strike",
+    "rz_el_minya": "ice_shatter"
   },
   "voices": {}
 }

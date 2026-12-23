@@ -24,6 +24,7 @@ import { mountPlayback } from './stage/playback.js';
 import { mountCompactHud } from './stage/compactHud.js';
 import { mountFpsMeter } from './stage/fpsMeter.js';
 import { setHTML } from './stage/patch.js';
+import { deskMode, boardUrl } from './boardPick.js';
 import { mountFilm } from './stage/film.js';
 
 const EXTRA_CSS = `
@@ -82,11 +83,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
   let BOARD = '', toysPart = null, air = null;
   function setBoard(key) {
-    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD) return; BOARD = k; if (toysPart) toysPart.setToys(k); if (air) air.setAir(k);
-    const url = `url("${asset(manifest.BOARDS ? manifest.BOARDS[k] : '/assets/board_prontera.webp')}")`;
+    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) toysPart.setToys(k); if (air) air.setAir(k);
+    BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
     stage.dataset.board = k; $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
-  setBoard('prontera');
+  setBoard('prontera'); window.addEventListener('resize', () => { if (rootEl.isConnected) setBoard(BOARD); });
   const stagePt = (cx, cy) => ({ x: (cx - V.LEFT) / V.SCALE, y: (cy - V.TOP) / V.SCALE });
   const centerOf = (el) => { const r = el.getBoundingClientRect(); return stagePt(r.left + r.width / 2, r.top + r.height / 2); };
 
@@ -148,8 +149,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // small status icons drawn under a minion's frame (no text)
   const MI = {
     reborn: '<svg viewBox="0 0 24 24"><path d="M12 3c-3 0-5 2-5 4.6 0 2.4 2.2 4.4 5 8.4 2.800-4 5-6 5-8.400C17 5 15 3 12 3zm0 2.400c1.400 0 2.300.9 2.300 2.200 0 1.200-.9 2.300-2.300 4.200-1.400-1.900-2.300-3-2.300-4.200 0-1.300.9-2.200 2.300-2.200z" fill="#7fe3ff" stroke="#073044" stroke-width="1"/><path d="M4.500 13.500h15M12 13.500V22" stroke="#7fe3ff" stroke-width="2.600" stroke-linecap="round"/></svg>',
-    elusive: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.500c0 4.600-3 8-7 9.500-4-1.500-7-4.900-7-9.500V6z" fill="none" stroke="#d6b4ff" stroke-width="2" stroke-dasharray="3.500 2.200"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d6b4ff" stroke-width="2" stroke-linecap="round"/></svg>',
-    over: '<svg viewBox="0 0 24 24"><path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z" fill="#8dffa8" stroke="#0c3a18" stroke-width="1.400"/></svg>',
+    elusive: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.600-3 8-7 9.500-4-1.500-7-4.900-7-9.500V6z" fill="none" stroke="#d6b4ff" stroke-width="2" stroke-dasharray="3.500 2.200"/><path d="M8.500 8.500l7 7M15.5 8.500l-7 7" stroke="#d6b4ff" stroke-width="2" stroke-linecap="round"/></svg>',
+    over: '<svg viewBox="0 0 24 24"><path d="M9.500 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#8dffa8" stroke="#0c3a18" stroke-width="1.400"/></svg>',
     poison: '<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2l4.6 7.9A4 4 0 0 1 15.1 22H8.9a4 4 0 0 1-3.5-5.9L10 8.2V4H9z" fill="#5fe04a" stroke="#0d2a07" stroke-width="1.4"/><circle cx="10.5" cy="16" r="1.6" fill="#d8ffcc"/><circle cx="14" cy="18.4" r="1" fill="#d8ffcc"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.2C1.2 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6 3.8 4.6 7.3C19.5 16.4 12 21 12 21z" fill="#ff3b5c" stroke="#4a0712" stroke-width="1.4"/></svg>',
     wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" fill="none" stroke="#ffe27a" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -228,14 +229,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (o === 0 && MASTERY.golden) cls.push('golden-hero');
     if (isT(st, { side: o, kind: 'hero' })) cls.push('targetable');
     if (now.hp <= 0) cls.push('dead');
-    if (P.enraged) cls.push('enraged');
+    if (P.enraged) cls.push('enraged'); if (P.quest && quests[P.quest.id]) cls.push('has-quest');
     if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
     const tierLabel = h.className ? U(h.className, h.classNameTH || h.className) : h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
     setClass(el, cls.join(' '));
     let sec = '';
     if (P.secrets.length) {
       const L = { 1: [[0, 14]], 2: [[-24, 17], [24, 17]], 3: [[-30, 19], [0, 14], [30, 19]], 4: [[-45, 24], [-16, 15], [16, 15], [45, 24]], 5: [[-54, 26], [-28, 17], [0, 14], [28, 17], [54, 26]] };
-      const act = P.secrets.slice(0, 5), pts = L[act.length] || L[5];
+      const act = P.secrets.slice(0, 5), pts = P.quest ? [[-38, 20], [38, 20], [-62, 33], [62, 33], [-80, 52]] : L[act.length] || L[5]; // beside the quest pin
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
     const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
@@ -281,13 +282,16 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     el.className = `res-badge on jjk ${eyes ? 'lim' : 'cur'}${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = tips.join(' \u00b7 ');
     const v = P.sixEyes + P.fingers; if (jjkLast[o] !== null && v > jjkLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); jjkLast[o] = v;
   }
+  const QUEST_PIN = 'M32 4C16 4 5.5 15.5 5.5 30 5.5 46 20 60 32 76 44 60 58.5 46 58.5 30 58.5 15.5 48 4 32 4Z';
   function renderQuest(g, o) {
     const P = g.players[o], el = $('#quest-' + o);
     if (!P.quest) { el.classList.remove('on'); return; }
     const q = quests[P.quest.id]; if (!q) { el.classList.remove('on'); return; }
-    const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal));
-    el.classList.add('on');
-    setHTML(el, `<div class="qb-top"><span>&#9733; ${U('RO QUEST', 'เควสต์ RO')}</span><span>${P.quest.progress}/${q.goal}</span></div><div class="qb-name">${q.name}</div><div class="qb-bar"><div class="qb-fill" style="width:${pct}%"></div></div>`);
+    // a pin at the top of the Hero: its rim fills with the quest. The card, the count and the reward are on hover / hold.
+    const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal)), was = el.dataset.at, at = `${P.quest.id}:${P.quest.progress}`; el.dataset.at = at; el.classList.add('on');
+    el.setAttribute('aria-label', `${U('RO Quest', 'เควสต์ RO')}: ${q.name} ${P.quest.progress}/${q.goal}`);
+    setHTML(el, `<svg viewBox="0 0 64 80" aria-hidden="true"><path class="qp-rim" d="${QUEST_PIN}"/><path class="qp-way" d="${QUEST_PIN}" pathLength="100"/><path class="qp-fill" d="${QUEST_PIN}" pathLength="100" style="stroke-dasharray:${pct} 100"/><path class="qp-gem" d="M32 13C22 13 14.5 20.5 14.5 30 14.5 41 24 52 32 63 40 52 49.5 41 49.5 30 49.5 20.5 42 13 32 13Z"/><path class="qp-shine" d="M20 27C21 21 26 17.5 32 17.5"/><path class="qp-mark" d="M28.200 20.5H35.800L34.400 40H29.600ZM32 43.5A4 4 0 1 1 32 51.5 4 4 0 0 1 32 43.5Z"/></svg><b class="qp-count">${P.quest.progress}/${q.goal}</b>`);
+    if (was && was !== at) { el.classList.remove('step'); void el.offsetWidth; el.classList.add('step'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('step'), 1700); }
   }
   function renderPower(g, st, o, active) {
     const P = g.players[o], pw = E.heroPower(g, o), el = $('#power-' + o);
@@ -340,18 +344,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // docked, the same box is shrunk into the bottom-right corner (CSS transform on #hand)
   // Desktop / large screens: the hand always sits at the bottom centre, ready to play (below the hero, clear of the Hero Power).
   // Small touch screens (phones): docked bottom-right -> tap to expand at the bottom centre.
-  const deskMode = () => !((window.matchMedia && matchMedia('(pointer:coarse)').matches) || window.innerWidth <= 1000 || window.innerHeight <= 560);
-  const DESK = { scale: 0.92, lift: 10, hover: 1.9, span: 636, maxX: 446 }; // maxX: a card enlarged under the pointer stays on the screen
- // keep in sync with #hand.desk in classic.css (desktop: right of the Hero Power)
+  const DESK = { scale: 0.76, lift: 33, hover: 2.3, span: 790 }; // lift: the enlarged card ends at the screen edge
+ // keep in sync with #hand.desk in classic.css (desktop: bottom centre under the Hero, as in Hearthstone)
   function handLayout(n) {
     if (V.COMPACT_ON) { // phones: Hearthstone's fan (V.HSPAN = its width in card units, set by layoutCompactHand)
       const f = V.handOpen ? HS_HAND.open : HS_HAND.dock, u = CARD_W / f.w, span = V.HSPAN || 800, half = Math.max(0.5, (n - 1) / 2);
       const step = n > 1 ? Math.min(f.step * u, (span - CARD_W) / (n - 1)) : 0, drop = f.drop * u * Math.min(1, (2.5 / half) ** 2), rot = Math.min(f.rot, 42 / Math.max(1, n - 1));
       return (i) => { const off = i - (n - 1) / 2; return { x: span / 2 - CARD_W / 2 + off * step, y: off * off * drop, r: off * rot }; };
     }
-    const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(desk ? 142 : 118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = desk ? Math.min(40, (span - total) / 2) : span / 2 - total / 2; // desktop: next to the Hero Power, growing to the right
+    const desk = deskMode(), W = 138, span = desk ? DESK.span : V.HSPAN || 800, step = n > 1 ? Math.min(desk ? 142 : 118, (span - W) / (n - 1)) : 0, total = W + step * Math.max(0, n - 1), sx = span / 2 - total / 2;
     const phoneOpen = V.COMPACT_ON && V.handOpen; // phones, expanded: a gentle Hearthstone arc
-    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.12 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : desk ? (n > 6 ? 1 : 1.8) : n > 6 ? 1.6 : 2.4) }; };
+    return (i) => { const off = i - (n - 1) / 2; return { x: sx + i * step, y: off * off * (desk ? 0.55 : phoneOpen ? (n > 6 ? 0.5 : 1.3) : n > 6 ? 0.45 : 0.8), r: off * (phoneOpen ? (n > 6 ? 2 : 3.2) : desk ? (n > 6 ? 1.6 : 2.4) : n > 6 ? 1.6 : 2.4) }; };
   }
   V.handOpen = false;
   function setHandOpen(v) {
@@ -383,7 +386,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
       setHTML(el, cardInner(d, handFace(g, c, d, ec))); // Memory-ready = the violet-gold glow (no floating pill)
       el.title = memOn ? memTitle : ready ? U('Empowered', 'เสริมพลังแล้ว') : '';
-      el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hsx', Math.min(p.x, DESK.maxX) + 'px'); el.style.setProperty('--hpx', (P.hand.length === 5 ? 87 : 102) + 'px'); el.style.setProperty('--hy', p.y + 'px');
+      // --hpx: where the Health badge sits, on the part the next card leaves free
+      el.style.setProperty('--hx', p.x + 'px'); el.style.setProperty('--hpx', (P.hand.length > 1 ? Math.max(48, Math.min(102, L(1).x - L(0).x - 39)) : 102) + 'px'); el.style.setProperty('--hy', p.y + 'px');
       el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg)`; el.style.zIndex = String(10 + i);
     }, (el) => el.animate([{ transform: 'translate3d(1050px,-90px,0) rotate(24deg) scale(.45)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
   }

@@ -86,7 +86,7 @@ export function mountPlayback(X) {
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
         const d = hidden ? HIDDEN_SECRET : cards[e.id]; castSide = e.side; castCard = d; acted = true; hitMode = 'single'; aoeSides = null;
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
-        const isSpell = d && d.type === 'spell'; act(hidden ? null : d);
+        const isSpell = d && d.type === 'spell'; act(hidden ? null : d && !d.id ? { ...d, id: e.id } : d); // (signature cards carry no id of their own)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { await Promise.all([telegraph(), preloadImages([cardSrc(d)], 900, true)]); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
         if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
@@ -313,7 +313,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'jobchange') {
         await cutIn({ img: portraitOf(e.to), name: (heroes[e.to] && heroes[e.to].name) || '', color: '#ffd35a', foe: e.side === 1, sub: U('JOB CHANGE', 'เปลี่ยนอาชีพ') }); refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
       } else if (e.type === 'phase2') {
-        refresh(); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
+        refresh(); sfx.playRecipe && sfx.playRecipe('boss_phase'); triggerShake(12); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
         refresh(); act(null); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }

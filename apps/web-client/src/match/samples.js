@@ -3,7 +3,7 @@
 import { asset } from './shared.js';
 import { RECIPES, isLead, recipeFiles } from './recipes.js';
 
-const DIR = 'assets/audio/', NONE = { sfx: {}, weapons: {}, spells: {}, voices: {} };
+const DIR = 'assets/audio/', NONE = { sfx: {}, weapons: {}, spells: {}, hits: {}, voices: {} };
 let manifest = NONE, started = false, live = 0;
 const bufs = new Map(), last = new Map();
 // level per sound (they are all recorded about equally loud) and `skip`: seconds of wind-up cut off, so a blow is heard on the frame it lands
@@ -35,6 +35,7 @@ export async function loadSamples(ac) { // once, in the background; six files at
 }
 export const weaponOf = (id) => manifest.weapons[id] || null;
 export const spellOf = (id) => manifest.spells[id] || null; // a card whose wind-up is a recipe of its own
+export const hitOf = (id) => manifest.hits[id] || null; // a card whose spell or skill lands with a recipe of its own
 export const loadedCount = () => bufs.size;
 
 function start(ac, out, buf, { vol, rate = 1, delay = 0, skip = 0, hp = 0, len = 0 }) {

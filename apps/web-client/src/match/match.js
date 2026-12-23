@@ -5,7 +5,7 @@ import { GAME_RULES } from '@engine/rules.js';
 import CARD_DB from '@shared/cards.json';
 import questsData from '@shared/quests.json';
 import manifest from '@shared/assets-manifest.json';
-import { pickBoard } from '../classic/boardPick.js';
+import { pickBoard, boardUrl } from '../classic/boardPick.js';
 import { mountStage } from '../classic/stage.js';
 import { onLang } from '../classic/i18n.js';
 import { recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
@@ -51,7 +51,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     for (const id of [...ids]) { const q = cards[id] && g.quests[cards[id].questId]; if (q) for (const k of [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)]) if (k) { ids.add(E.jobCardId(k)); if (q.reward && q.reward.token) ids.add(q.reward.token); } } // the Job Cards a quest shows on hover
     preloadImages([...ids].map((id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }), 20000); // a Job Card shows its class portrait
   };
-  preloadImages([asset(manifest.BOARDS[board] || manifest.BOARDS.prontera), portrait(mine), portrait(opp), ...arts(me.hand), ...arts(foe.hand)], 1800, true)
+  preloadImages([asset(boardUrl(manifest, board)), portrait(mine), portrait(opp), ...arts(me.hand), ...arts(foe.hand)], 1800, true)
     .then(() => { st.mullReady = true; if (!st.gone) render(); return preloadImages([...arts(me.deck), ...arts(foe.deck)], 6000); }).then(restOfArt);
   goLandscape(); document.body.classList.add('in-duel');
   if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel

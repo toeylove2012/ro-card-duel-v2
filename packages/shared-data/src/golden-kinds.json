@@ -30,6 +30,7 @@
  "card_art_cart_homun.webp": "dust",
  "card_art_cart_revolution.webp": "dust",
  "card_art_cart_termination.webp": "fire",
+ "card_art_cat_o_nine_tails.webp": "blood",
  "card_art_claymore_trap.webp": "fire",
  "card_art_clock_mechanical.webp": "dust",
  "card_art_condor_blitz.webp": "dust",
@@ -80,6 +81,7 @@
  "card_art_magnum_break.webp": "fire",
  "card_art_magnus_exorcismus.webp": "holy",
  "card_art_mammonite.webp": "dust",
+ "card_art_mana_coin.webp": "star",
  "card_art_margaretha.webp": "holy",
  "card_art_marin.webp": "ice",
  "card_art_mastering.webp": "dust",
@@ -277,8 +279,15 @@
  "swordsman.webp": "dust",
  "taekwon.webp": "star",
  "thief.webp": "dust",
+ "tok_divine_dog.webp": "star",
+ "tok_insignia.webp": "star",
+ "tok_rabbit.webp": "dust",
+ "tok_rbd.webp": "mist",
+ "tok_transfigured.webp": "blood",
+ "tok_wisp.webp": "star",
  "true_plan.webp": "dust",
  "white_whale_fog.webp": "mist",
  "wilhelm.webp": "star",
- "witch_scent.webp": "mist"
+ "witch_scent.webp": "mist",
+ "wpn_reid.webp": "holy"
 }

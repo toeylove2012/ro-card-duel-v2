@@ -15,7 +15,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const times = (n, fn) => { const m = Math.max(1, Math.round(n * G.density())); for (let i = 0; i < m; i++) fn(i, m); };
   // an awaited beat must end even if the tab sleeps or the GPU is lost
   const safe = (p, sec) => Promise.race([p, new Promise((r) => setTimeout(r, sec * 1000 + 900))]);
-  const sfx = (name, ...a) => { try { SFX[name] && SFX[name](...a); } catch {} };
+  const sfx = (name, ...a) => { try { return SFX[name] && SFX[name](...a); } catch { return false; } };
 
   // ---------- building blocks ----------
   const glow = (x, y, w, pal, life, o = {}) => add(K.glow, x, y, { w, pal, life, add: 1, alpha: 0.9, env: [0, 0.1], ...o });

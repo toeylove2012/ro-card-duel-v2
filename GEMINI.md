@@ -126,6 +126,17 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2u. Numbers in the Combat Log, and room around cards
 - The engine writes every point of damage and healing: `withSource(g, name, fn)` names the cause, `dealDamage` / `heal` call `tally()` (`state.js`). An attack writes onto its own line, `Marin attacks Poring (-3, takes -1).`; everything else gets `↳ Magnum Break: Poring -2`. New code that deals damage outside a card, power or attack must be wrapped too; `log-thai.test.mjs` compares the log with the `dmg` / `heal` events of 120 matches. New kinds of line need their Thai pattern in `classic/i18n.js`.
-- Hand on large screens: 2-5 cards show both numbers of every card (`DESK.span`, `--hpx`); from 6 cards the Health is under the next card, like Hearthstone. `--hsx` / `DESK.maxX` keep the enlarged card on the screen.
+- Hand on large screens: see 2v.
 - The start of a duel is an opaque curtain, and the corner buttons are hidden while it is closed. The enemy's card stands right of the open log.
 - `#mulliganCards`, `#mulliganOverlay` and `.mull-flag` in `classic.css` are leftovers of the old build: the live Mulligan is `.mull-panel` / `.mull-x` (`match/modals.js`).
+
+## 2v. PC layout (`#clsRoot.desk`)
+- Mouse screens over 1000 x 560 follow the Hearthstone PC board: your Hero sits on the hand, the hand is centred at the bottom (`DESK` in `stage.js`), Mana is right of it, the enemy hand is top centre. The boards have their own files (`board_*_pc.webp`, `tools/make_pc_boards.py`): the alcove of your Hero is higher there. Phones and tablets keep the older boards and layout.
+- A resting hand card runs off the bottom edge on purpose; its name and numbers stay in sight. Hover shows it whole.
+- `.desk.desk` in the rules is there to win over older `:not(.compact) #id` rules.
+- The Job Quest is a pin (`!`) at the top of the Hero: the rim fills up, the count shows for a moment when it moves, card, reward and count are on hover / hold. Secrets sit beside it.
+- `hd/` art is made by `python3 tools/upscale_art.py --all` (self-example upscaling, `self_example.c`). Every Hero has an `hd/` file: the Victory screen draws it over 1100 px wide. New Hero art: add it to `HD` in `assets-manifest.json` and run the tool. Replacing a picture under the same name: raise `MEDIA_CACHE` in `public/sw.js`.
+
+## 2w. Ultimate sounds
+- `assets/sfx/anime_ult/` holds the one blow (or the rise into it) cut out of each 2-9 s scene (`tools/prepare_sfx.py`, table `anime_ult`). `audio-manifest.json` -> `hits`: card id -> the recipe heard when its spell or skill lands; the painted techniques in `fx/jjk.js` call theirs with `land(id, fallback)`.
+- A card that is still arriving never uses its own `hits` sound (`enteringUntil`), so an entrance is not mixed up with the skill after it.

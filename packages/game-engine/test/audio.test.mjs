@@ -10,7 +10,7 @@ test('audio manifest: files exist, weapons and voices point at real cards and so
   const bad = [], powers = new Set(Object.values(HEROES).map((h) => h.power && h.power.artKey));
   for (const [k, f] of Object.entries(M.sfx)) if (!fs.existsSync(new URL(f, DIR))) bad.push(`${k}: ${f}`);
   for (const [id, k] of Object.entries(M.weapons)) if ((!CARDS[id] && !powers.has(id)) || !M.sfx[k]) bad.push(`weapon ${id}: ${k}`);
-  for (const [id, k] of Object.entries(M.spells)) if (!CARDS[id] || !RECIPES[k]) bad.push(`spell ${id}: ${k}`);
+  for (const [id, k] of [...Object.entries(M.spells), ...Object.entries(M.hits)]) if (!CARDS[id] || !RECIPES[k]) bad.push(`spell ${id}: ${k}`);
   for (const [id, v] of Object.entries(M.voices)) { if (!CARDS[id] && !HEROES[id]) bad.push(`voice ${id}`); for (const f of Object.values(v)) if (!fs.existsSync(new URL(f, DIR))) bad.push(`voice ${id}: ${f}`); }
   assert.deepEqual(bad, []);
 });
@@ -34,7 +34,7 @@ test('no monster Size anywhere: cards and Hero Powers have no Big bonus', () => 
 });
 test('high-resolution art: every file listed in HD exists', () => {
   const root = new URL('../../../', import.meta.url), man = JSON.parse(fs.readFileSync(new URL('packages/shared-data/src/assets-manifest.json', root)));
-  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'jjk/', 'sk/']; // the loader looks in hd/ next to the small picture
+  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'jjk/', 'sk/', 'rz/']; // the loader looks in hd/ next to the small picture
   assert.deepEqual(man.HD.filter((f) => { const d = dirs.find((x) => fs.existsSync(at(x + f))); return d === undefined || !fs.existsSync(at(d + 'hd/' + f)); }), []);
 });
 test('painted cards: every picture a skin names exists, and no two cards share a name with an MVP', () => {

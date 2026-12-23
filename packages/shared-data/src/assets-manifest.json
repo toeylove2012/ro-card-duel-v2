@@ -274,7 +274,16 @@
     "sk_hanami": "/assets/sk/card_sk_hanami.webp",
     "sk_agito": "/assets/sk/card_sk_agito.webp",
     "sk_rabbit_escape": "/assets/sk/card_sk_rabbit_escape.webp",
-    "sk_domain_amp": "/assets/sk/card_sk_domain_amp.webp"
+    "sk_domain_amp": "/assets/sk/card_sk_domain_amp.webp",
+    "jjk_tok_divine_dog": "/assets/jjk/tok_divine_dog.webp",
+    "sk_tok_rabbit": "/assets/sk/tok_rabbit.webp",
+    "sk_tok_transfigured": "/assets/sk/tok_transfigured.webp",
+    "art_rz_tok_insignia": "/assets/rz/tok_insignia.webp",
+    "art_rz_tok_wisp": "/assets/rz/tok_wisp.webp",
+    "art_rz_wpn_reid": "/assets/rz/wpn_reid.webp",
+    "art_rz_tok_rbd": "/assets/rz/tok_rbd.webp",
+    "art_cat_o_nine_tails": "/assets/card_art_cat_o_nine_tails.webp",
+    "art_mana_coin": "/assets/card_art_mana_coin.webp"
   },
   "PORTRAITS": {
     "swordsman": "/assets/swordsman.webp",
@@ -351,6 +360,8 @@
     "lugunica": "/assets/board_lugunica.webp"
   },
   "HD": [
+    "acolyte.webp",
+    "archer.webp",
     "card_art_apocalypse.webp",
     "card_art_blazing_dragon.webp",
     "card_art_bloody_knight.webp",
@@ -367,6 +378,22 @@
     "card_art_sidewinder.webp",
     "card_art_stalactic_golem.webp",
     "card_art_wind_ghost.webp",
+    "card_jjk_gojo_awakened.webp",
+    "card_jjk_hollow_purple.webp",
+    "card_jjk_unlimited_void.webp",
+    "card_jjk_yuta.webp",
+    "card_sk_fuga.webp",
+    "card_sk_mahoraga.webp",
+    "card_sk_malevolent_shrine.webp",
+    "card_sk_world_slash.webp",
+    "gunslinger.webp",
+    "hero_gojo.webp",
+    "hero_subaru.webp",
+    "hero_sukuna.webp",
+    "magician.webp",
+    "merchant.webp",
+    "ninja.webp",
+    "novice.webp",
     "portrait_alchemist.webp",
     "portrait_bard.webp",
     "portrait_crusader.webp",
@@ -381,16 +408,9 @@
     "portrait_soul_linker.webp",
     "portrait_soul_reaper.webp",
     "portrait_sura.webp",
-    "hero_gojo.webp",
-    "hero_sukuna.webp",
-    "card_jjk_yuta.webp",
-    "card_jjk_gojo_awakened.webp",
-    "card_jjk_hollow_purple.webp",
-    "card_jjk_unlimited_void.webp",
-    "card_sk_mahoraga.webp",
-    "card_sk_fuga.webp",
-    "card_sk_world_slash.webp",
-    "card_sk_malevolent_shrine.webp"
+    "swordsman.webp",
+    "taekwon.webp",
+    "thief.webp"
   ],
   "VFX_SPRITES": {
     "vfx_jjk_blue": {
@@ -433,5 +453,10 @@
       "nativeAlpha": true,
       "description": "Cataclysmic diagonal spatial rift slash for World Cutting Slash"
     }
+  },
+  "BOARDS_PC": {
+    "prontera": "/assets/board_prontera_pc.webp",
+    "endless_tower": "/assets/board_endless_tower_pc.webp",
+    "lugunica": "/assets/board_lugunica_pc.webp"
   }
 }

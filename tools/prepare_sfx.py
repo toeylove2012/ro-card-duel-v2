@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts a delivered sound pack into clips a recipe can be timed with.
 
-    python3 tools/prepare_sfx.py <folder that holds sfx/action/*.mp3 and sfx/special/*.mp3>
+    python3 tools/prepare_sfx.py <folder that holds sfx/<pack>/*.mp3: action, special, anime_ult>
 
 The packs come with 30-200 ms of silence or wind-up before the blow, levels 38 dB apart, and some stereo clips whose two sides
 cancel out on a phone's single speaker. Each clip is cut so that a blow is heard in its first 30 ms (a whoosh crests about 90 ms in),
@@ -23,7 +23,13 @@ CUT = {
         'sp_power_shimmer_01': (.066, 1.6, 2), 'sp_sub_drop_02': (.60, 1.3, 12), 'sp_snap_hit_03': (.155, .15, 1), 'sp_glass_shatter_04': (.022, 1.5, 1), 'sp_glitch_zap_05': (.043, .62, 1), 'sp_whoosh_air_06': (.14, .46, 40),
         'sp_gun_reload_07': (.062, .55, 2), 'sp_cannon_boom_08': (.026, 1.4, 1), 'sp_sword_parry_09': (.105, .95, 3), 'sp_blade_cut_10': (.12, .42, 3), 'sp_anime_punch_11': (.245, .62, 2), 'sp_body_thump_12': (.072, .42, 2),
         'sp_heavy_crunch_13': (.108, .36, 3), 'sp_slap_hit_14': (.085, .26, 3), 'sp_holy_bell_15': (.036, 1.6, 1), 'sp_metal_click_16': (.045, .2, 1), 'sp_gun_cock_17': (.165, .355, 2), 'sp_blade_glint_18': (.02, .5, 1),
-        'sp_ghost_wail_19': (.075, 1.5, 6), 'sp_seal_slam_20': (.02, 1.0, 1), 'sp_deep_whoosh_21': (.19, .8, 40)}
+        'sp_ghost_wail_19': (.075, 1.5, 6), 'sp_seal_slam_20': (.02, 1.0, 1), 'sp_deep_whoosh_21': (.19, .8, 40)},
+    # whole scenes of 2-9 s: only the one blow (or the rise into it) a recipe needs is kept. Left out: sword_parry_02 (a 28 dB quieter wash without a clear clash)
+    'anime_ult': {
+        'ult_dark_surge_01': (1.25, 1.0, 250), 'ult_atomic_boom_03': (.335, 2.2, 2), 'ult_energy_slash_04': (1.6, .55, 4), 'ult_meteor_slam_05': (.93, 1.7, 3), 'ult_beam_slice_06': (1.88, .95, 6), 'ult_timestop_07': (1.2, 1.7, 2),
+        'ult_mega_shockwave_08': (1.83, 1.8, 3), 'ult_bass_double_09': (1.64, 1.2, 3), 'ult_warp_crash_10': (.10, 1.3, 3), 'ult_sub_impact_11': (2.58, .8, 2), 'ult_void_warp_12': (3.40, 1.3, 30), 'ult_deep_boom_13': (.48, 1.9, 2),
+        'ult_blade_burst_14': (.96, 1.3, 3), 'ult_sonic_parry_15': (.41, .95, 4), 'ult_beam_roar_16': (.06, 1.3, 25), 'ult_shatter_wave_17': (.91, 1.4, 3), 'ult_heavy_drop_18': (3.27, 1.0, 2), 'ult_element_burst_19': (4.495, 1.6, 3),
+        'ult_crystal_break_20': (3.32, 1.2, 2), 'ult_mech_lock_21': (2.525, .80, 1), 'ult_boss_bell_22': (4.535, 2.4, 2), 'ult_slash_combo_23': (1.67, 1.1, 4), 'ult_void_pulse_24': (4.25, 1.2, 4), 'ult_atomic_slice_25': (2.75, .80, 200)}
 }
 
 
@@ -34,6 +40,7 @@ def rms_top(x, ms=50):
 
 src = pathlib.Path(sys.argv[1])
 for pack, clips in CUT.items():
+    if not (src / 'sfx' / pack).is_dir(): continue
     (OUT / pack).mkdir(parents=True, exist_ok=True)
     for name, (at, length, fin) in clips.items():
         f = src / 'sfx' / pack / f'sfx_{name}.mp3'

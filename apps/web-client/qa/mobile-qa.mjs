@@ -13,7 +13,7 @@
 //      enemy plays revealed big on the left; History tiles open the full card
 //   6. 21:9 boards (all 3, QA hook localStorage ro_qa_board): edge to edge, no vertical crop on >= 16:9, Heroes in their
 //      alcoves, END TURN on the oval (QA_BOARDS=0 skips)
-//   5. desktop: hand right of the Hero Power (>= 100px cards, covers nothing) + horizontal 10-crystal mana bar; Choose Your Deck = 3x3 horizontal banner book
+//   5. desktop: hand at the bottom centre under your Hero (covers nothing, names and numbers in sight), the hovered card at least 180px wide and wholly on screen + horizontal 10-crystal mana bar; Choose Your Deck = 3x3 horizontal banner book
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
 const URL = process.env.QA_URL || 'http://localhost:8811/index.html';
@@ -570,10 +570,11 @@ if (process.env.QA_DESKTOP !== '0') {
     return { compact: document.getElementById('clsRoot').classList.contains('compact'), hud: getComputedStyle(hl).display, inline: h.style.transform, desk: h.classList.contains('desk'), cx, over, minW, low, gems: m.querySelectorAll('.gem').length, manaVis: m.getBoundingClientRect().width > 0 && getComputedStyle(m).display !== 'none', hex: getComputedStyle(m.querySelector('.mana-hex')).display }; });
   if (d.compact || d.hud !== 'none') fail(vp, 'match', 'desktop switched to the phone HUD');
   if (d.inline) fail(vp, 'match', `desktop hand has a phone transform (${d.inline})`);
-  // desktop hand sits right of the Hero Power (the 21:9 board puts your Hero's alcove at the bottom centre)
+  // desktop hand sits at the bottom centre, under your Hero, as on the PC board of the reference game
+  if (!d.desk || Math.abs(d.cx - vp.width / 2) > 24) fail(vp, 'match', `desktop hand is not centred (${Math.round(d.cx)} of ${vp.width})`);
   if (d.over.length) fail(vp, 'match', `desktop hand covers ${d.over.join(', ')}`);
-  if (d.minW < 100) fail(vp, 'match', `desktop hand cards are ${Math.round(d.minW)}px wide (< 100)`);
-  if (d.low > vp.height + 1) fail(vp, 'match', 'desktop hand runs off the bottom of the screen');
+  if (d.minW < 80) fail(vp, 'match', `desktop hand cards are ${Math.round(d.minW)}px wide (< 80)`);
+  if (d.low > vp.height + 32) fail(vp, 'match', 'desktop hand runs too far off the bottom of the screen'); // a resting card shows its picture, name and numbers
   if (!d.manaVis || d.gems !== 10 || d.hex !== 'none') fail(vp, 'match', `desktop mana bar changed (${d.gems} crystals, hex ${d.hex})`);
   if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_match.png` });
   // card draw on #drawLayer: a face-up card big enough to read, inside the screen; then shuffle / burn / fatigue / shield break / freeze / coin / weapon break run cleanly
@@ -606,6 +607,8 @@ if (process.env.QA_DESKTOP !== '0') {
     await page.mouse.move(5, 5); await page.waitForTimeout(100); await page.mouse.move(fc[0], fc[1], { steps: 8 }); await page.waitForTimeout(600);
     const pv = await page.evaluate(() => { const p = document.querySelector('#preview.pv-hand.on'); if (!p) return null; const r = p.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
       return { minions: [...document.querySelectorAll('#board-0 .minion')].filter((m) => hit(r, m.getBoundingClientRect())).length, n: document.querySelectorAll('#board-0 .minion').length, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
+    const up = await page.evaluate(() => { const e = document.querySelector('#hand .card:hover'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), in: r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight + 2 }; });
+    if (!up || up.w < 180 || !up.in) fail(vp, 'match', `the hovered hand card is not readable (${JSON.stringify(up)})`);
     if (!pv) fail(vp, 'match', 'desktop hover on a Rush card shows no keyword notes');
     else if (pv.minions || !pv.in) fail(vp, 'match', `desktop hand notes cover ${pv.minions}/${pv.n} of your minions (on screen: ${pv.in})`);
     if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/1280_hover.png` });
