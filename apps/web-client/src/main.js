@@ -1,8 +1,10 @@
 import { mountHub } from './ui/duel.js';
 import { startGoldenArt } from './shaders/goldenCardShader.js';
 import { initPwa } from './pwa.js';
+import { boot } from './ui/boot.js';
 
 mountHub(document.getElementById('app'));
+boot();
 startGoldenArt(); // one shared WebGL context: living art on golden cards / Golden Hero / Golden Hero Power (falls back to <img>)
 const demo = new URLSearchParams(location.search).get('demo'); // ?demo=mvp: the drop scene, ?demo=gold: every golden card
 if (demo === 'mvp' || demo === 'gold') import('./ui/mvpDemo.js').then((m) => (demo === 'mvp' ? m.openMvpDemo() : m.openGoldDemo()));

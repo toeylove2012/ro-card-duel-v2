@@ -4,11 +4,12 @@ import { RO_LOCATION_LORE } from '../lore.js';
 import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
+import { preloadImages } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
-    cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, impactFrame, recoil, cutIn,
+    cardArtImg, cardSrc, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, impactFrame, recoil, cutIn,
     minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
     playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
@@ -87,7 +88,7 @@ export function mountPlayback(X) {
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d);
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { await telegraph(); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
+        if (e.side === 1 && d) { await Promise.all([telegraph(), preloadImages([cardSrc(d)], 900, true)]); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
         if (d && !hidden && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);

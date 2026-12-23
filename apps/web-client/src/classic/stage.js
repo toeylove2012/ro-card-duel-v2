@@ -167,7 +167,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const d = cards[m.id];
     if (m.isLocation) {
       const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>`;
-      return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
+      return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
     }
     const icons = [];
     if (!m.silenced) {
@@ -184,7 +184,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
     const pips = m.titan ? `<div class="titan-pips">${d.titan.map((s, k) => `<i class="${m.titanUsed & (1 << k) ? 'used' : ''}${s.last ? ' last' : ''}"></i>`).join('')}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge + pips +
-      `<div class="m-body"><img src="${cardArtImg(d)}" alt=""></div>` + H.elemPipHTML(E.elementOf(d)) +
+      `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) +
       (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
       (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
@@ -655,7 +655,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const playIntro = mountIntro(X);

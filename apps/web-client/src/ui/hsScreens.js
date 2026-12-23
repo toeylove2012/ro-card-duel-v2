@@ -8,6 +8,8 @@ import { elementOf } from '@engine/index.js';
 import { makeCardMarkup, ensureMetaCardCss, CARD_W } from '../classic/cardMarkup.js';
 import { openInspect } from './inspect.js';
 import { ic } from './icons.js';
+import { preloadImages, dropPending } from '../match/images.js';
+import { IS_IOS } from '../platform.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import { startCardTilt } from '../classic/stage/cardTilt.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
@@ -158,7 +160,7 @@ export function mountCollectionBook(box, ctx) {
           <button id="hbCraft" class="hs-btn${st.craft ? ' on' : ''}">${ic('craft')} ${L('Crafting', 'คราฟต์')}</button><span class="hb-dust">${ic('dust')} <b>${s.dust || 0}</b> <small>Arcane Dust</small></span></div>
       </section>
       <aside class="hb-side">${d ? editPanel(d) : decksPanel(s)}</aside></div>`;
-    st.turn = 0; fitCards(box); wire(B.ids);
+    st.turn = 0; fitCards(box); wire(B.ids); loadPage(B.ids);
   }
   // one page of the book; always PER slots so the grid keeps the same height on short pages
   function bookPage(s) {
@@ -175,9 +177,30 @@ export function mountCollectionBook(box, ctx) {
   // refresh only the cards / page number / arrows (the search box keeps focus and an in-progress Thai IME word)
   function refreshBook() {
     const s = loadDecks(), B = bookPage(s), q = (x) => box.querySelector(x);
-    q('.hb-cards').innerHTML = B.cards; q('.hb-pageno').innerHTML = B.pageno;
+    const C = q('.hb-cards'); C.innerHTML = B.cards; C.className = 'hb-cards'; if (st.turn) { void C.offsetWidth; C.className = `hb-cards turn${st.turn < 0 ? ' back' : ''}`; st.turn = 0; } q('.hb-pageno').innerHTML = B.pageno;
     q('#hbPrev').disabled = !B.prevOk; q('#hbNext').disabled = !B.nextOk;
-    fitCards(box); wireCards();
+    box.querySelectorAll('.hb-tab').forEach((e) => { const on = e.dataset.tab === st.tab; if (on !== e.classList.contains('on')) { e.classList.toggle('on', on); if (on) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+    fitCards(box); wireCards(); loadPage(B.ids);
+  }
+  // A card whose picture has not arrived shows its back, and turns up as a whole card. The pages around this one load once the
+  // reader stops on a page; pages flipped past stop loading, so fast flipping always leaves the connection to the page on screen.
+  const srcOf = (id) => CM.cardSrc(cards[id]);
+  let asked = [], idle = 0;
+  function loadPage(ids) {
+    const here = ids.map(srcOf); dropPending(asked.filter((u) => !here.includes(u))); asked = here; clearTimeout(idle);
+    let late = 0;
+    for (const id of ids) {
+      const el = box.querySelector(`.hb-card[data-card="${id}"]`), im = el && el.querySelector('.c-art img'); if (!im || im.complete) { preloadImages([srcOf(id)], 0); continue; }
+      late++; el.classList.add('late'); const back = Object.assign(new Image(), { src: asset('/assets/cardback.webp'), className: 'hb-back', alt: '', decoding: 'sync' }); el.querySelector('.card').append(back); preloadImages([srcOf(id)], 0, true); im.decode().catch(() => {}).then(() => { back.remove(); el.classList.remove('late'); el.classList.add('came'); });
+    }
+    idle = setTimeout(() => { if (!box.isConnected || !box.querySelector('.hb-screen')) return; const near = around(); preloadImages(near, 0).then(() => { asked = [...here, ...near]; }); }, late ? 400 : 120);
+  }
+  // the next two pages, the one before, and the first page of the classes next door
+  function around() {
+    const T = tabs(), ti = T.indexOf(st.tab), list = filtered(st.tab), at = (k) => (k < 0 ? [] : list.slice(k * PER, (k + 1) * PER)), last = Math.ceil(list.length / PER) - 1, out = [...at(st.page + 1), ...at(st.page - 1)];
+    if (!IS_IOS) out.push(...at(st.page + 2)); if (st.page >= last - 1 && T[ti + 1]) out.push(...filtered(T[ti + 1]).slice(0, PER));
+    if (!st.page && ti > 0) { const p = filtered(T[ti - 1]); out.push(...p.slice(Math.floor((p.length - 1) / PER) * PER)); }
+    return out.map(srcOf);
   }
   // paging runs across class tabs: past the last page of a class -> page 1 of the next class (and back)
   function turnPage(dir) {
@@ -185,7 +208,7 @@ export function mountCollectionBook(box, ctx) {
     const T = tabs(), pages = Math.max(1, Math.ceil(filtered(st.tab).length / PER)), ti = T.indexOf(st.tab);
     if (dir > 0) { if (st.page < pages - 1) st.page++; else if (ti < T.length - 1) { st.tab = T[ti + 1]; st.page = 0; } }
     else if (st.page > 0) st.page--; else if (ti > 0) { st.tab = T[ti - 1]; st.page = Math.max(0, Math.ceil(filtered(st.tab).length / PER) - 1); }
-    render();
+    refreshBook();
   }
   function decksPanel(s) {
     const list = s.deckList;
@@ -225,8 +248,8 @@ export function mountCollectionBook(box, ctx) {
   }
   function wire(pageIds) {
     const $ = (q) => box.querySelector(q);
-    box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.turn = tabs().indexOf(el.dataset.tab) < tabs().indexOf(st.tab) ? -1 : 1; SFX.page && SFX.page(); st.tab = el.dataset.tab; st.page = 0; render(); }));
-    box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; render(); }));
+    box.querySelectorAll('[data-tab]').forEach((el) => (el.onclick = () => { st.turn = tabs().indexOf(el.dataset.tab) < tabs().indexOf(st.tab) ? -1 : 1; SFX.page && SFX.page(); st.tab = el.dataset.tab; st.page = 0; refreshBook(); }));
+    box.querySelectorAll('[data-mana]').forEach((el) => (el.onclick = () => { st.mana = el.dataset.mana; st.page = 0; box.querySelectorAll('[data-mana]').forEach((e) => e.classList.toggle('on', e === el)); refreshBook(); }));
     $('#hbPrev').onclick = () => turnPage(-1); $('#hbNext').onclick = () => turnPage(1);
     const sb = $('#hbSearch'); sb.oninput = () => {
       st.q = sb.value; st.page = 0;

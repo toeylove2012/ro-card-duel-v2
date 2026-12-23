@@ -39,16 +39,20 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
   { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length) st.mull = { marked: new Set() }; }
-  // preload hero portraits and every card art the opening hand / deck may show (placeholder until ready)
-  // background (non-blocking): the enemy's deck and hand, plus every token / related card either deck can create
-  setTimeout(() => {
+  // Pictures, in the order the match needs them. The VS opening hides the first group: this board, both heroes, both hands. Then both decks,
+  // then every token / related card either deck can create. The reveal of an enemy card still waits for its own picture (stage/playback.js).
+  let qaBoard = null; try { qaBoard = localStorage.getItem('ro_qa_board'); } catch {}
+  const board = pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qaBoard }), arts = (l) => l.map((c) => artOf(cards[c.id] || {})), [me, foe] = g.players;
+  const restOfArt = () => {
+    if (st.gone) return;
     const ids = new Set(), both = [...g.players[1].hand, ...g.players[1].deck, ...g.players[0].hand, ...g.players[0].deck].map((c) => c.id); // yours last = kept longest by the image cache
     for (const id of both) { ids.add(id); if (cards[id]) relatedIds(cards[id], cards, ids); }
     for (const id of [...ids]) if (cards[id]) relatedIds(cards[id], cards, ids); // one more level (a token's own token)
     for (const id of [...ids]) { const q = cards[id] && g.quests[cards[id].questId]; if (q) for (const k of [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)]) if (k) { ids.add(E.jobCardId(k)); if (q.reward && q.reward.token) ids.add(q.reward.token); } } // the Job Cards a quest shows on hover
     preloadImages([...ids].map((id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }), 20000); // a Job Card shows its class portrait
-  }, 400);
-  preloadImages([asset(manifest.BOARDS.prontera), asset(manifest.BOARDS.endless_tower), asset(manifest.BOARDS.lugunica), portrait(mine), portrait(opp), ...[...g.players[0].hand, ...g.players[0].deck].map((c) => artOf(cards[c.id] || {}))], 1600).then(() => { st.mullReady = true; if (!st.gone) render(); });
+  };
+  preloadImages([asset(manifest.BOARDS[board] || manifest.BOARDS.prontera), portrait(mine), portrait(opp), ...arts(me.hand), ...arts(foe.hand)], 1800, true)
+    .then(() => { st.mullReady = true; if (!st.gone) render(); return preloadImages([...arts(me.deck), ...arts(foe.deck)], 6000); }).then(restOfArt);
   goLandscape(); document.body.classList.add('in-duel');
   if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel
     const rh = document.createElement('div'); rh.id = 'roRotate';
@@ -61,8 +65,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
   S.setMastery(mastery);
   // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
-  { let qa = null; try { qa = localStorage.getItem('ro_qa_board'); } catch {}
-    S.setBoard(pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qa })); }
+  S.setBoard(board);
   st.timer = !coachT && (S.timerOn() || !!opts.pvp); S.onTimer = (on) => { st.timer = !coachT && (on || !!opts.pvp); if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());
   if (isBgmOn()) bgmPlay(true);

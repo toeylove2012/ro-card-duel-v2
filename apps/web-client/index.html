@@ -23,6 +23,15 @@
 </head>
 <body style="margin:0;background:#070d1c;color:#f5ebd6;font-family:system-ui,'Noto Sans Thai',sans-serif">
   <div id="app"></div>
+  <!-- loading screen: ui/boot.js removes it when the pictures every card needs are in -->
+  <div id="boot" role="status" aria-label="Loading">
+    <style>#boot{position:fixed;inset:0;z-index:9000;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#2a1d12,#0b0a0e 70%);transition:opacity .28s}#boot.done{opacity:0;pointer-events:none}
+#boot b{font:700 clamp(22px,5vmin,40px)/1 Georgia,serif;letter-spacing:.12em;color:#f3d594;text-shadow:0 2px 0 #3a2108}#boot u{display:block;width:min(46vw,300px);height:8px;border-radius:5px;background:#17120e;border:1px solid #7c5a2b;overflow:hidden;text-decoration:none}
+#boot i{display:block;height:100%;background:linear-gradient(#ffe7a3,#c98a2f);transform-origin:0 50%;transform:scaleX(.08);transition:transform .35s ease-out;animation:bootGo 6s cubic-bezier(.1,.7,.3,1)}@keyframes bootGo{from{transform:scaleX(.04)}to{transform:scaleX(.38)}}
+#boot small{font-size:13px;color:#cdb58a;min-height:1.4em}</style>
+    <b>RO CARD DUEL</b><u><i></i></u><small></small>
+    <script>try{var l=localStorage.getItem('ro_duel_lang');document.querySelector('#boot small').textContent=l==='th'?'กำลังโหลดการ์ด…':'Loading cards…'}catch(e){}</script>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

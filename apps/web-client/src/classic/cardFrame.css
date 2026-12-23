@@ -121,8 +121,8 @@
 .card.f2.mem-on.playable.playable.playable::before{box-shadow:0 0 0 3px #ffd76a,0 0 20px 7px #a97bffd0!important}
 .card.f2.out-on.playable.playable.playable::before{box-shadow:0 0 0 3px #ffd23e,0 0 22px 8px #ff9a2eb8!important}
 .card.f2.selected.selected.selected::before{box-shadow:0 0 0 3px #7fe9ff,0 0 26px 8px #4cc9ff99!important}
-.card.f2 .f2-frame{position:absolute;left:-2px;top:-11px;width:142px;height:217px;background:var(--fa) 0 0/100% 100% no-repeat;z-index:2;pointer-events:none}
-.card.f2.golden .f2-frame{background-image:var(--f2-gold)}
+.card.card.f2 .f2-frame.f2-frame{background:none;position:absolute;left:-2px;top:-11px;width:142px;height:217px;max-width:none;object-fit:fill;opacity:1;z-index:2;pointer-events:none}
+.card.f2:not(.golden) .f2-frame.au,.card.f2.golden .f2-frame:not(.au){display:none}
 .card.card.card.f2 .c-art,.card.card.card.f2.is-hero .c-art{left:12px!important;right:auto!important;top:5px!important;bottom:auto!important;width:114px!important;height:104px!important;border:0!important;border-radius:46% 46% 6px 6px/34% 34% 6px 6px!important;box-shadow:none!important;overflow:hidden;z-index:1;background:#0b0a0d}
 .card.card.card.f2 .c-art>img{width:100%!important;height:100%!important;object-fit:cover}
 .card.f2 .f2-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none}.card.f2 .f2-film.on{opacity:1}

@@ -111,3 +111,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2r. Safari / iPhone
 - `src/platform.js` (`IS_IOS`, `IS_WEBKIT`): WebKit kills the page over its GPU or memory limit. There: no OffscreenCanvas hand-over or createImageBitmap, golden effects at 256 px / dpr 1 and at most 8, 2 clips at once, no background download of the whole art set (offline play has only what was already seen).
 - No WebGL context before the first golden picture is on screen. Videos never go in the service worker lists (`pwa-precache.mjs` throws). No regex lookbehind. Tests: `safari.test.mjs`.
+
+## 2s. Pictures that are there in time
+- `match/images.js`: `pinImages` (frames, badges, card back: loaded once by `ui/boot.js` behind the loading screen, never dropped) and `preloadImages` (a small LRU for art). The loading screen is plain markup in `index.html`; it leaves after 2.5 s at most.
+- Frames are `<img decoding="sync">` inside the card, not CSS backgrounds: Chrome paints a big background some frames after the element, which is why golden frames popped in. `.dz img` has a placeholder colour, so a picture with holes needs `background:none`.
+- Match: the VS opening hides this board, both heroes and both hands; then the decks; then tokens. The enemy reveal waits for its own picture (900 ms at most).
+- Collection: a card whose art is missing shows its back (`.hb-card.late`), never an empty frame. The neighbouring pages load when the reader stops; pages flipped past stop loading (`dropPending`).

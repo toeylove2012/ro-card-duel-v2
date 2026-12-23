@@ -9,6 +9,7 @@ import { audioCtx, isMuted, out, primeAudio, SFX } from '../match/sound.js';
 import { isTH, onLang } from '../classic/i18n.js';
 import { packBurst, packShake, calmFx, CHARGE } from './packFx.js';
 import packCss from './packs.css?raw';
+import { preloadImages } from '../match/images.js';
 import { playMvpDrop } from '../match/mvpDrop.js';
 import { ic } from './icons.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
@@ -431,7 +432,7 @@ export function mountMeta(box, screen, back) {
       st.packs--;
       const rolled = rollHearthstonePack(st, cards).map((p) => { const a = addCardCapped(st, p.id, p.golden); return { ...p, isNew: a.isNew, dust: a.dust, revealed: false }; });
       saveEcon(st); sync();
-      pk.opening = true; pk.cards = rolled;
+      pk.opening = true; pk.cards = rolled; preloadImages(rolled.map((p) => CMK.cardSrc(cards[p.id])), 0, true); // they load while the pack shakes
       // 3 beats: 1) rune surge on the altar (0.45s) 2) the pack floats, shakes and cracks gold-purple (0.55s) 3) flash + shockwave, cards burst out
       const altar = $('#pkAltar'), sw = $('#pkShockwave'), fl = $('#pkFlash');
       altar.classList.remove('drag-over'); altar.classList.add('placed', 'surge'); riseSfx(); SFX.packRip();
