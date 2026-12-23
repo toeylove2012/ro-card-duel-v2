@@ -49,7 +49,6 @@ const CSS = `
 .cs-detail small{color:#e0c9a8}
 .cs-pw{display:flex;gap:8px;align-items:center}.cs-pw img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #d6a33c}
 .cs-bar{height:8px;margin:6px 0 4px;border-radius:99px;background:#00000066;overflow:hidden}.cs-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffcf5a,#fff1b0)}
-.cs-hint{color:#e0c9a8;font-style:italic}
 .cs-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px;background:linear-gradient(0deg,#0d0104f2,transparent)}
 .dz .cs-go{padding:12px 46px;font-size:18px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1402;border:2px solid #fff1b0;box-shadow:0 0 18px #ffb02e88}
 .cs-foot{gap:12px;flex-wrap:wrap}
@@ -222,11 +221,12 @@ export function mountHub(root) {
   }
 
   // opts.newDeck: two ways to start a deck — the class's Starter Original (30/30, 1 click) or an empty deck
+  const PHONE = matchMedia('(orientation:landscape) and (max-height:520px)'); // same query as the phone block of the class picker in metaTheme.css
   function pickClass(cb, title, sel, onBack = hub, opts = {}) {
     setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen, onBack, opts); });
     const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
     const st = store(), wins = st.classWins || {};
-    let chosen = sel && ids.includes(sel) ? sel : null;
+    let chosen = sel && ids.includes(sel) ? sel : ids[0]; // one is always picked: the panel is never empty and the buttons always work
     const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
       return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
         <span class="cs-frame"><img src="${portrait(id)}" alt=""></span>
@@ -235,13 +235,12 @@ export function mountHub(root) {
     box.innerHTML = `<div class="cs-screen meta-stage bg-hub crimson${entering(box, '.cs-screen')}">${topbar({ title: L(...title), icon: 'crown', s: st, back: 'back', lang: 'csLang' })}
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
-      <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter" ${chosen ? '' : 'disabled'}>${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch" ${chosen ? '' : 'disabled'}>${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go" ${chosen ? '' : 'disabled'}>${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
+      <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter">${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch">${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go">${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
     const detail = (id) => {
       const el = box.querySelector('#csDetail');
-      if (!id) { el.innerHTML = `<div class="cs-hint">${L('Hover or tap a class to see its details. Double-click (or Choose) to start.', 'ชี้หรือแตะคลาสเพื่อดูรายละเอียด ดับเบิลคลิก (หรือกดเลือก) เพื่อเริ่ม')}</div>`; return; }
       const h = HEROES[id], pw = h.power || {}, w = wins[id] || 0, m = masteryOf(w);
       const custom = getActiveDeck(id), golden = goldenCopies(deckIdsFor(id));
-      el.innerHTML = `<h3>${esc(h.className ? `${h.name} · ${clsName(h)}` : h.name)}</h3>
+      el.innerHTML = `<h3>${esc(h.name)}${h.className ? ` · <span style="white-space:nowrap">${esc(clsName(h))}</span>` : ''}</h3>
         <div class="cs-sec"><b>${L('Hero Power', 'สกิลฮีโร่')}</b><div class="cs-pw"><img src="${powerArtOf(id)}" alt="" onerror="this.onerror=null;this.src='${portrait(id)}'"><div><b>${esc(pw.name || '')}</b> · ${pw.cost ?? ''} ${L('Mana', 'มานา')}<br><small>${isTH() ? (pw.textTH || thCardText(pw.text || '')) : (pw.text || '')}</small></div></div></div>
         <div class="cs-sec"><b>${L('Job path', 'สายอาชีพ')}</b><div>${esc(h.path || '-')}</div>${(h.tags || []).length ? `<small>${esc(h.tags.join(' · '))}</small>` : ''}</div>
         <div class="cs-sec"><b>${L('Hero Mastery', 'ความชำนาญฮีโร่')}</b><div>${masteryLabel(w)}</div>
@@ -251,7 +250,9 @@ export function mountHub(root) {
     };
     detail(chosen);
     // symmetric rows for the real class count: the most columns that fit, preferring a count that divides evenly
-    const balance = () => { const grid = box.querySelector('.cs-grid'); if (!grid) return; const cs = getComputedStyle(grid), w = parseFloat(cs.getPropertyValue('--w')) || 148, gx = parseFloat(cs.getPropertyValue('--gx')) || 18;
+    const balance = () => { const grid = box.querySelector('.cs-grid'); if (!grid) return;
+      if (PHONE.matches) { const n = ids.length, fit = Math.floor((grid.clientWidth - 12 + 7) / 75); grid.style.setProperty('--per', Math.max(3, Math.min(fit, Math.ceil(n / 2)))); return; } // two rows when they fit, else the grid scrolls
+      const cs = getComputedStyle(grid), w = parseFloat(cs.getPropertyValue('--w')) || 148, gx = parseFloat(cs.getPropertyValue('--gx')) || 18;
       const avail = grid.parentElement.clientWidth - (window.innerWidth > 820 ? 318 : 0) - 8, fit = Math.max(1, Math.min(7, Math.floor((avail + gx) / (w + gx)))), n = ids.length;
       let per = fit; for (let c = fit; c >= 2; c--) if (n % c === 0) { per = c; break; } if (n % per !== 0) per = Math.ceil(n / Math.ceil(n / fit));
       grid.style.setProperty('--per', per); };
@@ -263,7 +264,7 @@ export function mountHub(root) {
     box.querySelectorAll('.cs-arch').forEach((el) => {
       el.onmouseenter = () => detail(el.dataset.id);
       el.onmouseleave = () => detail(chosen);
-      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); box.querySelectorAll('#csGo,#csStarter,#csScratch').forEach((b) => { b.disabled = false; }); detail(chosen); };
+      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); detail(chosen); };
       el.ondblclick = () => { chosen = el.dataset.id; go(opts.newDeck ? 'starter' : 'pick'); };
     });
   }

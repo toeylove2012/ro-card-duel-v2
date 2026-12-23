@@ -278,6 +278,9 @@ for (const vp of VIEWPORTS) {
   { const n = await page.evaluate(() => { const t = document.querySelector('.hb-tabs'); return t ? { rows: new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().top))).size, nowrap: getComputedStyle(t).flexWrap } : null; }); if (n && n.rows > 1) fail(vp, 'collection', `class tabs wrap into ${n.rows} rows`); }
   // deck edit: count badge must not touch NEW! or the element icon
   await page.evaluate(() => document.getElementById('hbNew').click()); await page.waitForTimeout(400);
+  { const m = await page.evaluate(() => { const R = (e) => e.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, g = R(document.querySelector('.cs-grid')), seen = [...document.querySelectorAll('.cs-arch')].map(R).filter((r) => r.top < Math.min(g.bottom, innerHeight)), btn = [...document.querySelectorAll('.cs-foot button')];
+      return { whole: seen.filter((r) => r.bottom <= Math.min(g.bottom, innerHeight) + 1).length, over: btn.some((b) => seen.some((r) => hit(R(b), r)) || hit(R(b), R(document.querySelector('.cs-detail')))), off: btn.some((b) => b.disabled || R(b).bottom > innerHeight), empty: !document.querySelector('.cs-detail h3') }; });
+    if (m.whole < 9 || m.over || m.off || m.empty) fail(vp, 'new-deck', `class picker: ${JSON.stringify(m)}`); }
   await page.evaluate(() => document.querySelector('.cs-arch[data-id="swordsman"]').click()); await page.waitForTimeout(200);
   await page.evaluate(() => document.getElementById('csScratch').click()); await page.waitForTimeout(600);
   for (let i = 0; i < 4; i++) await page.evaluate((i) => document.querySelectorAll('.hb-card:not(.hb-ph)')[i]?.click(), i);
