@@ -359,6 +359,9 @@
     "endless_tower": "/assets/board_endless_tower.webp",
     "lugunica": "/assets/board_lugunica.webp"
   },
+  "HD_NATIVE": [
+    "acolyte.webp"
+  ],
   "HD": [
     "acolyte.webp",
     "archer.webp",
