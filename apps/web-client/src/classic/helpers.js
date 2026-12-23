@@ -5,20 +5,27 @@ import { isTH } from './i18n_data.js';
 // id: [style (element colours, sound), kind of strike (classic/fx/strikes.js), colour, second colour]. Only cards whose name / icon do
 // not already say it; a kind is shared by every card that fights that way. Anything that Freezes stays ice: cold and blue.
 const STRIKE = {
-  rz_rem: ['physical', 'ball', 'ice'], mc_hammer_f: ['physical', 'axe', 'red'], mc_mammon: ['physical', 'axe', 'gold'], tk_heel_dr: ['physical', 'club', 'physical'],
-  rz_ram: ['wind', 'slash', 'wind'], rz_crusch: ['wind', 'slash', 'wind'], tk_torn_st: ['wind', 'slash', 'wind'], nj_sw_pet: ['shadow', 'slash', 'red'], nj_final_s: ['fire', 'slash', 'red'],
-  th_sonic_b: ['fire', 'slash', 'fire'], tk_roundh: ['physical', 'slash', 'gold'], mvp_card_hibram: ['fire', 'slash', 'fire'], mvp_card_naght: ['fire', 'slash', 'fire', 'ice'],
-  nj_shurik: ['shadow', 'shuriken'], nj_huuma: ['physical', 'shuriken'], sw_dragon_br: ['fire', 'breath', 'fire'], nj_exp_drg: ['fire', 'breath', 'fire'], mvp_card_ifrit: ['fire', 'breath', 'fire'],
-  mvp_card_dark_lord: ['fire', 'meteor', 'fire'], mg_fire_ball: ['fire', 'meteor', 'fire'], mvp_card_maya: ['heal', 'crystal', 'heal'], mvp_card_turtle_gen: ['physical', 'crystal', 'stone'],
-  th_grimtooth: ['shadow', 'crystal', 'shadow'], rz_el_minya: ['arcane', 'crystal', 'arcane'], mc_arm_can: ['lightning', 'beam', 'lightning'], gs_round_t: ['holy', 'beam', 'holy'],
+  rz_rem: ['physical', 'ball', 'ice'], mc_hammer_f: ['physical', 'axe', 'red'], tk_heel_dr: ['physical', 'club', 'physical'],
+  rz_ram: ['wind', 'slash', 'wind'], rz_crusch: ['wind', 'slash', 'wind'], tk_torn_st: ['wind', 'slash', 'wind'], nj_final_s: ['fire', 'slash', 'red'],
+  tk_roundh: ['physical', 'slash', 'gold'], mvp_card_hibram: ['fire', 'slash', 'fire'], mvp_card_naght: ['fire', 'slash', 'fire', 'ice'],
+  nj_shurik: ['shadow', 'shuriken'], sw_dragon_br: ['fire', 'breath', 'fire'], nj_exp_drg: ['fire', 'breath', 'fire'], mvp_card_ifrit: ['fire', 'breath', 'fire'],
+  mvp_card_maya: ['heal', 'crystal', 'heal'], mvp_card_turtle_gen: ['physical', 'crystal', 'stone'],
+  rz_el_minya: ['arcane', 'crystal', 'arcane'], mc_arm_can: ['lightning', 'beam', 'lightning'], gs_round_t: ['holy', 'beam', 'holy'],
+  // The painted RO skills (fx/ro.js). 'power:<hero>' = the Hero Power of an advanced class
+  sw_magnum: ['fire', 'roMagnumBreak', 'fire'], sig_solar_heat: ['fire', 'roMagnumBreak', 'fire'], sig_grand_cross: ['holy', 'roGrandCross', 'holy'], ac_magnus: ['holy', 'roGrandCross', 'holy'], ac_adoramus: ['holy', 'roGrandCross', 'holy'], 'power:arch_bishop': ['holy', 'roGrandCross', 'holy'],
+  mg_fire_ball: ['fire', 'roMeteor', 'fire'], mvp_card_dark_lord: ['fire', 'roMeteor', 'fire'], sig_tetra_vortex: ['fire', 'roMeteor', 'fire'], 'power:warlock': ['fire', 'roMeteor', 'fire'], mg_storm_g: ['ice', 'roDiamondDust', 'ice'], sig_diamond_dust: ['ice', 'roDiamondDust', 'ice'], mg_lov: ['lightning', 'roVermilion', 'lightning'], mg_jupitel: ['lightning', 'roVermilion', 'lightning'],
+  sig_asura_strike: ['fire', 'roAsura', 'gold'], sig_tiger_cannon: ['fire', 'roAsura', 'gold'], 'power:sura': ['fire', 'roAsura', 'gold'], 'power:monk': ['fire', 'roAsura', 'gold'], th_sonic_b: ['shadow', 'roSonicBlow', 'shadow'], sig_backstab: ['shadow', 'roSonicBlow', 'shadow'], sig_meltdown: ['fire', 'roSonicBlow', 'shadow'], 'power:guillotine_cross': ['shadow', 'roSonicBlow', 'shadow'],
+  th_grimtooth: ['shadow', 'roStripShadow', 'shadow'], sig_full_strip: ['shadow', 'roStripShadow', 'shadow'], sig_divest_weapon: ['shadow', 'roStripShadow', 'shadow'], 'power:shadow_chaser': ['shadow', 'roStripShadow', 'shadow'], mc_mammon: ['physical', 'roMammonite', 'gold'], mc_cart_ter: ['physical', 'roMammonite', 'gold'],
+  sig_acid_demo: ['fire', 'roAcidBomb', 'poison'], th_v_splash: ['poison', 'roAcidBomb', 'poison'], 'power:alchemist': ['poison', 'roAcidBomb', 'poison'], ar_arr_show: ['arrow', 'roArrowShower', 'wind'], ar_arr_strm: ['arrow', 'roArrowShower', 'wind'], sig_severe_rainstorm: ['arrow', 'roArrowShower', 'wind'], 'power:ranger': ['arrow', 'roArrowShower', 'wind'],
+  gs_desper: ['bullet', 'roDesperado', 'bullet'], gs_rapid_s: ['bullet', 'roDesperado', 'bullet'], gs_firednc: ['bullet', 'roDesperado', 'bullet'], nj_huuma: ['physical', 'roHuumaShuriken', 'wind'], nj_sw_pet: ['shadow', 'roHuumaShuriken', 'wind'], sig_esma_barrage: ['arcane', 'roSoulEsma', 'arcane'], 'power:soul_linker': ['arcane', 'roSoulEsma', 'arcane'], 'power:soul_reaper': ['arcane', 'roSoulEsma', 'arcane'],
   // Gojo / Sukuna: painted techniques (fx/jjk.js); their fighters use the shared kinds, read off the art like everyone else's
   jjk_blue: ['lightning', 'jjkBlue', 'lightning'], jjk_red: ['fire', 'jjkRed', 'red'], jjk_hollow_purple: ['shadow', 'purple', 'shadow'], jjk_black_flash: ['physical', 'blackFlash', 'red'], sk_dismantle: ['physical', 'dismantle', 'red'], art_suk_dismantle: ['physical', 'dismantle', 'red'],
   sk_cleave: ['physical', 'cleaveWeb', 'red'], sk_fuga: ['fire', 'fuga', 'fire'], sk_world_slash: ['physical', 'worldSlash', 'red'], sk_malevolent_shrine: ['physical', 'shrineCuts', 'red'], art_jjk_six_eyes: ['lightning', 'beam', 'lightning'],
   jjk_nobara: ['physical', 'axe', 'ice'], jjk_nanami: ['holy', 'slash', 'gold'], jjk_02s_domain: ['arcane', 'crystal', 'arcane'], jjk_simple_domain: ['ice', 'crystal', 'frost'], sk_domain_amp: ['ice', 'crystal', 'frost'], sk_jogo: ['fire', 'breath', 'fire'], sk_nue: ['lightning'],
-  gs_spread: ['bullet'], gs_heat_b: ['bullet'], gs_firednc: ['lightning'], mg_lov: ['lightning'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
+  gs_spread: ['bullet'], gs_heat_b: ['bullet'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
 };
 export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
-export const BIG_HIT = new Set(['purple', 'fuga', 'worldSlash', 'shrineCuts']); // the finishers: black-and-white frame, hard camera, long shake
+export const BIG_HIT = new Set(['purple', 'fuga', 'worldSlash', 'shrineCuts', 'roGrandCross', 'roDiamondDust', 'roVermilion']); // the finishers: black-and-white frame, hard camera, long shake
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
   if (!STRIKE[d.id] && /^art_(jjk|suk)_/.test(d.artKey || '')) return STRIKE[d.artKey][0];

@@ -164,3 +164,13 @@ test('AI self-play: 40 Gojo vs Sukuna matches finish, keep every limit, and both
 test('the classic AI can play a Gojo or Sukuna card another class got hold of', () => {
   const g = game('swordsman', 'magician'); g.human1 = false; g.active = 1; const foe = put(g, 0, { hp: 4, maxHp: 4, atk: 6 }); g.players[1].hand = [{ uid: g.uid++, id: 'sk_cleave' }]; assert.ok(E.aiStep(g, 1)); assert.ok(foe.hp <= 0 || !g.players[0].board.includes(foe));
 });
+
+test('painted RO skills: every card that uses one exists, every choreography has its picture', async () => {
+  const fs = await import('node:fs'); const { default: path } = await import('node:path'); const root = path.resolve(import.meta.dirname, '../../..'), web = path.join(root, 'apps/web-client');
+  const read = (f) => fs.readFileSync(path.join(web, f), 'utf8'), ro = read('src/classic/fx/ro.js'), helpers = read('src/classic/helpers.js'), gl = read('src/classic/fx/gl.js');
+  const cards = JSON.parse(fs.readFileSync(path.join(root, 'packages/shared-data/src/cards.json'), 'utf8')), quests = fs.readFileSync(path.join(root, 'packages/shared-data/src/heroes.json'), 'utf8') + JSON.stringify(cards) + fs.readFileSync(path.join(root, 'packages/shared-data/src/quests.json'), 'utf8');
+  const kinds = new Set([...ro.matchAll(/^ {4}(ro[A-Z]\w+)\(/gm)].map((m) => m[1])), used = [...helpers.matchAll(/'?([\w:]+)'?: \['\w+', '(ro[A-Z]\w+)'/g)];
+  assert.ok(kinds.size >= 14 && used.length > 40); for (const [, id, kind] of used) { assert.ok(kinds.has(kind), `${id}: no choreography ${kind}`); const k = id.replace('power:', ''); assert.ok(quests.includes(`"${k}"`), `${id} is not a card or a Hero`); }
+  const cells = JSON.parse(read('public/assets/vfx/ro-vfx-manifest.json')).RO_SPR; for (const m of ro.matchAll(/RO\.(\w+)/g)) if (m[1] !== 'js') assert.ok(m[1] in cells, m[1]); assert.deepEqual(gl.match(/export const RO = [^\n]*\[('[^\]]+)\]/)[1].match(/\w+/g), Object.keys(cells).sort((a, b) => cells[a] - cells[b])); // same order as the sheet
+  for (const f of ['vfx_ro_atlas', 'decal_crack', 'decal_scorch', 'decal_frost', 'decal_poison', 'flare', 'smoke']) assert.ok(fs.existsSync(path.join(web, `public/assets/vfx/${f}.webp`)), f);
+});

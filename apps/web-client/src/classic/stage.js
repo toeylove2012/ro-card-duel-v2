@@ -400,7 +400,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
     $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
-  let techAsked = false; const needTechniques = () => { if (techAsked || !VFX.extraSprites) return; techAsked = true; VFX.extraSprites(asset); }; X.needTechniques = needTechniques; // the eight painted techniques: only when such a card can be cast
+  let techAsked = false; const needTechniques = () => { if (techAsked || !VFX.extraSprites) return; techAsked = true; VFX.extraSprites(asset); }; X.needTechniques = needTechniques; setTimeout(() => VFX.roSprites && VFX.roSprites(asset), 3500); /* the RO skill pictures: after the opening, before the first spell */ // the eight painted techniques: only when such a card can be cast
   const memLast = [null, null];
   function renderMemory(g, o) {
     const P = g.players[o], el = $('#mem-' + o); if (!el) return;

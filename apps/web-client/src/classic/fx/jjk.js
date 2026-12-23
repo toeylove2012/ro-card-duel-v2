@@ -99,5 +99,5 @@ export function createTechniques({ add, run, after, times, safe, sfx, base, shak
   // the space around the Hero refuses to be crossed
   const infinity = (p, on) => { if (on) sfx('shieldUp'); else sfx('shatter'); sfx('cue', 'cut_spark', { vol: on ? 0.6 : 1.3, gap: 0.15 }); [0, 0.1, 0.2].forEach((d, i) => add(K.ring, p.x, p.y, { w: on ? 150 - i * 26 : 70 + i * 22, grow: on ? 0.62 : 2.1, q: 0.06, pal: 'ice', life: 0.5, add: 0.4, delay: d, env: [0.2, 0.6] })); add(K.sigil, p.x, p.y, { w: 104, pal: 'ice', life: 0.6, q: 6, add: 0.3, env: [0.1, 0.5], vrot: on ? 1.5 : -3, grow: on ? 0.9 : 1.5, layer: 3 }); glow(p.x, p.y, 130, 'ice', 0.22, { alpha: 0.6 }); if (!on) stars(p.x, p.y, 18, 'ice', { r: 60, speed: 320 }); };
   const mote = (p, pal) => { glow(p.x, p.y, 90, pal, 0.28, { alpha: 0.7, grow: 1.5 }); stars(p.x, p.y, 12, pal, { r: 40, speed: 130, size: 11 }); };
-  return { mote, play: (kind, from, pts, o) => (T[kind] ? T[kind](from, pts, o) : null), wheel, infinity };
+  return { kit: { rays, fly, boltRing }, mote, play: (kind, from, pts, o) => (T[kind] ? T[kind](from, pts, o) : null), wheel, infinity };
 }

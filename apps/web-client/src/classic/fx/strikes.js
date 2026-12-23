@@ -8,7 +8,7 @@ import { SPR, K, WIPE } from './gl.js';
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 
-export function createStrikes({ tech, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
+export function createStrikes({ tech, roSkills, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
   let big = true; const zoom = (p, z) => { if (big) camera(p, z); }; // the camera only leans in for a heavy hit
   // ---------- ice ----------
   // one crystal that shoots up out of the ground, leaning by `rot`
@@ -167,7 +167,7 @@ export function createStrikes({ tech, add, run, after, times, safe, sfx, base, s
     if (kind === 'crystal') return eruption(from, pts, { pal });
     if (kind === 'beam') return Promise.all(pts.map((p) => beam(from, p, { pal, k: sweep ? 0.85 : k })));
     if (kind === 'shuriken') return Promise.all(pts.map((p) => shuriken(from, p, k)));
-    return tech ? tech.play(kind, from, pts, { pal, k, power }) : null; // the painted techniques of Gojo and Sukuna
+    return (tech && tech.play(kind, from, pts, { pal, k, power })) || (roSkills && roSkills.play(kind, from, pts, { pal, k, power })) || null; // painted RO skills: ro.js · the painted techniques of Gojo and Sukuna
   }
   return { iceStorm, iceBurst, strike, blunt, windCut, charge };
 }

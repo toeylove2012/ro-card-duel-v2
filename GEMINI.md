@@ -150,3 +150,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2y. Collection on a phone, deck pile
 - On phones in landscape (`max-height:520px`) My Collection and the Deck Builder are one screen: tabs, one row of 4 large cards (`PER` in `hsScreens.js`), one filter row; only the deck list scrolls. The rare deck buttons are behind `#hbMore`. Styles: end of `metaTheme.css`.
 - The deck pile is cards standing on their lower edge seen from above, like Hearthstone: the top of the card back points to the gilded edges (`.stack::after`, turned 90 degrees); a drawn card leaves the pile in the same pose (`dlT` in `drawFx.js`).
+
+## 2z. Painted RO skills (`fx/ro.js`)
+- Sixteen supplied pictures in one 4x4 sheet (`assets/vfx/vfx_ro_atlas.webp`, texture unit 3, cells `RO.*` = 32-47 in `gl.js`; order from `ro-vfx-manifest.json`), loaded 3.5 s after a duel starts. The JJK/Sukuna sheet is separate; never merge them (iOS limit 2048 px).
+- Every skill is three beats (gather, contact, what stays on the ground) and its promise resolves AT contact. Card id or `power:<hero>` -> skill: `STRIKE` in `helpers.js`; heals and blessings: `AURA` in `ro.js`. While the sheet is not loaded the card uses its ordinary effect.
+- In a barrage each shot calls the skill once with `k` < 0.7: the big picture is drawn once per volley (`volleyAt`).

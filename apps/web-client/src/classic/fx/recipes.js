@@ -2,6 +2,7 @@
 //   gather (energy pulls in at the caster) -> travel (a body with a tail) -> impact (flash, shape, light on the board) -> aftermath
 // Same function names as the 2D engine (vfx.js), which stays as the fallback and still draws decals, the stage dim and motes.
 import { K, SPR, WIPE, EXTRA } from './gl.js';
+import { createRoSkills } from './ro.js';
 import { createTechniques } from './jjk.js';
 import { createStrikes } from './strikes.js';
 
@@ -46,7 +47,8 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const slash = (x, y, w, pal, rot, o = {}) => add(K.slash, x, y, { w, h: w * 0.5, pal, rot, life: 0.3, q: 0.34, add: 0.25, layer: 2, ...o });
 
   const tech = createTechniques({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, fissure, blade: (...a) => blade(...a), flame, arc, sprite: (...a) => sprite(...a) });
-  const strikes = createStrikes({ tech, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
+  const roSkills = createRoSkills({ ready: (c) => G.sprites(c), kit: tech.kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade: (...a) => blade(...a), flame, arc, sprite: (...a) => sprite(...a) });
+  const strikes = createStrikes({ tech, roSkills, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
 
   // ---------- 1. gather ----------
   function castWindup(pt, style = 'arcane') {
@@ -280,6 +282,6 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     else { light(x, y, 280, 'ice', 0.6, 0.5); crystals(x, y, 9, 'frost', { speed: 220 }); stars(x, y, 16, 'ice', { r: 54 }); add(K.ring, x, y, { w: 40, grow: 2.6, q: 0.08, pal: 'ice', life: 0.45, add: 0.6 }); }
   }
 
-  const api = { toy, extraSprites: (asset) => G.loadExtra(EXTRA.map((n) => asset(`/assets/vfx/${n}.webp`))), wheel: (p) => ok(p) && tech.wheel(p), mote: (p, pal) => ok(p) && tech.mote(p, pal), infinity: (p, on) => ok(p) && tech.infinity(p, on), blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
+  const api = { toy, signature: roSkills.aura, roSprites: (asset) => G.loadRo(asset('/assets/vfx/vfx_ro_atlas.webp')), extraSprites: (asset) => G.loadExtra(EXTRA.map((n) => asset(`/assets/vfx/${n}.webp`))), wheel: (p) => ok(p) && tech.wheel(p), mote: (p, pal) => ok(p) && tech.mote(p, pal), infinity: (p, on) => ok(p) && tech.infinity(p, on), blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
   return api;
 }

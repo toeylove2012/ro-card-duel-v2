@@ -1,0 +1,241 @@
+{
+  "version": "1.0.0",
+  "targetDir": "apps/web-client/public/assets/vfx/",
+  "notes": "Load EXTRA_RO into a dedicated 4x4 WebGL texture slot (TEXTURE3) to stay within iOS Safari 2048x2048 limit without resizing JJK/SK atlas.",
+  "tier0_base": [
+    {
+      "file": "flare.webp",
+      "size": "256x256",
+      "kb": 21.1,
+      "pal": "gold"
+    },
+    {
+      "file": "smoke.webp",
+      "size": "256x256",
+      "kb": 7.6,
+      "pal": "smoke"
+    },
+    {
+      "file": "decal_scorch.webp",
+      "size": "512x512",
+      "kb": 67.1,
+      "pal": "fire"
+    },
+    {
+      "file": "decal_frost.webp",
+      "size": "512x512",
+      "kb": 169.4,
+      "pal": "frost"
+    },
+    {
+      "file": "decal_crack.webp",
+      "size": "512x512",
+      "kb": 78.0,
+      "pal": "stone"
+    },
+    {
+      "file": "decal_poison.webp",
+      "size": "512x512",
+      "kb": 64.1,
+      "pal": "poison"
+    }
+  ],
+  "RO_SPR": {
+    "firstAid": 0,
+    "magnumBreak": 1,
+    "grandCross": 2,
+    "meteor": 3,
+    "diamondDust": 4,
+    "vermilion": 5,
+    "sanctuary": 6,
+    "asura": 7,
+    "sonicBlow": 8,
+    "stripShadow": 9,
+    "mammonite": 10,
+    "acidBomb": 11,
+    "arrowShower": 12,
+    "desperado": 13,
+    "huumaShuriken": 14,
+    "soulEsma": 15
+  },
+  "EXTRA_RO": [
+    "vfx_ro_first_aid",
+    "vfx_ro_magnum_break",
+    "vfx_ro_grand_cross",
+    "vfx_ro_meteor",
+    "vfx_ro_diamond_dust",
+    "vfx_ro_vermilion",
+    "vfx_ro_sanctuary",
+    "vfx_ro_asura",
+    "vfx_ro_sonic_blow",
+    "vfx_ro_strip_shadow",
+    "vfx_ro_mammonite",
+    "vfx_ro_acid_bomb",
+    "vfx_ro_arrow_shower",
+    "vfx_ro_desperado",
+    "vfx_ro_huuma_shuriken",
+    "vfx_ro_soul_esma"
+  ],
+  "tier1_ro_skills": [
+    {
+      "file": "vfx_ro_first_aid.webp",
+      "key": "firstAid",
+      "cell": 0,
+      "class": "Novice",
+      "pal": "heal",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 100.1
+    },
+    {
+      "file": "vfx_ro_magnum_break.webp",
+      "key": "magnumBreak",
+      "cell": 1,
+      "class": "Swordsman",
+      "pal": "fire",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 119.8
+    },
+    {
+      "file": "vfx_ro_grand_cross.webp",
+      "key": "grandCross",
+      "cell": 2,
+      "class": "Crusader / Royal Guard",
+      "pal": "holy",
+      "wipe": true,
+      "size": "512x512",
+      "kb": 109.4
+    },
+    {
+      "file": "vfx_ro_meteor.webp",
+      "key": "meteor",
+      "cell": 3,
+      "class": "Magician",
+      "pal": "fire",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 90.7
+    },
+    {
+      "file": "vfx_ro_diamond_dust.webp",
+      "key": "diamondDust",
+      "cell": 4,
+      "class": "Sage / Sorcerer",
+      "pal": "frost",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 153.5
+    },
+    {
+      "file": "vfx_ro_vermilion.webp",
+      "key": "vermilion",
+      "cell": 5,
+      "class": "Sage / Sorcerer",
+      "pal": "lightning",
+      "wipe": true,
+      "size": "512x512",
+      "kb": 127.6
+    },
+    {
+      "file": "vfx_ro_sanctuary.webp",
+      "key": "sanctuary",
+      "cell": 6,
+      "class": "Acolyte",
+      "pal": "heal",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 148.6
+    },
+    {
+      "file": "vfx_ro_asura.webp",
+      "key": "asura",
+      "cell": 7,
+      "class": "Monk / Sura",
+      "pal": "gold",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 147.9
+    },
+    {
+      "file": "vfx_ro_sonic_blow.webp",
+      "key": "sonicBlow",
+      "cell": 8,
+      "class": "Thief",
+      "pal": "shadow",
+      "wipe": true,
+      "size": "512x512",
+      "kb": 108.4
+    },
+    {
+      "file": "vfx_ro_strip_shadow.webp",
+      "key": "stripShadow",
+      "cell": 9,
+      "class": "Rogue / Shadow Chaser",
+      "pal": "arcane",
+      "wipe": true,
+      "size": "512x512",
+      "kb": 61.4
+    },
+    {
+      "file": "vfx_ro_mammonite.webp",
+      "key": "mammonite",
+      "cell": 10,
+      "class": "Merchant",
+      "pal": "gold",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 120.0
+    },
+    {
+      "file": "vfx_ro_acid_bomb.webp",
+      "key": "acidBomb",
+      "cell": 11,
+      "class": "Alchemist / Genetic",
+      "pal": "poison",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 93.8
+    },
+    {
+      "file": "vfx_ro_arrow_shower.webp",
+      "key": "arrowShower",
+      "cell": 12,
+      "class": "Archer / Bard / Minstrel",
+      "pal": "arrow",
+      "wipe": true,
+      "size": "512x512",
+      "kb": 68.2
+    },
+    {
+      "file": "vfx_ro_desperado.webp",
+      "key": "desperado",
+      "cell": 13,
+      "class": "Gunslinger",
+      "pal": "bullet",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 122.5
+    },
+    {
+      "file": "vfx_ro_huuma_shuriken.webp",
+      "key": "huumaShuriken",
+      "cell": 14,
+      "class": "Ninja",
+      "pal": "wind",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 58.7
+    },
+    {
+      "file": "vfx_ro_soul_esma.webp",
+      "key": "soulEsma",
+      "cell": 15,
+      "class": "Taekwon / Soul Linker / Reaper",
+      "pal": "arcane",
+      "wipe": false,
+      "size": "512x512",
+      "kb": 110.5
+    }
+  ]
+}
