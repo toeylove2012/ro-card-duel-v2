@@ -8,7 +8,7 @@ import manifest from '@shared/assets-manifest.json';
 import { pickBoard, boardUrl } from '../classic/boardPick.js';
 import { mountStage } from '../classic/stage.js';
 import { onLang } from '../classic/i18n.js';
-import { recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
+import { loadEcon, recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
 import { HEROES, L, asset, artOf, esc, portrait, patchStore } from './shared.js';
 import { SFX, isMuted, isBgmOn, bgmPlay, primeAudio } from './sound.js';
 import { preloadImages, relatedIds } from './images.js';
@@ -16,6 +16,7 @@ import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
 import { mountInput } from './input.js';
 import { mountTurns } from './turns.js';
+import { hintsSeen, mountFirstHints } from './firstHints.js';
 import { setupTutorial, tutorialRules, mountCoach } from './tutorial.js';
 
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
@@ -52,7 +53,9 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     preloadImages([...ids].map((id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }), 20000); // a Job Card shows its class portrait
   };
   preloadImages([asset(boardUrl(manifest, board)), portrait(mine), portrait(opp), ...arts(me.hand), ...arts(foe.hand)], 1800, true)
-    .then(() => { st.mullReady = true; if (!st.gone) render(); return preloadImages([...arts(me.deck), ...arts(foe.deck)], 6000); }).then(restOfArt);
+    .then(() => { st.mullReady = true; if (!st.gone) render(); const a = arts(me.deck).reverse(), b = arts(foe.deck).reverse(); return preloadImages(a.flatMap((x, i) => [x, b[i]]).concat(b.slice(a.length)), 6000); }).then(restOfArt); // in the order they will be drawn
+  // cards the opponent holds (also those made during the match) and both next draws: their pictures go first, so nothing is ever turned over black
+  let held = ''; const soon = () => { const l = [...foe.hand, ...foe.deck.slice(-2), ...me.hand, ...me.deck.slice(-2)], k = l.map((c) => c.id).join(); if (k !== held) { held = k; preloadImages(arts(l), 0, true); } };
   goLandscape(); document.body.classList.add('in-duel');
   if (!document.getElementById('roRotate')) { // iOS (no orientation lock): a clear rotate-your-phone screen while in a duel
     const rh = document.createElement('div'); rh.id = 'roRotate';
@@ -74,12 +77,12 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const M = { g, st, S, E, cards, opts, mine, opp, isBoss, nav, render, leave };
   M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
   const offLang = onLang(() => { render(); });
-  function leave(fn) { offLang(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  function leave(fn) { offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;
     if (g.over && !st.recorded) { st.recorded = true; saveResult(); } // saved at once: closing the app cannot lose (or dodge) a result
-    S.render(g, st); S.setModal(M.modals.modalHTML()); M.forge.renderForge(); st.snap = S.snapshot(g);
+    if (st.mullReady) soon(); S.render(g, st); S.setModal(M.modals.modalHTML()); M.forge.renderForge(); st.snap = S.snapshot(g);
     M.turns.showTime();
     if (g.over && !st.presented && !st.pendingFx) { st.presented = true; presentResult(); } // shown only after the last hit has played
   }
@@ -100,6 +103,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
       if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
     }
   }
+  const hints = !coachT && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
   if (coachT) M.coach = mountCoach(M, coachT, { onSkip: () => { tutorialSeen(); leave(nav.hub); } });
   M.turns.startTimer();
   render();

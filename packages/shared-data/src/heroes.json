@@ -17,9 +17,9 @@
         "loc_prontera": 1,
         "wpn_claymore": 2,
         "ro_kafra_storage": 1,
-        "sw_peco": 2,
-        "sw_iron_guard": 1,
-        "sw_sword_m": 1,
+        "sw_peco": 1,
+        "sw_iron_guard": 2,
+        "sw_sword_m": 2,
         "sw_provoke": 1,
         "sw_endure": 2,
         "sw_spear_m": 2,
@@ -30,8 +30,8 @@
         "sw_twohand": 2,
         "sw_bowling": 2,
         "sw_steel_kn": 2,
-        "sw_lord_kn": 2,
-        "sw_dragon_br": 1
+        "sw_lord_kn": 1,
+        "neu_phreeoni": 1
       },
       "power": {
         "name": "Iron Bash",
@@ -60,13 +60,12 @@
       "power": {
         "name": "Bowling Bash",
         "cost": 2,
-        "text": "Deal 2 dmg &amp; gain 2 Armor.",
+        "text": "Deal 2 dmg.",
         "target": "any",
         "artKey": "knight",
         "effect": {
           "kind": "damage",
-          "amount": 2,
-          "armor": 2
+          "amount": 2
         },
         "art": {
           "icon": "lance",
@@ -605,29 +604,30 @@
         "wpn_novice_cutter": 2,
         "ro_kafra_storage": 1,
         "nv_firstaid": 2,
-        "nv_nov_trick": 1,
-        "nv_por_bud": 1,
-        "nv_copycat": 1,
+        "nv_nov_trick": 2,
+        "nv_por_bud": 2,
+        "nv_copycat": 2,
         "nv_steal_c": 2,
         "nv_mini_ice": 2,
         "nv_por_egg": 2,
         "nv_son_nov": 2,
         "nv_soul_nov": 2,
-        "nv_mag_nov": 2,
         "nv_nov_sp": 2,
         "nv_g_angel": 2,
         "nv_bowl_nov": 2,
-        "nv_snov_ex": 2,
+        "nv_snov_ex": 1,
         "nv_ang_fury": 1
       },
       "power": {
         "name": "Novice Luck",
         "cost": 2,
-        "text": "Summon a 1/1 Poring or add a random Spell.",
+        "text": "Summon a 1/1 Poring.",
         "target": null,
         "artKey": "poring",
         "effect": {
-          "kind": "noviceLuck"
+          "kind": "summon",
+          "token": "tok_poring",
+          "n": 1
         },
         "art": {
           "icon": "poring",
@@ -644,12 +644,11 @@
       "power": {
         "name": "All-Class Spark",
         "cost": 2,
-        "text": "Add a random Spell from another RO class.",
+        "text": "Summon a 1/1 Poring or add a random Spell.",
         "target": null,
         "artKey": "poring",
         "effect": {
-          "kind": "addRandomClassSpell",
-          "n": 1
+          "kind": "noviceLuck"
         },
         "art": {
           "icon": "sunshield",
@@ -3088,9 +3087,8 @@
         "Contract"
       ],
       "deck": {
-        "rz_appa": 2,
+        "rz_appa": 1,
         "rz_felt": 2,
-        "rz_witch_scent": 2,
         "rz_otto": 2,
         "rz_rom": 2,
         "rz_failed_loop": 2,
@@ -3098,14 +3096,18 @@
         "rz_shamac": 2,
         "rz_rem": 2,
         "rz_beatrice": 2,
-        "rz_cor_leonis": 2,
+        "rz_cor_leonis": 1,
         "rz_el_minya": 2,
         "rz_gospel": 1,
         "rz_roswaal": 1,
         "rz_echidna": 1,
         "rz_emilia": 1,
         "rz_satella": 1,
-        "rz_reinhard": 1
+        "rz_reinhard": 1,
+        "rz_wilhelm": 1,
+        "rz_garfiel": 1,
+        "rz_final_loop": 1,
+        "rz_ram": 1
       },
       "power": {
         "name": "Remember",

@@ -4,6 +4,7 @@ import { jjkTurnStart, jjkTurnEnd } from './jjk.js';
 import { resolveQuests } from './quests.js';
 import { isReturner, returnerTurnStart } from './returner.js';
 import { createSeededRng } from './rng.js';
+import { GAME_RULES } from './rules.js';
 import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
 
 export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
@@ -25,9 +26,11 @@ export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero
   return g;
 }
 // ---------- draw / turns ----------
+// damage of the next draw from an empty deck
+export function nextFatigue(g, side) { const n = g.players[side].fatigue + 1; return (g.heroes[g.players[foe(side)].baseHeroId] || {}).boss ? Math.min(n, GAME_RULES.TOWER_FATIGUE_CAP) : n; }
 export function draw(g, side, silent) {
   const p = g.players[side];
-  if (!p.deck.length) { p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${p.fatigue} damage.`); emit(g, 'fatigue', { side, dmg: p.fatigue }); withSource(g, null, () => dealDamage(g, R(side), p.fatigue, null, {})); return null; }
+  if (!p.deck.length) { const n = nextFatigue(g, side); p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${n} damage.`); emit(g, 'fatigue', { side, dmg: n }); withSource(g, null, () => dealDamage(g, R(side), n, null, {})); return null; }
   const card = p.deck.pop();
   if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); emit(g, 'burn', { side, id: card.id }); return null; } // burned cards are shown to both players
   p.hand.push(card);

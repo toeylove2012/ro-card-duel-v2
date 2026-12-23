@@ -750,7 +750,7 @@ const VFX = (() => {
 if (!G) return VFX;
 const fx = createRecipes({ G, base: VFX, shake: triggerShake, camera, SFX, centerOf, $ });
 // what the 2D set does for effects that only exist on the GPU
-const OLD = { ultBurst: (kind, pts) => (pts || []).forEach((p) => VFX.hitSpark(p, { asura: 'holy', meteor: 'fire', sonic: 'shadow' }[kind])), land: (p) => VFX.summonPop(p), enter: (k, p, o = {}) => { setTimeout(() => (o.big === false ? VFX.summonPop(p) : VFX.legendSlam(p)), (o.hit || 0) * 1000 / speed()); }, impact: (p, s) => VFX.hitSpark(p, s), heroDefeat: (p) => VFX.legendSlam(p), turnFlare: () => {}, speedLines: () => {}, camera, extraSprites: () => {}, signature: () => {}, roSprites: () => {}, mote: (p) => VFX.hitSpark(p, 'arcane'), wheel: (p) => VFX.buffAura(p), infinity: (p, on) => (on ? VFX.buffAura(p) : VFX.shieldBreak(p)) };
+const OLD = { hitstop: () => {}, ultBurst: (kind, pts) => (pts || []).forEach((p) => VFX.hitSpark(p, { asura: 'holy', meteor: 'fire', sonic: 'shadow' }[kind])), land: (p) => VFX.summonPop(p), enter: (k, p, o = {}) => { setTimeout(() => (o.big === false ? VFX.summonPop(p) : VFX.legendSlam(p)), (o.hit || 0) * 1000 / speed()); }, impact: (p, s) => VFX.hitSpark(p, s), heroDefeat: (p) => VFX.legendSlam(p), turnFlare: () => {}, speedLines: () => {}, camera, extraSprites: () => {}, signature: () => {}, roSprites: () => {}, mote: (p) => VFX.hitSpark(p, 'arcane'), wheel: (p) => VFX.buffAura(p), infinity: (p, on) => (on ? VFX.buffAura(p) : VFX.shieldBreak(p)) };
 const out = { ...VFX, gl: G };
 for (const k of Object.keys(fx)) out[k] = (...a) => (G.ok() ? fx[k] : VFX[k] || OLD[k] || (() => {}))(...a);
 return out;

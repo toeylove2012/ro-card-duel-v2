@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts a delivered sound pack into clips a recipe can be timed with.
 
-    python3 tools/prepare_sfx.py <folder that holds sfx/<pack>/*.mp3: action, special, anime_ult>
+    python3 tools/prepare_sfx.py <folder that holds sfx/<pack>/*.mp3: action, special, anime_ult, anime_hits>
 
 The packs come with 30-200 ms of silence or wind-up before the blow, levels 38 dB apart, and some stereo clips whose two sides
 cancel out on a phone's single speaker. Each clip is cut so that a blow is heard in its first 30 ms (a whoosh crests about 90 ms in),
@@ -24,6 +24,10 @@ CUT = {
         'sp_gun_reload_07': (.062, .55, 2), 'sp_cannon_boom_08': (.026, 1.4, 1), 'sp_sword_parry_09': (.105, .95, 3), 'sp_blade_cut_10': (.12, .42, 3), 'sp_anime_punch_11': (.245, .62, 2), 'sp_body_thump_12': (.072, .42, 2),
         'sp_heavy_crunch_13': (.108, .36, 3), 'sp_slap_hit_14': (.085, .26, 3), 'sp_holy_bell_15': (.036, 1.6, 1), 'sp_metal_click_16': (.045, .2, 1), 'sp_gun_cock_17': (.165, .355, 2), 'sp_blade_glint_18': (.02, .5, 1),
         'sp_ghost_wail_19': (.075, 1.5, 6), 'sp_seal_slam_20': (.02, 1.0, 1), 'sp_deep_whoosh_21': (.19, .8, 40)},
+    # delivered 23 Dec 2026. Left out: punch_burst_06 (25 dB under the rest, no clear blow), tension_hit_10 and ult_full_release_12 (whole mixed scenes that would run against a film's own cues)
+    'anime_hits': {
+        'anime_slash_snap_01': (0, .66, 1), 'anime_crisp_impact_02': (.118, .60, 2), 'anime_heavy_strike_03': (.012, 1.0, 2), 'anime_sub_drop_wave_04': (.02, 2.2, 2), 'anime_earth_shatter_05': (.02, 2.2, 2),
+        'anime_heavy_slam_07': (.345, 1.0, 3), 'anime_ground_crack_boom_08': (.25, 1.7, 3), 'anime_ult_bass_roar_09': (.295, 2.3, 3), 'anime_blade_ring_11': (.045, .95, 2), 'anime_ult_sub_climax_13': (.005, 2.2, 2)},
     # whole scenes of 2-9 s: only the one blow (or the rise into it) a recipe needs is kept. Left out: sword_parry_02 (a 28 dB quieter wash without a clear clash)
     'anime_ult': {
         'ult_dark_surge_01': (1.25, 1.0, 250), 'ult_atomic_boom_03': (.335, 2.2, 2), 'ult_energy_slash_04': (1.6, .55, 4), 'ult_meteor_slam_05': (.93, 1.7, 3), 'ult_beam_slice_06': (1.88, .95, 6), 'ult_timestop_07': (1.2, 1.7, 2),
@@ -43,11 +47,11 @@ for pack, clips in CUT.items():
     if not (src / 'sfx' / pack).is_dir(): continue
     (OUT / pack).mkdir(parents=True, exist_ok=True)
     for name, (at, length, fin) in clips.items():
-        f = src / 'sfx' / pack / f'sfx_{name}.mp3'
+        f = src / 'sfx' / pack / f'sfx_{name}.mp3'; f = f if f.exists() else f.with_name(f'{name}.mp3')
         x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
         x = x[int(at * SR):int((at + length) * SR)]; mid = x.mean(1); one = x[:, int((x[:, 1] ** 2).sum() > (x[:, 0] ** 2).sum())]
         m = one if (mid ** 2).sum() < 0.6 * (one ** 2).sum() else mid
         gain = min(LOUD - rms_top(m), PEAK + 5 - 20 * np.log10(np.abs(m).max() + 1e-9))  # a click may be pushed 5 dB into the limiter, no more
         y = m * 10 ** (gain / 20); a = int(SR * fin / 1000); y[:a] *= np.linspace(0, 1, a) ** 1.5; z = int(len(y) * (.35 if length > .3 else .25)); y[-z:] *= np.cos(np.linspace(0, np.pi / 2, z)) ** 2
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-af', f'alimiter=limit={10 ** (PEAK / 20):.3f}:attack=1:release=40:level=0:latency=1', '-c:a', 'libmp3lame', '-b:a', '112k', '-write_xing', '1', str(OUT / pack / f'sfx_{name}.mp3')], input=y.astype(np.float32).tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-af', f'alimiter=limit={10 ** (PEAK / 20):.3f}:attack=1:release=40:level=0:latency=1', '-c:a', 'libmp3lame', '-b:a', '112k', '-write_xing', '1', str(OUT / pack / (f'{name}.mp3' if name.startswith('anime_') else f'sfx_{name}.mp3'))], input=y.astype(np.float32).tobytes(), check=True)
         print(f'{name:24} {gain:+5.1f} dB  {"one side" if m is one else ""}')

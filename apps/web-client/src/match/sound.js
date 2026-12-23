@@ -191,8 +191,8 @@ const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1
 export const SFX = {
   ...SYNTH, playRecipe,
   // d: the card that acts (a minion, a spell, the hero's weapon). attack: a body blow, so a minion without its own weapon uses claws or its class weapon
-  theme(d, attack = false) {
-    theme = null; actor = d || null; if (!d) return; theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
+  theme(d, attack = false, aim = null) { // aim: the style of a shot; it is heard instead of a blow
+    theme = null; actor = d || null; if (!d) return; if (attack && aim) { theme = { bullet: 'gun', arrow: 'bow' }[aim] || null; return; } theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
     if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
     else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) || (!d.tribe && ['swordsman', 'archer', 'taekwon', 'ninja', 'gunslinger'].includes(d.cardClass)) ? CLASS_WEAPON[d.cardClass] || null : null; // no tribe in these classes = a person of that class
   },

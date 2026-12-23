@@ -22,7 +22,8 @@ export function mountCompactHud(X) {
     <div id="hudGrave0" class="hud-grave"></div><div id="hudMem"></div><div id="hudMana" role="img"></div>`;
   rootEl.appendChild(hudLayer);
   const pvBig = document.createElement('div'); pvBig.id = 'pvBig'; pvBig.setAttribute('aria-hidden', 'true'); rootEl.appendChild(pvBig);
-  rootEl.addEventListener('pointerdown', (e) => { if (pvBig.classList.contains('on') && !e.target.closest('#stage')) hidePreview(); }, true);
+  const qView = document.createElement('div'); qView.id = 'questView'; rootEl.appendChild(qView);
+  rootEl.addEventListener('pointerdown', (e) => { if ((pvBig.classList.contains('on') || qView.classList.contains('on')) && !e.target.closest('#stage')) hidePreview(); }, true);
   // phones: the element chart opens as a centred popover (inside the ⚙ drawer it was clipped by the scroll box)
   const elemPop = document.createElement('div'); elemPop.id = 'elemPop'; elemPop.setAttribute('role', 'dialog'); rootEl.appendChild(elemPop);
   function setElemPop(open) {

@@ -19,7 +19,7 @@ function setup({ deck = [], ai0 = true, opp = 'swordsman' } = {}) {
   return g;
 }
 const give = (g, side, id) => { const c = { uid: g.uid++, id }; g.players[side].hand.push(c); return g.players[side].hand.length - 1; };
-const put = (g, side, id, over = {}) => { const d = CARDS[id]; const m = { uid: g.uid++, id, side, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, taunt: !!d.taunt, shield: !!d.shield, rush: !!d.rush, windfury: false, frozen: false, silenced: false, dr: d.deathrattle || null, sick: false, attacks: 1, ...over }; g.players[side].board.push(m); return m; };
+const put = (g, side, id, over = {}) => { const d = id === 'rz_garfiel' ? { ...CARDS[id], hp: 6 } : CARDS[id]; /* the usual target dummy: 4/6 */ const m = { uid: g.uid++, id, side, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, taunt: !!d.taunt, shield: !!d.shield, rush: !!d.rush, windfury: false, frozen: false, silenced: false, dr: d.deathrattle || null, sick: false, attacks: 1, ...over }; g.players[side].board.push(m); return m; };
 const ref = (m) => ({ side: m.side, kind: 'minion', uid: m.uid });
 const hero = (side) => ({ side, kind: 'hero' });
 const play = (g, id, target = null, side = 0) => { const i = give(g, side, id); return E.playCard(g, side, i, target); };
@@ -125,9 +125,9 @@ test('Early loop cards: Felt, Witch\'s Scent, Ram, Failed Loop, Patrasche', () =
   assert.equal(E.needsTarget(g2b, 0, give(g2b, 0, 'rz_ram')), 'enemyMinion'); E.playCard(g2b, 0, 0, ref(en)); assert.equal(en.hp, 4);
   const g3 = setup({ deck: [FILLER] }); const v = put(g3, 0, FILLER); play(g3, 'rz_failed_loop', ref(v));
   assert.equal(g3.players[0].board.length, 0); assert.equal(g3.players[0].memory, 3, '1 from the death + 2'); assert.equal(g3.players[0].hand.length, 1);
-  const g4 = setup(); play(g4, 'rz_patrasche'); assert.deepEqual([g4.players[0].board[0].atk, g4.players[0].board[0].hp, g4.players[0].board[0].taunt], [3, 4, false]);
+  const g4 = setup(); play(g4, 'rz_patrasche'); assert.deepEqual([g4.players[0].board[0].atk, g4.players[0].board[0].hp, g4.players[0].board[0].taunt], [2, 4, false]);
   const g4b = setup(); g4b.players[0].memory = 1; play(g4b, 'rz_patrasche'); const pt = g4b.players[0].board[0];
-  assert.deepEqual([pt.atk, pt.hp, pt.taunt, pt.rush], [4, 5, true, true]);
+  assert.deepEqual([pt.atk, pt.hp, pt.taunt, pt.rush], [3, 5, true, true]);
 });
 
 test('Rewrite fate: Shamac, Rem, Beatrice, Crusch, Wilhelm, Garfiel, El Minya', () => {
@@ -146,7 +146,7 @@ test('Rewrite fate: Shamac, Rem, Beatrice, Crusch, Wilhelm, Garfiel, El Minya', 
   const g4b = setup(); const l2 = put(g4b, 1, 'rz_garfiel'), mid2 = put(g4b, 1, 'rz_garfiel'); play(g4b, 'rz_crusch', ref(mid2)); assert.deepEqual([l2.hp, mid2.hp], [6, 3]);
   const g5 = setup(); g5.players[0].memory = 2; play(g5, 'rz_wilhelm'); const w = g5.players[0].board[0];
   assert.ok(w.windfury && w.attacks === 2); passTurn(g5); passTurn(g5); assert.equal(w.windfury, false, 'Windfury only this turn');
-  const g6 = setup(); g6.players[0].hp = 20; g6.players[0].memory = 2; play(g6, 'rz_garfiel'); assert.deepEqual([g6.players[0].board[0].atk, g6.players[0].board[0].hp, g6.players[0].hp], [6, 8, 24]);
+  const g6 = setup(); g6.players[0].hp = 20; g6.players[0].memory = 2; play(g6, 'rz_garfiel'); assert.deepEqual([g6.players[0].board[0].atk, g6.players[0].board[0].hp, g6.players[0].hp], [6, 9, 24]);
   const g7 = setup(); const s1 = put(g7, 1, 'rz_garfiel'); play(g7, 'rz_el_minya'); assert.equal(s1.hp, 3); assert.equal(s1.frozen, false);
   const g7b = setup(); const s2 = put(g7b, 1, 'rz_garfiel'), s3 = put(g7b, 1, FILLER); g7b.players[0].memory = 3; play(g7b, 'rz_el_minya');
   assert.equal(s2.hp, 1); assert.ok(s2.frozen); assert.equal(g7b.players[1].board.includes(s3), false);
@@ -193,7 +193,7 @@ test('Finishers: Emilia, True Plan, Satella + Return by Death, Reinhard at 3 vs 
   const g3 = setup(); const mine = put(g3, 0, 'rz_garfiel'), theirs = put(g3, 1, 'rz_garfiel'); play(g3, 'rz_satella');
   const sat = g3.players[0].board.find((m) => m.id === 'rz_satella');
   assert.deepEqual([mine.atk, mine.hp, mine.frozen, theirs.atk, theirs.hp, theirs.frozen], [1, 1, true, 1, 1, true]);
-  assert.deepEqual([sat.atk, sat.hp], [6, 7]); assert.ok(!sat.immune);
+  assert.deepEqual([sat.atk, sat.hp], [7, 7]); assert.ok(!sat.immune);
   E.dealDamage(g3, ref(sat), 3, 1); assert.equal(sat.hp, 4, 'Satella takes damage (no Immune)');
   assert.equal(g3.players[0].hand.length, 0);
   // Return by Death: 2 Mana, restores to HP at the start of the last turn

@@ -62,8 +62,9 @@ export function mountCorpses(X) {
   // the portrait flies apart on the GPU layer: one small draw per death instead of 6 - 12 clipped, filtered copies of the unit
   function breakOnGpu(c, art, by) {
     const G = VFX.gl, p = centerOf(c); if (!G || !G.ok() || !art || !p) return false;
+    const fist = by === 'fire' && V.strikeKind === 'roAsura'; if (fist) by = 'asura';
     const has = (n) => c.classList.contains(n), ok = G.breakPortrait(art, { x: p.x, y: p.y, k: parseFloat(getComputedStyle(c).scale) || 1, style: by, rim: has('golden') ? 'gold' : has('taunt') ? 'taunt' : has('is-location') ? 'loc' : 'plain', box: has('is-location'),
-      pieces: PIECES, dur: BREAK_MS / 1000, heavy: by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push: by === 'ice' || !by ? 1.25 : 1 });
+      pieces: PIECES, dur: BREAK_MS / 1000, heavy: by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push: fist ? 2.2 : by === 'ice' || !by ? 1.25 : 1 });
     if (ok) VFX.start(); return ok;
   }
   // without WebGL: clipped copies of the element

@@ -161,3 +161,15 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - The face comes from `spec.hero` (a 1536 px `hd/` portrait), not from the caster; new ones need the two eye positions. The title is the card's own name on a slanted banner, `sub` in EN and TH.
 - At the hit, `VFX.ultBurst(spec.burst, points)` plays the painted skill on the board, a ground mark, 75 ms of slow particles (`G.hitstop`) and two seconds of embers, cinders or shadow. When bolts strike at random (Tetra Vortex) the film opens and the bolts then fall one by one.
 - Sounds: `make_film_sfx.py` (crest, breath, skyfall, chi_fist, ribbons) and our own packs. Sound packs whose own manifest names another game as the source are not used.
+
+## 2ab. Class balance against the Tower
+- Two numbers per class, always checked together: `winrate.mjs starters` (45-55 %) and `winrate.mjs bosses` (aim 45-65 %). Boss fights last about 38 turns, class duels about 22, so a card's late value counts double in the Tower and early tempo counts double in duels: move strength between the two to fix one number without the other.
+- `GAME_RULES.TOWER_FATIGUE_CAP`: against a boss an empty deck costs the climber at most 2 per draw (the boss still takes 1, 2, 3...). Without it Magician and Acolyte lost to their own deck. UI text reads `nextFatigue()`.
+
+## 2ac. Shooters, quest view, enemy card, first hints
+- `AIM` in `helpers.js` (read off the ART): a card with a gun, a bow, a cannon or empty casting hands shoots (`takeAim` + `castProjectile`); everyone else lunges. A minion that holds a sword, an axe or a spear must have that sound in `audio-manifest.json` -> `weapons`; the default comes from tribe and class and is often wrong for bosses. New minions: check both.
+- Quest pin, on hover / hold: `showQuest` in `stage/preview.js` (quest, progress arrow, job cards) across the middle of the board, same on phones.
+- `showReveal` never shows an empty frame: the card lies face down until its picture is decoded, then turns over. `soon()` in `match.js` loads the art of both hands and both next draws first.
+- `match/firstHints.js`: three hints for the first real match of a save without a lesson (`localStorage ro_first_hints_v1`).
+- `triggerShake(px, dir, roll)`: a direction for slams and cuts; without one it shakes every way. `VFX.hitstop(ms, scale)` slows particles only.
+- Mastery stays as decided: the Golden Hero at 25 wins is the only reward.

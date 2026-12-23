@@ -5,12 +5,11 @@ import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
 import { FILM_OF, filmHero } from './film.js';
-import { preloadImages } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
-    cardArtImg, cardSrc, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, impactFrame, recoil, cutIn,
+    cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, takeAim, impactFrame, recoil, cutIn,
     minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
     canFilm, playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
@@ -38,7 +37,7 @@ export function mountPlayback(X) {
   }
   async function playEvents2(g, evs, snap, draw) {
     // whatever a render does to the rows, minions glide to their slots; Armor and Divine Shields that were not there before are heard
-    let guarded = !snap.armor, sigId = null; const sigKey = () => sigId, act = (d, attack) => { sigId = d && !attack ? d.id || null : null; if (sfx.theme) sfx.theme(d, attack); }; // sigId: whose painted skill picture belongs to what happens now
+    let guarded = !snap.armor, sigId = null; const sigKey = () => sigId, act = (d, attack, aim) => { V.strikeKind = null; sigId = d && !attack ? d.id || null : null; if (sfx.theme) sfx.theme(d, attack, aim); }; // sigId: whose painted skill picture belongs to what happens now
     const refresh = () => {
       reflow(draw); if (guarded) return; guarded = true;
       if (g.players.some((p, i) => (p.armor || 0) > snap.armor[i]) && sfx.armorGain) sfx.armorGain();
@@ -65,7 +64,7 @@ export function mountPlayback(X) {
       const uniq = new Set(dmgs.map((x) => refKey(x.ref)));
       hitMode = dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
       aoeSides = hitMode === 'aoe' ? [...new Set(dmgs.map((x) => x.ref.side))] : null;
-      castStyle = style; hitSrc = src; strike = H.strikeOf(card); return true;
+      castStyle = style; hitSrc = src; strike = H.strikeOf(card); V.strikeKind = strike && strike[1]; return true;
     }
     // origin of a minion's Battlecry / Arrival: the minion itself once it is on the board (found via this action's summon event)
     const minionSrc = (i, side) => () => {
@@ -89,7 +88,7 @@ export function mountPlayback(X) {
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d && !d.id ? { ...d, id: e.id } : d); // (signature cards carry no id of their own)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { await Promise.all([telegraph(), preloadImages([cardSrc(d)], 900, true)]); showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
+        if (e.side === 1 && d) { await telegraph(); await showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
         const filmed = !hidden && !!d && canFilm({ id: e.id }); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
         if (d && !hidden && !filmed && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
@@ -103,7 +102,7 @@ export function mountPlayback(X) {
           if (filmed) {
             const has = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d), foe = 1 - e.side, hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg').map((x) => x.ref) : [], lane = stage.getBoundingClientRect();
             const show = playFilm({ film: FILM_OF[e.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: { ...d, id: e.id }, hero: portraitOf(filmHero(FILM_OF[e.id])), from: { kind: 'hero', side: e.side }, targets: hits.map((ref) => ({ ref })), at: { x: lane.left + lane.width / 2, y: lane.top + lane.height * (foe ? 0.36 : 0.56) }, title: d.name, sub: cardTextOf(d).replace(/<[^>]+>/g, '') });
-            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst) { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); triggerShake(14); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
+            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst) { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
           }
           VFX.castWindup(heroPt(e.side), style);
           if ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend') VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim
@@ -129,7 +128,7 @@ export function mountPlayback(X) {
         }
       } else if (e.type === 'power') {
         const pw = E.heroPower(g, e.side); act(pw); sigId = 'power:' + g.players[e.side].heroId; castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
-        if (e.side === 1 && pw) { showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
+        if (e.side === 1 && pw) { await showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
         if (pp) VFX.buffAura(pp, false);
@@ -159,7 +158,13 @@ export function mountPlayback(X) {
         { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
           lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
         const blow = evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'dmg' && x.dr === undefined && sameRef(x.ref, e.to)), pow = blow ? blow.amt : 2; // how heavy the blow is
-        act(aId ? cards[aId] : (snap.weapons && cards[snap.weapons[e.from.side]]) || null, true); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
+        const wId = aId || (snap.weapons && snap.weapons[e.from.side]) || null, aim = aEl && tEl ? H.aimOf(wId) : null; // a gun, a bow or a spell: it is shot, not carried over
+        act((wId && cards[wId]) || null, true, aim && aim[0]); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
+        if (aim) {
+          const at = centerOf(aEl), to = centerOf(tEl); await takeAim(aEl, to); await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null);
+          if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
+          castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0] }; continue;
+        }
         const home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow, !!(blow && e.to.kind === 'hero' && blow.hp !== undefined && blow.hp <= 0));
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
@@ -176,9 +181,9 @@ export function mountPlayback(X) {
           const el = $(`.minion[data-uid="${windup}"]`); windup = null;
           if (el && from) { const t = tp || from, l = Math.hypot(t.x - from.x, t.y - from.y) || 1, ux = ((t.x - from.x) / l) * 20, uy = ((t.y - from.y) / l) * 20; el.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${-ux * 0.6}px,${-uy * 0.6}px) scale(.93)`, filter: 'brightness(1.25)', offset: 0.42, easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translate(${ux}px,${uy}px) scale(1.13)`, filter: 'brightness(1.6)', offset: 0.58 }, { transform: 'none', filter: 'none' }], { duration: 620 / V.SPEED, easing: 'ease-out' }); if (gpu()) await VFX.arrivalCharge(from, castStyle); }
         }
-        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
+        if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { const shot = VFX.castProjectile(from, tp, castStyle, 0.62, strike); if (gpu()) await Promise.race([shot, pace(125)]); else { await pace(140); VFX.hitSpark(tp, castStyle); } }
-        else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (strike && strike[1] === 'roAsura' && e.amt >= 6) { impactFrame(tp, 110); triggerShake(14); } if (!gpu()) VFX.hitSpark(tp, castStyle); }
+        else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (strike && strike[1] === 'roAsura' && e.amt >= 6) { impactFrame(tp, 110); VFX.hitstop && VFX.hitstop(75, 0.08); } if (!gpu()) VFX.hitSpark(tp, castStyle); }
         const weakTxt = e.weak ? `${e.adv ? `${ICON[e.adv.ae]}\u25B6${ICON[e.adv.te]} ` : ''}${U('WEAK!', 'แพ้ธาตุ!')} ${e.adv && e.adv.base === 1 ? '+1' : '\u00D71.5'}` : ''; // the reason stays readable on the hit itself
         const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
         if (burst) { VFX.critBurst(tp, weakTxt || 'CRITICAL!', V.SPEED); sfx.crit && sfx.crit(); }

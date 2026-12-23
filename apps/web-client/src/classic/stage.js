@@ -98,7 +98,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const portraitOf = (heroId) => asset(PO[heroId] || PO[heroes[heroId]?.power?.artKey] || PO.swordsman);
 
   // ---------- VFX ----------
-  const triggerShake = (px = 8) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
+  // px: how hard. dir: the line of the blow in radians (a slam goes down, a cut goes along the blade), with a small roll; null: every way
+  const triggerShake = (px = 8, dir = null, roll = 0) => {
+    if (dir === null) return shakeAll(px); const c = Math.cos(dir) * px, s = Math.sin(dir) * px, f = (k, r) => ({ transform: `translate3d(${(c * k).toFixed(1)}px,${(s * k).toFixed(1)}px,0) rotate(${(roll * r).toFixed(2)}deg)` });
+    $('#shaker').animate([f(0, 0), { ...f(1.5, 1), offset: 0.08 }, f(-0.9, -0.8), f(0.55, 0.5), f(-0.3, -0.25), f(0.12, 0.1), f(0, 0)], { duration: 320 + px * 14, easing: 'ease-out' });
+  };
+  const shakeAll = (px) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
   const S = {};
   const X = { E, cards, heroes, quests, asset, manifest, sfx, S, V, $, rootEl, stage }; // the stage context every part receives
   let MASTERY = { golden: false };
@@ -447,7 +452,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderDeck(g, o) {
     const n = g.players[o].deck.length, thick = n ? Math.max(3, Math.min(36, Math.round(n * 1.15))) : 0, el = $('#deck-' + o); // the pile gets thinner card by card
     el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
-    setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div><div class="deck-tip">${n ? `${U('Deck', 'เด็ค')}: <b>${n}</b> &middot; ${U('Hand', 'มือ')}: <b>${g.players[o].hand.length}/10</b>` : U(`Empty: the next draw deals ${g.players[o].fatigue + 1} damage`, `เด็คหมด: จั่วครั้งต่อไปรับดาเมจ ${g.players[o].fatigue + 1}`)}</div>`);
+    setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div><div class="deck-tip">${n ? `${U('Deck', 'เด็ค')}: <b>${n}</b> &middot; ${U('Hand', 'มือ')}: <b>${g.players[o].hand.length}/10</b>` : U(`Empty: the next draw deals ${E.nextFatigue(g, o)} damage`, `เด็คหมด: จั่วครั้งต่อไปรับดาเมจ ${E.nextFatigue(g, o)}`)}</div>`);
   }
   let lastEnv = '';
   function activeLoc(g, o) { const b = g.players[o].board; for (let i = b.length - 1; i >= 0; i--) if (b[i].isLocation && b[i].hp > 0 && LOCS[b[i].id]) return b[i].id; return null; }
@@ -532,6 +537,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     sfx.lunge && sfx.lunge(T / 1000 / V.SPEED, power, fatal);
     const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
+  }
+  // a shooter stays where it stands: it rises, takes aim, and is kicked back by its own shot
+  async function takeAim(aEl, tp) {
+    if (!aEl || !aEl.animate) return;
+    const a = centerOf(aEl), l = Math.hypot(tp.x - a.x, tp.y - a.y) || 1, ux = (tp.x - a.x) / l, uy = (tp.y - a.y) / l, tilt = Math.max(-5, Math.min(5, (tp.x - a.x) / 70)); aEl.style.zIndex = '50'; raiseRow(aEl, true);
+    const T = 520 / V.SPEED, an = aEl.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.38, easing: 'linear' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.46, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate3d(${-ux * 20}px,${-uy * 20 - 4}px,0) scale(1.09) rotate(${-tilt * 1.6}deg)`, offset: 0.6, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T });
+    an.finished.catch(() => {}).then(() => { aEl.style.zIndex = ''; raiseRow(aEl, false); }); await sleep(T * 0.46);
   }
   async function lungeBack(aEl, lg) {
     if (!aEl) return;
@@ -661,7 +673,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const playIntro = mountIntro(X);

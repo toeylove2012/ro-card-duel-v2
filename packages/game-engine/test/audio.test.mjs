@@ -56,3 +56,8 @@ test('finisher films: every film belongs to a real card, runs in order, and ever
   }
   assert.deepEqual(bad, []);
 });
+test('ranged attackers: every one is a real minion or weapon, and none of them is given a blade or a hammer to hit with', () => {
+  const src = fs.readFileSync(new URL('../../../apps/web-client/src/classic/helpers.js', import.meta.url), 'utf8'), aim = [...src.match(/const AIM = \{([\s\S]*?)\n\};/)[1].matchAll(/(\w+): \['(\w+)'/g)];
+  assert.ok(aim.length > 25); assert.deepEqual(aim.filter(([, id]) => !CARDS[id] || !['minion', 'weapon'].includes(CARDS[id].type)).map((m) => m[1]), []);
+  assert.deepEqual(aim.filter(([, id]) => CARDS[id].type === 'minion' && ['hammer', 'sword', 'dagger', 'lance', 'claw'].includes(M.weapons[id])).map((m) => m[1]), []);
+});

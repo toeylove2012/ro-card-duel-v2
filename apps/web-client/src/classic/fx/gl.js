@@ -29,7 +29,8 @@ void main(){
     float ro = step(31.5, q), q1 = q - 32.0 * ro, c = mod(q1, 16.0), wipe = step(15.5, q1); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, mix(u_rows, 4.0, ro)); vec4 t = ro > 0.5 ? texture2D(u_r, uv) : texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
     float along = (p.y + 1.0) * 0.5 + (N(p * 0.35 + s).r - 0.5) * 0.25; if (wipe > 0.5) a *= smoothstep(0.0, 0.12, u * 4.6 - along) * smoothstep(0.0, 0.2, along + 1.0 - max(0.0, u - 0.35) * 3.2);
     else a *= smoothstep(0.0, 0.25, 1.15 - N(p * 0.5 + s * 3.0).g - max(0.0, u - 0.45) * 2.1);   // it breaks up as it fades
-    col = t.rgb * mix(1.35, 1.0, min(1.0, u * 5.0));
+    col = t.rgb * mix(1.35, 1.0, min(1.0, u * 5.0)) + t.rgb * exp(-u * 22.0) * 0.75;   // born white-hot
+    float en = N(p * 0.42 + s * 2.0).r * 0.65 + N(p * 1.1 + s).g * 0.35, er = smoothstep(0.62, 1.0, u) * 1.15 - 0.10; a *= smoothstep(er, er + 0.16, en); col += (v_mid * 0.6 + 0.5) * smoothstep(er + 0.26, er + 0.10, en) * step(0.62, u);   // and burnt away from the edges of the noise, not faded
   } else if (k < 0.5) {                                    // 0 FLAME (q = pass: 0 rim, 1 body, 2 core)
     if (d > 1.0) discard;
     vec2 np = p * 0.24 + vec2(s * 7.31, s * 3.17);
@@ -162,7 +163,7 @@ void main(){
 const TONES = {
   fire: { mul: [0.30, 0.24, 0.21], gray: 1, glow: [1, 0.42, 0.06] }, bullet: { mul: [0.36, 0.3, 0.26], gray: 1, glow: [0.95, 0.5, 0.12] }, ice: { mul: [0.95, 1.4, 1.75], gray: 1, glow: [0.75, 0.95, 1] },
   lightning: { mul: [0.4, 0.42, 0.55], gray: 1, glow: [0.5, 0.7, 1] }, poison: { mul: [0.55, 0.75, 0.2], gray: 0.9, glow: [0.4, 0.75, 0.08] }, shadow: { mul: [0.42, 0.2, 0.62], gray: 0.9, glow: [0.6, 0.2, 0.95] },
-  holy: { mul: [1.9, 1.7, 1.15], gray: 0.5, glow: [1, 0.85, 0.4] }, stone: { mul: [0.74, 0.7, 0.66], gray: 0.85, glow: [0.34, 0.31, 0.27] }
+  asura: { mul: [1.5, 1.05, 0.5], gray: 0.8, glow: [1, 0.78, 0.25] }, holy: { mul: [1.9, 1.7, 1.15], gray: 0.5, glow: [1, 0.85, 0.4] }, stone: { mul: [0.74, 0.7, 0.66], gray: 0.85, glow: [0.34, 0.31, 0.27] }
 };
 const RIMS = { gold: [0.97, 0.84, 0.42], taunt: [1, 0.88, 0.35], loc: [0.37, 0.86, 0.83], plain: [0.71, 0.55, 0.32] };
 

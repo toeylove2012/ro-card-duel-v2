@@ -101,7 +101,7 @@ export function mountPreview(X) {
     if (qEl) {
       const o = qEl.id === 'quest-1' ? 1 : 0, P = g.players[o]; if (!P.quest) return null;
       const q = quests[P.quest.id], d = questCardOf(P.quest.id); if (!q || !d) return null;
-      return { d, main: cardBox(d), tips: `<div><b>${U('Progress', 'ความคืบหน้า')}: ${P.quest.progress}/${q.goal}</b></div>` + kwTip('quest') };
+      return { d, quest: { q, at: P.quest.progress }, main: cardBox(d), tips: `<div><b>${U('Progress', 'ความคืบหน้า')}: ${P.quest.progress}/${q.goal}</b></div>` + kwTip('quest') };
     }
     return null;
   }
@@ -122,6 +122,7 @@ export function mountPreview(X) {
     if (isHand && V.pvEl !== el) X.sfx && X.sfx.hover && X.sfx.hover();
     if (isHand && !side.length && !c.tips) return hidePreview();
     V.pvEl = el;
+    if (c.quest) return showQuest(c);
     if (V.COMPACT_ON) return showBigPreview(el, c, side);
     const pv = $('#preview');
     pv.className = 'pv2' + (isHand ? ' pv-hand' : '');
@@ -158,7 +159,16 @@ export function mountPreview(X) {
     pv.style.left = Math.max(12, Math.min(1588 - W * k1, x)) + 'px';
     pv.style.top = Math.max(12, Math.min(888 - Hh * k1, y)) + 'px';
   }
-  function hidePreview() { V.pvEl = null; const pv = $('#preview'); pv.classList.remove('on'); const b = $('#pvBig'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }
+  // a quest in play, across the middle of the board: the quest, how far it is, and what it gives (the job cards; you pick one when there are two)
+  function showQuest(c) {
+    const { q, at } = c.quest, b = $('#questView'), jobs = (q.branches && q.branches.length >= 2 ? q.branches.map((x) => x.evolveTo) : [q.evolveTo]).map((k) => cards['job_' + k]).filter(Boolean);
+    const vw = window.innerWidth, vh = window.innerHeight, n = 1 + jobs.length, k = Math.min((vh * (V.COMPACT_ON ? 0.64 : 0.47)) / CARD_H, (vw * 0.94) / (CARD_W * n + 78 + 26 * n)), one = (html, cls = '') => `<div class="qv-card ${cls}">${html}</div>`;
+    b.style.setProperty('--qk', k.toFixed(3)); b.setAttribute('aria-label', `${q.name} ${at}/${q.goal}`);
+    b.innerHTML = one(c.main) + `<div class="qv-arrow"><svg viewBox="0 0 100 130" aria-hidden="true"><defs><linearGradient id="qvG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffd15c"/><stop offset=".55" stop-color="#f58a1f"/><stop offset="1" stop-color="#b93a10"/></linearGradient></defs><path d="M8 6 Q48 40 95 65 Q48 90 8 124 Q22 65 8 6Z" fill="url(#qvG)" stroke="#3a1c0c" stroke-width="9" stroke-linejoin="round"/><path d="M8 6 Q48 40 95 65 Q48 90 8 124 Q22 65 8 6Z" fill="none" stroke="#e8a25a" stroke-width="3.5" stroke-linejoin="round"/></svg><b>${at}/${q.goal}</b></div>` +
+      `<div class="qv-gives">${jobs.map((d) => one(cardBox(d), 'gain')).join('')}${jobs.length > 1 ? `<span>${U('Pick one when it is done', 'เลือก 1 ใบเมื่อเควสสำเร็จ')}</span>` : ''}</div>`;
+    b.classList.add('on');
+  }
+  function hidePreview() { V.pvEl = null; const qv = $('#questView'); if (qv) qv.classList.remove('on'); const pv = $('#preview'); pv.classList.remove('on'); const b = $('#pvBig'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }
   // phones: the stage is scaled to ~0.45, so an inspected minion / Hero Power / quest is drawn in real screen px —
   // the card at ~60% of the screen height, its reward/token cards smaller beside it, readable keyword notes
   function showBigPreview(el, c, side) {

@@ -24,6 +24,14 @@ const STRIKE = {
   jjk_nobara: ['physical', 'axe', 'ice'], jjk_nanami: ['holy', 'slash', 'gold'], jjk_02s_domain: ['arcane', 'crystal', 'arcane'], jjk_simple_domain: ['ice', 'crystal', 'frost'], sk_domain_amp: ['ice', 'crystal', 'frost'], sk_jogo: ['fire', 'breath', 'fire'], sk_nue: ['lightning'],
   gs_spread: ['bullet'], gs_heat_b: ['bullet'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
 };
+// Who shoots instead of running into its target, read off the ART (a gun, a bow, a cannon, a caster with empty hands). [style, kind of strike, colour]
+const AIM = {
+  gs_trigger: ['bullet'], gs_crim_m: ['bullet'], gs_spread: ['bullet'], wpn_garrison: ['bullet'], gs_gatling: ['fire', 'beam', 'red'], gs_round_t: ['holy', 'beam', 'holy'], mc_arm_can: ['lightning', 'beam', 'lightning'],
+  ar_steel_cr: ['arrow'], ar_warg: ['arrow'], ar_charge_a: ['arrow'], ar_vulture: ['arrow'], wpn_hunter_bow: ['arrow'], nj_kunai: ['physical', 'shuriken'], wpn_huuma_blade: ['physical', 'shuriken'], wpn_wizardry: ['arcane'],
+  mg_sp_rec: ['arcane'], mg_lov: ['lightning'], gs_firednc: ['lightning'], mvp_card_mistress: ['lightning'], nj_cicada: ['shadow'], mvp_card_white_lady: ['shadow'], mvp_card_osiris: ['shadow'], mvp_card_entweihen: ['poison'], mvp_card_dark_lord: ['fire'],
+  rz_beatrice: ['arcane'], rz_emilia: ['ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], sk_uraume: ['ice'], sk_jogo: ['fire']
+};
+export const aimOf = (id) => AIM[id] || null;
 export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
 export const BIG_HIT = new Set(['purple', 'fuga', 'worldSlash', 'shrineCuts', 'roGrandCross', 'roDiamondDust', 'roVermilion']); // the finishers: black-and-white frame, hard camera, long shake
 export function vfxStyleOf(d){

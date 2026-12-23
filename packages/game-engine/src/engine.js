@@ -9,7 +9,7 @@
 export { GAME_RULES } from './rules.js';
 export { UNSUPPORTED, runEffect } from './effects.js';
 export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, spellBonus } from './state.js';
-export { createGame, draw, startTurn, endTurn, mulligan } from './turns.js';
+export { createGame, draw, nextFatigue, startTurn, endTurn, mulligan } from './turns.js';
 export { dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
 export { trackQuest } from './quests.js';
 export { SIX_EYES_MAX, FINGERS_MAX, isLimitless, isCurseKing, isJjk, gainSixEyes, gainFingers, purpleReady, fugaReady, jjkReady, shrineDamage, isDamageSpell } from './jjk.js';

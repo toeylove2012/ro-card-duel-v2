@@ -237,10 +237,10 @@ export function mountCollectionBook(box, ctx) {
       <div class="hb-editbtns"><button id="hbMore" class="hs-btn sm" aria-label="${L('More options', 'ตัวเลือกเพิ่ม')}" onclick="this.closest('.hb-side').classList.toggle('more')">&#8943;</button><button id="hbStarter" class="hs-btn sm starter"${isStarterDeck(d) ? ' disabled' : ''}>${st.ld ? L('Replace all cards?', 'แทนที่การ์ดทั้งหมด?') : L('Load Starter Original', 'โหลดเด็คต้นฉบับ')}</button><button id="hbAuto" class="hs-btn sm">${L('Auto-fill', 'เติมให้ครบ')}</button><button id="hbImport" class="hs-btn sm">${L('Import', 'นำเข้า')}</button><button id="hbExport" class="hs-btn sm">${L('Export', 'ส่งออก')}</button>
         <button id="hbDelete" class="hs-btn sm danger">${st.del ? L('Confirm delete?', 'ยืนยันลบ?') : L('Delete', 'ลบ')}</button><button id="hbDone" class="hs-btn done">${L('Done', 'เสร็จสิ้น')}</button></div>`;
   }
-  const exportCode = (d) => 'RO1-' + btoa(unescape(encodeURIComponent(`${d.classId}|${Object.entries(d.cards).filter(([, q]) => q > 0).map(([id, q]) => `${id}:${q}`).join(',')}`)));
+  const exportCode = (d) => 'RO1-' + btoa(unescape(encodeURIComponent(`${d.classId}|${Object.entries(d.cards).filter(([, q]) => q > 0).map(([id, q]) => `${id}:${q}`).join(',')}`))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); // safe inside a link or a chat
   function importCode(d, code) {
     try {
-      const raw = decodeURIComponent(escape(atob(code.trim().replace(/^RO1-/, '')))); const [k, rest] = raw.split('|'); if (k !== d.classId) return false;
+      const raw = decodeURIComponent(escape(atob(code.replace(/\s+/g, '').replace(/^RO1-/, '').replace(/-/g, '+').replace(/_/g, '/')))); const [k, rest] = raw.split('|'); if (k !== d.classId) return false;
       const test = { ...d, cards: {} };
       for (const part of rest.split(',')) { const [id, q] = part.split(':'); for (let i = 0; i < parseInt(q, 10); i++) if (tryAddCard(test, id)) return false; }
       if (deckCount(test) !== DECK_SIZE) return false; d.cards = test.cards; return true;

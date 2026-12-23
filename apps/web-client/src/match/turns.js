@@ -10,7 +10,7 @@ export function mountTurns(M) {
   // The engine resolves instantly; the board is re-rendered by the animation queue so every hit, death and trap can be
   // seen in order. Input is locked while the queue plays (the turn timer is not).
   function afterAction() {
-    const evs = [...g.events]; g.events.length = 0;
+    const evs = [...g.events]; g.events.length = 0; if (M.hints) M.hints.sync(evs);
     if (!evs.length) { render(); return st.fx; }
     if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
     st.pendingFx++; S.animating = true; S.queueEvents(evs); // drawn cards / Health totals wait for their own animation
