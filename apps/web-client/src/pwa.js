@@ -35,6 +35,24 @@ export async function promptInstall() {
   if (IS_IOS) showIosHelp();
 }
 
+// The whole art set for offline play is a big download, so the player decides (null = not asked yet). Without it each picture and sound is
+// still kept once it has been seen. Safari / iOS never does it: there it ran the page out of memory.
+const OFFLINE_KEY = 'ro_offline_art_v1', OFFLINE_MB = 50;
+export const canOfflineArt = () => !IS_WEBKIT && !!REG;
+export const offlineArt = () => { try { const v = localStorage.getItem(OFFLINE_KEY); return v === null ? null : v === '1'; } catch { return false; } };
+const warm = () => navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage({ type: 'warm-media' }); });
+export function setOfflineArt(on) { try { localStorage.setItem(OFFLINE_KEY, on ? '1' : '0'); } catch { /* asked again next time */ } if (on) warm(); }
+async function offlineArtStart() {
+  const want = offlineArt(); if (want) return warm(); if (want === false) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  try { const k = (await caches.keys()).find((x) => x.startsWith('ro-media-')); if (k && (await (await caches.open(k)).keys()).length > 600) return setOfflineArt(true); } catch { /* ask */ } // already downloaded by an earlier version
+  const ready = () => { try { const s = JSON.parse(localStorage.getItem('ro_duel_store_v2') || '{}'); return ((s.stats || {}).games || 0) > 0 && !document.body.classList.contains('in-duel') && !document.getElementById('metaModal') && !document.querySelector('#roPwaToast.on'); } catch { return false; } };
+  const t = setInterval(() => { // on a menu, once a first match has been played
+    if (offlineArt() !== null) return clearInterval(t); if (!ready()) return; clearInterval(t);
+    toast(L(`Download all art for offline play? About ${OFFLINE_MB} MB, Wi-Fi is best.`, `โหลดภาพและเสียงทั้งหมดไว้เล่นออฟไลน์ไหม? ราว ${OFFLINE_MB} MB แนะนำให้ใช้ Wi-Fi`), [{ label: L('Download', 'โหลด'), run: () => setOfflineArt(true) }, { label: L('No', 'ไม่'), run: () => setOfflineArt(false) }]);
+  }, 3000);
+}
+
 function toast(html, buttons = []) {
   let el = document.getElementById('roPwaToast');
   if (!el) { el = document.createElement('div'); el.id = 'roPwaToast'; document.body.appendChild(el); }
@@ -88,10 +106,9 @@ export function initPwa() {
     // an installed app is usually resumed, not reopened, so look for a new version whenever it comes back
     const check = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false) reg.update().catch(() => {}); };
     document.addEventListener('visibilitychange', check); window.addEventListener('focus', check); window.addEventListener('online', check);
-    // download the whole art set in the background once the page is idle (skipped on Save-Data connections, and on Safari / iOS, where it
-    // ran the page out of memory: there each picture and sound is cached when it is first used)
+    // the whole art set for offline play, if the player wants it
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
-    if (!IS_WEBKIT) navigator.serviceWorker.ready.then((r) => idle(() => { if (r.active && !(navigator.connection && navigator.connection.saveData)) r.active.postMessage({ type: 'warm-media' }); }, { timeout: 8000 }));
+    if (!IS_WEBKIT) idle(() => { offlineArtStart(); }, { timeout: 8000 });
     setInterval(check, 10 * 60 * 1000);
   });
 }

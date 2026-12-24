@@ -167,8 +167,22 @@ function grantGoldenStarter(s) {
   s.starterGoldenClaimed = true;
   saveUnifiedStore(s);
 }
+// A save can come from a pasted code: whatever is not usable is dropped, so no screen can be locked by it (ensureDecks brings a deck back)
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
+export function healSave(s) {
+  for (const k of ['gold', 'dust', 'packs', 'winsTowardBonus', 'dailyWinGold', 'pityEpic', 'pityLeg', 'packsOpened']) s[k] = num(s[k]);
+  for (const k of ['collection', 'mvpKills', 'decks', 'etCleared', 'stats', 'classWins', 'newCards']) if (s[k] !== undefined && !isObj(s[k])) s[k] = {};
+  for (const [id, e] of Object.entries(s.collection || {})) if (isObj(e)) { e.normal = num(e.normal); e.golden = num(e.golden); } else delete s.collection[id];
+  if (s.quests !== undefined && !(Array.isArray(s.quests) && s.quests.every((q) => isObj(q) && q.id && q.goal > 0))) s.quests = [];
+  if (s.etRun && !(isObj(s.etRun) && HEROES[s.etRun.classId] && HEROES[s.etRun.boss])) delete s.etRun;
+  if (s.deckList !== undefined) {
+    s.deckList = Array.isArray(s.deckList) ? s.deckList.filter((d) => isObj(d) && d.id && isObj(d.cards) && HEROES[d.classId] && HEROES[d.classId].selectable) : [];
+    if (s.deckList.length && !s.deckList.some((d) => d.id === s.selectedDeckId)) s.selectedDeckId = s.deckList[0].id;
+  }
+  return s;
+}
 export function loadEcon() {
-  const s = loadUnifiedStore();
+  const s = healSave(loadUnifiedStore());
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
   pruneRemovedCards(s);
@@ -200,8 +214,10 @@ export function addCardToCollection(s, id, golden) {
 // Called after a match. Returns a structured reward record (format it with formatReward at render time).
 export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
   const r = { won, gold: 0, total: 0, items: [], winsTowardBonus: 0, mvpCard: null, practice: !!(isBoss && ctx.practice) };
-  if (!won || r.practice) return r; // Tower practice fights give no rewards; only the weekly run does
+  if (!won) return r;
   const s = loadEcon();
+  const quests = (match) => { for (const q of s.quests) if (!q.done && match(q)) { q.prog++; if (q.prog >= q.goal) { q.done = true; r.gold += q.reward; r.items.push({ k: 'quest', id: q.id, name: q.name, g: q.reward }); } } };
+  if (r.practice) { quests((q) => q.kind === 'et_win'); s.gold += r.gold; saveEcon(s); r.total = s.gold; return r; } // practice: nothing but the daily boss quest (the weekly run alone would leave it impossible on most days)
   s.winsTowardBonus++;
   if (s.winsTowardBonus >= 3) {
     s.winsTowardBonus = 0;
@@ -216,16 +232,13 @@ export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
     const cid = BOSS_TO_MVP_CARD[oppKey];
     if (cid && rollMvpCardDrop()) { const golden = rollMvpGolden(), a = grantMvpCard(s, cid, golden); Object.assign(r, { mvpCard: cid, mvpGolden: golden, mvpDust: a.dust, mvpUpgraded: a.upgraded }); } // saved to the collection right here
   }
-  for (const q of s.quests) {
-    if (q.done) continue;
-    if (q.kind === 'win' || (q.kind === 'et_win' && isBoss)) { q.prog++; if (q.prog >= q.goal) { q.done = true; r.gold += q.reward; r.items.push({ k: 'quest', id: q.id, name: q.name, g: q.reward }); } }
-  }
+  quests((q) => q.kind === 'win' || (q.kind === 'et_win' && isBoss));
   s.gold += r.gold; saveEcon(s);
   r.total = s.gold; r.winsTowardBonus = s.winsTowardBonus;
   return r;
 }
 export function formatReward(r) {
-  if (r && r.practice) return L('Practice fight: no rewards (Gold and MVP card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด MVP ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
+  if (r && r.practice && !r.gold) return L('Practice fight: no rewards (Gold and MVP card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด MVP ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
   if (!r || !r.won) return '';
   const lines = [];
   if (r.gold > 0) {

@@ -2,6 +2,7 @@
 import { L } from './shared.js';
 import { SFX, toggleMuted, toggleBgm } from './sound.js';
 import { endTowerRun } from '../ui/meta.js';
+import { modal } from '../ui/metaKit.js';
 
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
@@ -54,6 +55,15 @@ export function mountInput(M) {
     if (pw.target) { const ts = E.validTargets(g, 0, pw.target, true); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
     E.usePower(g, 0, null); afterAction();
   }
+  // a running match is not saved, so one stray tap must not end it (our own window: a browser dialog would drop Android out of full screen)
+  function askLeave() {
+    const run = !!opts.towerRun, m = modal({ title: run ? L('Leave the fight?', 'ออกจากการต่อสู้?') : L('Leave this duel?', 'ออกจากแมตช์นี้?'),
+      body: `<p>${run ? L('Your Weekly Run ends here (counts as a loss).', 'การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้)') : L('This match will be lost.', 'แมตช์นี้จะหายไป')}</p><div class="mm-row"><button class="mt-btn" data-out type="button">${L('Leave', 'ออก')}</button><button class="mt-btn gold" data-stay type="button">${L('Keep playing', 'เล่นต่อ')}</button></div>` });
+    m.el.querySelector('[data-stay]').onclick = m.close;
+    m.el.querySelector('[data-out]').onclick = () => { m.close(); if (st.gone) return; if (run && !g.over) endTowerRun(); M.leave(M.nav.hub); };
+  }
+  // one finger at a time: while a card / attack is being dragged, other fingers neither move nor drop it, nor start a second drag
+  let held = null; const other = (ev) => held !== null && held !== ev.pointerId && !ev.isPrimary;
   let lastPtr = 'mouse'; S.root.addEventListener('pointerdown', (ev) => { lastPtr = ev.pointerType || 'mouse'; }, true);
   S.root.addEventListener('click', (ev) => {
     if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
@@ -81,11 +91,8 @@ export function mountInput(M) {
     if (c('#again')) return M.leave(M.nav.again);
     if (c('#runNext')) return M.leave(() => M.nav.nextFloor(st.auto));
     if (c('#menu') || c('#homeBtn')) {
-      if (opts.towerRun && !g.over) { // leaving a run fight = losing it
-        if (!window.confirm(L('Leave the fight? Your Weekly Run ends here (counts as a loss).', 'ออกจากการต่อสู้? การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้)'))) return;
-        endTowerRun();
-      }
-      return M.leave(M.nav.hub);
+      if (g.over || M.coach) return M.leave(M.nav.hub);
+      return askLeave();
     }
     if (c('#grave-0') || c('#grave-1')) { st.grave = c('#grave-1') ? 'foe' : 'me'; return render(); } // 0 = your graveyard, 1 = the enemy's
     if (c('#muteBtn')) return S.setMute(toggleMuted());
@@ -154,7 +161,7 @@ export function mountInput(M) {
 
   // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
   S.root.addEventListener('pointerdown', (ev) => {
-    const cardEl = ev.target.closest('#hand .card[data-hand]') || (ev.target.id === 'hand' && !S.handOpen() && S.$('#hand .card[data-hand]')); if (!cardEl || ev.button > 0) return; // the whole docked fan is one big button, gaps included
+    const cardEl = ev.target.closest('#hand .card[data-hand]') || (ev.target.id === 'hand' && !S.handOpen() && S.$('#hand .card[data-hand]')); if (!cardEl || ev.button > 0 || other(ev)) return; // the whole docked fan is one big button, gaps included
     // Touch (or the phone layout) is a strict Hearthstone-mobile state machine — taps never play a card:
     //  docked hand: a tap only opens it · expanded hand: tap / double tap / hold / slide = Peek only ·
     //  a card is picked up only by a clear upward drag (PICKUP px); released back near the hand = cancelled.
@@ -163,13 +170,14 @@ export function mountInput(M) {
     const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
     const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
     if (touchUI && !S.handOpen()) {
-      const upD = (e) => { window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
+      const upD = (e) => { if (e.pointerId !== ev.pointerId) return; window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
       window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
       return;
     }
     const peekMode = touchUI, PICKUP = 48;
     const handTop = peekMode ? Math.min(...[...S.$('#hand').querySelectorAll('.card[data-hand]')].map((c) => c.getBoundingClientRect().top)) : 0;
     if (!canAct && !peekMode) return;
+    held = ev.pointerId;
     let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
     // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
     const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
@@ -178,6 +186,7 @@ export function mountInput(M) {
     const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
     const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
     const move = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
       if (peekMode && !moved) {
         const dx = e.clientX - x0, dy = e.clientY - y0;
         // picked up once the finger has gone 48px up (any direction towards the board) or left the hand upwards
@@ -202,7 +211,8 @@ export function mountInput(M) {
       ghost.style.transform = `translate3d(${p.x - 69}px,${p.y - 97}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
     };
     const up = (e) => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (e.pointerId !== ev.pointerId) return;
+      held = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       st.cancelledAim = false; clearTimeout(holdT);
       if (peekMode) {
         S.noHandClickUntil = Date.now() + 450; // no ghost click on the hand after a touch on it (taps elsewhere still fold / close the Peek)
@@ -227,15 +237,17 @@ export function mountInput(M) {
   // hold-drag from Hero Power, an attacking minion or your armed hero; release on a target = act, elsewhere = cancel.
   // Plain clicks keep the click-then-pick-a-target flow (handled by the click listener).
   S.root.addEventListener('pointerdown', (ev) => {
-    if (ev.button > 0 || g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || st.forge) return;
+    if (ev.button > 0 || other(ev) || g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull || st.forge) return;
     const pEl = ev.target.closest('#power-0'), mEl = !pEl && ev.target.closest('#board-0 .minion:not(.is-location)'), hEl = !pEl && !mEl && ev.target.closest('#hero-0, #weapon-0');
     let kind = null, from = null, srcEl = null;
     if (pEl && E.powerUsable(g, 0)) { kind = 'power'; srcEl = pEl; }
     else if (mEl) { const f = E.findMinion(g, +mEl.dataset.uid); if (f && E.minionCanAttack(g, f.m)) { kind = 'attack'; from = { side: 0, kind: 'minion', uid: f.m.uid }; srcEl = mEl; } }
     else if (hEl && E.canHeroAttack(g, 0)) { kind = 'attack'; from = { side: 0, kind: 'hero' }; srcEl = hEl; }
     if (!kind) return;
+    held = ev.pointerId;
     const pw = kind === 'power' ? E.heroPower(g, 0) : null, x0 = ev.clientX, y0 = ev.clientY; let moved = false;
     const move = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
       if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
       if (!moved) {
         moved = true; cancel(); st.aimHold = true;
@@ -247,7 +259,8 @@ export function mountInput(M) {
       if (st.mode) aim(e.clientX, e.clientY);
     };
     const up = (e) => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (e.pointerId !== ev.pointerId) return;
+      held = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       st.cancelledAim = false;
       if (!moved) return; // a plain tap/click
       st.aimHold = false; st.powerHold = false; S.$('#board-0').classList.remove('dropzone');

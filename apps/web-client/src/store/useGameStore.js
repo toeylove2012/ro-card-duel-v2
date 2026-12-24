@@ -39,7 +39,9 @@ export function loadUnifiedStore() {
   return migrated;
 }
 
+// rev / savedAt: which copy is newer, for a later cloud save
 export function saveUnifiedStore(state) {
+  state.rev = (state.rev || 0) + 1; state.savedAt = Date.now();
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
 }
 
@@ -49,7 +51,7 @@ export function exportSaveCode(state) {
 
 export function importSaveCode(code) {
   const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-  if (!parsed || parsed.schemaVersion !== 2) throw new Error('Invalid Save Code');
+  if (!parsed || Array.isArray(parsed) || parsed.schemaVersion !== 2) throw new Error('Invalid Save Code');
   saveUnifiedStore(parsed);
   return parsed;
 }

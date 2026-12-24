@@ -184,3 +184,12 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - All 44 class portraits exist (`portrait_<job>.webp` 512 px + `hd/` 1536 px): same person per class line, older and stronger per tier. A new job needs: both files, `PORTRAITS`, `HD` and `HD_NATIVE` in `assets-manifest.json`, a kind in `golden-kinds.json`, and `python3 tools/make_motion_maps.py`. `golden-art.test.mjs` checks that no two jobs share a picture.
 - The Sonic film shows the Assassin (`spec.hero`), because its banner names him.
 - `jobchange` carries `from`: `heroShown` in `stage.js` keeps the old face, name and Hero Power on the board until the cut-in has played.
+
+## 2af. Fixes from the 24 Dec audit
+- `sw.js`: install is all or nothing (a failed file keeps the old version in charge) and `navigate` never stores the online index.html, so the offline page always matches its cached JS. Do not add a `.catch()` to the install.
+- `input.js`: every drag listens to its own `pointerId` only; a second finger can neither drop nor start a drag.
+- Leaving a running match always asks (`askLeave`, our own window: `confirm()` drops Android out of full screen).
+- Practice boss fights count for the daily boss quest and nothing else.
+- `healSave` (meta.js) runs on every load: unusable parts of a pasted save are dropped. Every save carries `rev` and `savedAt` for a later cloud save.
+- The offline art set (about 50 MB) is downloaded only if the player says yes (`pwa.js`, asked once after the first match; switch in Settings; never on Safari / iOS).
+- Still open: a match is not saved, so a reload loses it and ends a Weekly Run.

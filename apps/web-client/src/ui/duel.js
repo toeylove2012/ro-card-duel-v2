@@ -6,7 +6,7 @@ import { watchLang, toggleLang, isTH, thCardText } from '../classic/i18n.js';
 import { mountMeta, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
-import { canInstall, promptInstall, onInstallChange, checkForUpdate } from '../pwa.js';
+import { canInstall, promptInstall, onInstallChange, checkForUpdate, canOfflineArt, offlineArt, setOfflineArt } from '../pwa.js';
 import { versionLabel } from '../version.js';
 import { heroMastery, PREVIEW } from './mastery.js';
 import { HEROES, L, asset, portrait, esc, patchStore } from '../match/shared.js';
@@ -194,11 +194,11 @@ export function mountHub(root) {
   // after: what to redraw when the window closes (the Hub, or the screen it was opened from)
   function settings(after = () => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }) {
     const timer = () => { try { return localStorage.getItem('ro_turn_timer_v1') === '1'; } catch { return false; } }, row = (id, icon, name, on) => `<button class="st-row" data-set="${id}" type="button" ${on == null ? '' : `role="switch" aria-checked="${on}"`}>${ic(icon)}<span>${name}</span>${on == null ? '<em class="st-go" aria-hidden="true"></em>' : `<em class="st-sw${on ? ' on' : ''}" aria-hidden="true"></em>`}</button>`;
-    const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}`;
+    const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${canOfflineArt() ? row('art', 'install', L('Offline art (about 50 MB)', 'ภาพสำหรับเล่นออฟไลน์ (ราว 50 MB)'), !!offlineArt()) : ''}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}`;
     const m = modal({ title: L('Settings', 'ตั้งค่า'), body: `<div class="st-list">${body()}</div>`, onClose: after }), list = m.el.querySelector('.st-list');
     list.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set;
       if (k === 'tut') { m.close(); return tutorial(); } if (k === 'lang') { m.close(); toggleLang(); return settings(after); }
-      if (k === 'snd') toggleMuted(); else if (k === 'bgm') { toggleBgm(); bgmPlay(false); } else { try { localStorage.setItem('ro_turn_timer_v1', timer() ? '0' : '1'); } catch {} } list.innerHTML = body(); list.querySelector(`[data-set="${k}"]`).focus(); };
+      if (k === 'snd') toggleMuted(); else if (k === 'bgm') { toggleBgm(); bgmPlay(false); } else if (k === 'art') setOfflineArt(!offlineArt()); else { try { localStorage.setItem('ro_turn_timer_v1', timer() ? '0' : '1'); } catch {} } list.innerHTML = body(); list.querySelector(`[data-set="${k}"]`).focus(); };
   }
 
   // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.

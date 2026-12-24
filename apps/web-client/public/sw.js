@@ -19,8 +19,9 @@ function goodMedia(res, u) {
 const isFont = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
-  self.skipWaiting();
+  // all or nothing: if one file fails, this install fails too and the version already on the device stays in charge (the browser tries
+  // again at its next update check). 'no-cache': never pair an old index.html from the HTTP cache with the new JS
+  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -52,10 +53,9 @@ async function navigate(req) {
   try {
     let res = await fetch(req, { cache: 'no-cache' }); // revalidate: the HTTP cache must not serve an old index.html (old JS)
     if (res.redirected) res = new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }); // Safari refuses a redirected answer to a page load
-    if (res.ok) (await caches.open(SHELL_CACHE)).put('./', res.clone());
-    return res;
+    return res; // not stored: the offline page must stay the one that belongs to this cache's JS
   } catch {
-    return (await caches.match('./', { ignoreSearch: true })) || (await caches.match('./index.html', { ignoreSearch: true })) || Response.error();
+    const c = await caches.open(SHELL_CACHE); return (await c.match('./', { ignoreSearch: true })) || (await c.match('./index.html', { ignoreSearch: true })) || Response.error();
   }
 }
 
@@ -70,7 +70,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(cacheFirst(r, SHELL_CACHE)); // hashed JS/CSS + manifest: immutable per build
 });
 
-// The page asks for the whole art set once it is idle, so the game also works offline later.
+// The page asks for the whole art set once the player has agreed to the download (pwa.js), so every picture is there offline.
 self.addEventListener('message', (e) => {
   if (!e.data || e.data.type !== 'warm-media') return;
   e.waitUntil((async () => {

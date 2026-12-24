@@ -87,7 +87,7 @@ export function mountTowerScreen(box, ctx) {
           <p class="et-rule">${L(`Tower rule: when your deck runs out, each draw costs you no more than ${GAME_RULES.TOWER_FATIGUE_CAP} damage.`, `กฎหอคอย: เมื่อเด็คหมด จั่วแต่ละครั้งเสียเลือดไม่เกิน ${GAME_RULES.TOWER_FATIGUE_CAP}`)}</p>
           <div class="et-stats"><span>${L('Cleared', 'ผ่านแล้ว')} <b>${cleared} / ${all.length}</b></span><span>${esc(wing.name)} <b>${wCleared} / ${wing.bosses.length}</b></span></div>
           <div class="et-track" aria-hidden="true">${all.map((k) => `<i class="${done[k] ? 'done' : ''}${k === boss ? ' now' : ''}${MILESTONES.includes(HEROES[k].etFloor) ? ' ms' : ''}"></i>`).join('')}</div>
-          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — no rewards (rewards come from the Weekly Run)', 'โหมดซ้อม — ไม่มีรางวัล (รางวัลได้จากการลงหอคอยประจำสัปดาห์)')}</div>
+          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — counts only for the daily boss quest (other rewards come from the Weekly Run)', 'โหมดซ้อม — นับเฉพาะเควสต์ปราบบอสประจำวัน (รางวัลอื่นได้จากการลงหอคอยประจำสัปดาห์)')}</div>
         </div>
       </section>
       <section class="et-page et-right">
