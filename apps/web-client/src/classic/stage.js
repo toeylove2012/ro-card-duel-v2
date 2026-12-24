@@ -6,7 +6,7 @@ import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { meleeFlight } from './melee.js';
-import { charmRow, mainAura, signImg } from './symbols.js';
+import { charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
@@ -74,6 +74,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     // trim its outer props and 19.5:9 - 21:9 phones show it edge to edge with no vertical crop and no side bars
     V.SCALE = Math.min(W / 1600, Hh / 900); V.LEFT = (W - 1600 * V.SCALE) / 2; V.TOP = (Hh - 900 * V.SCALE) / 2;
     stage.style.transform = `scale(${V.SCALE})`; stage.style.left = V.LEFT + 'px'; stage.style.top = V.TOP + 'px';
+    for (const [k, f] of Object.entries(STATE_ART)) rootEl.style.setProperty('--art-' + k, `url("${asset('/assets/ui/state/' + f)}")`);
     rootEl.style.setProperty('--sc', String(V.SCALE)); rootEl.style.setProperty('--stage-left', V.LEFT + 'px'); // viewport overlays scale their content with this
     rootEl.style.setProperty('--inv', String(1 / V.SCALE)); // stage units per screen px (phone badges are designed in screen px)
     // phones: stats stay readable — minion / weapon badges >= 30px, hero Health >= 36px on screen (used by compact CSS)
@@ -154,15 +155,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- card / minion inner ----------
   const cardInner = CM.cardInner;
-  // drawn over the whole portrait
-  const MI = {
-    ice: '<svg viewBox="0 0 100 120" preserveAspectRatio="none"><path d="M10 34l12-20 10 22 14-30 10 28 14-24 10 26 12-14v40l-10 12 8 16-14 4-6 14-12-8-14 10-8-14-16 4 2-16-14-8 8-14z" fill="#dff7ff" fill-opacity=".38" stroke="#bdf3ff" stroke-width="2"/></svg>',
-    silence: '<svg viewBox="0 0 100 100"><g stroke="#ff3a3a" stroke-width="11" stroke-linecap="round" opacity=".82"><path d="M18 18L82 82"/><path d="M82 18L18 82"/></g><g fill="none" stroke="#ffb0b0" stroke-width="3" stroke-dasharray="7 5" opacity=".7"><path d="M8 30C30 42 70 42 92 30"/><path d="M8 70C30 58 70 58 92 70"/></g></svg>'
-  };
   // Windfury: translucent white / grey wind swirling around the frame (three wisps turning at their own speed)
   const WIND = (cls = '') => `<div class="m-wind${cls}" title="${U('Windfury', 'ตีเบิ้ล')}"><i></i><i></i><i></i></div>`;
-  // one clock for all wind: a re-rendered minion goes on from the same angle instead of starting over
-  const windPhase = (el) => { const w = el.querySelector('.m-wind'); if (w && !w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000).toFixed(2)}s`); };
+  // one clock for all wind, smoke and ribbons: a re-rendered minion goes on from the same angle instead of starting over
+  const windPhase = (el) => { for (const w of el.querySelectorAll('.m-wind,.m-stealth,.m-elusive,.m-silence,.zzz')) if (!w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000).toFixed(2)}s`); };
   function minionInner(g, m) {
     const d = cards[m.id];
     if (m.isLocation) {
@@ -174,10 +170,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const pips = m.titan ? `<div class="titan-pips">${d.titan.map((s, k) => `<i class="${m.titanUsed & (1 << k) ? 'used' : ''}${s.last ? ' last' : ''}"></i>`).join('')}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge + pips +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.elusive && !m.silenced ? `<div class="m-elusive${calm('elusive')}"></div>` : '') + (m.reborn && !m.silenced ? `<div class="m-reborn${calm('reborn')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND((m.shield ? ' over-shield' : '') + calm('windfury')) : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
-      (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
+      (m.elusive && !m.silenced ? `<div class="m-elusive${calm('elusive')}"></div>` : '') + (m.reborn && !m.silenced ? `<div class="m-reborn${calm('reborn')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND((m.shield ? ' over-shield' : '') + calm('windfury')) : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen"></div>` : '') + (m.stealth ? `<div class="m-stealth${calm('stealth')}"></div>` : '') +
+      (m.silenced ? '<div class="m-silence"></div>' : '') +
       (show.length ? `<div class="m-icons n${show.length}">${show.map((k) => `<i class="mi mi-${k}">${signImg(k)}</i>`).join('')}${more ? `<b class="mi-more">+${more}</b>` : ''}</div>` : '') +
-      ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
+      ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz"><i>z</i><i>z</i><i>z</i></div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, hpOf(m)), hpOf(m) < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }
 

@@ -195,7 +195,7 @@ button{font-family:inherit;cursor:pointer}
 .taunt-plate{position:absolute;left:-5px;top:-8px;width:126px;height:160px;clip-path:polygon(50% 0,100% 13%,97% 60%,50% 100%,3% 60%,0 13%);background:linear-gradient(180deg,#eef1f6,#a4adbb 38%,#6b7484 70%,#434a58);box-shadow:0 6px 14px #000b}
 .taunt-plate::after{content:"";position:absolute;inset:5px 6px 7px;clip-path:inherit;background:linear-gradient(180deg,#7f8898,#b3bbc8 45%,#5a6271)}
 .minion.taunt .m-body{border-color:#c9d0da}
-.minion.stealth .m-body{opacity:.58;filter:saturate(.6) contrast(1.1);border-color:#9e78e8;box-shadow:0 0 22px 4px #6828b888,0 10px 18px #000c}
+.minion.stealth .m-body{border-color:#8d949e}.minion.stealth .m-body img{filter:grayscale(1) brightness(.62) contrast(1.35)}
 .minion.ready{cursor:pointer}
 .minion.ready .m-body{border-color:#5eff68;box-shadow:0 0 0 2px #1c7a22,0 0 22px 6px #3cf04cb8,0 10px 18px #000c}
 .minion.selected{transform:translateY(-8px) scale(1.07);z-index:6}
@@ -209,7 +209,8 @@ button{font-family:inherit;cursor:pointer}
 .m-kw-pill.shield{border-color:#ffe866;color:#fff7b8;background:linear-gradient(180deg,#6e4d08f2,#362204f2);box-shadow:0 0 10px rgba(255,215,50,.75)}
 .card.has-shield{box-shadow:0 0 0 2px #ffe875,0 0 18px 3px rgba(255,215,60,.65),0 10px 22px #000b}
 .card.has-shield .c-art{box-shadow:inset 0 0 18px rgba(255,238,140,.65),0 0 10px rgba(255,215,50,.55);border-color:#ffe875}
-.m-frozen{position:absolute;left:4px;top:0;width:108px;height:134px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#e8faffaa,#68c8ff66 55%,#1a6cb888 100%);border:3px solid #b8f0ff;box-shadow:0 0 20px #56c8ffaa,inset 0 0 18px #ffffff88;pointer-events:none;z-index:4}
+/* states that lie over the portrait (tools/make_state_art.py): ice, smoke = Stealth, golden mist = Elusive, ribbons of light = Silence */
+.m-frozen,.m-silence{position:absolute;left:-14px;top:-17px;width:144px;height:168px;pointer-events:none;z-index:4;background:var(--art-ice) center/100% 100% no-repeat}
 .m-kw-strip{position:absolute;left:50%;top:-8px;transform:translateX(-50%);display:flex;gap:3px;z-index:5;pointer-events:none}
 .m-kw-pill{padding:1px 5px;border-radius:8px;font:800 9px/13px system-ui,'Noto Sans Thai',sans-serif;color:#fff;background:#121620e8;border:1.5px solid #e8c476;box-shadow:0 2px 6px #000;white-space:nowrap}
 .m-kw-pill.poison{border-color:#68ff4a;color:#9dff7a}
@@ -221,8 +222,8 @@ button{font-family:inherit;cursor:pointer}
 .m-kw-pill.silenced{border-color:#888;color:#ccc;text-decoration:line-through}
 .m-dr{position:absolute;left:44px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:radial-gradient(#4a1c6e,#1e092e);border:2px solid #c690f5;z-index:4;box-shadow:0 2px 6px #000}
 .m-dr svg{width:100%;height:100%}
-.zzz{position:absolute;right:8px;top:4px;font:900 17px Georgia,'Noto Sans Thai',serif;color:#d6e8ff;text-shadow:0 0 5px #000;animation:zz 1.6s infinite;z-index:4}
-@keyframes zz{0%{opacity:0;transform:translate3d(0,6px,0)}50%{opacity:1}100%{opacity:0;transform:translate3d(6px,-10px,0)}}
+.zzz{position:absolute;right:-2px;top:-6px;width:34px;height:44px;z-index:5;pointer-events:none}.zzz i{position:absolute;left:0;bottom:0;font:italic 900 17px Georgia,serif;line-height:1;color:#7dff5a;text-shadow:0 0 2px #0a3a08,0 1px 0 #0a3a08,1px 0 0 #0a3a08,-1px 0 0 #0a3a08,0 -1px 0 #0a3a08;opacity:0;animation:zz 2.7s linear infinite;animation-delay:var(--wt,0s)}.zzz i:nth-child(2){animation-delay:calc(var(--wt,0s) - .9s)}.zzz i:nth-child(3){animation-delay:calc(var(--wt,0s) - 1.8s)}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px) scale(.5)}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(16px,-30px) scale(1.25)}}
 .minion .badge.atk{left:-4px;bottom:0}
 .minion .badge.hp{right:-4px;bottom:0}
 .minion.dying{animation:die .38s ease-in forwards;pointer-events:none}
@@ -1453,11 +1454,15 @@ button{font-family:inherit;cursor:pointer}
 
 /* === MINION STATUS VISUALS (no text labels) === */
 .m-kw-strip{display:none}
-.m-stealth{position:absolute;left:4px;top:2px;width:108px;height:130px;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,rgba(30,12,48,.1) 30%,rgba(40,16,70,.55) 72%,rgba(20,6,34,.8));filter:blur(1.5px);pointer-events:none;z-index:4;animation:stealthMist 3.2s ease-in-out infinite}
-@keyframes stealthMist{0%,100%{opacity:.75}50%{opacity:1}}
-.m-frozen svg{position:absolute;inset:0;width:100%;height:100%}
-.m-silence{position:absolute;left:8px;top:8px;width:100px;height:118px;pointer-events:none;z-index:6}
-.m-silence svg{width:100%;height:100%}
+.m-stealth,.m-elusive{position:absolute;left:5px;top:2px;width:106px;height:130px;border-radius:50%;overflow:hidden;pointer-events:none;z-index:3}
+.m-stealth{z-index:4;box-shadow:0 0 12px 2px #20242ccc,inset 0 0 14px 3px #14181ed0}
+.m-elusive{box-shadow:0 0 14px 4px #ffd84a90,inset 0 0 14px 4px #7a5a06b8}
+:is(.m-stealth,.m-elusive)::before,:is(.m-stealth,.m-elusive)::after{content:"";position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;background:var(--art-smoke) center/100% 100%;animation:mistTurn 26s linear infinite;animation-delay:var(--wt,0s)}
+:is(.m-stealth,.m-elusive)::after{opacity:.42;animation-duration:17s;animation-direction:reverse;scale:-1.15 1.15}
+.m-elusive::before,.m-elusive::after{background-image:var(--art-mist)}.m-elusive::after{opacity:.45}
+@keyframes mistTurn{to{rotate:360deg}}
+.m-silence{z-index:6;background-image:var(--art-silence);animation:silenceSway 5s ease-in-out infinite;animation-delay:var(--wt,0s)}
+@keyframes silenceSway{0%,100%{opacity:.86;rotate:-3deg}50%{opacity:1;rotate:4deg}}
 .minion .m-silence ~ .m-icons{display:none}
 .m-icons{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;z-index:6;pointer-events:none}
 .m-icons .mi{display:block;width:44px;height:44px;flex:none}.m-icons .kw-sign{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #000c)}
@@ -1465,14 +1470,12 @@ button{font-family:inherit;cursor:pointer}
 .m-reborn{position:absolute;left:3px;top:-1px;width:110px;height:136px;border-radius:50%;border:4px solid #a9f6ff;box-shadow:0 0 16px 5px #1fd2ffd0,0 0 5px 2px #d8fbff,inset 0 0 20px 7px #1fc8ffb8,inset 0 0 44px 8px #0e8fd455;pointer-events:none;z-index:3;animation:rebornGlow 2.4s ease-in-out infinite}
 @keyframes rebornGlow{0%,100%{opacity:.82}50%{opacity:1}}
 .minion:has(.m-reborn) .taunt-plate{filter:drop-shadow(0 0 5px #6fe9ff)}
-.m-elusive{position:absolute;left:2px;top:-2px;width:112px;height:138px;border-radius:50%;pointer-events:none;z-index:3}
-.m-elusive::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px dashed #d9baff;box-shadow:0 0 14px 3px #9a5cffa8,inset 0 0 22px 6px #8a48f088}
 /* a second or third aura: a thin still line, no glow and no movement */
 .m-reborn.calm{left:13px;top:9px;width:90px;height:116px;border-width:2.5px;border-color:#7deeff;box-shadow:inset 0 0 12px 3px #1fc8ff99;animation:none;opacity:.9}
-.m-elusive.calm::before{border-width:2px;box-shadow:none;opacity:.8}
+.m-stealth.calm::after,.m-elusive.calm::after{display:none}.m-stealth.calm::before,.m-elusive.calm::before{animation:none;opacity:.55}.m-elusive.calm{box-shadow:inset 0 0 0 2.5px #ffd84a}
 .m-wind.calm{opacity:.45}.m-wind.calm>i{animation-play-state:paused}
 /* what you can do now (green / aimed at / chosen) stays readable: the aura moves inside the frame */
-.minion:is(.ready,.selected,.targetable) :is(.m-reborn,.m-elusive):not(.calm){left:11px;top:7px;width:94px;height:120px}
+.minion:is(.ready,.selected,.targetable) :is(.m-reborn,.m-stealth,.m-elusive):not(.calm){left:11px;top:7px;width:94px;height:120px}
 .minion:is(.ready,.selected,.targetable) .m-reborn:not(.calm){border-width:3px;box-shadow:0 0 5px 1px #1fd2ff,inset 0 0 20px 8px #1fc8ffc8,inset 0 0 40px 8px #0e8fd466}
 .kw-sign{-webkit-user-drag:none}
 #preview .kw-sign,#handPeek .kw-sign,.ins-kw .kw-sign{width:24px;height:24px;vertical-align:-7px;margin:0 6px 2px 0;filter:drop-shadow(0 1px 1px #000a)}
@@ -2063,7 +2066,7 @@ button{font-family:inherit;cursor:pointer}
 .hm-gem.full{filter:none}
 .hm-gem.spend{animation-name:hmSpendLite}
 .badge.pv,.badge.pv.pv-up{animation-name:pvPulseLite}
-.m-stealth,.m-wind.over-shield{filter:none}
+.m-wind.over-shield{filter:none}
 .lethal-skull{filter:drop-shadow(0 3px 5px #300)}
 }
 @keyframes hmSpendLite{from{opacity:.62}to{opacity:1}}
@@ -2226,3 +2229,5 @@ button{font-family:inherit;cursor:pointer}
 /* === three hints for a first match, bottom left: clear of both rows, the Hero and the hand === */
 #firstHints{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:52px;z-index:2;display:flex;align-items:center;gap:12px;max-width:min(41vw,460px);padding:5px 6px 5px 14px;border-radius:26px;background:#0b0e16ee;border:1.5px solid #ffd35a;color:#fff4d6;font:700 clamp(12px,2.1vh,17px)/1.3 system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 6px 20px #000a;pointer-events:none;animation:esIn .3s both}
 #clsRoot.modal-open #firstHints,#clsRoot.film-on #firstHints,#hudLayer.menu-open~#firstHints,#clsRoot.ended #firstHints,#firstHints.off{visibility:hidden}#firstHints b{color:#ffd35a;white-space:nowrap}#firstHints button{all:unset;pointer-events:auto;cursor:pointer;min-width:44px;min-height:44px;margin:-4px 0;text-align:center;line-height:44px;color:#c9cedb;position:relative}#firstHints button:focus-visible{outline:2px solid #fff;border-radius:50%}
+
+@media (prefers-reduced-motion:reduce){:is(.m-stealth,.m-elusive)::before,:is(.m-stealth,.m-elusive)::after,.m-silence{animation:none}}

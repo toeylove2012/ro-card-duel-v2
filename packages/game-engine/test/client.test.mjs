@@ -155,3 +155,9 @@ test('the board opens when both decks are in; a slow or dead line cannot hold it
   assert.deepEqual(got, ['a', 'b']); later.splice(0).forEach((r) => r()); await tick(); await tick(); assert.deepEqual([got.join(''), open], ['abc', false]); assert.ok(Math.abs(run.progress() - 2 / 3) < 1e-9); later.splice(0).forEach((r) => r()); await tick(); await tick(); assert.deepEqual([open, run.progress(), got.at(-1)], [true, 1, 'd']);
   let late = false; const slow = runLoadout({ must: ['a'], deck: [], rest: [] }, () => new Promise(() => {}), { soft: 5, hard: 14, wait }); slow.ready.then(() => { late = true; }); timers.find(([ms], i) => ms === 14 && i > 0 && timers[i][1])[1](); await tick(); timers.filter(([ms]) => ms === 14).at(-1)[1](); await tick(); await tick(); assert.equal(late, true);
 });
+test('states over a portrait: every picture exists, is loaded with the match, and has a sign for its definition', async () => {
+  const { STATE_ART, SIGNS } = await import(new URL('src/classic/symbols.js', client)), css = fs.readFileSync(new URL('src/classic/classic.css', client), 'utf8'), match = fs.readFileSync(new URL('src/match/match.js', client), 'utf8');
+  for (const [k, f] of Object.entries(STATE_ART)) { assert.ok(fs.existsSync(new URL('public/assets/ui/state/' + f, client)), f); assert.ok(css.includes(`var(--art-${k})`), k); }
+  assert.match(match, /Object\.values\(STATE_ART\)/);
+  for (const k of ['freeze', 'stealth', 'elusive', 'silence']) assert.ok(SIGNS[k], k);
+});
