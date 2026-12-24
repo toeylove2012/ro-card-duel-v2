@@ -224,3 +224,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Film `sl_arise` (`fx/films.js`, scenes `sl_seal`, `sl_portrait`, `sl_army`): "ARISE!", full once, short afterwards, tap to skip, off with reduced motion.
 - Music: `match/theme.js` lists a song per Hero (intro + loop points, streamed, never decoded whole). It replaces the synth music when that Hero is in the match and Music is on; it stops with the page hidden. Songs live in `assets/audio/bgm/` and are not in the sound catalogue. Only songs the owner has the rights to.
 - Mix: a song joins BEHIND the limiter (`out(ac).music`), gives up some deep bass and some 3 kHz for good (`ROOM`), and `makeDuck` dips it under every recorded sound, deeper for a louder one. A new song needs nothing more than its line in `THEMES`; set `vol` so that blows stay in front.
+
+## 2al. Films of minions
+- A minion gets a film only if its Arrival hits hard (`FILM_OF` in `stage/film.js`, a spec with `self: true` in `fx/films.js`; `min` = the least damage for it): Dark Lord, Ifrit, Naght Sieger, Entweihen, Emilia (Memory 3), Nanami (only the blow for 5). Light damage keeps its motion on the board. No hit = no film, then the normal cut-in.
+- Order: it lands, then the film, then everyone is hit at once. Full (about 2.1 s) once per match, about 1.3 s afterwards; tap to skip; off with reduced motion.
+- **Every film needs a technique of its own**, never the same film in another colour: Samurai = ink and cuts, Dark Lord = eyes in the dark + seven stones, Ifrit = a camera running along its body, Naght = a comic page, Entweihen = stained glass, Emilia = frost on the player's own screen, Nanami = a measured line. Glowing eyes are taken: do not use them again. Free ideas: shadow theatre, paper cut-out, old film reel, map from above, reflection in water.
+- They are drawn from the card's own picture (u_card), so a new film adds no download.
+

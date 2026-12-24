@@ -6,7 +6,7 @@ import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
 import { meleeOf } from '../melee.js';
 import { lastBlow } from '../finishers.js';
-import { FILM_OF, filmHero } from './film.js';
+import { FILM_OF, filmHero, filmFits } from './film.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPlayback(X) {
@@ -78,12 +78,18 @@ export function mountPlayback(X) {
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
     let extraPt = null; // a unit a sweep must also pass through although it takes no damage of its own
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
+    let arrival = null; // { d, uid, side, first }: a minion whose film waits for it to land
     let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
     const fatal = lastBlow(evs), fatalAt = fatal ? evs.indexOf(fatal) : -1; let how = null; // the hit that ends the match, and what struck it
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i]; V.doing = [e.type, e.id && cards[e.id] ? cards[e.id].name : '']; // read by the FPS meter
       if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides, strike } = outer); outer = null; }
       if (!['dmg', 'poison'].includes(e.type)) swing = null;
+      if (arrival && e === arrival.first) { // a Legendary minion's Arrival: it has landed, now its film; then everyone is hit at once
+        const { d, uid, side } = arrival, hits = evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.ref); arrival = null;
+        const show = playFilm({ film: FILM_OF[d.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: d, from: { kind: 'minion', side, uid }, targets: hits.map((ref) => ({ ref })), title: d.name, sub: '' });
+        if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { hitMode = 'aoe'; aoeSides = null; } castStyle = styleOf(d); await show.impact; if (show.burst) VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); }
+      }
       if (e.type === 'play') {
         // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
@@ -92,7 +98,7 @@ export function mountPlayback(X) {
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d); // (signature cards carry no id of their own: added above)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { await telegraph(); await showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
-        const filmed = !hidden && !!d && canFilm({ id: e.id }); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
+        const filmed = !hidden && !!d && canFilm({ id: e.id }) && (d.type === 'spell' || filmFits(e.id, evs.slice(i + 1, groupEnd(i)).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.amt))); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
         if (d && !hidden && !filmed && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);
@@ -126,7 +132,8 @@ export function mountPlayback(X) {
           // minion Battlecry / Arrival or weapon: its damage comes from the minion (or hero) in the card's style
           castStyle = null; hitSrc = null;
           const arr = d && !hidden && classifyHits(i, styleOf(d, d.type === 'weapon' ? 'physical' : 'arcane'), d.type === 'minion' ? minionSrc(i, e.side) : () => heroPt(e.side), STOP_ACT, d);
-          windup = arr && d.type === 'minion' ? (evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'summon') || {}).uid : null;
+          if (filmed && arr && d.type === 'minion') { const grp = evs.slice(i + 1, groupEnd(i)); arrival = { d: { ...d, id: e.id }, side: e.side, uid: (grp.find((x) => x.type === 'summon') || {}).uid, first: grp.find((x) => x.type === 'dmg' && x.dr === undefined) }; }
+          windup = arr && !arrival && d.type === 'minion' ? (evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'summon') || {}).uid : null;
           if (!(evs[i + 1] && evs[i + 1].type === 'summon')) await pace(d && d.type === 'minion' ? 450 : 480); // a minion's own landing ('summon') is its pause
         }
       } else if (e.type === 'power') {

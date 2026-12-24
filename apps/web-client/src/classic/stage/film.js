@@ -7,8 +7,9 @@ import { createFilm, planFilm, FILM_SPECS } from '../fx/films.js';
 import { U } from './common.js';
 
 const SAMURAI = { eyes: [[0.633, 0.277], [0.667, 0.285]] }; // where the eyes are in the art (0..1)
-export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic', sl_monarchs_domain: 'sl_arise' };
+export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic', sl_monarchs_domain: 'sl_arise', mvp_card_dark_lord: 'dl_meteor', mvp_card_ifrit: 'ifrit_breath', mvp_card_naght: 'naght_cross', mvp_card_entweihen: 'crothen_thorns', rz_emilia: 'emilia_frost', jjk_nanami: 'nanami_ratio' }; // a spell, or a minion whose Arrival hits hard
 export const filmHero = (film) => FILM_SPECS[film] && FILM_SPECS[film].hero; // whose portrait the film needs // spells that are a film
+export const filmFits = (id, amts) => amts.length > 0 && Math.max(...amts) >= ((FILM_SPECS[FILM_OF[id]] || {}).min || 1); // a minion's film needs a blow to show
 export const filmOfCard = (d) => (d ? FILM_OF[d.id] || ((d.titan || []).find((s) => s.film) || {}).film || null : null);
 const calmNow = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 // one brush character per film (outlines from Noto Serif CJK, SIL OFL 1.1): purple, nothing, open, take apart, kitchen
@@ -62,7 +63,7 @@ export function mountFilm(X) {
     const ov = document.createElement('div'); ov.id = 'ultFilm'; if (spec) { ov.style.setProperty('--uf-ink', '#fff'); ov.style.setProperty('--uf-glow', spec.ink); ov.classList.add('lit'); }
     ov.innerHTML = `<canvas></canvas><div class="uf-bar t"></div><div class="uf-bar b"></div>
       <svg class="uf-zan" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="ufInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter></defs><path d="${GLYPH[film] || 'M0 0'}" filter="url(#ufInk)"/></svg>
-      <div class="uf-name"><em></em><b></b><small></small></div><div class="uf-skip"></div>`; if (lib) { ov.querySelector('.uf-zan').remove(); ov.querySelector('.uf-name').outerHTML = `<div class="uf-slash"><em hidden></em><b></b><small lang="${U('en', 'th')}"></small><i></i></div>`; sub = U(...spec.sub); }
+      <div class="uf-name"><em></em><b></b><small></small></div><div class="uf-skip"></div>`; if (lib) { ov.querySelector('.uf-zan').remove(); ov.querySelector('.uf-name').outerHTML = `<div class="uf-slash"><em hidden></em><b></b><small lang="${U('en', 'th')}"></small><i></i></div>`; sub = U(...spec.sub); if (spec.title) title = U(...spec.title); }
     { const [kick, big] = /: /.test(title) ? title.split(/: (.*)/) : ['', title]; ov.querySelector('em').textContent = kick; ov.querySelector('b').textContent = big.replace(/\s*\(.*\)$/, ''); } ov.querySelector('small').textContent = sub.trim(); ov.querySelector('.uf-skip').textContent = U('Tap to skip', 'แตะเพื่อข้าม');
     const canvas = ov.querySelector('canvas'), P = sam ? planUltimate({ targets: T, w, h }) : planFilm(film, brief); rootEl.appendChild(ov); void ov.offsetWidth; ov.classList.add('on'); stage.classList.add('ink');
     let hit, end; const impact = new Promise((r) => { hit = r; }), done = new Promise((r) => { end = r; });
@@ -84,7 +85,7 @@ export function mountFilm(X) {
       film3.draw(t); if (t >= P.end) close();
     }
     (async () => {
-      const fxp = spec && spec.fx ? await Promise.all(spec.fx.map((u) => loaded(X.asset ? X.asset(u) : document.baseURI + u.slice(1)))) : []; const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(hero), ...(sam ? T.map((x) => loaded(x.img)) : [])]);
+      const fxp = spec && spec.fx ? await Promise.all(spec.fx.map((u) => loaded(X.asset ? X.asset(u) : document.baseURI + u.slice(1)))) : []; const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(spec.self ? cardArtImg(card) : hero), ...(sam ? T.map((x) => loaded(x.img)) : [])]);
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // let the grey start before the shaders compile
       try { film3 = art && !sam ? pic && createFilm({ id: film, brief, canvas, art: pic, card: art, fx: fxp, src, dst, w, h, quality: q }) : art && createUltimate({ canvas, art, eyes: SAMURAI.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
       if (!film3 || !ov.isConnected) { close(); return; }
