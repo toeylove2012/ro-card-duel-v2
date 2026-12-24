@@ -66,7 +66,7 @@ test('finisher films: every film belongs to a real card, runs in order, and ever
   const firsts = Object.values(FILM_SPECS).map((s) => s.beats[0][0]), lasts = Object.values(FILM_SPECS).map((s) => s.beats.at(-1)[0]); assert.equal(new Set(firsts).size, firsts.length, 'two films open alike'); assert.equal(new Set(lasts).size, lasts.length, 'two films end alike');
   const { BURSTS } = await import(new URL('../../../apps/web-client/src/classic/fx/ro.js', import.meta.url)); for (const [k, s] of Object.entries(FILM_SPECS)) if (s.burst && s.burst !== 'arise' && !BURSTS[s.burst]) bad.push(`${k}: burst ${s.burst}`); // an unknown one drew a black box
   for (const [id, brief] of Object.keys(FILM_SPECS).flatMap((k) => (FILM_SPECS[k].brief ? [[k, false], [k, true]] : [[k, false]]))) {
-    const P = planFilm(id, brief); if (FILM_SPECS[id].lib && !(P.hit < (brief ? 1 : 2) && P.end < (brief ? 1.4 : 2.5))) bad.push(`${id}: too long`); if (!(P.name < P.unname && P.last < P.open && P.open <= P.hit + 0.2 && P.hit < P.end && P.end < 5.5)) bad.push(`${id}: order`); // under five and a half seconds
+    const P = planFilm(id, brief); const more = FILM_SPECS[id].long ? 0.8 : 0; if (FILM_SPECS[id].lib && !(P.hit < (brief ? 1 : 2 + more) && P.end < (brief ? 1.4 : 2.5 + more))) bad.push(`${id}: too long`); if (!(P.name < P.unname && P.last < P.open && P.open <= P.hit + 0.2 && P.hit < P.end && P.end < 5.5)) bad.push(`${id}: order`); // under five and a half seconds
     for (const [t, name, key] of P.cues) if (!(t >= 0 && t < P.end) || (name === 'playRecipe' && !RECIPES[key]) || (name === 'cue' && !M.sfx[key])) bad.push(`${id}: ${name} ${key} at ${t}`);
   }
   assert.deepEqual(bad, []);

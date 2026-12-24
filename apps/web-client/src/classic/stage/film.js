@@ -7,7 +7,7 @@ import { createFilm, planFilm, FILM_SPECS } from '../fx/films.js';
 import { U } from './common.js';
 
 const SAMURAI = { eyes: [[0.633, 0.277], [0.667, 0.285]] }; // where the eyes are in the art (0..1)
-export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic', sl_monarchs_domain: 'sl_arise', mvp_card_dark_lord: 'dl_meteor', mvp_card_ifrit: 'ifrit_breath', mvp_card_naght: 'naght_cross', mvp_card_entweihen: 'crothen_thorns', rz_emilia: 'emilia_frost', jjk_nanami: 'nanami_ratio' }; // a spell, or a minion whose Arrival hits hard
+export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic', sl_monarchs_domain: 'sl_arise', mvp_card_dark_lord: 'dl_meteor', mvp_card_ifrit: 'ifrit_breath', mvp_card_naght: 'naght_cross', mvp_card_entweihen: 'crothen_thorns', rz_emilia: 'emilia_frost', jjk_nanami: 'nanami_ratio', rz_crusch: 'crusch_gale' }; // a spell, or a minion whose Arrival hits hard
 export const filmHero = (film) => FILM_SPECS[film] && FILM_SPECS[film].hero; // whose portrait the film needs // spells that are a film
 export const filmFits = (id, amts) => amts.length > 0 && Math.max(...amts) >= ((FILM_SPECS[FILM_OF[id]] || {}).min || 1); // a minion's film needs a blow to show
 export const filmOfCard = (d) => (d ? FILM_OF[d.id] || ((d.titan || []).find((s) => s.film) || {}).film || null : null);
@@ -58,15 +58,16 @@ export function mountFilm(X) {
   function playFilm({ film, card, from, targets, title, sub, hero, at, match, lethal }) {
     const spec = FILM_SPECS[film], sam = film === 'samurai'; if ((!spec && !sam) || calmNow()) return null; const lib = !!(spec && spec.lib); let brief = false; if (lib && match) { const s = seen.get(match) || new Set(); brief = s.has(film) && !lethal; s.add(film); seen.set(match, s); }
     const w = window.innerWidth, h = window.innerHeight, sEl = elOfRef(from), src = box(sEl && (sEl.querySelector('.m-body') || sEl)) || { x: w / 2, y: h * 0.6, r: h * 0.09 };
-    const T = targets.map((t) => { const e = elOfRef(t.ref), b = box(e && (e.querySelector('.m-body') || e)); return b && { ...b, img: t.img }; }).filter(Boolean); if (sam && !T.length) return null;
-    const dst = T.length ? { x: T.reduce((a, q) => a + q.x, 0) / T.length, y: T.reduce((a, q) => a + q.y, 0) / T.length } : at || { x: w / 2, y: h * 0.36 };
+    const T = targets.map((t) => { const e = elOfRef(t.ref), b = box(e && (e.querySelector('.m-body') || e)); return b && { ...b, el: e, img: t.img || (e.querySelector('.m-body img') || {}).src }; }).filter(Boolean); if (sam && !T.length) return null;
+    const dst = spec && spec.lift && T[0] ? { x: T[0].x, y: T[0].y } : T.length ? { x: T.reduce((a, q) => a + q.x, 0) / T.length, y: T.reduce((a, q) => a + q.y, 0) / T.length } : at || { x: w / 2, y: h * 0.36 };
     const ov = document.createElement('div'); ov.id = 'ultFilm'; if (spec) { ov.style.setProperty('--uf-ink', '#fff'); ov.style.setProperty('--uf-glow', spec.ink); ov.classList.add('lit'); }
     ov.innerHTML = `<canvas></canvas><div class="uf-bar t"></div><div class="uf-bar b"></div>
       <svg class="uf-zan" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="ufInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter></defs><path d="${GLYPH[film] || 'M0 0'}" filter="url(#ufInk)"/></svg>
       <div class="uf-name"><em></em><b></b><small></small></div><div class="uf-skip"></div>`; if (lib) { ov.querySelector('.uf-zan').remove(); ov.querySelector('.uf-name').outerHTML = `<div class="uf-slash"><em hidden></em><b></b><small lang="${U('en', 'th')}"></small><i></i></div>`; sub = U(...spec.sub); if (spec.title) title = U(...spec.title); }
     { const [kick, big] = /: /.test(title) ? title.split(/: (.*)/) : ['', title]; ov.querySelector('em').textContent = kick; ov.querySelector('b').textContent = big.replace(/\s*\(.*\)$/, ''); } ov.querySelector('small').textContent = sub.trim(); ov.querySelector('.uf-skip').textContent = U('Tap to skip', 'แตะเพื่อข้าม');
     const canvas = ov.querySelector('canvas'), P = sam ? planUltimate({ targets: T, w, h }) : planFilm(film, brief); rootEl.appendChild(ov); void ov.offsetWidth; ov.classList.add('on'); stage.classList.add('ink');
-    let hit, end; const impact = new Promise((r) => { hit = r; }), done = new Promise((r) => { end = r; });
+    const up = spec && spec.lift && T[0] && T[0].el, lift = (on) => { if (up) up.style.opacity = on ? '0' : ''; }; // it cannot be in the air and on the board at once
+    let hit, end; const impact = new Promise((r) => { hit = () => { lift(false); r(); }; }), done = new Promise((r) => { end = r; });
     let film3 = null, t = 0, last = 0, stop = false, mean = 16, frames = 0, q = COARSE ? 1.15 : Math.min(1, 1100 / h), slow = false; const Q_MAX = Math.max(q, Math.min(window.devicePixelRatio || 1, 1100 / h, 2.2)); const fired = new Set();
     const once = (k, at, fn) => { if (t >= at && !fired.has(k)) { fired.add(k); fn(); } };
     const S = (n, ...a) => { try { sfx[n] && sfx[n](...a); } catch {} };
@@ -79,15 +80,15 @@ export function mountFilm(X) {
       once('wide', P.wide ?? 0.32, () => { rootEl.classList.add('film-on'); ov.classList.add('wide'); });
       P.cues.forEach(([when, ...cue], i) => once('q' + i, when, () => S(...cue)));
       once('name', P.name, () => ov.classList.add('named')); once('unname', P.unname, () => { ov.classList.remove('named'); ov.classList.add('cut'); });
-      once('board', P.open, () => { rootEl.classList.remove('film-on'); stage.classList.remove('ink'); ov.classList.add('open'); }); once('hit', P.hit, hit);
+      once('board', P.open, () => { rootEl.classList.remove('film-on'); stage.classList.remove('ink'); ov.classList.add('open'); }); once('hit', P.hit, hit); if (t < P.hit) lift(true);
       let j = 0; for (const [a0, size, fade] of P.jolts) { const a = t - a0; if (a > 0) j = Math.max(j, Math.exp(-a * fade) * size); } // the camera
       canvas.style.transform = j > 0.0004 ? `translate(${((Math.random() - 0.5) * 2 * j * h).toFixed(1)}px,${((Math.random() - 0.5) * 2 * j * h).toFixed(1)}px) scale(${(1 + j * 2.2).toFixed(4)})` : '';
       film3.draw(t); if (t >= P.end) close();
     }
     (async () => {
-      const fxp = spec && spec.fx ? await Promise.all(spec.fx.map((u) => loaded(X.asset ? X.asset(u) : document.baseURI + u.slice(1)))) : []; const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(spec.self ? cardArtImg(card) : hero), ...(sam ? T.map((x) => loaded(x.img)) : [])]);
+      const fxp = spec && spec.fx ? await Promise.all(spec.fx.map((u) => loaded(X.asset ? X.asset(u) : document.baseURI + u.slice(1)))) : []; const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(spec.self ? cardArtImg(card) : hero), ...(sam ? T.map((x) => loaded(x.img)) : up || (spec.lift && T[0]) ? [T[0].img ? loaded(T[0].img) : null] : [])]);
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // let the grey start before the shaders compile
-      try { film3 = art && !sam ? pic && createFilm({ id: film, brief, canvas, art: pic, card: art, fx: fxp, src, dst, w, h, quality: q }) : art && createUltimate({ canvas, art, eyes: SAMURAI.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
+      try { film3 = art && !sam ? pic && createFilm({ id: film, brief, canvas, art: pic, card: art, fx: fxp, tgt: tp[0], rad: T[0] && T[0].r, src, dst, w, h, quality: q }) : art && createUltimate({ canvas, art, eyes: SAMURAI.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
       if (!film3 || !ov.isConnected) { close(); return; }
       requestAnimationFrame(frame);
     })();
