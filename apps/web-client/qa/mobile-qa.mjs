@@ -199,8 +199,13 @@ async function uxChecks(page, vp) {
   await timed((u) => { const T = window.__T, g = T.g, d = g.cards.rz_rem; const m = { uid: g.uid++, id: 'rz_rem', side: 0, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 0, sick: true }; g.players[0].board.push(m);
     T.g.events.push({ type: 'play', side: 0, id: 'rz_rem', target: null }, { type: 'summon', uid: m.uid }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
   // single-target Battlecry -> a projectile from the minion
+  await timed((u) => { const T = window.__T, g = T.g, d = g.cards.mc_hammer_f; const m = { uid: g.uid++, id: 'mc_hammer_f', side: 0, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 0, sick: true }; g.players[0].board.push(m);
+    T.g.events.push({ type: 'play', side: 0, id: 'mc_hammer_f', target: { side: 1, kind: 'minion', uid: u } }, { type: 'summon', uid: m.uid }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e1);
+  // Crusch lifts the minion she hits off the board (stage/film.js, lift): afterwards it stands there again
   await timed((u) => { const T = window.__T, g = T.g, d = g.cards.rz_crusch; const m = { uid: g.uid++, id: 'rz_crusch', side: 0, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 0, sick: true }; g.players[0].board.push(m);
-    T.g.events.push({ type: 'play', side: 0, id: 'rz_crusch', target: { side: 1, kind: 'minion', uid: u } }, { type: 'summon', uid: m.uid }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e1);
+    T.g.events.push({ type: 'play', side: 0, id: 'rz_crusch', target: { side: 1, kind: 'minion', uid: u } }, { type: 'summon', uid: m.uid }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 3 }); T.afterAction(); }, e1);
+  await page.waitForFunction(() => !document.querySelector('#ultFilm'), null, { timeout: 20000 }).catch(() => fail(vp, 'film', 'the film of Crusch never ended'));
+  if (await page.evaluate(() => [...document.querySelectorAll('.minion')].some((e) => e.style.opacity === '0'))) fail(vp, 'film', 'the minion Crusch lifted did not come back');
   // Secret trigger damage -> projectile from the trap owner's hero
   await timed((u) => { const T = window.__T; T.g.events.push({ type: 'secret', side: 0, id: 'gs_mine_tr' }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e2);
   const fx1 = await page.evaluate(() => Object.assign({ aoe: 0, proj: 0 }, window.__T.S.fxStats));
