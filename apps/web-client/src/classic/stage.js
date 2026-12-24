@@ -5,6 +5,8 @@ import cssText from './classic.css?raw';
 import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
+import { meleeFlight } from './melee.js';
+import { charmRow, mainAura, signImg } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
@@ -151,18 +153,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- card / minion inner ----------
   const cardInner = CM.cardInner;
-  // small status icons drawn under a minion's frame (no text)
+  // drawn over the whole portrait
   const MI = {
-    reborn: '<svg viewBox="0 0 24 24"><path d="M12 3c-3 0-5 2-5 4.6 0 2.4 2.2 4.4 5 8.4 2.800-4 5-6 5-8.400C17 5 15 3 12 3zm0 2.400c1.400 0 2.300.9 2.300 2.200 0 1.200-.9 2.300-2.300 4.200-1.400-1.900-2.300-3-2.300-4.200 0-1.300.9-2.200 2.300-2.200z" fill="#7fe3ff" stroke="#073044" stroke-width="1"/><path d="M4.500 13.500h15M12 13.500V22" stroke="#7fe3ff" stroke-width="2.600" stroke-linecap="round"/></svg>',
-    elusive: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.600-3 8-7 9.500-4-1.500-7-4.900-7-9.500V6z" fill="none" stroke="#d6b4ff" stroke-width="2" stroke-dasharray="3.500 2.200"/><path d="M8.500 8.500l7 7M15.5 8.500l-7 7" stroke="#d6b4ff" stroke-width="2" stroke-linecap="round"/></svg>',
-    over: '<svg viewBox="0 0 24 24"><path d="M9.500 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#8dffa8" stroke="#0c3a18" stroke-width="1.400"/></svg>',
-    poison: '<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2l4.6 7.9A4 4 0 0 1 15.1 22H8.9a4 4 0 0 1-3.5-5.9L10 8.2V4H9z" fill="#5fe04a" stroke="#0d2a07" stroke-width="1.4"/><circle cx="10.5" cy="16" r="1.6" fill="#d8ffcc"/><circle cx="14" cy="18.4" r="1" fill="#d8ffcc"/></svg>',
-    heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.2C1.2 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6 3.8 4.6 7.3C19.5 16.4 12 21 12 21z" fill="#ff3b5c" stroke="#4a0712" stroke-width="1.4"/></svg>',
-    wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" fill="none" stroke="#ffe27a" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    cleave: '<svg viewBox="0 0 24 24"><path d="M4 18c5-1 10-6 14-14l2 2c-4 8-9 13-14 14z" fill="#ffb49a" stroke="#4a160a" stroke-width="1.2"/><path d="M4 18l-1 3 3-1" fill="#ffb49a"/></svg>',
-    counter: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#c8d4e8" stroke="#1e293b" stroke-width="1.4"/><path d="M8 12l3-3v2h5v2h-5v2z" fill="#1e293b"/></svg>',
-    spark: '<svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#9fdcff" stroke="#0b2a4a" stroke-width="1.2"/></svg>',
-    skull: '<svg viewBox="0 0 24 24"><path d="M12 2.5c-5 0-8.5 3.4-8.5 8 0 2.7 1.3 4.8 3.2 6v3c0 .8.6 1.5 1.5 1.5h1.4v-2h1.4v2h2v-2h1.4v2h1.4c.9 0 1.5-.7 1.5-1.5v-3c1.9-1.2 3.2-3.3 3.2-6 0-4.6-3.5-8-8.5-8z" fill="#c690f5" stroke="#2a0d3e" stroke-width="1.3"/><circle cx="8.8" cy="11" r="2.1" fill="#2a0d3e"/><circle cx="15.2" cy="11" r="2.1" fill="#2a0d3e"/></svg>',
     ice: '<svg viewBox="0 0 100 120" preserveAspectRatio="none"><path d="M10 34l12-20 10 22 14-30 10 28 14-24 10 26 12-14v40l-10 12 8 16-14 4-6 14-12-8-14 10-8-14-16 4 2-16-14-8 8-14z" fill="#dff7ff" fill-opacity=".38" stroke="#bdf3ff" stroke-width="2"/></svg>',
     silence: '<svg viewBox="0 0 100 100"><g stroke="#ff3a3a" stroke-width="11" stroke-linecap="round" opacity=".82"><path d="M18 18L82 82"/><path d="M82 18L18 82"/></g><g fill="none" stroke="#ffb0b0" stroke-width="3" stroke-dasharray="7 5" opacity=".7"><path d="M8 30C30 42 70 42 92 30"/><path d="M8 70C30 58 70 58 92 70"/></g></svg>'
   };
@@ -176,25 +168,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>`;
       return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
     }
-    const icons = [];
-    if (!m.silenced) {
-      if (m.poison) icons.push(`<i class="mi mi-poison" title="Poisonous">${MI.poison}</i>`);
-      if (m.lifesteal) icons.push(`<i class="mi mi-life" title="Lifesteal">${MI.heart}</i>`);
-      if (m.cleave) icons.push(`<i class="mi mi-cleave" title="Cleave">${MI.cleave}</i>`);
-      if (m.counter > 0) icons.push(`<i class="mi mi-counter" title="Counter">${MI.counter}</i>`);
-      if (m.spellDmg > 0) icons.push(`<i class="mi mi-spell" title="Spell Damage">${MI.spark}</i>`);
-      if (m.reborn) icons.push(`<i class="mi mi-reborn" title="${U('Reborn', 'คืนชีพ')}">${MI.reborn}</i>`);
-      if (m.elusive) icons.push(`<i class="mi mi-elusive" title="${U('Elusive', 'หลบหลีก')}">${MI.elusive}</i>`);
-      if (m.overheal) icons.push(`<i class="mi mi-over" title="${U('Overheal', 'ฮีลเกิน')}">${MI.over}</i>`);
-      if (m.dr) icons.push(`<i class="mi mi-dr" title="Last Breath">${MI.skull}</i>`);
-    }
+    const { show, more } = charmRow(m, d), main = mainAura(m), calm = (k) => (k === main ? '' : ' calm'); // the tokens on its lower edge; what it IS changes the whole frame (symbols.js)
     const refBadge = m.refine > 0 ? `<div class="refine-badge${m.refine >= 7 ? ' high' : ''}">+${m.refine}</div>` : '';
     const pips = m.titan ? `<div class="titan-pips">${d.titan.map((s, k) => `<i class="${m.titanUsed & (1 << k) ? 'used' : ''}${s.last ? ' last' : ''}"></i>`).join('')}</div>` : '';
     return (m.taunt ? '<div class="taunt-plate"></div>' : '') + refBadge + pips +
       `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) +
-      (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND(m.shield ? ' over-shield' : '') : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
+      (m.elusive && !m.silenced ? `<div class="m-elusive${calm('elusive')}"></div>` : '') + (m.reborn && !m.silenced ? `<div class="m-reborn${calm('reborn')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND((m.shield ? ' over-shield' : '') + calm('windfury')) : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen">${MI.ice}</div>` : '') + (m.stealth ? '<div class="m-stealth"></div>' : '') +
       (m.silenced ? `<div class="m-silence">${MI.silence}</div>` : '') +
-      (icons.length ? `<div class="m-icons">${icons.join('')}</div>` : '') +
+      (show.length ? `<div class="m-icons n${show.length}">${show.map((k) => `<i class="mi mi-${k}">${signImg(k)}</i>`).join('')}${more ? `<b class="mi-more">+${more}</b>` : ''}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz">z</div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, hpOf(m)), hpOf(m) < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }
@@ -531,13 +512,12 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
   const striking = new Map(); // row -> attackers in the air
   function raiseRow(el, up) { const row = up ? (el._row = el.closest && el.closest('.board')) : el._row; if (!row) return; if (!up) el._row = null; const n = Math.max(0, (striking.get(row) || 0) + (up ? 1 : -1)); striking.set(row, n); row.classList.toggle('striking', n > 0); }
-  async function lunge(aEl, tEl, power = 2, fatal = false) {
+  // kind: the way this attacker fights (melee.js): a swing, a thrust, a leap, a bite... it lifts off, gathers, holds for a breath, then strikes in a few frames
+  async function lunge(aEl, tEl, power = 2, fatal = false, kind = null) {
     if (!aEl || !tEl || !aEl.animate) return null;
-    const a = centerOf(aEl), b = centerOf(tEl), dx = (b.x - a.x) * 0.78, dy = (b.y - a.y) * 0.78; aEl.style.zIndex = '50'; raiseRow(aEl, true);
-    // lifts off the board, draws back, holds for a breath, then strikes in a few frames (heavier attackers draw back further)
-    const l = Math.hypot(dx, dy) || 1, bk = 26 + 7 * Math.min(8, power), bx = (-dx / l) * bk, by = (-dy / l) * bk, tilt = Math.max(-9, Math.min(9, dx / 40)), T = 250 + 14 * Math.min(8, power);
+    const a = centerOf(aEl), b = centerOf(tEl), fl = meleeFlight(kind, b.x - a.x, b.y - a.y, Math.min(8, power), LUNGE_END_SCALE), T = fl.ms, dx = (b.x - a.x) * fl.reach, dy = (b.y - a.y) * fl.reach; aEl.style.zIndex = '50'; raiseRow(aEl, true);
     sfx.lunge && sfx.lunge(T / 1000 / V.SPEED, power, fatal);
-    const an = aEl.animate([{ transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${bx}px,${by}px,0) scale(1.17) rotate(${-tilt * 0.5}deg)`, offset: 0.56, easing: 'linear' }, { transform: `translate3d(${bx * 1.08}px,${by * 1.08}px,0) scale(1.18) rotate(${-tilt * 0.5}deg)`, offset: 0.66, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${LUNGE_END_SCALE}) rotate(0deg)` }], { duration: T / V.SPEED, fill: 'forwards' });
+    const an = aEl.animate(fl.frames, { duration: T / V.SPEED, fill: 'forwards' });
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
   // a shooter stays where it stands: it rises, takes aim, and is kicked back by its own shot

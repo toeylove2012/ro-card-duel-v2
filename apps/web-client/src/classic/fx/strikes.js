@@ -4,11 +4,12 @@
 // Each one: a body with weight -> contact on the targets themselves -> what it leaves behind. The promise resolves AT contact,
 // so the number, the knock-back and the sound land on the same frame.
 import { SPR, K, WIPE } from './gl.js';
+import { createMoves } from './moves.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 
-export function createStrikes({ tech, roSkills, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, sprite, fly, between, impact }) {
+export function createStrikes({ tech, roSkills, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, arc, sprite, fly, between, impact }) {
   let big = true; const zoom = (p, z) => { if (big) camera(p, z); }; // the camera only leans in for a heavy hit
   // ---------- ice ----------
   // one crystal that shoots up out of the ground, leaning by `rot`
@@ -157,6 +158,7 @@ export function createStrikes({ tech, roSkills, add, run, after, times, safe, sf
     return safe(run(0.26, () => times(2, () => { const a = rnd(0, TAU), r = rnd(86, 140); add(K.streak, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { w: 20, h: 2.6, vx: -Math.cos(a) * r * 4.6, vy: -Math.sin(a) * r * 4.6, face: true, pal, life: 0.18, add: 0.35, env: [0.3, 0.8] }); })), 0.26);
   }
   // one door for all of them. pts: the struck units (one, or a whole row) · k < 0.8: one shot of a volley
+  const moves = createMoves({ kit: tech.kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade, flame, arc, sprite, fly, between, impact, iceBurst, blunt });
   function strike([, kind, pal, pal2], from, pts, k = 1, power = 1) {
     big = power >= 0.5;
     const sweep = pts.length > 1;
@@ -167,7 +169,8 @@ export function createStrikes({ tech, roSkills, add, run, after, times, safe, sf
     if (kind === 'crystal') return eruption(from, pts, { pal });
     if (kind === 'beam') return Promise.all(pts.map((p) => beam(from, p, { pal, k: sweep ? 0.85 : k })));
     if (kind === 'shuriken') return Promise.all(pts.map((p) => shuriken(from, p, k)));
+    { const j = moves.play(kind, from, pts, { pal, k, power }); if (j) return j; } // the way this card strikes: moves.js
     return (tech && tech.play(kind, from, pts, { pal, k, power })) || (roSkills && roSkills.play(kind, from, pts, { pal, k, power })) || null; // painted RO skills: ro.js · the painted techniques of Gojo and Sukuna
   }
-  return { iceStorm, iceBurst, strike, blunt, windCut, charge };
+  return { iceStorm, iceBurst, strike, blunt, windCut, charge, melee: moves.melee };
 }

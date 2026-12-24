@@ -2,6 +2,7 @@
 // (hand / board / History) or opened (Inspect). A new keyword needs: an entry here (EN + TH) and a line in TEXT_KW.
 import { isTH } from './i18n.js';
 import { TH_KEYWORDS } from './i18n_data.js';
+import { signImg } from './symbols.js';
 
 const KW_EN = {
   taunt: ['Taunt', 'Enemies must attack this minion first.'], shield: ['Divine Shield', 'Ignores the first damage taken.'],
@@ -35,6 +36,8 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   infinity: ['Infinity', 'The next damage hit to your Hero is negated completely.'],
   finger: ['Cursed Finger', 'Sukuna\'s resource (0–5). Every 2 make Malevolent Shrine deal 1 more damage.'],
   pierce: ['Piercing', 'Ignores Armor and Divine Shield.'],
+  frostTouch: ['Frost Touch', 'Freezes any minion it damages.'],
+  passive: ['Passive', 'Has an effect of its own that works by itself while it is on the board. Its card text says when.'],
   mark: ['Marks', 'Remembered for the rest of the match. Blue + Red empower Hollow Purple; Dismantle + Cleave empower Fuga.'] });
 const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
   silence: ['ใบ้ (Silence)', 'ล้างเอฟเฟกต์ บัฟ และคีย์เวิร์ดทั้งหมดบนเป้าหมาย'], freeze: ['แช่แข็ง (Freeze)', 'เป้าหมายพลาดการโจมตีครั้งถัดไป 1 ครั้ง'],
@@ -52,9 +55,11 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   infinity: ['โล่มุเก็น (Infinity)', 'ดาเมจครั้งถัดไปที่ฮีโร่โดนเป็น 0'],
   finger: ['นิ้วคำสาป (Cursed Finger)', 'ทรัพยากรของสุคุนะ (0–5) ทุก 2 นิ้ว อารามคำสาปแรงขึ้น 1'],
   pierce: ['ทะลวง (Piercing)', 'ไม่สนเกราะและโล่ศักดิ์สิทธิ์'],
+  frostTouch: ['สัมผัสน้ำแข็ง (Frost Touch)', 'แช่แข็งมินเนี่ยนทุกตัวที่มันทำดาเมจใส่'],
+  passive: ['ติดตัว (Passive)', 'มีเอฟเฟกต์ของตัวเองที่ทำงานเองระหว่างอยู่บนสนาม ดูจังหวะที่ทำงานได้ในข้อความบนการ์ด'],
   mark: ['บันทึก (Marks)', 'จำไว้ตลอดแมตช์: Blue + Red ทำให้ Purple แรงขึ้น, Dismantle + Cleave ทำให้ Fuga แรงขึ้น'] };
 export const kwOf = (k, th = isTH()) => (th ? KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k] : KW_EN[k]); // [name, definition]
-export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}><b>${p[0]}</b>: ${p[1]}</div>` : ''; };
+export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}>${signImg(k)}<b>${p[0]}</b>: ${p[1]}</div>` : ''; };
 // canonical keyword detection: never from translated text
 export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
   ['Freeze', 'freeze'], ['Frozen', 'freeze'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],

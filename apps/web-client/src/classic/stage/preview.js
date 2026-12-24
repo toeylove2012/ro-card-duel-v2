@@ -1,4 +1,5 @@
 // Hover / long-press preview: enlarged card, related cards, keyword help, live minion status.
+import { charmsOf } from '../symbols.js';
 import * as H from '../helpers.js';
 import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from '../i18n.js';
 import { cardKeywords, kwTip } from '../keywords.js';
@@ -16,6 +17,7 @@ export function mountPreview(X) {
   function minionKeywords(m, d) {
     const out = new Set(m.silenced ? [] : cardKeywords(d));
     for (const k of LIVE_KEYS) { if (m[k]) out.add(k); else out.delete(k); }
+    for (const k of charmsOf(m, d)) out.add(k); if (out.has('piercing')) { out.delete('piercing'); out.add('pierce'); } // every sign it wears is explained
     if (m.freezeAttacker) out.add('freeze');
     if (m.dr) out.add('deathrattle'); else if (m.silenced || m.drSilenced) out.delete('deathrattle');
     if (m.frozen) out.add('freeze');

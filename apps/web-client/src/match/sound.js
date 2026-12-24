@@ -1,4 +1,5 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
+import { meleeOf, MELEE_SOUND } from '../classic/melee.js';
 import { play as playSample, playLayers, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
@@ -194,6 +195,7 @@ export const SFX = {
   theme(d, attack = false, aim = null) { // aim: the style of a shot; it is heard instead of a blow
     theme = null; actor = d || null; if (!d) return; if (attack && aim) { theme = { bullet: 'gun', arrow: 'bow' }[aim] || null; return; } theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;
     if (/shuriken|kunai|huuma/i.test(d.name || '')) theme = 'shuriken';
+    else if (attack && meleeOf(d.id)) theme = MELEE_SOUND[meleeOf(d.id)]; // the way it fights is also what is heard
     else if (attack) theme = ['Brute', 'Insect', 'Dragon', 'Demon'].includes(d.tribe) ? 'claw' : ['Demi-Human', 'Undead'].includes(d.tribe) || (!d.tribe && ['swordsman', 'archer', 'taekwon', 'ninja', 'gunslinger'].includes(d.cardClass)) ? CLASS_WEAPON[d.cardClass] || null : null; // no tribe in these classes = a person of that class
   },
   blade: () => ['sword', 'dagger', 'windblade'].includes(theme) || /^cut_/.test(theme || ''), // does whoever acts now hold an edge?

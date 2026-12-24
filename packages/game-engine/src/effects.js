@@ -185,6 +185,7 @@ const EFFECTS = {
         const eo = vt.filter((r) => r.side === foe(side));
         tg = pick(g, d.effect.kind === 'damage' && eo.length ? eo : vt);
       }
+      emit(g, 'cast', { side, id: d.id, from: source && source.kind ? source : R(side), target: tg }); // which spell it became: both players see it (never a Secret, see above)
       withSource(g, d.name, () => runEffect(g, d.effect, side, tg, source, false, true));
     }
   },

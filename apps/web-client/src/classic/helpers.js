@@ -21,15 +21,20 @@ const STRIKE = {
   // Gojo / Sukuna: painted techniques (fx/jjk.js); their fighters use the shared kinds, read off the art like everyone else's
   jjk_blue: ['lightning', 'jjkBlue', 'lightning'], jjk_red: ['fire', 'jjkRed', 'red'], jjk_hollow_purple: ['shadow', 'purple', 'shadow'], jjk_black_flash: ['physical', 'blackFlash', 'red'], sk_dismantle: ['physical', 'dismantle', 'red'], art_suk_dismantle: ['physical', 'dismantle', 'red'],
   sk_cleave: ['physical', 'cleaveWeb', 'red'], sk_fuga: ['fire', 'fuga', 'fire'], sk_world_slash: ['physical', 'worldSlash', 'red'], sk_malevolent_shrine: ['physical', 'shrineCuts', 'red'], art_jjk_six_eyes: ['lightning', 'beam', 'lightning'],
-  jjk_nobara: ['physical', 'axe', 'ice'], jjk_nanami: ['holy', 'slash', 'gold'], jjk_02s_domain: ['arcane', 'crystal', 'arcane'], jjk_simple_domain: ['ice', 'crystal', 'frost'], sk_domain_amp: ['ice', 'crystal', 'frost'], sk_jogo: ['fire', 'breath', 'fire'], sk_nue: ['lightning'],
-  gs_spread: ['bullet'], gs_heat_b: ['bullet'], tk_sol_exp: ['holy'], nj_tatami: ['physical']
+  jjk_nobara: ['physical', 'axe', 'ice'], jjk_nanami: ['holy', 'slash', 'gold'], jjk_02s_domain: ['arcane', 'crystal', 'arcane'], jjk_simple_domain: ['ice', 'crystal', 'frost'], sk_domain_amp: ['ice', 'crystal', 'frost'], sk_jogo: ['fire', 'breath', 'fire'],
+  // One motion per way of attacking, read off the art and the skill it is named after (fx/moves.js)
+  venom_knife_0: ['poison', 'mvVenomKnife', 'poison'], th_venom_k: ['poison', 'mvVenomKnife', 'poison'], kunai_0: ['fire', 'mvKunai', 'fire'], sig_triangle_shot: ['arrow', 'mvArrow', 'arrow'], ar_fas: ['arrow', 'mvFocus', 'gold'], sig_unlimit: ['arrow', 'mvFeatherShot', 'wind'], ar_blitz_f: ['arrow', 'mvCondor', 'arrow'], sk_nue: ['lightning', 'mvNue', 'lightning'],
+  sig_metallic_sound: ['lightning', 'mvSound', 'lightning'], mg_light_b: ['lightning', 'mvSkyBolt', 'lightning'], mg_cold_bolt: ['ice', 'mvColdBolt', 'ice'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], sig_lex_aeterna: ['holy', 'mvLex', 'holy'], tk_sol_exp: ['fire', 'mvSolar', 'gold'],
+  sig_sonic_wave: ['physical', 'mvSpears', 'fire'], sig_ankle_snare: ['ice', 'mvTrap', 'ice'], ar_ankle: ['ice', 'mvTrap', 'ice'], sig_disarm: ['bullet', 'mvDisarm', 'bullet'], mc_cart_rev: ['physical', 'mvCart', 'physical'], nj_tatami: ['physical', 'mvTatami', 'physical'],
+  nj_watery: ['ice', 'mvWater', 'ice'], nj_crimson: ['fire', 'mvBlossom', 'fire'], rz_shamac: ['shadow', 'mvMist', 'shadow'], rz_final_loop: ['arcane', 'mvLoop', 'shadow'], gs_spread: ['bullet', 'mvPlasma', 'red'], gs_heat_b: ['bullet', 'mvHeat', 'fire'], gs_track: ['bullet', 'mvTrack', 'bullet'],
+  mvp_card_snake_lord: ['ice', 'mvSnake', 'ice'], mvp_card_entweihen: ['shadow', 'mvVines', 'wind']
 };
 // Who shoots instead of running into its target, read off the ART (a gun, a bow, a cannon, a caster with empty hands). [style, kind of strike, colour]
 const AIM = {
-  gs_trigger: ['bullet'], gs_crim_m: ['bullet'], gs_spread: ['bullet'], wpn_garrison: ['bullet'], gs_gatling: ['fire', 'beam', 'red'], gs_round_t: ['holy', 'beam', 'holy'], mc_arm_can: ['lightning', 'beam', 'lightning'],
-  ar_steel_cr: ['arrow'], ar_warg: ['arrow'], ar_charge_a: ['arrow'], ar_vulture: ['arrow'], wpn_hunter_bow: ['arrow'], nj_kunai: ['physical', 'shuriken'], wpn_huuma_blade: ['physical', 'shuriken'], wpn_wizardry: ['arcane'],
-  mg_sp_rec: ['arcane'], mg_lov: ['lightning'], gs_firednc: ['lightning'], mvp_card_mistress: ['lightning'], nj_cicada: ['shadow'], mvp_card_white_lady: ['shadow'], mvp_card_osiris: ['shadow'], mvp_card_entweihen: ['poison'], mvp_card_dark_lord: ['fire'],
-  rz_beatrice: ['arcane'], rz_emilia: ['ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], sk_uraume: ['ice'], sk_jogo: ['fire']
+  gs_trigger: ['bullet'], gs_crim_m: ['bullet'], gs_spread: ['bullet', 'mvPlasma', 'red'], wpn_garrison: ['bullet'], gs_gatling: ['fire', 'beam', 'red'], gs_round_t: ['holy', 'beam', 'holy'], mc_arm_can: ['lightning', 'beam', 'lightning'],
+  ar_steel_cr: ['arrow', 'mvArrow', 'arrow'], ar_warg: ['arrow', 'mvArrow', 'arrow'], ar_charge_a: ['arrow', 'mvArrow', 'arrow'], ar_vulture: ['arrow', 'mvArrow', 'arrow'], wpn_hunter_bow: ['arrow', 'mvArrow', 'arrow'], nj_kunai: ['fire', 'mvKunai', 'fire'], wpn_huuma_blade: ['physical', 'shuriken'], wpn_wizardry: ['arcane'],
+  mg_sp_rec: ['arcane'], mg_lov: ['lightning'], gs_firednc: ['lightning'], mvp_card_mistress: ['lightning'], nj_cicada: ['shadow'], mvp_card_white_lady: ['shadow'], mvp_card_osiris: ['shadow'], mvp_card_entweihen: ['poison', 'mvVines', 'wind'], mvp_card_dark_lord: ['fire'],
+  rz_beatrice: ['arcane'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], sk_uraume: ['ice'], sk_jogo: ['fire']
 };
 export const aimOf = (id) => AIM[id] || null;
 export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };

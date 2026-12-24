@@ -192,8 +192,9 @@ button{font-family:inherit;cursor:pointer}
 .m-body{position:absolute;left:8px;top:4px;width:100px;height:126px;border-radius:50%;overflow:hidden;border:4.5px solid #b58d52;box-shadow:0 10px 20px #000d,inset 0 0 22px #000b;transition:box-shadow .2s,border-color .2s;background:#18120c}
 .m-body img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .m-body::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 18px #00000077;pointer-events:none}
-.taunt-plate{position:absolute;left:-5px;top:-8px;width:126px;height:160px;clip-path:polygon(50% 0,100% 13%,97% 60%,50% 100%,3% 60%,0 13%);background:linear-gradient(180deg,#fff2a8,#d8a124 44%,#6d4a08);box-shadow:0 6px 14px #000b}
-.minion.taunt .m-body{border-color:#ffe05a}
+.taunt-plate{position:absolute;left:-5px;top:-8px;width:126px;height:160px;clip-path:polygon(50% 0,100% 13%,97% 60%,50% 100%,3% 60%,0 13%);background:linear-gradient(180deg,#eef1f6,#a4adbb 38%,#6b7484 70%,#434a58);box-shadow:0 6px 14px #000b}
+.taunt-plate::after{content:"";position:absolute;inset:5px 6px 7px;clip-path:inherit;background:linear-gradient(180deg,#7f8898,#b3bbc8 45%,#5a6271)}
+.minion.taunt .m-body{border-color:#c9d0da}
 .minion.stealth .m-body{opacity:.58;filter:saturate(.6) contrast(1.1);border-color:#9e78e8;box-shadow:0 0 22px 4px #6828b888,0 10px 18px #000c}
 .minion.ready{cursor:pointer}
 .minion.ready .m-body{border-color:#5eff68;box-shadow:0 0 0 2px #1c7a22,0 0 22px 6px #3cf04cb8,0 10px 18px #000c}
@@ -1453,11 +1454,23 @@ button{font-family:inherit;cursor:pointer}
 .m-silence{position:absolute;left:8px;top:8px;width:100px;height:118px;pointer-events:none;z-index:6}
 .m-silence svg{width:100%;height:100%}
 .minion .m-silence ~ .m-icons{display:none}
-.m-icons{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);display:flex;gap:2px;z-index:6;pointer-events:none}
-.m-icons .mi{width:22px;height:22px;border-radius:50%;background:radial-gradient(#1b1f2c,#0a0c12);border:1.5px solid #e8c47699;box-shadow:0 2px 5px #000;display:grid;place-items:center}
-.m-icons .mi svg{width:16px;height:16px}
-.m-icons .mi-reborn{border-color:#5fd4ff}.m-icons .mi-elusive{border-color:#d6b4ff}.m-icons .mi-over{border-color:#8dffa8}
-.m-icons .mi-dr{border-color:#c690f5}.m-icons .mi-poison{border-color:#68ff4a}.m-icons .mi-life{border-color:#ff78a8}
+.m-icons{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;z-index:6;pointer-events:none}
+.m-icons .mi{display:block;width:44px;height:44px;flex:none}.m-icons .kw-sign{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #000c)}
+.m-icons.n2 .mi{width:35px;height:35px;margin:0 -3px}.mi-more{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:22px;padding:0 4px;border-radius:9px;background:#0d1018;border:1.5px solid #e8c476;color:#ffe9b0;font:900 13px/16px system-ui,sans-serif;text-align:center}
+.m-reborn{position:absolute;left:3px;top:-1px;width:110px;height:136px;border-radius:50%;border:4px solid #a9f6ff;box-shadow:0 0 16px 5px #1fd2ffd0,0 0 5px 2px #d8fbff,inset 0 0 20px 7px #1fc8ffb8,inset 0 0 44px 8px #0e8fd455;pointer-events:none;z-index:3;animation:rebornGlow 2.4s ease-in-out infinite}
+@keyframes rebornGlow{0%,100%{opacity:.82}50%{opacity:1}}
+.minion:has(.m-reborn) .taunt-plate{filter:drop-shadow(0 0 5px #6fe9ff)}
+.m-elusive{position:absolute;left:2px;top:-2px;width:112px;height:138px;border-radius:50%;pointer-events:none;z-index:3}
+.m-elusive::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px dashed #d9baff;box-shadow:0 0 14px 3px #9a5cffa8,inset 0 0 22px 6px #8a48f088}
+/* a second or third aura: a thin still line, no glow and no movement */
+.m-reborn.calm{left:13px;top:9px;width:90px;height:116px;border-width:2.5px;border-color:#7deeff;box-shadow:inset 0 0 12px 3px #1fc8ff99;animation:none;opacity:.9}
+.m-elusive.calm::before{border-width:2px;box-shadow:none;opacity:.8}
+.m-wind.calm{opacity:.45}.m-wind.calm>i{animation-play-state:paused}
+/* what you can do now (green / aimed at / chosen) stays readable: the aura moves inside the frame */
+.minion:is(.ready,.selected,.targetable) :is(.m-reborn,.m-elusive):not(.calm){left:11px;top:7px;width:94px;height:120px}
+.minion:is(.ready,.selected,.targetable) .m-reborn:not(.calm){border-width:3px;box-shadow:0 0 5px 1px #1fd2ff,inset 0 0 20px 8px #1fc8ffc8,inset 0 0 40px 8px #0e8fd466}
+.kw-sign{-webkit-user-drag:none}
+#preview .kw-sign,#handPeek .kw-sign,.ins-kw .kw-sign{width:24px;height:24px;vertical-align:-7px;margin:0 6px 2px 0;filter:drop-shadow(0 1px 1px #000a)}
 
 /* === TOOLTIP: buff/debuff chips + struck-out abilities when silenced === */
 #preview.pv2 .pv-tips .pv-chips{display:flex;flex-wrap:wrap;gap:4px;background:none;border:none;box-shadow:none;padding:0}

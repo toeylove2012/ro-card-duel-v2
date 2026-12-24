@@ -72,7 +72,7 @@ export function mountCorpses(X) {
   function shatter(c, filter, by) {
     const box = document.createElement('div'); box.className = 'shatter'; box.style.cssText = c.style.cssText; box.style.filter = filter; box.style.animation = 'none';
     const few = V.COMPACT_ON || flying > 24, list = few ? PIECES.filter((_, i) => i % 2 === 0) : PIECES, body = c.cloneNode(true);
-    body.querySelectorAll('.m-wind,.badge,.m-icons,.corpse-crack').forEach((e) => e.remove()); body.className = c.className.replace('corpse', 'piece'); body.removeAttribute('data-uid'); body.removeAttribute('data-kind');
+    body.querySelectorAll('.m-wind,.badge,.m-icons,.m-reborn,.m-elusive,.corpse-crack').forEach((e) => e.remove()); body.className = c.className.replace('corpse', 'piece'); body.removeAttribute('data-uid'); body.removeAttribute('data-kind');
     const heavy = by === 'shadow' ? -260 : by === 'poison' ? 240 : 420, push = by === 'ice' || !by ? 1.25 : 1, dur = BREAK_MS / V.SPEED;
     for (const q of list) {
       const e = body.cloneNode(true), a = Math.atan2(q.y, q.x) + (Math.random() - 0.5) * 0.5, v = (70 + Math.random() * 80) * push, dx = Math.cos(a) * v, dy = Math.sin(a) * v * 0.7 - 34, r = (Math.random() - 0.5) * 190, k = 0.5 + Math.random() * 0.25;

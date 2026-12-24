@@ -76,3 +76,51 @@ test('offline version: an update that loses one file fails as a whole and the ol
 test('the 50 MB art set is only ever downloaded after a yes', () => {
   const src = fs.readFileSync(new URL('src/pwa.js', client), 'utf8'); assert.equal(src.split("type: 'warm-media'").length - 1, 1); assert.match(src, /if \(want\) return warm\(\); if \(want === false\) return;/);
 });
+
+// ---------- how every card strikes (classic/fx/moves.js, classic/melee.js) ----------
+const H = await import(new URL('src/classic/helpers.js', client)), ME = await import(new URL('src/classic/melee.js', client)), MO = await import(new URL('src/classic/fx/moves.js', client)), GL = await import(new URL('src/classic/fx/gl.js', client));
+const E = await import(new URL('packages/game-engine/src/index.js', root)), D = await import(new URL('packages/shared-data/src/index.js', root));
+const arena = (cls, seed, id) => {
+  const g = E.createGame({ cards: D.CARDS, heroes: D.HEROES, quests: D.QUESTS, kafra: D.KAFRA_POOLS, hero0: cls, hero1: 'archer', seed }), p = g.players[0], m = (side) => g.players[side].board.push({ uid: g.uid++, id: 'rz_tok_wisp', side, name: 'w', atk: 1, hp: 40, maxHp: 40, attacks: 1, sick: false, spellDmg: 0, counter: 0 });
+  g.ai0 = true; p.hand = [{ uid: g.uid++, id }]; Object.assign(p, { mana: 10, maxMana: 10, memory: 5, played: 2, zeny: 20, coins: 10, armor: 5 }); for (const k of ['sixEyes', 'fingers']) if (k in p) p[k] = 9; [0, 1, 1, 1].forEach(m); g.events.length = 0; return g;
+};
+test('every card that deals damage when it is played has a motion of its own, never the plain bolt of its element', () => {
+  const bare = [];
+  for (const [id, d] of Object.entries(D.CARDS)) {
+    if (['quest', 'hero', 'weapon', 'location'].includes(d.type) || d.isSecret || H.strikeOf({ ...d, id })) continue;
+    const cls = D.HEROES[d.cardClass] ? d.cardClass : 'swordsman'; let hurts = false;
+    for (let seed = 1; seed < 4 && !hurts; seed++) { const g0 = arena(cls, seed, id), spec = E.needsTarget(g0, 0, 0); for (const t of spec ? E.validTargets(g0, 0, spec, true) : [null]) { const g = arena(cls, seed, id); if (E.playCard(g, 0, 0, t) === false) continue; if (!g.events.some((e) => e.type === 'cast') && g.events.some((e) => e.type === 'dmg' && e.ref.side === 1)) { hurts = true; break; } } }
+    if (hurts) bare.push(id);
+  }
+  assert.deepEqual(bare, []);
+});
+test('a card that casts a random spell says which one, so it is shown and strikes like itself', () => {
+  for (const id of ['nv_copycat', 'nv_bowl_nov', 'nv_soul_nov', 'nv_snov_ex', 'nv_ang_fury']) { const n = { nv_bowl_nov: 2, nv_snov_ex: 2, nv_ang_fury: 3 }[id] || 1; let most = 0;
+    for (let seed = 1; seed < 9; seed++) { const g = arena('novice', seed, id); E.playCard(g, 0, 0, null); const c = g.events.filter((e) => e.type === 'cast'); most = Math.max(most, c.length); for (const e of c) assert.ok(D.CARDS[e.id].type === 'spell' && !D.CARDS[e.id].isSecret && e.side === 0 && e.from.kind === (D.CARDS[id].type === 'minion' ? 'minion' : 'hero'), JSON.stringify(e)); }
+    assert.equal(most, n, id); }
+});
+test('every minion and weapon either shoots or has a way to strike with its body', () => {
+  const all = Object.entries(D.CARDS).filter(([, d]) => ['minion', 'weapon'].includes(d.type)).map(([id]) => id);
+  assert.deepEqual(all.filter((id) => !H.aimOf(id) && !ME.meleeOf(id)), []); assert.deepEqual(Object.keys(ME.MELEE).filter((id) => !all.includes(id) || H.aimOf(id)), []);
+  for (const kind of new Set(Object.values(ME.MELEE))) { assert.ok(kind in ME.MELEE_SOUND, kind);
+    for (const [x, y] of [[300, -160], [-420, 180], [0, -200]]) { const f = ME.meleeFlight(kind, x, y, 4, 1.16), t = f.frames.map((k) => k.offset); assert.deepEqual([t[0], t.at(-1)], [0, 1], kind); assert.ok(t.every((v, i) => !i || v > t[i - 1]) && f.ms <= 480, kind); assert.equal(f.frames.at(-1).transform, `translate3d(${(x * f.reach).toFixed(1)}px,${(y * f.reach).toFixed(1)}px,0) scale(1.160,1.160) rotate(0.0deg)`); } } // lungeBack() starts there
+});
+test('every motion plays to its end, with and without its picture sheet, on one target and on a row', async () => {
+  for (const sheet of [true, false]) {
+    const parts = [], part = (o) => { parts.push(o); return { x: 0, y: 0, w: 1, h: 1, rot: 0, ...o }; }, noop = () => {}, run = (dur, fn) => { for (const u of [0.02, 0.4, 0.8, 1]) fn(u, 0.016); return Promise.resolve(); }, after = (s, fn) => Promise.resolve().then(fn), times = (n, fn) => { for (let i = 0; i < Math.max(1, Math.round(n)); i++) fn(i, n); };
+    const env = { kit: { rays: noop, boltRing: noop }, add: (k, x, y, o) => { assert.ok(Number.isInteger(k) && [x, y, ...Object.values(o || {}).filter((v) => typeof v === 'number')].every(Number.isFinite), JSON.stringify([k, x, y, o])); return part({ k, x, y, ...o }); }, sprite: (c, x, y, w, o) => { assert.ok(c >= 0 && Number.isFinite(x + y + w), String(c)); return sheet ? part({ x, y, w, h: w, ...o }) : null; }, run, after, times, safe: (p) => p, fly: (a, b, dur, bend, fn) => run(dur, (u, dt) => fn(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, 0, u, dt, a.x, a.y)), between: (a, b, x, y, s, fn) => fn(x, y), base: { stageDim: noop, addDecal: noop } };
+    for (const k of ['sfx', 'shake', 'camera', 'glow', 'light', 'smoke', 'sparks', 'stars', 'dust', 'chunks', 'crystals', 'fissure', 'blade', 'flame', 'arc', 'impact', 'iceBurst', 'blunt']) env[k] = noop;
+    const m = MO.createMoves(env), used = new Set(); for (const [id, d] of Object.entries(D.CARDS)) for (const s of [H.strikeOf({ ...d, id }), H.aimOf(id)]) if (s && /^mv/.test(s[1] || '')) used.add(s[1]);
+    assert.deepEqual([...used].filter((k) => !m.kinds.includes(k)), []); assert.deepEqual(m.kinds.filter((k) => !used.has(k)), []); assert.deepEqual([...new Set(Object.values(ME.MELEE))].filter((k) => !m.meleeKinds.includes(k)), []);
+    const row = [{ x: 500, y: 270 }, { x: 640, y: 270 }, { x: 780, y: 270 }]; for (const k of m.kinds) for (const pts of [row.slice(0, 1), row]) for (const size of [0.62, 1]) { parts.length = 0; await m.play(k, { x: 800, y: 700 }, pts, { k: size, power: 0.5, pal: 'fire' }); assert.ok(parts.length > 0, k); }
+    for (const k of m.meleeKinds) if (k !== 'cut') for (const st of ['arcane', 'ice', 'fire']) assert.equal(m.melee(k, row[0], { x: 800, y: 700 }, 1, st), true, k);
+  }
+  assert.ok(fs.existsSync(new URL('public/assets/vfx/vfx_moves_atlas.webp', client))); assert.deepEqual(Object.values(GL.MV), Array.from({ length: 16 }, (_, i) => 64 + i));
+});
+test('every sign a minion wears has a drawing and a definition in both languages, and nothing standing goes unmarked', async () => {
+  const S = await import(new URL('src/classic/symbols.js', client)), KW = await import(new URL('src/classic/keywords.js', client)), worn = new Set();
+  for (const [id, d] of Object.entries(D.CARDS)) if (d.type === 'minion') { const m = { silenced: false, dr: d.deathrattle, ...d }, c = S.charmsOf(m, d); c.forEach((k) => worn.add(k)); assert.deepEqual(S.charmsOf({ ...m, silenced: true }, d), [], id);
+    for (const [f, k] of Object.entries({ deathrattle: 'deathrattle', lifesteal: 'lifesteal', poison: 'poison', cleave: 'cleave', counter: 'counter', spellDmg: 'spellDmg', spellGrow: 'spellGrow', overheal: 'overheal', freezeAttacker: 'frostTouch', pierceAttack: 'piercing', endTurn: 'passive', afterAttack: 'passive', adapt: 'passive' })) if (d[f]) assert.ok(c.includes(k), `${id}: ${f}`); }
+  for (const k of [...worn, 'taunt', 'shield', 'reborn', 'stealth', 'elusive', 'windfury', 'freeze', 'frozen']) { const key = k === 'piercing' ? 'pierce' : k; assert.ok(S.SIGNS[k].startsWith('data:image/svg+xml,'), k); for (const th of [false, true]) assert.equal((KW.kwOf(key, th) || []).length, 2, `${k} ${th}`); assert.ok(KW.kwTip(key).includes('kw-sign'), k); }
+  const full = { dr: {}, lifesteal: true, poison: true, cleave: true, counter: 2, windfury: true, shield: true, reborn: true }, row = S.charmRow(full, {}); assert.deepEqual([row.show, row.more], [['poison', 'deathrattle'], 3]); assert.equal(S.mainAura(full), 'shield'); assert.equal(S.mainAura({ ...full, frozen: true }), 'frozen'); // never more than two charms and one full aura
+});
