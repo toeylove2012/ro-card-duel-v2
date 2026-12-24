@@ -8,7 +8,7 @@ export const GAME_RULES = {
   ARMOR_COUNTS_AS_DAMAGE_DEALT: true, // Hearthstone original rule
   TURN_TIMER_PAUSES_ON_GRAVEYARD: false, // User-locked rule
   PHASE2_HP_THRESHOLD: 0.5, // Endless Tower MVP Boss triggers Phase 2 at <= 50% HP
-  TOWER_FATIGUE_CAP: 2, // Endless Tower: an empty deck costs the climber at most this much per draw (boss fights last twice as long; without it, classes that draw a lot lose to their own deck)
+  TOWER_FATIGUE_CAP: 3, // Endless Tower: an empty deck costs the climber at most this much per draw (boss fights last twice as long; without it, classes that draw a lot lose to their own deck)
   JOB_CARD_COST: 2, // Mana to play the job card earned from an RO Job Quest (game-balance value, not RO data)
   GOLDEN_HERO_WINS: 25, // Hero Mastery: wins with a class to unlock its Golden Hero + Golden Hero Power (the only mastery reward)
   // Returner (RE:ZERO, Balanced Draft 2.1)

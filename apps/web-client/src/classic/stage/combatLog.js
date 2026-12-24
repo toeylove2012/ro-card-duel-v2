@@ -10,7 +10,7 @@ export function mountCombatLog(X) {
   const LANGNOW = () => (isTH() ? 'th' : 'en');
   // Combat log: newest at the bottom, line types (turn/sys/quest), you/foe and card-name highlights.
   const LOG_TURN = /^(Your turn · Turn \d+|.+'s turn)$/;
-  const LOG_QUEST = /^(JOB CHANGE!|Quest |QUEST )/;
+  const LOG_QUEST = /^(JOB CHANGE!|NEW QUEST:|Quest |QUEST )/;
   const LOG_SYS = /^(The duel begins!|MVP BOSS ENCOUNTER!|The board is full\.|\(effect |⚠|TRAP ACTIVATED!|Refine (SUCCESS|FAILED)!)|is out of cards!|hand is full —|arms a Secret Trap!|mulligans \d+ card/;
   const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let logRx = null, logRxKey = '';

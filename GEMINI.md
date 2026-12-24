@@ -164,7 +164,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2ab. Class balance against the Tower
 - Two numbers per class, always checked together: `winrate.mjs starters` (45-55 %) and `winrate.mjs bosses` (aim 45-65 %). Boss fights last about 38 turns, class duels about 22, so a card's late value counts double in the Tower and early tempo counts double in duels: move strength between the two to fix one number without the other.
-- `GAME_RULES.TOWER_FATIGUE_CAP`: against a boss an empty deck costs the climber at most 2 per draw (the boss still takes 1, 2, 3...). Without it Magician and Acolyte lost to their own deck. UI text reads `nextFatigue()`.
+- `GAME_RULES.TOWER_FATIGUE_CAP`: against a boss an empty deck costs the climber at most 3 per draw (the boss still takes 1, 2, 3...). Without it Magician and Acolyte lost to their own deck. UI text reads `nextFatigue()`.
 
 ## 2ac. Shooters, quest view, enemy card, first hints
 - `AIM` in `helpers.js` (read off the ART): a card with a gun, a bow, a cannon or empty casting hands shoots (`takeAim` + `castProjectile`); everyone else lunges. A minion that holds a sword, an axe or a spear must have that sound in `audio-manifest.json` -> `weapons`; the default comes from tribe and class and is often wrong for bosses. New minions: check both.
@@ -173,3 +173,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `match/firstHints.js`: three hints for the first real match of a save without a lesson (`localStorage ro_first_hints_v1`).
 - `triggerShake(px, dir, roll)`: a direction for slams and cuts; without one it shakes every way. `VFX.hitstop(ms, scale)` slows particles only.
 - Mastery stays as decided: the Golden Hero at 25 wins is the only reward.
+
+## 2ad. The 3rd job
+- `heroes.json` -> `nextQuest`: playing a 2nd job's card starts that quest at once (no card, no Mana, event `queststart`); its reward is the 3rd job's card. Until v2.0.96 nothing read `nextQuest`, so only Super Novice, Kagerou and Rebellion were ever seen.
+- Most games reach it, in the Tower almost always. A 3rd job's Hero Power must be a plain step up from the 2nd one; its strength counts most in long games, so tune it with `winrate.mjs bosses`, and use the quest's `goal` for when it arrives (change `goal`, `desc` and the quest card's text together).
+- Returner, Gojo and Sukuna have no jobs: their decks carry a little more early strength instead.
+- Tower bosses: Health stays 30 / 40 / 50 with no opening Armor; difficulty lives in the Hero Power (Armor, small AoE, healing). Aim: the climber wins about 60 % on floors 4-30 and about 50 % from there up.

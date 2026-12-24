@@ -125,9 +125,9 @@ test('Early loop cards: Felt, Witch\'s Scent, Ram, Failed Loop, Patrasche', () =
   assert.equal(E.needsTarget(g2b, 0, give(g2b, 0, 'rz_ram')), 'enemyMinion'); E.playCard(g2b, 0, 0, ref(en)); assert.equal(en.hp, 4);
   const g3 = setup({ deck: [FILLER] }); const v = put(g3, 0, FILLER); play(g3, 'rz_failed_loop', ref(v));
   assert.equal(g3.players[0].board.length, 0); assert.equal(g3.players[0].memory, 3, '1 from the death + 2'); assert.equal(g3.players[0].hand.length, 1);
-  const g4 = setup(); play(g4, 'rz_patrasche'); assert.deepEqual([g4.players[0].board[0].atk, g4.players[0].board[0].hp, g4.players[0].board[0].taunt], [2, 4, false]);
+  const g4 = setup(); play(g4, 'rz_patrasche'); assert.deepEqual([g4.players[0].board[0].atk, g4.players[0].board[0].hp, g4.players[0].board[0].taunt], [3, 4, false]);
   const g4b = setup(); g4b.players[0].memory = 1; play(g4b, 'rz_patrasche'); const pt = g4b.players[0].board[0];
-  assert.deepEqual([pt.atk, pt.hp, pt.taunt, pt.rush], [3, 5, true, true]);
+  assert.deepEqual([pt.atk, pt.hp, pt.taunt, pt.rush], [4, 5, true, true]);
 });
 
 test('Rewrite fate: Shamac, Rem, Beatrice, Crusch, Wilhelm, Garfiel, El Minya', () => {

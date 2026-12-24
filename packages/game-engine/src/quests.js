@@ -53,4 +53,6 @@ export function finishJobChange(g, side, q, branch) {
     else runEffect(g, r, side, null, null, false, false);
   }
   });
+  // the way goes on: a 2nd job starts the quest of its 3rd job on the spot (no card, no Mana). The job change itself does not count for it
+  if (nh.nextQuest && g.quests[nh.nextQuest]) { p.quest = { id: nh.nextQuest, progress: 0 }; emit(g, 'queststart', { side, id: nh.nextQuest }); note(g, `NEW QUEST: ${g.quests[nh.nextQuest].name} (${g.quests[nh.nextQuest].desc}).`); }
 }

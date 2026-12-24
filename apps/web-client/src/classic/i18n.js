@@ -10,6 +10,7 @@ const LOGR = [
   [/^(.+) strikes (.+) with (.+?)( \([^()]*\))?!$/, '$1 ฟัน $2 ด้วย $3$4!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
   [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! (.+?)'s (.+) springs!$/, 'กับดักทำงาน! $2 ของ $1'],
   [/^QUEST COMPLETE! (.+) receives the (.+) Job Card\.$/, 'เควสต์สำเร็จ! $1 ได้รับการ์ดอาชีพ $2'],
+  [/^NEW QUEST: (.+) \((.+)\)\.$/, (m, a, b) => `เควสต์ใหม่: ${a} (${thCardText(b)})`],
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
   [/^MVP BOSS ENCOUNTER! (.+) enters with (\d+) HP & (\d+) Armor!$/, 'พบบอส MVP! $1 ปรากฏตัวพร้อม HP $2 และเกราะ $3'], [/^Refine SUCCESS! /, 'ตีบวกสำเร็จ! '], [/^Refine FAILED! (.+) shattered!/, 'ตีบวกล้มเหลว! $1 แตก!'],
   // Returner (RE:ZERO)

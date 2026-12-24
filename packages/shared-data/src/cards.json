@@ -366,7 +366,7 @@
     "cost": 1,
     "questId": "q_warlock",
     "artKey": "sig_meteor_storm",
-    "text": "<b>RO Quest:</b> Cast 4 Spells.<br><b>Reward:</b> Evolve to <b>Warlock</b>.",
+    "text": "<b>RO Quest:</b> Cast 6 Spells.<br><b>Reward:</b> Evolve to <b>Warlock</b>.",
     "art": {
       "icon": "quest",
       "c1": "#d48aff",
@@ -379,7 +379,7 @@
     "cost": 1,
     "questId": "q_assassin",
     "artKey": "poison",
-    "text": "<b>RO Quest:</b> Hit Hero or kill minions 3 times.<br><b>Reward:</b> Evolve to <b>Assassin</b>.",
+    "text": "<b>RO Quest:</b> Hit Hero or kill minions 2 times.<br><b>Reward:</b> Evolve to <b>Assassin</b>.",
     "art": {
       "icon": "quest",
       "c1": "#c098ff",
@@ -392,7 +392,7 @@
     "cost": 1,
     "questId": "q_guillotine",
     "artKey": "sig_assassin_cross",
-    "text": "<b>RO Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Guillotine X</b>.",
+    "text": "<b>RO Quest:</b> Play 4 cards.<br><b>Reward:</b> Evolve to <b>Guillotine X</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ff7a98",
@@ -418,7 +418,7 @@
     "cost": 1,
     "questId": "q_ranger",
     "artKey": "art_warg",
-    "text": "<b>RO Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Ranger</b>.",
+    "text": "<b>RO Quest:</b> Deal 10 damage to enemies.<br><b>Reward:</b> Evolve to <b>Ranger</b>.",
     "art": {
       "icon": "quest",
       "c1": "#6affc4",
@@ -457,7 +457,7 @@
     "cost": 1,
     "questId": "q_blacksmith",
     "artKey": "mado",
-    "text": "<b>RO Quest:</b> Play 4 minions.<br><b>Reward:</b> Evolve to <b>Blacksmith</b>.",
+    "text": "<b>RO Quest:</b> Play 5 minions.<br><b>Reward:</b> Evolve to <b>Blacksmith</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffb870",
@@ -470,7 +470,7 @@
     "cost": 1,
     "questId": "q_mechanic",
     "artKey": "sig_desperado_mech",
-    "text": "<b>RO Quest:</b> Attack or Buff 4 times.<br><b>Reward:</b> Evolve to <b>Mechanic</b>.",
+    "text": "<b>RO Quest:</b> Attack or Buff 6 times.<br><b>Reward:</b> Evolve to <b>Mechanic</b>.",
     "art": {
       "icon": "quest",
       "c1": "#a8c2d8",
@@ -1660,7 +1660,7 @@
     "type": "minion",
     "artKey": "art_abysmal_knight",
     "cost": 4,
-    "atk": 2,
+    "atk": 3,
     "hp": 3,
     "cleave": true,
     "text": "<b>Cleave</b>.",
@@ -2488,7 +2488,7 @@
     "artKey": "art_raydric_archer",
     "cost": 3,
     "atk": 3,
-    "hp": 2,
+    "hp": 3,
     "charge": true,
     "text": "<b>Charge</b>",
     "cardClass": "archer",
@@ -2571,7 +2571,7 @@
     "artKey": "sig_falcon_hunter",
     "cost": 4,
     "atk": 4,
-    "hp": 4,
+    "hp": 5,
     "battlecry": {
       "kind": "summon",
       "token": "tok_falcon_charge",
@@ -3386,7 +3386,7 @@
     "type": "minion",
     "artKey": "poring",
     "cost": 1,
-    "atk": 1,
+    "atk": 2,
     "hp": 2,
     "shield": true,
     "text": "<b>Divine Shield</b>",
@@ -3423,7 +3423,7 @@
     "artKey": "art_lunatic",
     "cost": 2,
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "battlecry": {
       "kind": "addRandomClassSpell",
       "n": 1
@@ -5746,7 +5746,7 @@
       "c1": "#c8e0a0",
       "c2": "#2a3a10"
     },
-    "atk": 2,
+    "atk": 3,
     "hp": 4,
     "rush": true,
     "tribe": "Dragon",
@@ -6364,7 +6364,7 @@
       "c2": "#12304e"
     },
     "atk": 2,
-    "hp": 1,
+    "hp": 2,
     "rush": true,
     "afterAttack": 1,
     "tribe": "Demi-Human"
@@ -6385,7 +6385,7 @@
       "c1": "#b9c4ff",
       "c2": "#1b1c3a"
     },
-    "atk": 2,
+    "atk": 3,
     "hp": 3,
     "battlecry": {
       "kind": "summon",
@@ -6411,7 +6411,7 @@
       "c2": "#3a1a10"
     },
     "atk": 3,
-    "hp": 2,
+    "hp": 3,
     "battlecry": {
       "kind": "jjk",
       "key": "nobara",
@@ -6571,7 +6571,7 @@
       "c2": "#3a2a10"
     },
     "atk": 4,
-    "hp": 4,
+    "hp": 5,
     "battlecry": {
       "kind": "jjk",
       "key": "nanami",
@@ -6875,7 +6875,7 @@
       "c2": "#1c1a2a"
     },
     "atk": 3,
-    "hp": 2,
+    "hp": 3,
     "rush": true,
     "elem": "wind",
     "battlecry": {
@@ -6997,7 +6997,8 @@
     "atk": 4,
     "durability": 3,
     "elem": "wind",
-    "afterHeroAttack": 2
+    "afterHeroAttack": 2,
+    "hp": 4
   },
   "sk_mahito": {
     "id": "sk_mahito",

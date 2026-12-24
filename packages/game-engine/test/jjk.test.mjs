@@ -73,7 +73,7 @@ test('every spell whose text deals damage to the enemy wakes Falling Blossom Emo
 test('Gojo: the minions do what they say', () => {
   let g = game(), foe = put(g, 1); const yuji = body(g, 0, 'jjk_yuji'); E.attack(g, 0, M(yuji), M(foe)); assert.equal(foe.hp, 17, 'Yuji: 2, then 1 more');
   foe.shield = true; const maki = body(g, 0, 'jjk_maki'); E.attack(g, 0, M(maki), M(foe)); assert.equal(foe.hp, 13); g.players[1].armor = 5; Object.assign(maki, { attacks: 1, hp: 9 }); E.attack(g, 0, M(maki), H(1)); assert.deepEqual([g.players[1].hp, g.players[1].armor], [26, 5]);
-  g = game(); cast(g, 'jjk_megumi'); assert.deepEqual(g.players[0].board.map((m) => [m.id, m.atk, m.hp, m.rush]), [['jjk_megumi', 2, 3, false], ['jjk_tok_divine_dog', 1, 1, true]]);
+  g = game(); cast(g, 'jjk_megumi'); assert.deepEqual(g.players[0].board.map((m) => [m.id, m.atk, m.hp, m.rush]), [['jjk_megumi', 3, 3, false], ['jjk_tok_divine_dog', 1, 1, true]]);
   foe = put(g, 1, { hp: 20 }); full(g); cast(g, 'jjk_nanami', M(foe)); assert.equal(foe.hp, 15); full(g); cast(g, 'jjk_nanami', M(foe)); assert.equal(foe.hp, 12);
   g = game(); foe = put(g, 1, { atk: 1, hp: 7, maxHp: 7 }); cast(g, 'jjk_todo', M(foe)); assert.deepEqual([foe.atk, foe.hp, foe.maxHp], [7, 1, 1]); assert.deepEqual([g.players[0].board[0].atk, g.players[0].board[0].hp], [6, 7]);
   g = game(); foe = put(g, 1, { taunt: true }); cast(g, 'jjk_inumaki', M(foe)); assert.deepEqual([foe.frozen, foe.taunt, g.players[0].hp], [true, false, 29]); E.endTurn(g); assert.equal(foe.taunt, false); E.endTurn(g); assert.equal(foe.taunt, true);

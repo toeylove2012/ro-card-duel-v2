@@ -176,7 +176,15 @@ test('Outcast: only from either end of the hand', () => {
 test('Overheal: healing past full Health triggers it', () => {
   const g = setup(), p = g.players[0], m = put(g, 0, { hp: 4, overheal: CARDS.ac_pneuma.overheal }); m.hp = 2; E.heal(g, ref(m), 2, 0); assert.equal(p.armor, 0); E.heal(g, ref(m), 1, 0); assert.equal(p.armor, 2);
 });
-test('empty deck: fatigue grows by one each draw, but costs the climber at most 2 in the Endless Tower', () => {
+test('empty deck: fatigue grows by one each draw, but costs the climber at most 3 in the Endless Tower', () => {
   const run = (opp) => { const g = newGame('archer', opp, 3); return [0, 1].map((s) => { const p = g.players[s]; p.deck = []; p.hp = p.maxHp = 99; p.armor = 0; const d = []; for (let i = 0; i < 4; i++) { const b = p.hp; E.draw(g, s); d.push(b - p.hp); } return d; }); };
-  assert.deepEqual(run('magician'), [[1, 2, 3, 4], [1, 2, 3, 4]]); assert.deepEqual(run('boss_eddga'), [[1, 2, 2, 2], [1, 2, 3, 4]]);
+  assert.deepEqual(run('magician'), [[1, 2, 3, 4], [1, 2, 3, 4]]); assert.deepEqual(run('boss_eddga'), [[1, 2, 3, 3], [1, 2, 3, 4]]);
+});
+test('RO jobs: a 2nd job starts the quest of its 3rd job by itself, and every 2nd job has a 3rd one to reach', () => {
+  const second = Object.keys(HEROES).filter((k) => HEROES[k].tier === 2); assert.ok(second.length >= 14);
+  for (const k of second) { const q = QUESTS[HEROES[k].nextQuest]; assert.ok(q && HEROES[q.evolveTo] && HEROES[q.evolveTo].tier === 3, k); }
+  const g = newGame('swordsman', 'magician', 5), p = g.players[0]; g.ai0 = false; p.hand = [{ uid: g.uid++, id: 'job_knight', job: { q: 'q_knight', branch: 0 } }]; p.mana = p.maxMana = 10; g.active = 0; g.pending = null;
+  assert.ok(E.playCard(g, 0, 0, null)); assert.equal(p.heroId, 'knight'); assert.deepEqual(p.quest, { id: 'q_rune_knight', progress: 0 }); assert.ok(g.events.some((e) => e.type === 'queststart' && e.side === 0));
+  p.hand = []; E.trackQuest(g, 0, 'damage_dealt', 50); g.players[1].hp = 30; E.endTurn(g); assert.equal(p.quest, null); const i = p.hand.findIndex((c) => c.id === 'job_rune_knight'); assert.ok(i >= 0);
+  g.active = 0; g.pending = null; p.mana = 10; assert.ok(E.playCard(g, 0, i, null)); assert.equal(p.heroId, 'rune_knight'); assert.equal(p.quest, null, 'nothing after the 3rd job');
 });

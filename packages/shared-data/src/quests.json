@@ -102,11 +102,11 @@
     },
     "q_warlock": {
       "name": "Arcane Transcendence",
-      "goal": 4,
+      "goal": 6,
       "track": [
         "play_spell"
       ],
-      "desc": "Cast 4 Spells",
+      "desc": "Cast 6 Spells",
       "evolveTo": "warlock",
       "reward": {
         "kind": "addCard",
@@ -128,11 +128,11 @@
     },
     "q_assassin": {
       "name": "Trial of the Assassin",
-      "goal": 3,
+      "goal": 2,
       "track": [
         "face_or_kill"
       ],
-      "desc": "Hit enemy Hero or kill minions 3 times",
+      "desc": "Hit enemy Hero or kill minions 2 times",
       "evolveTo": "assassin",
       "reward": {
         "kind": "addCard",
@@ -163,11 +163,11 @@
     },
     "q_guillotine": {
       "name": "Shadow Execution",
-      "goal": 5,
+      "goal": 4,
       "track": [
         "play_card"
       ],
-      "desc": "Play 5 cards",
+      "desc": "Play 4 cards",
       "evolveTo": "guillotine_cross",
       "reward": {
         "kind": "addCard",
@@ -226,11 +226,11 @@
     },
     "q_ranger": {
       "name": "Way of the Ranger",
-      "goal": 12,
+      "goal": 10,
       "track": [
         "damage_dealt"
       ],
-      "desc": "Deal 12 damage to enemies",
+      "desc": "Deal 10 damage to enemies",
       "evolveTo": "ranger",
       "reward": {
         "kind": "addCard",
@@ -315,11 +315,11 @@
     },
     "q_blacksmith": {
       "name": "Forge of Blacksmith",
-      "goal": 4,
+      "goal": 5,
       "track": [
         "play_minion"
       ],
-      "desc": "Play 4 minions",
+      "desc": "Play 5 minions",
       "evolveTo": "blacksmith",
       "reward": {
         "kind": "gainZeny",
@@ -350,11 +350,11 @@
     },
     "q_mechanic": {
       "name": "Mado Gear License",
-      "goal": 4,
+      "goal": 6,
       "track": [
         "attack_or_buff"
       ],
-      "desc": "Attack or Buff 4 times",
+      "desc": "Attack or Buff 6 times",
       "evolveTo": "mechanic",
       "reward": {
         "kind": "addCard",
