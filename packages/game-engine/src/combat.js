@@ -1,4 +1,5 @@
 // Damage, healing, Silence, summoning, deaths, boss Phase 2 and who won.
+import { domainHit } from './domain.js';
 import { runEffect } from './effects.js';
 import { adaptAfterHit } from './jjk.js';
 import { slAfterHit, slOnDeath } from './sl.js';
@@ -29,6 +30,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     if (p.armor > 0 && !opts.pierce) { const a = Math.min(p.armor, rem); p.armor -= a; rem -= a; }
     p.hp -= rem; dealt = amt;
     emit(g, 'dmg', { ref, amt, weak, hp0, armor0, hp: p.hp, armor: p.armor, ...(adv && { adv }) }); tally(g, ref, -amt, armor0 - p.armor);
+    if (p.domain && srcSide !== null && srcSide !== undefined && srcSide !== ref.side) domainHit(g, ref.side, amt);
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;

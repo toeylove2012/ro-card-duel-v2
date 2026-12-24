@@ -242,7 +242,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function renderRes(g, o) {
     const P = g.players[o], el = $('#res-' + o);
     const sd = P.board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
-    if (E.isJjk(g, o) || P.sixEyes || P.fingers || P.infinityShield || P.shrineTurns || P.castBlue || P.castRed || P.castDismantle || P.castCleave) return renderJjk(g, o, el, sd);
+    if (E.isJjk(g, o) || P.sixEyes || P.fingers || P.infinityShield || P.castBlue || P.castRed || P.castDismantle || P.castCleave) return renderJjk(g, o, el, sd);
     if (E.isShadowMonarch(g, o) || P.shadowSouls) return renderSouls(g, o, el, sd);
     const isM = P.baseHeroId === 'merchant' || P.zeny > 0, isG = P.baseHeroId === 'gunslinger' || P.coins > 0, parts = [];
     if (isM) parts.push(`&#128176; Zeny: <b>${P.zeny}</b>`);
@@ -263,9 +263,10 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const max = E.FINGERS_MAX, up = E.fugaReady(P); parts.push(`<span class="jr-lbl">${U('Fingers', 'นิ้วคำสาป')}</span><b>${P.fingers}/${max}</b>${pips(P.fingers, max, 'fin')}<span class="jr-duo cut${up ? ' up' : ''}">${dot('dis', P.castDismantle, 'D')}${dot('cle', P.castCleave, 'C')}</span>`);
       tips.push(U(`Cursed Fingers ${P.fingers}/${max}`, `นิ้วคำสาป ${P.fingers}/${max}`), U(`Dismantle ${P.castDismantle ? 'cast' : 'not yet'}, Cleave ${P.castCleave ? 'cast' : 'not yet'}${up ? ': Fuga deals 9' : ''}`, `Dismantle ${P.castDismantle ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Cleave ${P.castCleave ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': Fuga ดาเมจ 9' : ''}`));
     }
+    if (E.isJjk(g, o) && !P.domainUsed) { const n = P.domainCharge || 0, m = g.heroes[P.heroId].domainPower.at; parts.push(`<i class="jr-tag dom${n >= m ? ' full' : ''}">${U('Domain', 'อาณาเขต')} ${n}/${m}</i>`); tips.push(U(`Every spell charges the Domain: ${n}/${m}. Full: your Hero Power opens it, once per match`, `ทุกเวทชาร์จอาณาเขต: ${n}/${m} เต็มแล้วใช้ Hero Power กางได้ 1 ครั้งต่อแมตช์`)); }
     if (P.infinityShield) { parts.push('<i class="jr-tag inf">&infin;</i>'); tips.push(U('Infinity: the next damage hit is negated', 'โล่มุเก็น: ดาเมจครั้งถัดไปเป็น 0')); }
     if (P.bindingVowDiscount) { parts.push(`<i class="jr-tag vow">-${P.bindingVowDiscount}</i>`); tips.push(U('Binding Vow: the next spell costs less', 'พันธสัญญา: เวทใบถัดไปลดค่ามานา')); }
-    if (P.shrineTurns) { parts.push(`<i class="jr-tag shr">&#9961; ${P.shrineTurns}</i>`); tips.push(U(`Malevolent Shrine cuts ${P.shrineTurns} more time(s)`, `อารามคำสาปฟันซ้ำอีก ${P.shrineTurns} ครั้ง`)); }
+    if (P.burnout) { parts.push(`<i class="jr-tag shr">${U('Burnout', 'วิชาไหม้')}</i>`); tips.push(U('Burnout: no Hero Power next turn', 'วิชาไหม้: เทิร์นหน้าใช้ Hero Power ไม่ได้')); }
     if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
     el.className = `res-badge on jjk ${eyes ? 'lim' : 'cur'}${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = tips.join(' \u00b7 ');
     const v = P.sixEyes + P.fingers; if (jjkLast[o] !== null && v > jjkLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); jjkLast[o] = v;
@@ -294,7 +295,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const cls = ['power']; if (o === 0 && MASTERY.golden) cls.push('golden-power');
     if (P.powerUsed) cls.push('used'); else if (o === 0 && active && !st.mode && E.powerUsable(g, 0)) cls.push('usable');
     if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');
-    if (o === 0 && st.powerHold) cls.push('holding');
+    if (o === 0 && st.powerHold) cls.push('holding'); if (/^open/.test(pw.effect.kind)) cls.push('awake'); // full of charges: the Domain is waiting
     if (el.classList.contains('upgraded')) cls.push('upgraded');
     if (P.powerUsed && !el.classList.contains('used') && el.firstChild) sfx.powerFlip && sfx.powerFlip();
     setClass(el, cls.join(' '));

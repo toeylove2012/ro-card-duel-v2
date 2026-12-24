@@ -10,7 +10,7 @@ test('combat log: no English sentence is left in Thai', () => {
   fuzz(150, { seed: 21, onGame: (g) => {
     heroes = g.heroes;
     for (const c of Object.values(g.cards)) { names.add(c.name); for (const k of c.titan || []) names.add(k.name); }
-    for (const h of Object.values(g.heroes)) [h.name, h.power && h.power.name, h.p2Name, h.phase2Power && h.phase2Power.name].forEach((n) => names.add(n));
+    for (const h of Object.values(g.heroes)) [h.name, h.power && h.power.name, h.p2Name, h.phase2Power && h.phase2Power.name, h.domainPower && h.domainPower.name].forEach((n) => names.add(n));
     g.log.forEach((l) => lines.add(l)); g.log = new Proxy(g.log, { set(t, k, v) { if (typeof v === 'string') lines.add(v); t[k] = v; return true; } }); // an attack's line is written again when its damage is known
   } });
   assert.ok(lines.size > 500, `only ${lines.size} lines`);

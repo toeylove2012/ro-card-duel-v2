@@ -33,6 +33,7 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   outcast: ['Outcast', 'Bonus if it is the left- or right-most card in your hand.'],
   overheal: ['Overheal', 'Triggers when it is healed past its full Health.'],
   sixEyes: ['Six Eyes', 'Gojo\'s charges (0–3). Each Limitless spell you cast spends 1 to cost (1) less, or to add the bonus written on it.'],
+  domain: ['Domain', 'Lasts 2 turns behind a Barrier. Enemy damage to its caster\'s Hero breaks it: the breaker draws a card, the caster loses the next Hero Power. Two Domains clash: the higher Barrier stays.'],
   infinity: ['Infinity', 'The next damage hit to your Hero is negated completely.'],
   souls: ['Shadow Souls', 'Jinwoo\'s resource (0–10): one for every enemy minion that dies. Arise! spends 1 to raise a 2/2 Knight.'],
   finger: ['Cursed Finger', 'Sukuna\'s resource (0–5). Every 2 make Malevolent Shrine deal 1 more damage.'],
@@ -53,6 +54,7 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   outcast: ['ขอบมือ (Outcast)', 'ได้โบนัสถ้าใบนี้ถืออยู่ซ้ายสุดหรือขวาสุดในมือ'],
   overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'],
   sixEyes: ['Six Eyes (ริคุกัน)', 'ชาร์จของโกโจ (0–3) เวท Limitless แต่ละใบใช้ 1 ชาร์จเพื่อลดค่ามานา (1) หรือเพื่อรับโบนัสที่เขียนบนการ์ด'],
+  domain: ['อาณาเขต (Domain)', 'กางอยู่ 2 เทิร์นหลังม่านพลัง ศัตรูทำดาเมจใส่ฮีโร่ผู้กางเพื่อทลายม่าน ผู้ทลายจั่ว 1 ใบ ผู้กางเสีย Hero Power เทิร์นหน้า ถ้ากางชนกัน ม่านที่สูงกว่าอยู่ต่อ'],
   infinity: ['โล่มุเก็น (Infinity)', 'ดาเมจครั้งถัดไปที่ฮีโร่โดนเป็น 0'],
   souls: ['วิญญาณเงา (Shadow Souls)', 'ทรัพยากรของจินอู (0–10) ได้ 1 ทุกครั้งที่มินเนี่ยนศัตรูตาย Arise! จ่าย 1 เพื่ออัญเชิญอัศวิน 2/2'],
   finger: ['นิ้วคำสาป (Cursed Finger)', 'ทรัพยากรของสุคุนะ (0–5) ทุก 2 นิ้ว อารามคำสาปแรงขึ้น 1'],
@@ -69,7 +71,7 @@ export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charg
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
   ['Reborn', 'reborn'], ['Elusive', 'elusive'], ['Overload', 'overload'], ['Outcast', 'outcast'], ['Overheal', 'overheal'],
   ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract'],
-  ['Six Eyes', 'sixEyes'], ['Infinity', 'infinity'], ['Cursed Fingers?', 'finger'], ['Shadow Souls?', 'souls'], ['Piercing', 'pierce'], ['Marks', 'mark']]; // 'Cleave' is also Sukuna's spell: "Marks Cleave." and "Dismantle and Cleave this match" are not the keyword
+  ['Six Eyes', 'sixEyes'], ['Infinity', 'infinity'], ['Domain', 'domain'], ['Cursed Fingers?', 'finger'], ['Shadow Souls?', 'souls'], ['Piercing', 'pierce'], ['Marks', 'mark']]; // 'Cleave' is also Sukuna's spell: "Marks Cleave." and "Dismantle and Cleave this match" are not the keyword
 function effectKws(e, out) {
   if (!e || typeof e !== 'object') return;
   if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');

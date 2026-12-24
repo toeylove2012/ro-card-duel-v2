@@ -2239,3 +2239,13 @@ button{font-family:inherit;cursor:pointer}
 .crew .c-ham{position:absolute;left:-16px;top:16px;height:50px;width:auto;transform-origin:52% 92%}.crew.flip .c-ham{left:auto;right:-16px;scale:-1 1}
 .crew b{position:absolute;left:50%;top:-30px;translate:-50% 0;font:900 34px/1 'Arial Black',system-ui,sans-serif;color:#ffe04a;-webkit-text-stroke:6px #3a1400;paint-order:stroke fill;opacity:0}.crew.eek b{opacity:1}
 #clsRoot.compact .crew{width:96px;height:96px;left:-48px;top:-92px}
+
+/* === Domain Expansion: the plaque on the left edge of the board (stage/domain.js) === */
+#domBar{position:absolute;left:246px;top:450px;width:216px;box-sizing:border-box;padding:9px 12px 10px;border-radius:14px;translate:0 -50%;z-index:7;pointer-events:none;opacity:0;visibility:hidden;scale:.8;transition:opacity .25s,scale .25s cubic-bezier(.2,1.6,.4,1),visibility 0s .25s;color:#fff;text-align:center;font:700 14px/1.25 'Inter','Noto Sans Thai',system-ui,sans-serif;border:2px solid var(--dc);background:linear-gradient(180deg,var(--d1),#05060df2);box-shadow:0 0 20px var(--dc),inset 0 0 18px #0008}
+#domBar.on{opacity:1;visibility:visible;scale:1;transition:opacity .25s,scale .25s cubic-bezier(.2,1.6,.4,1)}#domBar.void{--dc:#6fe0ff;--d1:#0b2b4af2}#domBar.shrine{--dc:#ff4a4a;--d1:#4a0a10f2}
+#domBar.foe{top:372px}#domBar.mine{top:540px}#domBar b,#domBar small,#domBar em{display:block}#domBar b{font:900 17px/1.15 'Bitter',Georgia,'Noto Sans Thai',serif;text-shadow:0 2px 3px #000}#domBar small{font-size:14px;margin-top:4px}#domBar em{font-style:normal;font-size:12.5px;color:#ffe9b0;margin-top:3px}
+.db-pips{display:flex;gap:3px;margin-top:6px}.db-pips i{flex:1;height:11px;border-radius:3px;background:#0008;box-shadow:inset 0 0 0 1px #fff3}.db-pips i.full{background:linear-gradient(180deg,#fff,var(--dc) 45%);box-shadow:0 0 7px var(--dc)}
+#clsRoot.compact #domBar{left:150px;width:240px;scale:1.22;transform-origin:left center}#clsRoot.compact #domBar em{font-size:14px}#clsRoot.compact #domBar small{font-size:15px}
+.power.awake{animation:domAwake 1.5s ease-in-out infinite}@keyframes domAwake{0%,100%{filter:drop-shadow(0 0 6px #b06bff)}50%{filter:drop-shadow(0 0 20px #d9a6ff) brightness(1.2)}}
+@media (prefers-reduced-motion:reduce){.power.awake{animation:none}}
+.jr-tag.dom{background:#3a2470;box-shadow:inset 0 0 0 1px #a98bff}.jr-tag.dom.full{background:linear-gradient(90deg,#7a3cff,#d04bff);box-shadow:0 0 10px #c07bff}

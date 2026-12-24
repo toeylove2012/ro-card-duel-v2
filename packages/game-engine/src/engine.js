@@ -15,6 +15,7 @@ export { createGame, draw, nextFatigue, startTurn, endTurn, mulligan } from './t
 export { dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
 export { trackQuest } from './quests.js';
 export { SOULS_MAX, isShadowMonarch, enemyDied, slReady } from './sl.js';
+export { DOMAIN_CARD, domainTax } from './domain.js';
 export { SIX_EYES_MAX, FINGERS_MAX, isLimitless, isCurseKing, isJjk, gainSixEyes, gainFingers, purpleReady, fugaReady, jjkReady, shrineDamage, isDamageSpell } from './jjk.js';
 export { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, locationTargetSpec, resolvePending, titanSkills, titanBound, titanReady, useTitan, isOutcast } from './actions.js';

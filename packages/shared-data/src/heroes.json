@@ -3198,6 +3198,25 @@
           "c1": "#7dd3fc",
           "c2": "#0c1e3d"
         }
+      },
+      "domainPower": {
+        "name": "Domain Expansion",
+        "nameTH": "กางอาณาเขต",
+        "cost": 4,
+        "text": "<b>Domain</b> 4: Enemy cards cost (1) more. Each enemy turn, <b>Freeze</b> their strongest minion.",
+        "textTH": "<b>อาณาเขต</b> 4: การ์ดศัตรูแพงขึ้น (1) ทุกเทิร์นศัตรู <b>แช่แข็ง</b>มินเนี่ยนที่โจมตีสูงสุด",
+        "target": null,
+        "needs": "domainCharge",
+        "at": 5,
+        "artKey": "jjk_unlimited_void",
+        "effect": {
+          "kind": "openVoid"
+        },
+        "art": {
+          "icon": "sprite",
+          "c1": "#5fe0ff",
+          "c2": "#04121f"
+        }
       }
     },
     "curseking": {
@@ -3250,6 +3269,25 @@
           "icon": "slash",
           "c1": "#f87171",
           "c2": "#2a060b"
+        }
+      },
+      "domainPower": {
+        "name": "Domain Expansion",
+        "nameTH": "กางอาณาเขต",
+        "cost": 4,
+        "text": "<b>Domain</b> 7: Deal 2 damage to ALL enemies, again at the end of your next 2 turns.",
+        "textTH": "<b>อาณาเขต</b> 7: ดาเมจ 2 ใส่ศัตรูทั้งหมด และซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
+        "target": null,
+        "needs": "domainCharge",
+        "at": 5,
+        "artKey": "sk_malevolent_shrine",
+        "effect": {
+          "kind": "openShrine"
+        },
+        "art": {
+          "icon": "skull",
+          "c1": "#ff3a3a",
+          "c2": "#1f0406"
         }
       }
     },

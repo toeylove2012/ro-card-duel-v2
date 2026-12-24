@@ -339,8 +339,9 @@ function jjkResources(me, en) {
   let v = me.sixEyes * 1.1 + me.fingers * 0.9 + (me.infinityShield ? 3.5 : 0) - (en.infinityShield ? 3.5 : 0);
   if (holds('jjk_hollow_purple')) v += (me.castBlue ? 1.5 : 0) + (me.castRed ? 1.5 : 0) + (purpleReady(me) ? 1.5 : 0);
   if (holds('sk_fuga')) v += (me.castDismantle ? 1.5 : 0) + (me.castCleave ? 1.5 : 0) + (fugaReady(me) ? 1.5 : 0);
-  const cuts = (p, o) => p.shrineTurns * shrineDamage(p) * (1 + 0.6 * o.board.filter((m) => !m.isLocation && m.hp > 0).length);
-  return v + cuts(me, en) - cuts(en, me);
+  // an open Domain: what it will still do, less if its Barrier is nearly gone
+  const world = (p, o) => { const d = p.domain; if (!d) return 0; const n = o.board.filter((m) => !m.isLocation && m.hp > 0).length; return d.left * (d.id === 'void' ? 2.4 + Math.min(3, n) * 0.6 : shrineDamage(p, d.dmg) * (1 + 0.6 * n)) * Math.min(1, 0.35 + d.barrier / 9); };
+  return v + world(me, en) - world(en, me) - (me.burnout ? 1.6 : 0) + (en.burnout ? 1.6 : 0) + (me.domainUsed ? 0 : me.domainCharge * 0.35);
 }
 // Jinwoo: souls (the first three count more while Igris waits), and an enemy minion that fell this turn is worth a Knight: so he trades first, then raises
 function slResources(c, me, side) {

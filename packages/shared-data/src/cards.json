@@ -6758,8 +6758,8 @@
     "cost": 9,
     "rarity": "legend",
     "cardClass": "limitless",
-    "text": "<b>Freeze</b> ALL enemy minions. Lock 2 enemy Mana next turn. Gain 3 <b>Six Eyes</b>. Draw 2 cards.",
-    "textTH": "<b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด ล็อกมานาศัตรู 2 ในเทิร์นหน้า รับ <b>Six Eyes</b> 3 จั่วการ์ด 2 ใบ",
+    "text": "<b>Domain</b> 10: Enemy cards cost (1) more. <b>Freeze</b> ALL enemy minions. +3 <b>Six Eyes</b>. Draw 2 cards.",
+    "textTH": "<b>อาณาเขต</b> 10: การ์ดศัตรูแพงขึ้น (1) <b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด ได้ <b>Six Eyes</b> 3 จั่ว 2 ใบ",
     "art": {
       "icon": "nova",
       "c1": "#c8f0ff",
@@ -6939,8 +6939,8 @@
     "cost": 2,
     "rarity": "rare",
     "cardClass": "curseking",
-    "text": "<b>Silence</b> an enemy, strip <b>Divine Shield</b> and <b>Infinity</b>, then deal 2 damage to it.",
-    "textTH": "<b>ใบ้</b>ศัตรู ล้าง<b>โล่ศักดิ์สิทธิ์</b>และ<b>โล่มุเก็น</b> แล้วดาเมจ 2 ใส่เป้าหมาย",
+    "text": "<b>Silence</b> an enemy. Strip <b>Divine Shield</b>, <b>Infinity</b> and 4 Barrier. Deal 2 damage to it.",
+    "textTH": "<b>ใบ้</b>ศัตรู ล้าง<b>โล่ศักดิ์สิทธิ์</b> <b>โล่มุเก็น</b> และม่านพลัง 4 แล้วดาเมจ 2 ใส่เป้าหมาย",
     "art": {
       "icon": "sunshield",
       "c1": "#8fe8ff",
@@ -7180,8 +7180,8 @@
     "cost": 9,
     "rarity": "legend",
     "cardClass": "curseking",
-    "text": "Deal 3 damage to ALL enemies (+1 per 2 <b>Cursed Fingers</b>). Repeats at the end of your next 2 turns.",
-    "textTH": "ดาเมจ 3 ใส่ศัตรูทั้งหมด (+1 ต่อ<b>นิ้วคำสาป</b> 2) และทำซ้ำตอนจบเทิร์นของคุณอีก 2 เทิร์น",
+    "text": "<b>Domain</b> 12: Deal 3 damage (+1 per 2 <b>Cursed Fingers</b>) to ALL enemies. Repeats at your next 2 turn ends.",
+    "textTH": "<b>อาณาเขต</b> 12: ดาเมจ 3 (+1 ต่อ<b>นิ้วคำสาป</b> 2) ใส่ศัตรูทั้งหมด ซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
     "art": {
       "icon": "crown",
       "c1": "#ff6a6a",

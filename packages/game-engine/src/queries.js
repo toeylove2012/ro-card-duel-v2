@@ -1,4 +1,5 @@
 // Read-only questions about the state: cost, targets, what can be played.
+import { domainTax } from './domain.js';
 import { jjkCost } from './jjk.js';
 import { memoryActive } from './returner.js';
 import { MAX_BOARD, foe, R, MR, liveMinions } from './state.js';
@@ -8,7 +9,8 @@ import { MAX_BOARD, foe, R, MR, liveMinions } from './state.js';
 export function plainCost(g, side, card) {
   const c = g.cards[card.id]; const p = g.players[side];
   const mod = (card.costMod || 0) + (card.tmpCostMod && card.tmpCostTurn === g.turn ? card.tmpCostMod : 0);
-  return Math.max(0, c.cost - (c.type === 'spell' ? p.spellDiscount : 0) + mod);
+  const base = Math.max(0, c.cost - (c.type === 'spell' ? p.spellDiscount : 0) + mod), tax = domainTax(g, side);
+  return tax && base < 10 ? base + tax : base; // inside the enemy's Unlimited Void
 }
 export const effectiveCost = (g, side, card) => jjkCost(g, side, g.cards[card.id], plainCost(g, side, card));
 const tauntOf = (g, side) => g.players[side].board.filter((m) => !m.isLocation && m.hp > 0 && m.taunt && !m.stealth);

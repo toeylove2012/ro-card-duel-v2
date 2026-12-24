@@ -1,8 +1,10 @@
 // The two Jujutsu Kaisen crossover classes: Limitless (Satoru Gojo) and King of Curses (Ryomen Sukuna).
 //   Gojo:   Six Eyes (0-3), Infinity (the next damage hit to the Hero is negated), Blue + Red cast this match -> Hollow Purple hits for 10
-//   Sukuna: Cursed Fingers (0-5), Dismantle + Cleave cast this match -> Fuga hits for 9, Binding Vow, Malevolent Shrine's two echoes
+//   Sukuna: Cursed Fingers (0-5), Dismantle + Cleave cast this match -> Fuga hits for 9, Binding Vow
+//   Both: a Domain (domain.js), by their 9-Mana card or, once per match, by a Hero Power that awakens after five spells
 // Two damage options of combat.js belong here: `pierce` goes through Armor and Divine Shield, `pierceInfinity` also through Infinity.
 import { dealDamage, heal, silenceMinion, summonN, resolveDeaths } from './combat.js';
+import { domainHit, domainTurnEnd, domainTurnStart, openDomain, shrineCut, shrineDamage } from './domain.js';
 import { UNSUPPORTED, runEffect } from './effects.js';
 import { GAME_RULES } from './rules.js';
 import { MAX_HAND, emit, note, withSource, pick, shuffle, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, spellBonus } from './state.js';
@@ -13,7 +15,7 @@ export const isLimitless = (g, side) => !!(g.heroes[g.players[side].heroId] || {
 export const isCurseKing = (g, side) => !!(g.heroes[g.players[side].heroId] || {}).curseking;
 export const isJjk = (g, side) => isLimitless(g, side) || isCurseKing(g, side);
 // every player has these, so an effect never reads undefined (a card can be Discovered or copied by any class)
-export const jjkState = () => ({ sixEyes: 0, infinityShield: false, castBlue: false, castRed: false, fingers: 0, castDismantle: false, castCleave: false, bindingVowDiscount: 0, shrineTurns: 0, shrineCastTurn: 0, attackTurn: 0, guard: 0 });
+export const jjkState = () => ({ sixEyes: 0, infinityShield: false, castBlue: false, castRed: false, fingers: 0, castDismantle: false, castCleave: false, bindingVowDiscount: 0, domain: null, domainUsed: false, domainCharge: 0, burnout: 0, attackTurn: 0, guard: 0 });
 
 // ---------- resources ----------
 const bump = (g, side, key, max, n, label, type) => {
@@ -27,7 +29,7 @@ export const purpleReady = (p) => p.castBlue && p.castRed;
 export const fugaReady = (p) => p.castDismantle && p.castCleave;
 // is this card's stronger version live for `side` right now? (the glow in hand)
 export const jjkReady = (g, side, id) => (id === 'jjk_hollow_purple' ? purpleReady(g.players[side]) : id === 'sk_fuga' ? fugaReady(g.players[side]) : id === 'jjk_rct' && g.players[side].sixEyes > 0);
-export const shrineDamage = (p) => 3 + Math.floor(p.fingers / 2);
+export { shrineDamage };
 
 // ---------- costs (queries.js asks, actions.js pays) ----------
 // One Six Eyes is spent per Limitless spell: it takes (1) off the cost, or pays for the bonus printed on the card (Reverse Cursed
@@ -45,26 +47,23 @@ export function jjkPay(g, side, c, costBefore) {
   const p = g.players[side]; if (c.type !== 'spell') return false;
   const vow = Math.max(0, costBefore - p.bindingVowDiscount), eyes = usesEyes(p, c, vow);
   p.bindingVowDiscount = 0; if (eyes) gainSixEyes(g, side, -1);
+  if (isJjk(g, side) && !p.domainUsed) p.domainCharge = Math.min(GAME_RULES.DOMAIN_CHARGE, p.domainCharge + 1); // every spell brings the Domain closer
   return eyes;
 }
 
 // ---------- turns ----------
 export function jjkTurnStart(g, side) {
-  g.players[side].bindingVowDiscount = 0;
+  g.players[side].bindingVowDiscount = 0; domainTurnStart(g, side);
   for (const P of g.players) for (const m of P.board) if (m.tauntOffUntil === side) { m.tauntOffUntil = null; if (!m.silenced) m.taunt = true; } // Inumaki's word wears off
 }
 // end of `side`'s turn: minions with an `endTurn` effect, then the Shrine cuts again. Returns true when the duel ended here.
 export function jjkTurnEnd(g, side) {
   const p = g.players[side]; p.bindingVowDiscount = 0;
   for (const m of [...p.board]) { const d = g.cards[m.id]; if (d && d.endTurn && !m.silenced && m.hp > 0) withSource(g, m.name, () => runEffect(g, d.endTurn, side, null, MR(m), false, false)); }
-  if (p.shrineTurns > 0 && p.shrineCastTurn !== g.turn) {
-    p.shrineTurns--; note(g, `Malevolent Shrine cuts again (${p.shrineTurns} left).`); emit(g, 'shrine', { side, left: p.shrineTurns });
-    withSource(g, g.cards.sk_malevolent_shrine.name, () => shrineCut(g, side, spellBonus(g, side)));
-  }
+  domainTurnEnd(g, side);
   resolveDeaths(g);
   return g.over;
 }
-function shrineCut(g, side, sd) { const amt = shrineDamage(g.players[side]) + sd; [...liveMinions(g, foe(side)).map(MR), R(foe(side))].forEach((r) => dealDamage(g, r, amt, side, {})); }
 
 // ---------- combat hooks ----------
 // Mahoraga: whatever does not kill it is learned. Called by dealDamage right after the hit.
@@ -114,7 +113,7 @@ const JJK_EFFECTS = {
   },
   honored({ g, p }) { for (const id of ['jjk_blue', 'jjk_red']) if (p.hand.length < MAX_HAND) p.hand.push(mk(g, id)); },
   purple({ g, side, p, sd, all }) { const amt = (purpleReady(p) ? 10 : 6) + sd; all().forEach((r) => dealDamage(g, r, amt, side, { pierce: true })); },
-  void({ g, side, enemyMin, o }) { enemyMin().forEach((m) => setFrozen(g, m)); o.overload += 2; emit(g, 'manalock', { side: foe(side), n: 2 }); gainSixEyes(g, side, 3); draw(g, side); draw(g, side); },
+  void({ g, side, enemyMin }) { if (openDomain(g, side, 'void', GAME_RULES.DOMAIN_BARRIER.void)) enemyMin().forEach((m) => setFrozen(g, m)); gainSixEyes(g, side, 3); draw(g, side); draw(g, side); },
   // Sukuna
   finger({ g, side }) { gainFingers(g, side, 1); draw(g, side); dealDamage(g, R(side), 1, null, {}); },
   finger_bearer({ g, side }) { gainFingers(g, side, 1); },
@@ -124,7 +123,7 @@ const JJK_EFFECTS = {
   amp({ g, side, target, tm, o, sd, hit }) {
     if (tm) { silenceMinion(g, target); tm.m.shield = false; }
     if (o.infinityShield) { o.infinityShield = false; emit(g, 'infinity', { side: foe(side), on: false, torn: true }); }
-    hit(target, 2 + sd, { pierceInfinity: true });
+    hit(target, 2 + sd, { pierceInfinity: true }); domainHit(g, foe(side), 4);
   },
   uraume({ g, tm }) { if (tm) [tm.m, ...near(g, tm)].forEach((m) => setFrozen(g, m)); },
   mahito({ g, tm }) {
@@ -135,7 +134,7 @@ const JJK_EFFECTS = {
   jogo({ g, side, self, hit }) { [foe(side), side].flatMap((s) => liveMinions(g, s)).filter((m) => !self || m.uid !== self.m.uid).forEach((m) => hit(MR(m), 2)); },
   fuga({ p, sd, hit, all }) { const amt = (fugaReady(p) ? 9 : 5) + sd; all().forEach((r) => hit(r, amt)); },
   world_slash({ g, side, tm, sd, hit }) { if (tm) tm.m.hp = 0; hit(R(foe(side)), 6 + sd, { pierce: true, pierceInfinity: true }); },
-  shrine({ g, side, p, sd }) { p.shrineTurns = GAME_RULES.SHRINE_ECHOES; p.shrineCastTurn = g.turn; shrineCut(g, side, sd); }
+  shrine({ g, side, sd }) { if (openDomain(g, side, 'shrine', GAME_RULES.DOMAIN_BARRIER.shrine, 3)) shrineCut(g, side, sd, 3); }
 };
 export function runJjk(ctx) { // ctx: what effects.js hands every handler
   const { g, e, side, target, source, isCombo } = ctx, run = JJK_EFFECTS[e.key]; if (!run) { UNSUPPORTED.add('jjk:' + e.key); return; }
@@ -144,6 +143,9 @@ export function runJjk(ctx) { // ctx: what effects.js hands every handler
 }
 // the two Hero Powers
 export const JJK_POWERS = {
+  // the awakened ones (heroes.json, domainPower): after DOMAIN_CHARGE spells, one time per match
+  openVoid({ g, side, p }) { p.domainUsed = true; openDomain(g, side, 'void', GAME_RULES.DOMAIN_POWER_BARRIER.void); },
+  openShrine({ g, side, p, sd }) { p.domainUsed = true; if (openDomain(g, side, 'shrine', GAME_RULES.DOMAIN_POWER_BARRIER.shrine, 2)) shrineCut(g, side, sd || 0, 2); },
   gojoSixEyes({ g, side, target, hit }) { if (target) hit(target, 1); gainSixEyes(g, side, 1); },
   sukunaDismantle({ g, target, hit }) {
     if (!target) return; const ent = target.kind === 'hero' ? g.players[target.side] : (findMinion(g, target.uid) || {}).m;

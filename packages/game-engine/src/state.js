@@ -89,7 +89,7 @@ export function makePlayer(g, side, heroId, customDeck) {
     ...jjkState(), ...slState() // Gojo / Sukuna (jjk.js), Jinwoo (sl.js)
   };
 }
-export const heroPower = (g, side) => { const h = g.heroes[g.players[side].heroId]; return g.players[side].enraged && h.phase2Power ? h.phase2Power : h.power; };
+export const heroPower = (g, side) => { const h = g.heroes[g.players[side].heroId]; const p = g.players[side], d = h.domainPower; return p.enraged && h.phase2Power ? h.phase2Power : d && !p.domainUsed && !p.domain && p[d.needs] >= d.at ? d : h.power; }; // full of charges: the Domain
 export const tribeOf = (d) => (d && d.type === 'minion' ? d.tribe || null : null);
 export function makeMinion(g, id, side) {
   const d = g.cards[id], loc = d.type === 'location';

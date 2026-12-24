@@ -259,3 +259,10 @@ html body .ins-peek{border:1px solid #ffedb8;border-radius:9px;background:var(--
   html body .hs-wood .hb-editbtns{flex:none;display:grid;grid-template-columns:44px 1fr;gap:5px}html body .hs-wood .hb-editbtns .hs-btn{padding:0 6px;font-size:12px}#hbMore{display:block}html body .hs-wood .hb-side:not(.more) .hb-editbtns>:not(#hbMore):not(#hbDone){display:none}
   html body .hs-wood .hb-side.more .hb-list{display:none}html body .hs-wood .hb-side.more .hb-editbtns{flex:1;grid-template-columns:1fr 1fr;align-content:start}html body .hs-wood .hb-side.more #hbStarter,html body .hs-wood .hb-side.more #hbDone{grid-column:1/-1}html body .hs-wood .hb-side.more #hbMore{grid-column:1/-1;background:#0006}
 }
+/* class picker: one page per world, a row of small signs in the top bar */
+html body .cs-facs{position:absolute;left:50%;top:15px;transform:translateX(-50%);display:flex;gap:7px;z-index:6}
+html body .cs-fac{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;height:44px;min-width:44px;padding:0 11px;border-radius:11px;border:1px solid var(--ui-gold-dim);background:#0b0f1acc;color:#b9a77c;font:800 14px/1 var(--ui-title);-webkit-tap-highlight-color:transparent}
+html body .cs-fac svg{width:22px;height:22px;fill:currentColor;fill-rule:evenodd;flex:none}html body .cs-fac span{display:none;white-space:nowrap}
+html body .cs-fac.on{border-color:#ffedb8;background:var(--ui-goldface);color:#2a1704}html body .cs-fac.on span{display:block}html body .cs-fac:not(.on):hover{color:var(--ui-gold-hi);border-color:var(--ui-gold)}html body .cs-fac:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (orientation:landscape) and (max-height:520px){html body .cs-screen .mt-right>:not(button){display:none}html body .cs-facs{top:8px;left:auto;right:150px;transform:none;gap:5px}html body .cs-fac{padding:0 10px}html body .cs-fac.on span{display:none}}
+@media (max-width:1100px) and (min-height:521px){html body .cs-fac.on span{display:none}}

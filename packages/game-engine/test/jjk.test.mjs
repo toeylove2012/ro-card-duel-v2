@@ -20,7 +20,7 @@ const costOf = (g, side, id) => E.effectiveCost(g, side, { uid: 0, id });
 // ---------- Gojo ----------
 test('Gojo: the Hero Power deals 1 and gains a Six Eyes, up to 3', () => {
   const g = game();
-  for (let i = 1; i <= 4; i++) { g.players[0].powerUsed = false; assert.ok(E.usePower(g, 0, H(1))); assert.equal(g.players[1].hp, 30 - i); assert.equal(g.players[0].sixEyes, Math.min(3, i)); full(g); }
+  g.players[0].domainUsed = true; for (let i = 1; i <= 4; i++) { g.players[0].powerUsed = false; assert.ok(E.usePower(g, 0, H(1))); assert.equal(g.players[1].hp, 30 - i); assert.equal(g.players[0].sixEyes, Math.min(3, i)); full(g); }
 });
 test('Gojo: a Limitless spell spends one Six Eyes for (1) off; Reverse Cursed Technique spends it to draw', () => {
   const g = game(), p = g.players[0], foe = put(g, 1); p.sixEyes = 2;
@@ -46,10 +46,24 @@ test('Gojo: Hollow Purple hits everyone for 6, and for 10 once Blue AND Red were
 test('Gojo: Hollow Purple does not pierce Infinity (only World Cutting Slash and Domain Amplification do)', () => {
   const g = game('limitless', 'limitless'); g.players[1].infinityShield = true; cast(g, 'jjk_hollow_purple'); assert.deepEqual([g.players[1].hp, g.players[1].infinityShield], [30, false]);
 });
-test('Gojo: Unlimited Void freezes the row, locks 2 Mana next turn, +3 Six Eyes, draws 2', () => {
-  const g = game(), a = put(g, 1), b = put(g, 1), p = g.players[0]; g.players[1].maxMana = 7; cast(g, 'jjk_unlimited_void');
-  assert.deepEqual([a.frozen, b.frozen, p.sixEyes, p.hand.length], [true, true, 3, 2]); E.endTurn(g);
-  assert.deepEqual([g.players[1].maxMana, g.players[1].mana], [8, 6]); E.endTurn(g); E.endTurn(g); assert.equal(g.players[1].mana, 9, 'only one turn');
+test('Gojo: Unlimited Void opens a Domain: freezes the row, +3 Six Eyes, draws 2; enemy cards cost (1) more and their strongest minion is stopped', () => {
+  const g = game(), a = put(g, 1, { atk: 5 }), b = put(g, 1, { atk: 2 }), p = g.players[0], o = g.players[1]; o.hand = [{ uid: g.uid++, id: 'neu_golem' }]; cast(g, 'jjk_unlimited_void');
+  assert.deepEqual([a.frozen, b.frozen, p.sixEyes, p.hand.length, p.domain.barrier, p.domain.left], [true, true, 3, 2, 10, 2]); assert.equal(E.effectiveCost(g, 1, o.hand[0]), 5); E.endTurn(g); E.endTurn(g); assert.deepEqual([a.frozen, b.frozen, p.domain.left], [false, false, 2]);
+  E.endTurn(g); assert.deepEqual([a.frozen, b.frozen, p.domain.left], [true, false, 1], 'only the strongest'); E.endTurn(g); E.endTurn(g); assert.equal(p.domain, null); assert.equal(p.burnout, 0, 'out of time: no burnout'); assert.equal(E.effectiveCost(g, 1, o.hand[0]), 4);
+});
+test('Domain: anybody breaks it by hurting its caster; the breaker draws, the caster loses the next Hero Power', () => {
+  const g = game('limitless', 'thief'), p = g.players[0], o = g.players[1]; cast(g, 'jjk_unlimited_void'); p.armor = 0; E.endTurn(g); const n = o.hand.length;
+  E.dealDamage(g, H(0), 4, 1, {}); assert.equal(p.domain.barrier, 6); E.dealDamage(g, H(0), 2, null, {}); assert.equal(p.domain.barrier, 6, 'self-damage does not count'); E.dealDamage(g, H(0), 6, 1, {}); assert.equal(p.domain, null); assert.equal(o.hand.length, n + 1);
+  E.endTurn(g); p.mana = 10; assert.equal(E.powerUsable(g, 0), false); E.endTurn(g); E.endTurn(g); assert.equal(E.powerUsable(g, 0), true);
+});
+test('Domain clash: the higher Barrier stays with what is left of it, equal ones both fall', () => {
+  const g = game('limitless', 'curseking'), [p, o] = g.players; p.domainCharge = 5; E.usePower(g, 0, null); assert.deepEqual([p.domain.id, p.domain.barrier, p.domainUsed], ['void', 4, true]); E.endTurn(g); o.mana = 10; o.hand = [{ uid: g.uid++, id: 'sk_malevolent_shrine' }]; g.players[1].domain = null;
+  assert.equal(E.effectiveCost(g, 1, o.hand[0]), 10); assert.ok(E.playCard(g, 1, 0, null)); assert.deepEqual([p.domain, o.domain && o.domain.barrier], [null, 8]); assert.ok(p.hp < 30, 'and the Shrine cuts');
+  const h = game('limitless', 'curseking'), [q, r] = h.players; q.domain = { id: 'void', barrier: 7, max: 7, left: 2, cast: -1, dmg: 0 }; E.endTurn(h); r.domainCharge = 5; r.mana = 10; E.usePower(h, 1, null); assert.deepEqual([q.domain, r.domain, q.hp], [null, null, 30]);
+});
+test('Domain by Hero Power: awakens after five spells, once per match', () => {
+  const g = game('curseking'), p = g.players[0]; p.fingers = 4; for (let i = 0; i < 4; i++) cast(g, 'sk_finger'); p.fingers = 4; assert.equal(E.heroPower(g, 0).cost, 2); cast(g, 'sk_finger'); p.fingers = 4; p.mana = 10; assert.equal(E.heroPower(g, 0).cost, 4); const hp = g.players[1].hp; assert.ok(E.usePower(g, 0, null)); assert.deepEqual([p.fingers, g.players[1].hp, p.domain.id], [4, hp - 2, 'shrine']);
+  E.endTurn(g); E.endTurn(g); E.endTurn(g); assert.equal(g.players[1].hp, hp - 4); p.domainCharge = 5; p.domain = null; assert.equal(E.heroPower(g, 0).cost, 2);
 });
 test('Gojo: Blue pulls the neighbours in, Red also strikes the Hero (even on an empty board)', () => {
   const g = game(), [a, b, c] = [put(g, 1), put(g, 1), put(g, 1)]; cast(g, 'jjk_blue', M(b)); assert.deepEqual([a.hp, b.hp, c.hp], [19, 17, 19]);
@@ -120,9 +134,9 @@ test('Sukuna: Domain Amplification silences, tears Divine Shield and Infinity, t
   o.infinityShield = true; cast(g, 'sk_domain_amp', H(1)); assert.deepEqual([o.hp, o.infinityShield], [28, false]);
 });
 test('Sukuna: Malevolent Shrine cuts now and at the end of the next 2 own turns, +1 per 2 Fingers', () => {
-  const g = suk(), foe = put(g, 1, { hp: 40, maxHp: 40 }), p = g.players[0]; p.fingers = 2; cast(g, 'sk_malevolent_shrine'); assert.deepEqual([foe.hp, g.players[1].hp, p.shrineTurns], [36, 26, 2]);
-  E.endTurn(g); assert.equal(foe.hp, 36, 'not on the turn it was cast'); E.endTurn(g); p.fingers = 4; E.endTurn(g); assert.deepEqual([foe.hp, p.shrineTurns], [31, 1]); E.endTurn(g); E.endTurn(g); assert.deepEqual([foe.hp, p.shrineTurns], [26, 0]); E.endTurn(g); E.endTurn(g); assert.equal(foe.hp, 26);
-  const h = suk(); h.players[0].shrineTurns = 1; h.players[1].hp = 3; E.endTurn(h); assert.deepEqual([h.over, h.winner, h.active], [true, 0, 0], 'an echo can win the duel');
+  const g = suk(), foe = put(g, 1, { hp: 40, maxHp: 40 }), p = g.players[0]; p.fingers = 2; cast(g, 'sk_malevolent_shrine'); assert.deepEqual([foe.hp, g.players[1].hp, p.domain.left], [36, 26, 2]);
+  E.endTurn(g); assert.equal(foe.hp, 36, 'not on the turn it was cast'); E.endTurn(g); p.fingers = 4; E.endTurn(g); assert.deepEqual([foe.hp, p.domain.left], [31, 1]); E.endTurn(g); E.endTurn(g); assert.deepEqual([foe.hp, p.domain], [26, null]); E.endTurn(g); E.endTurn(g); assert.equal(foe.hp, 26);
+  const h = suk(); h.players[0].domain = { id: 'shrine', barrier: 5, max: 5, left: 1, cast: -1, dmg: 3 }; h.players[1].hp = 3; E.endTurn(h); assert.deepEqual([h.over, h.winner, h.active], [true, 0, 0], 'an echo can win the duel');
 });
 test('Sukuna: the minions and the weapon do what they say', () => {
   let g = suk(), [a, b, c] = [put(g, 1), put(g, 1), put(g, 1)]; cast(g, 'sk_uraume', M(b)); assert.deepEqual([a.frozen, b.frozen, c.frozen], [true, true, true]);
@@ -154,7 +168,7 @@ test('AI self-play: 40 Gojo vs Sukuna matches finish, keep every limit, and both
     const flip = seed % 2, g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: flip ? 'curseking' : 'limitless', hero1: flip ? 'limitless' : 'curseking', seed: seed * 7919 }); g.ai0 = true;
     for (let t = 0; t < 120 && !g.over; t++) {
       const s = g.active; E.aiTurn(g, s); for (const e of g.events) if (e.type === 'play' && e.id) seen.add(e.id); g.events.length = 0;
-      for (const p of g.players) { assert.ok(p.sixEyes >= 0 && p.sixEyes <= 3 && p.fingers >= 0 && p.fingers <= 5 && p.shrineTurns >= 0 && p.shrineTurns <= 2 && p.guard === 0 && p.mana >= 0); assert.ok(p.board.length <= 7 && p.hand.length <= 10); }
+      for (const p of g.players) { assert.ok(p.sixEyes >= 0 && p.sixEyes <= 3 && p.fingers >= 0 && p.fingers <= 5 && (!p.domain || (p.domain.barrier > 0 && p.domain.left > 0)) && !(g.players[0].domain && g.players[1].domain) && p.guard === 0 && p.mana >= 0); assert.ok(p.board.length <= 7 && p.hand.length <= 10); }
       if (!g.over) assert.notEqual(g.active, s, 'the turn passed');
     }
     assert.ok(g.over, `seed ${seed} did not finish`); if (g.winner >= 0) wins[g.players[g.winner].heroId === 'limitless' ? 0 : 1]++;

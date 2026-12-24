@@ -16,7 +16,10 @@ export const GAME_RULES = {
   SIX_EYES_MAX: 3,          // Limitless (Gojo): charges
   SHADOW_SOULS_MAX: 10,     // Shadow Monarch (Sung Jinwoo)
   CURSED_FINGERS_MAX: 5,    // King of Curses (Sukuna)
-  SHRINE_ECHOES: 2,         // Malevolent Shrine repeats at the end of this many of your next turns
+  DOMAIN_TURNS: 2,          // a Domain lasts until the end of this many of its caster's next turns
+  DOMAIN_BARRIER: { void: 10, shrine: 12 },     // opened by its card. The Shrine needs no walls: it holds longer
+  DOMAIN_POWER_BARRIER: { void: 4, shrine: 7 }, // opened by the Hero Power, once per match
+  DOMAIN_CHARGE: 5,         // spells cast before that Hero Power awakens
   FINAL_LOOP_BASE: 6, // Return by Death - Final Loop: 6 + 1 per Memory spent this game ...
   FINAL_LOOP_CAP: 16, // ... capped at 16 damage
   TOWER_RUN_COOLDOWN_DAYS: 7 // Endless Tower: one weekly run (climb until you lose), 7 days counted from the run's start

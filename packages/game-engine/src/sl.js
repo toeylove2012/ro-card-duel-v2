@@ -77,4 +77,4 @@ export function slTurnEnd(g) { for (const P of g.players) for (const m of P.boar
 export const SL_POWERS = {
   jinwooArise({ g, side, p }) { const free = enemyDied(g, side), pay = !free && p.shadowSouls > 0; if (pay) gainSouls(g, side, -1); summonN(g, side, free || pay ? KNIGHT : INFANTRY, 1); }
 };
-export const powerBlocked = (g, side, pw) => !!pw.effect && pw.effect.kind === 'jinwooArise' && g.players[side].board.length >= MAX_BOARD; // no room: the Mana is not wasted
+export const powerBlocked = (g, side, pw) => g.players[side].burnout > 0 || !!pw.effect && pw.effect.kind === 'jinwooArise' && g.players[side].board.length >= MAX_BOARD; // no room: the Mana is not wasted

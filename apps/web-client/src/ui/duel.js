@@ -242,11 +242,20 @@ export function mountHub(root) {
   }
 
   // opts.newDeck: two ways to start a deck — the class's Starter Original (30/30, 1 click) or an empty deck
+  // the worlds the heroes come from, one page each. The signs are our own drawings
+  const WORLDS = [
+    { id: 'ro', name: 'Ragnarok', icon: '<path d="M4 3l9 9-2 2-9-9V3zM20 3h2v2l-9 9-2-2zM6.500 13.500l4 4-2 2-1.500-1.500L4 21l-1-1 3-3-1.500-1.500zM17.500 13.500l2 2L18 17l3 3-1 1-3-3-1.500 1.500-2-2z"/>' },
+    { id: 'rezero', name: 'Re:Zero', icon: '<path d="M12 4a8 8 0 1 1-7.700 5.800l1.900.6A6 6 0 1 0 12 6v3L7 5l5-4zM11 8h2v4l3 2-1 1.700-4-2.500z"/>' },
+    { id: 'jjk', name: 'Jujutsu Kaisen', icon: '<path d="M12 5c5 0 9 4 10.500 7C21 15 17 19 12 19S3 15 1.500 12C3 9 7 5 12 5zm0 2.200A4.800 4.800 0 1 0 12 16.800 4.800 4.800 0 0 0 12 7.200zm0 2.300 1 1.700 2 .1-1 1.700.9 1.700-2-.1-.9 1.700-1-1.700-2-.1 1-1.700-.9-1.700 2 .1z"/>' },
+    { id: 'sl', name: 'Solo Leveling', icon: '<path d="M3 3l4 5 5-3 5 3 4-5-1 8-3 2v3l-3 5-2-3-2 3-3-5v-3l-3-2zM8 11l3 2-2 1zM16 11l-3 2 2 1z"/>' }
+  ];
+  let lastWorld = 'ro';
   const PHONE = matchMedia('(orientation:landscape) and (max-height:520px)'); // same query as the phone block of the class picker in metaTheme.css
   function pickClass(cb, title, sel, onBack = hub, opts = {}) {
     setMetaRerender(() => { if (box.isConnected && box.querySelector('.cs-screen')) pickClass(cb, title, chosen, onBack, opts); });
-    const ids = Object.keys(HEROES).filter((k) => HEROES[k].selectable);
+    const all = Object.keys(HEROES).filter((k) => HEROES[k].selectable), facOf = (k) => HEROES[k].faction || 'ro', worlds = WORLDS.filter((w) => all.some((k) => facOf(k) === w.id));
     const st = store(), wins = st.classWins || {};
+    const world = sel && all.includes(sel) ? facOf(sel) : lastWorld, ids = all.filter((k) => facOf(k) === (worlds.some((w) => w.id === world) ? world : 'ro')); // one world at a time
     let chosen = sel && ids.includes(sel) ? sel : ids[0]; // one is always picked: the panel is never empty and the buttons always work
     const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
       return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
@@ -257,6 +266,8 @@ export function mountHub(root) {
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
       <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter">${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch">${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go">${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
+    { const bar = document.createElement('div'); bar.className = 'cs-facs'; bar.setAttribute('role', 'tablist'); bar.innerHTML = worlds.map((w) => `<button type="button" role="tab" class="cs-fac${facOf(chosen) === w.id ? ' on' : ''}" data-fac="${w.id}" aria-selected="${facOf(chosen) === w.id}" title="${w.name}" aria-label="${w.name}"><svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg><span>${w.name}</span></button>`).join('');
+      box.querySelector('.cs-screen').firstElementChild.after(bar); bar.querySelectorAll('.cs-fac').forEach((b) => (b.onclick = () => { if (b.classList.contains('on')) return; lastWorld = b.dataset.fac; pickClass(cb, title, all.find((k) => facOf(k) === b.dataset.fac), onBack, opts); })); }
     const detail = (id) => {
       const el = box.querySelector('#csDetail');
       const h = HEROES[id], pw = h.power || {}, w = wins[id] || 0, m = masteryOf(w);

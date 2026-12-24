@@ -28,7 +28,7 @@ test('live numbers: what the card says is what the spell deals', () => {
 test('live numbers: every number is found in the English and the Thai text', () => {
   const g = game(); minion(g, 0, { spellDmg: 40 }); g.players[0].totalMemorySpent = 40;
   const missing = [];
-  const defs = [...Object.entries(CARDS), ...Object.entries(HEROES).flatMap(([k, h]) => [h.power, h.phase2Power].filter(Boolean).map((p) => ['power ' + k, { ...p, type: 'power' }]))];
+  const defs = [...Object.entries(CARDS), ...Object.entries(HEROES).flatMap(([k, h]) => [h.power, h.phase2Power, h.domainPower].filter(Boolean).map((p) => ['power ' + k, { ...p, type: 'power' }]))];
   for (const [id, d] of defs) {
     const nums = E.liveNumbers(g, 0, d); if (!nums.length) continue;
     for (const [lang, txt] of [['EN', d.text || ''], ['TH', (setLangRaw('th'), d.textTH || thCardText(d.text || ''))]]) {
@@ -61,7 +61,7 @@ test('hand buff: the enemy event does not say which cards', () => {
 });
 
 // ---------- line breaks: runs over every card and Hero Power, so a new card is checked by itself ----------
-const thaiTexts = () => { setLangRaw('th'); const t = [...Object.entries(CARDS).map(([k, d]) => [k, d.textTH || thCardText(d.text || '')]), ...Object.entries(HEROES).flatMap(([k, h]) => [h.power, h.phase2Power].filter(Boolean).map((p) => [k, p.textTH || thCardText(p.text || '')])), ...Object.entries(TH_KEYWORDS || {}).map(([k, v]) => [k, v.join(' ')])]; setLangRaw('en'); return t; };
+const thaiTexts = () => { setLangRaw('th'); const t = [...Object.entries(CARDS).map(([k, d]) => [k, d.textTH || thCardText(d.text || '')]), ...Object.entries(HEROES).flatMap(([k, h]) => [h.power, h.phase2Power, h.domainPower].filter(Boolean).map((p) => [k, p.textTH || thCardText(p.text || '')])), ...Object.entries(TH_KEYWORDS || {}).map(([k, v]) => [k, v.join(' ')])]; setLangRaw('en'); return t; };
 test('line breaks: no Thai word is cut in half, and the text itself is unchanged', () => {
   const bad = [];
   for (const [id, t] of thaiTexts()) {

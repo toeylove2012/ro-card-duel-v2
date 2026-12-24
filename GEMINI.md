@@ -240,3 +240,15 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2an. The scenery breaks and is mended
 - `classic/stage/wreck.js` (show only, the engine knows nothing of it): damage 5+ or a sweep for 2+ breaks one prop, 8+ or a sweep for 4+ breaks all, 3-4 rattles them. Two `turn` events later a crew of Porings mends one prop at a time; poked they drop the hammer, a new heavy blow drives them off until next turn. Nothing waits for it.
 - Props per board in `PROPS` (Prontera only so far; `phone: false` = not shown on phones). A new board needs its own broken pictures and its own crew. Pictures are cut by `tools/make_wreck_art.py`; the broken fountain is a repaint of the board's own corner, so it must be made again if that board picture changes.
+
+## 2ao. Domain Expansion (`packages/game-engine/src/domain.js`)
+- `p.domain = { id: 'void' | 'shrine', barrier, max, left, cast, dmg }`, stays open for `DOMAIN_TURNS`. Always replace the object, never change it in place: the AI thinks on copies that share it.
+- Everybody can play with it: damage the caster's Hero takes from the enemy comes off the Barrier. At 0 it breaks: the breaker draws a card, the caster has no Hero Power on its next turn (`p.burnout`).
+- Only one Domain at a time. A second one clashes: the lower Barrier is taken off the higher one, which stays open.
+- Unlimited Void: enemy cards cost (1) more, its strongest minion is Frozen each turn. Malevolent Shrine: cuts every enemy when it opens and again at each of the caster's turn ends.
+- Opened by the card, or once per match by the Hero Power (`domainPower` in heroes.json) after `DOMAIN_CHARGE` = 5 spells. Barriers are in rules.js. Domain Amplification takes 4 off an enemy Barrier.
+- Events `domain`, `barrier`, `clash`; the plaque and the board change are in `classic/stage/domain.js`.
+- Win rates measured for these two only (Gojo about 52 %, Sukuna about 48 %). The full table and the bosses have NOT been measured since this change: do it with the next balance pass.
+
+## 2ap. Class picker by world
+- `WORLDS` in `ui/duel.js` (RO, Re:Zero, Jujutsu, Solo Leveling): small tabs, one world at a time, the last one is remembered. A new faction needs an entry there or its Heroes cannot be picked.
