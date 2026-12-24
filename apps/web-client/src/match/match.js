@@ -11,7 +11,9 @@ import { onLang } from '../classic/i18n.js';
 import { loadEcon, recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
 import { HEROES, L, asset, artOf, esc, portrait, patchStore } from './shared.js';
 import { SFX, isMuted, isBgmOn, bgmPlay, primeAudio } from './sound.js';
-import { preloadImages, relatedIds } from './images.js';
+import { holdMatch, loadOne, preloadImages, releaseMatch } from './images.js';
+import { matchLoadout, runLoadout } from './loadout.js';
+import { skinImages } from '../classic/cardSkin.js';
 import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
 import { mountInput } from './input.js';
@@ -44,20 +46,16 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
   { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
-  // Pictures, in the order the match needs them. The VS opening hides the first group: this board, both heroes, both hands. Then both decks,
-  // then every token / related card either deck can create. The reveal of an enemy card still waits for its own picture (stage/playback.js).
+  // Pictures: only what this match can show (loadout.js), in the order it needs them. The VS opening stays until the board, both heroes, both
+  // hands and both decks are ready; tokens and Job Cards follow while the Mulligan is open.
   let qaBoard = null; try { qaBoard = localStorage.getItem('ro_qa_board'); } catch {}
   const board = pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qaBoard }), arts = (l) => l.map((c) => artOf(cards[c.id] || {})), [me, foe] = g.players;
-  const restOfArt = () => {
-    if (st.gone) return;
-    const ids = new Set(), both = [...g.players[1].hand, ...g.players[1].deck, ...g.players[0].hand, ...g.players[0].deck].map((c) => c.id); // yours last = kept longest by the image cache
-    for (const id of both) { ids.add(id); if (cards[id]) relatedIds(cards[id], cards, ids); }
-    for (const id of [...ids]) if (cards[id]) relatedIds(cards[id], cards, ids); // one more level (a token's own token)
-    for (const id of [...ids]) { const q = cards[id] && g.quests[cards[id].questId]; if (q) for (const k of [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)]) if (k) { ids.add(E.jobCardId(k)); if (q.reward && q.reward.token) ids.add(q.reward.token); } } // the Job Cards a quest shows on hover
-    preloadImages([...ids].map((id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }), 20000); // a Job Card shows its class portrait
-  };
-  preloadImages([asset(boardUrl(manifest, board)), portrait(mine), portrait(opp), ...arts(me.hand), ...arts(foe.hand)], 1800, true)
-    .then(() => { st.mullReady = true; if (!st.gone) render(); const a = arts(me.deck).reverse(), b = arts(foe.deck).reverse(); return preloadImages(a.flatMap((x, i) => [x, b[i]]).concat(b.slice(a.length)), 6000); }).then(restOfArt); // in the order they will be drawn
+  const picOf = (id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }, once = (l) => [...new Set(l.filter(Boolean))]; // a Job Card shows its class portrait
+  const ids = (l) => l.map((c) => c.id), plan = matchLoadout({ decks: [ids(me.deck).reverse(), ids(foe.deck).reverse()], hands: [ids(me.hand), ids(foe.hand)], cards, quests: g.quests, jobCardId: E.jobCardId });
+  const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback.webp'), ...skinImages(asset), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
+  const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once(plan.made.map(picOf)).filter((u) => !must.includes(u) && !deckPics.includes(u));
+  holdMatch([...must, ...deckPics, ...rest]); const loading = runLoadout({ must, deck: deckPics, rest }, (u) => loadOne(u));
+  loading.ready.then(() => { st.mullReady = true; if (!st.gone) render(); });
   // cards the opponent holds (also those made during the match) and both next draws: their pictures go first, so nothing is ever turned over black
   let held = ''; const soon = () => { const l = [...foe.hand, ...foe.deck.slice(-2), ...me.hand, ...me.deck.slice(-2)], k = l.map((c) => c.id).join(); if (k !== held) { held = k; preloadImages(arts(l), 0, true); } };
   goLandscape(); document.body.classList.add('in-duel');
@@ -85,7 +83,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, g: E.saveGame(g) }); }
   if (!coachT) claimMatch();
   const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
-  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;
@@ -118,7 +116,8 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   M.turns.startTimer();
   render(); save();
   const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });
-  if (st.intro) S.playIntro({ me: hero(mine), foe: hero(opp), first: g.active }).then(() => { st.intro = false; st.dealt = 0; if (!st.gone) render(); });
-  if (resume && !st.mull) M.turns.goOn(); else if (st.auto && !st.mull) M.turns.autoLoop();
+  const go = () => { if (st.gone) return; if (resume && !st.mull) M.turns.goOn(); else if (st.auto && !st.mull) M.turns.autoLoop(); };
+  if (st.intro) { S.playIntro({ me: hero(mine), foe: hero(opp), first: g.active, loading }).then(() => { st.intro = false; st.dealt = 0; if (!st.gone) render(); }); go(); }
+  else { st.intro = true; S.waitLoading(loading).then(() => { st.intro = false; if (!st.gone) render(); go(); }); } // AUTO, or a match that is continued: no opening, but no half-loaded board either
   return true;
 }

@@ -124,3 +124,33 @@ test('every sign a minion wears has a drawing and a definition in both languages
   for (const k of [...worn, 'taunt', 'shield', 'reborn', 'stealth', 'elusive', 'windfury', 'freeze', 'frozen']) { const key = k === 'piercing' ? 'pierce' : k; assert.ok(S.SIGNS[k].startsWith('data:image/svg+xml,'), k); for (const th of [false, true]) assert.equal((KW.kwOf(key, th) || []).length, 2, `${k} ${th}`); assert.ok(KW.kwTip(key).includes('kw-sign'), k); }
   const full = { dr: {}, lifesteal: true, poison: true, cleave: true, counter: 2, windfury: true, shield: true, reborn: true }, row = S.charmRow(full, {}); assert.deepEqual([row.show, row.more], [['poison', 'deathrattle'], 3]); assert.equal(S.mainAura(full), 'shield'); assert.equal(S.mainAura({ ...full, frozen: true }), 'frozen'); // never more than two charms and one full aura
 });
+
+// ---------- the last blow (classic/finishers.js, fx/finish.js) ----------
+test('every card can end a match in its own manner: each way, motion and element leads to a fall that exists', async () => {
+  const F = await import(new URL('src/classic/finishers.js', client)), FX = await import(new URL('src/classic/fx/finish.js', client)), known = Object.keys(F.FINISH), src = fs.readFileSync(new URL('src/classic/fx/finish.js', client), 'utf8');
+  for (const way of new Set(Object.values(ME.MELEE))) assert.ok(way in F.BY_WAY, way);
+  for (const [id, d] of Object.entries(D.CARDS)) for (const s of [H.strikeOf({ ...d, id }), H.aimOf(id)]) if (s && s[1]) assert.ok(s[1] in F.BY_STRIKE, `${id}: ${s[1]}`);
+  for (const k of [...Object.values(F.BY_WAY), ...Object.values(F.BY_STRIKE), ...Object.values(F.BY_STYLE)]) if (k) assert.ok(known.includes(k), k); for (const [k, n] of Object.entries(F.FINISH)) assert.ok(n.length === 2 && new RegExp(`^ {4}${k}\\(\\{`, 'm').test(src), k);
+  assert.equal(F.finishOf({ way: 'cut' }), 'split'); assert.equal(F.finishOf({ way: 'elem', style: 'ice' }), 'frozen'); assert.equal(F.finishOf({ strike: ['fire', 'fuga'], style: 'fire' }), 'burn'); assert.equal(F.finishOf(), 'shatter');
+  const area = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, list = FX.sliced([[[50, 50], [1, 0.3]], [[40, 60], [-0.2, 1]], [[70, 20], [1, 1]]]); assert.ok(list.length > 4 && Math.abs(list.reduce((s, q) => s + area(q.pts), 0) - 10000) < 1e-6); // the pieces are the whole portrait, no more and no less
+});
+test('the last blow is the hit that takes the loser to 0, whatever comes after it', async () => {
+  const { lastBlow } = await import(new URL('src/classic/finishers.js', client)), hit = (side, hp, kind = 'hero') => ({ type: 'dmg', ref: { kind, side }, amt: 3, hp });
+  const evs = [hit(1, 4), hit(0, 0, 'minion'), hit(1, 0), hit(1, 0), { type: 'die' }, { type: 'over', winner: 0 }]; assert.equal(lastBlow(evs), evs[2]); assert.equal(lastBlow([hit(1, 0), { type: 'over', winner: -1 }]), null); assert.equal(lastBlow([hit(1, 0)]), null);
+});
+
+// ---------- only the pictures of this match (match/loadout.js) ----------
+test('a match asks for its own cards and what they can make, each once, and nothing else', async () => {
+  const L = await import(new URL('src/match/loadout.js', client)), starters = Object.keys(D.HEROES).filter((h) => D.HEROES[h].deck);
+  let most = 0; for (const a of starters) for (const b of starters) {
+    const g = E.createGame({ cards: D.CARDS, heroes: D.HEROES, quests: D.QUESTS, kafra: D.KAFRA_POOLS, hero0: a, hero1: b, seed: 5 }), ids = (l) => l.map((c) => c.id), hands = g.players.map((p) => ids(p.hand)), p = L.matchLoadout({ decks: g.players.map((q) => ids(q.deck)), hands, cards: g.cards, quests: g.quests, jobCardId: E.jobCardId }), all = [...p.first, ...p.deck, ...p.made];
+    assert.equal(new Set(all).size, all.length); for (const q of g.players) for (const id of [...ids(q.hand), ...ids(q.deck)]) assert.ok(p.first.includes(id) || p.deck.includes(id), id); for (const id of hands.flat()) assert.ok(p.first.includes(id)); most = Math.max(most, all.length);
+  }
+  assert.ok(most < 110, `at most ${most} of ${Object.keys(D.CARDS).length} cards`);
+});
+test('the board opens when both decks are in; a slow or dead line cannot hold it for ever', async () => {
+  const { runLoadout } = await import(new URL('src/match/loadout.js', client)), tick = () => new Promise((r) => setImmediate(r)), got = [], later = [], load = (u) => new Promise((r) => { got.push(u); later.push(r); }), timers = [], wait = (ms) => new Promise((r) => timers.push([ms, r]));
+  let open = false; const run = runLoadout({ must: ['a', 'b'], deck: ['c'], rest: ['d'] }, load, { soft: 5, hard: 14, wait }); run.ready.then(() => { open = true; });
+  assert.deepEqual(got, ['a', 'b']); later.splice(0).forEach((r) => r()); await tick(); await tick(); assert.deepEqual([got.join(''), open], ['abc', false]); assert.ok(Math.abs(run.progress() - 2 / 3) < 1e-9); later.splice(0).forEach((r) => r()); await tick(); await tick(); assert.deepEqual([open, run.progress(), got.at(-1)], [true, 1, 'd']);
+  let late = false; const slow = runLoadout({ must: ['a'], deck: [], rest: [] }, () => new Promise(() => {}), { soft: 5, hard: 14, wait }); slow.ready.then(() => { late = true; }); timers.find(([ms], i) => ms === 14 && i > 0 && timers[i][1])[1](); await tick(); timers.filter(([ms]) => ms === 14).at(-1)[1](); await tick(); await tick(); assert.equal(late, true);
+});

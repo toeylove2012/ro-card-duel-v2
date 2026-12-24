@@ -18,6 +18,7 @@ import { mountHistory } from './stage/history.js';
 import { mountCorpses } from './stage/corpses.js';
 import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
+import { mountFinish } from './stage/finish.js';
 import { mountBoardToys } from './stage/boardToys.js';
 import { startCardTilt } from './stage/cardTilt.js';
 import { mountRope } from './stage/rope.js';
@@ -111,7 +112,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   let MASTERY = { golden: false };
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   // camera punch-in towards a point (separate `scale` property, so it never fights the shake's transform)
-  const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm()) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
+  const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm() || V.closeUp) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
   const VFX = createVFX({ asset, $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
   // impact frame: for one beat the board turns to stark black and white while the effect keeps its colour (heavy blows only)
   function impactFrame(p, ms = 85, lines = false) {
@@ -216,7 +217,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const cls = ['hero', 'tier-' + (h.tier || 1)];
     if (o === 0 && MASTERY.golden) cls.push('golden-hero');
     if (isT(st, { side: o, kind: 'hero' })) cls.push('targetable');
-    if (now.hp <= 0) cls.push('dead');
+    if (now.hp <= 0) cls.push('dead'); if (V.fallen === o) cls.push('fallen');
     if (P.enraged) cls.push('enraged'); if (P.quest && quests[P.quest.id]) cls.push('has-quest');
     if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
     const tierLabel = h.className ? U(h.className, h.classNameTH || h.className) : h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
@@ -658,10 +659,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     floatText, handFace, heroPt, lunge, lungeBack, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
-  const playIntro = mountIntro(X);
+  const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
+  Object.assign(X, { calm }); Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);
@@ -674,5 +676,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- teardown ----------
   function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n) => fuse(n), playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n) => fuse(n), waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

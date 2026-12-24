@@ -151,12 +151,13 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 v_uv; varying vec3 v_m;                 // v_uv: place in the portrait (0..1) · v_m: distance to the broken edge, light on this piece, alpha
-uniform sampler2D u_t; uniform vec4 u_tone; uniform vec3 u_glow, u_rim; uniform float u_box;
+uniform sampler2D u_t; uniform vec4 u_tone; uniform vec3 u_glow, u_rim; uniform float u_box; uniform sampler2D u_n; uniform vec3 u_eat; // u_eat: how far it is eaten (0..1) and from which side
 void main(){
   vec2 p = v_uv * 2.0 - 1.0; float d = u_box > 0.5 ? max(abs(p.x), abs(p.y)) : length(p); if (d > 1.0) discard;
   vec3 c = texture2D(u_t, (v_uv - 0.5) / 0.91 + 0.5).rgb; c = mix(u_rim * (1.15 - 0.5 * p.y), c, step(d, 0.91));
   c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), u_tone.w) * u_tone.rgb * v_m.y;
   c += u_glow * smoothstep(0.80, 1.0, v_m.x);        // the fresh edge still burns / frosts / glows
+  if (u_eat.x > 0.0) { float f = (dot(p, u_eat.yz) * 0.5 + 0.5) * 0.72 + texture2D(u_n, p * 0.32).r * 0.34 + texture2D(u_n, p * 0.9).g * 0.16 - u_eat.x * 1.24; if (f < 0.0) discard; c = mix(c * 0.25, c, smoothstep(0.0, 0.16, f)) + u_glow * smoothstep(0.075, 0.0, f); } // it dissolves, the edge glows
   gl_FragColor = vec4(min(c, 1.0) * v_m.z, v_m.z);
 }`;
 // how a portrait looks at the moment it breaks: colour, how grey, colour of the broken edges
@@ -227,7 +228,7 @@ export function createGL(canvas) {
     portraits.clear(); bursts.length = 0; bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, dataP.byteLength, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     progP = gl.createProgram(); gl.attachShader(progP, sh(gl.VERTEX_SHADER, VERT_P)); gl.attachShader(progP, sh(gl.FRAGMENT_SHADER, FRAG_P)); ['a_pos', 'a_uv', 'a_m'].forEach((n, i) => gl.bindAttribLocation(progP, i, n)); gl.linkProgram(progP);
     if (!gl.getProgramParameter(progP, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(progP));
-    P = {}; for (const n of ['t', 'tone', 'glow', 'rim', 'box']) P[n] = gl.getUniformLocation(progP, 'u_' + n); gl.useProgram(progP); gl.uniform1i(P.t, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.useProgram(prog); // (empty draw: compiled now, not at the first death)
+    P = {}; for (const n of ['t', 'tone', 'glow', 'rim', 'box', 'n', 'eat']) P[n] = gl.getUniformLocation(progP, 'u_' + n); gl.useProgram(progP); gl.uniform1i(P.t, 1); gl.uniform1i(P.n, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.useProgram(prog); // (empty draw: compiled now, not at the first death)
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); resize();
     gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); gl.clear(gl.COLOR_BUFFER_BIT); // an empty first draw: drivers finish compiling here, not on the first spell
     return true;
@@ -282,9 +283,35 @@ export function createGL(canvas) {
     }) });
     return true;
   }
+  // a Hero's portrait falling (fx/finish.js): the same picture, larger, with its own movement per piece. pieces: [{ pts in % of the w x h frame, x, y }]
+  let shrinkH = null;
+  function heroTex(img, w, h) {
+    const key = (img.currentSrc || img.src) + '#hero'; let t = portraits.get(key); if (t) return t; if (!img.complete || !img.naturalWidth) return null;
+    if (!shrinkH) { const c = document.createElement('canvas'); c.width = 256; c.height = 272; shrinkH = c.getContext('2d', { willReadFrequently: true }); }
+    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh2 = h / k; shrinkH.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh2) * 0.32, sw, sh2, 0, 0, 256, 272); // cropped like .hero-frame img
+    t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, shrinkH.canvas);
+    for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    gl.activeTexture(gl.TEXTURE0); portraits.set(key, t); return t;
+  }
+  const prepareHero = (img, w, h) => { if (!good || lost || !img) return false; try { return !!heroTex(img, w, h); } catch { return false; } };
+  function finishPortrait(img, { x, y, w, h, dur, pieces, act, tone, eat }) {
+    const tex = prepareHero(img, w, h) && heroTex(img, w, h); if (!tex) return false;
+    bursts.push({ tex, x, y, w, h, t: 0, dur, pieces, act, tone, eat }); return true;
+  }
+  function drawFall(b) {
+    const t = Math.min(1, b.t / b.dur), T = b.tone(t), e = b.eat ? b.eat(t) : [0, 0, 0]; let o = 0;
+    b.pieces.forEach((q, i) => {
+      const n = q.pts.length; if (o + n * 21 > dataP.length) return; const m = b.act(t, q, i), a = m.a ?? 1; if (a <= 0) return; const s = m.s ?? 1, sx = (m.sx ?? 1) * s, sy = (m.sy ?? 1) * s, c = Math.cos(m.r), sn = Math.sin(m.r), ox = b.x + ((q.x - 50) / 100) * b.w + m.x, oy = b.y + ((q.y - 50) / 100) * b.h + m.y, light = 0.8 + 0.2 * Math.abs(m.sx ?? 1);
+      const put = (px, py, edge) => { const lx = ((px - q.x) / 100) * b.w * sx, ly = ((py - q.y) / 100) * b.h * sy; dataP[o++] = ox + lx * c - ly * sn; dataP[o++] = oy + lx * sn + ly * c; dataP[o++] = px / 100; dataP[o++] = py / 100; dataP[o++] = edge; dataP[o++] = light; dataP[o++] = a; };
+      const one = b.pieces.length === 1 ? 0 : 1; for (let k = 0; k < n; k++) { const A = q.pts[k], B = q.pts[(k + 1) % n]; put(q.x, q.y, 0); put(A[0], A[1], one); put(B[0], B[1], one); }
+    });
+    gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform4f(P.tone, ...T.mul, T.gray); gl.uniform3f(P.glow, ...T.glow); gl.uniform3f(P.rim, ...RIMS.gold); gl.uniform1f(P.box, 0); gl.uniform3f(P.eat, ...e);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, dataP.subarray(0, o)); gl.drawArrays(gl.TRIANGLES, 0, o / 7); gl.uniform3f(P.eat, 0, 0, 0);
+  }
   function drawBursts() {
     gl.useProgram(progP); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); [2, 2, 3].reduce((off, c, i) => { gl.vertexAttribPointer(i, c, gl.FLOAT, false, 28, off * 4); return off + c; }, 0); gl.disableVertexAttribArray(3); gl.activeTexture(gl.TEXTURE1);
     for (const b of bursts) {
+      if (b.act) { drawFall(b); continue; }
       const t = Math.min(1, b.t / b.dur), out = 1 - (1 - t) ** 2, al = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4; let o = 0;
       for (const p of b.pieces) {
         const { q } = p, s = (1 - (1 - p.end) * t) * b.k, c = Math.cos(p.r * t), sn = Math.sin(p.r * t), fl = Math.cos(p.flip * t), light = 0.72 + 0.34 * Math.abs(fl), n = q.pts.length; if (o + n * 21 > dataP.length) break;
@@ -360,5 +387,5 @@ export function createGL(canvas) {
     else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
   function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { hitstop, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  return { hitstop, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

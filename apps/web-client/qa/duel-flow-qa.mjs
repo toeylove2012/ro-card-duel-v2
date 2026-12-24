@@ -131,6 +131,19 @@ await start();
   await page.click('#mullOk'); await idle(); await page.evaluate(() => { window.__old = __T.g; __T.st.auto = true; homeBtn.click(); __T.g.players[1].hp = 0; __T.g.over = true; __T.g.winner = 0; __T.g.events.push({ type: 'over', winner: 0 }); __T.afterAction(); });
   await page.waitForTimeout(9000); const held = await page.evaluate(() => __T.g === __old && !!document.querySelector('#metaModal')); await page.click('[data-out]'); await page.waitForSelector('#bDuel'); const r = await run();
   check('Weekly Run: AUTO waits for the open leave window; leaving after the win keeps the run', held && r.active && r.wins === 5 && r.boss !== 'boss_eddga', { held, ...r }); }
+
+// 13. the last blow: slow motion and close-up, the loser's portrait falls the way it was struck, and everything goes back to normal
+for (const [how, kind] of [['cut', 'split'], ['spell', 'zap']]) { await start(); const r = await page.evaluate(async (how) => { const T = __T, g = T.g; g.players[1].hp = 1; if (how === 'cut') { const m = Q.put(0, 'rz_reinhard'); T.render(); T.st.snap = T.S.snapshot(g); g.events.length = 0; T.E.attack(g, 0, Q.ref(m), Q.hero(1)); T.afterAction(); } else { T.render(); T.st.snap = T.S.snapshot(g); g.events.length = 0; Q.play('mg_light_b', Q.hero(1)); }
+    let bars = false; const t0 = performance.now(); while (!T.st.presented && performance.now() - t0 < 12000) { bars = bars || document.querySelector('#stage').classList.contains('finishing'); await new Promise((r) => setTimeout(r, 40)); } await new Promise((r) => setTimeout(r, 700));
+    return { bars, ms: Math.round(performance.now() - t0), fallen: !!document.querySelector('#hero-1.fallen'), left: document.querySelector('#stage').classList.contains('finishing'), scale: getComputedStyle(document.querySelector('#shaker')).scale, over: T.st.presented }; }, how);
+  check(`last blow (${kind}): plays, ends, and the board is itself again`, r.over && r.bars && !r.left && r.scale === 'none' && r.ms < 9000, r); }
+
+// 14. a slow line that loses the first request of every picture: the VS screen waits, and the board opens complete
+{ const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }), p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); await p.goto(URL); await p.waitForSelector('#bDuel');
+  await p.click('#bDuel'); await p.waitForTimeout(600); await p.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await p.waitForTimeout(200);
+  const seen = new Set(), asked = new Set(); await p.route(/\/assets\/.*\.webp/, async (r) => { const u = r.request().url(); asked.add(u); if (!seen.has(u)) { seen.add(u); return r.abort(); } await new Promise((x) => setTimeout(x, 250)); return r.continue(); });
+  await p.evaluate(() => document.getElementById('hpPlay').click()); const bar = await p.waitForSelector('#matchIntro.loading', { timeout: 8000 }).then(() => true, () => false); await p.waitForFunction(() => !document.querySelector('#matchIntro'), null, { timeout: 20000 });
+  const bad = await p.evaluate(() => [...document.querySelectorAll('#stage img, #clsModal img')].filter((i) => i.getAttribute('src') && i.offsetWidth && !(i.complete && i.naturalWidth)).map((i) => i.src.split('/').pop())); check('slow line: the VS screen waits and nothing on the board is missing', bar && !bad.length, { bar, bad: bad.slice(0, 6), files: asked.size }); await ctx.close(); }
 check('no page errors', errors.length === 0, errors.slice(0, 5));
 await browser.close();
 notes.forEach((n) => console.log('  ok  ' + n)); failures.forEach((f) => console.log('FAIL  ' + f));

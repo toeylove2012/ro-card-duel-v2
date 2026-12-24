@@ -4,6 +4,7 @@
 import { K, SPR, WIPE, EXTRA } from './gl.js';
 import { createRoSkills } from './ro.js';
 import { createTechniques } from './jjk.js';
+import { createFinish } from './finish.js';
 import { createStrikes } from './strikes.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -282,6 +283,7 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
     else { light(x, y, 280, 'ice', 0.6, 0.5); crystals(x, y, 9, 'frost', { speed: 220 }); stars(x, y, 16, 'ice', { r: 54 }); add(K.ring, x, y, { w: 40, grow: 2.6, q: 0.08, pal: 'ice', life: 0.45, add: 0.6 }); }
   }
 
-  const api = { toy, signature: roSkills.aura, hitstop: G.hitstop, ultBurst: (kind, pts) => roSkills.burst(kind, pts, G.hitstop), roSprites: (asset) => { G.loadSheet('ro', asset('/assets/vfx/vfx_ro_atlas.webp')); G.loadSheet('moves', asset('/assets/vfx/vfx_moves_atlas.webp')); }, extraSprites: (asset) => G.loadExtra(EXTRA.map((n) => asset(`/assets/vfx/${n}.webp`))), wheel: (p) => ok(p) && tech.wheel(p), mote: (p, pal) => ok(p) && tech.mote(p, pal), infinity: (p, on) => ok(p) && tech.infinity(p, on), melee: (kind, p, from, k, style) => ok(p) && strikes.melee(kind, p, from, k, G2(style)), blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
+  const finish = createFinish({ G, kit: tech.kit, add, run, after, times, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade, flame, arc, sprite, impact, iceBurst: strikes.iceBurst });
+  const api = { finish: finish.fall, toy, signature: roSkills.aura, hitstop: G.hitstop, ultBurst: (kind, pts) => roSkills.burst(kind, pts, G.hitstop), roSprites: (asset) => { G.loadSheet('ro', asset('/assets/vfx/vfx_ro_atlas.webp')); G.loadSheet('moves', asset('/assets/vfx/vfx_moves_atlas.webp')); }, extraSprites: (asset) => G.loadExtra(EXTRA.map((n) => asset(`/assets/vfx/${n}.webp`))), wheel: (p) => ok(p) && tech.wheel(p), mote: (p, pal) => ok(p) && tech.mote(p, pal), infinity: (p, on) => ok(p) && tech.infinity(p, on), melee: (kind, p, from, k, style) => ok(p) && strikes.melee(kind, p, from, k, G2(style)), blunt: (p, k, style) => { if (ok(p)) { sfx('blow', k); const s = G2(style); strikes.blunt(p, k, s === 'arcane' ? 'physical' : s); } }, arrivalCharge: (p, style) => (ok(p) ? strikes.charge(p, G2(style)) : Promise.resolve()), castWindup, castProjectile, impact, hitSpark, castAoE, addSlash, land, enter, summonPop, legendSlam, deathPuff, shieldBreak, freezeBurst, silenceWave, poisonBurst, buffAura, secretPop, jobChange, lifesteal, weaponBreak, coinBurst, heroDefeat, critBurst, turnFlare, speedLines, camera: (p, k) => camera(p, k), realmShift };
   return api;
 }

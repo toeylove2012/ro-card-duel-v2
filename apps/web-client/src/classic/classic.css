@@ -1397,6 +1397,11 @@ button{font-family:inherit;cursor:pointer}
 /* === PACING: corpses, slow-mo trap, AI play reveal on the left, speed toggle === */
 #corpseLayer{position:absolute;inset:0;pointer-events:none;z-index:6}
 #corpseLayer .minion.corpse{pointer-events:none}
+/* the last blow (stage/finish.js) */
+.hero.fallen .hero-frame{opacity:0;transition:none}
+#stage.finishing::before,#stage.finishing::after{content:"";position:absolute;left:-30%;right:-30%;height:64px;background:#000;z-index:60;pointer-events:none;animation:finishBar .5s cubic-bezier(.2,.8,.2,1) both}
+#stage.finishing::before{top:0;--from:-100%}#stage.finishing::after{bottom:0;--from:100%}
+@keyframes finishBar{from{transform:translateY(var(--from))}to{transform:none}}
 #stage.slowmo #shaker{filter:saturate(.45) brightness(.78);transition:filter .25s}
 #reveal{left:250px;top:190px}
 #trapReveal{align-items:flex-start;padding-left:330px}
@@ -2149,6 +2154,11 @@ button{font-family:inherit;cursor:pointer}
 .mi-first{position:absolute;left:50%;top:calc(44% + clamp(58px,10vh,112px));transform:translate(-50%,10px);opacity:0;text-align:center;transition:opacity .15s,transform .15s;padding:10px 30px;border-radius:12px;background:#0e121ce8;border:1px solid #c99d56;box-shadow:0 10px 30px #000b}#matchIntro.said .mi-first{opacity:1;transform:translate(-50%,0)}
 .mi-first b{display:block;font:900 clamp(20px,3.4vh,34px) 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffe08a}.mi-first small{font:600 clamp(13px,2vh,17px) system-ui,'Noto Sans Thai',sans-serif;color:#e4d6bb}
 .mi-skip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:14px;color:#cbbd9f;font:600 14px system-ui,'Noto Sans Thai',sans-serif;text-shadow:0 1px 3px #000}
+/* the pictures of this match are on their way (match/loadout.js) */
+.mi-load{position:absolute;left:50%;bottom:max(26px,7vh);width:min(420px,58vw);height:8px;transform:translateX(-50%);border-radius:5px;background:#1a130a;border:1.5px solid #c99d56;opacity:0;transition:opacity .2s;pointer-events:none}
+.mi-load i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#c78b2c,#ffe9a8);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s linear}
+.mi-load b{position:absolute;left:0;right:0;bottom:16px;text-align:center;font:600 clamp(14px,2.2vh,18px) system-ui,'Noto Sans Thai',sans-serif;color:#ffe9b0;text-shadow:0 2px 4px #000}
+#matchIntro.loading .mi-load,#matchIntro.only-load .mi-load{opacity:1}#matchIntro.loading .mi-skip{opacity:0}.mi-load.done{opacity:0!important}
 /* the Mulligan cards are dealt from the deck side */
 #clsRoot #clsModal .mull-panel,#clsRoot #clsModal .predict-panel{overflow:visible} /* the cards fly in from outside the panel: no scrollbar for that moment */
 .mull-panel.deal .mrow>*{animation:mullDeal .42s cubic-bezier(.2,.85,.25,1) both}.mull-panel.deal .mrow>:nth-child(2){animation-delay:.07s}.mull-panel.deal .mrow>:nth-child(3){animation-delay:.14s}.mull-panel.deal .mrow>:nth-child(4){animation-delay:.21s}.mull-panel.deal .mrow>:nth-child(5){animation-delay:.28s}

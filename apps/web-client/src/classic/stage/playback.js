@@ -5,6 +5,7 @@ import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
 import { meleeOf } from '../melee.js';
+import { lastBlow } from '../finishers.js';
 import { FILM_OF, filmHero } from './film.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
@@ -23,7 +24,7 @@ export function mountPlayback(X) {
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other
@@ -78,6 +79,7 @@ export function mountPlayback(X) {
     let extraPt = null; // a unit a sweep must also pass through although it takes no damage of its own
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
     let outer = null; // the action a Deathrattle interrupted (its remaining hits keep their own origin)
+    const fatal = lastBlow(evs), fatalAt = fatal ? evs.indexOf(fatal) : -1; let how = null; // the hit that ends the match, and what struck it
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i]; V.doing = [e.type, e.id && cards[e.id] ? cards[e.id].name : '']; // read by the FPS meter
       if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides, strike } = outer); outer = null; }
@@ -162,10 +164,12 @@ export function mountPlayback(X) {
         const wId = aId || (snap.weapons && snap.weapons[e.from.side]) || null, aim = aEl && tEl ? H.aimOf(wId) : null; // a gun, a bow or a spell: it is shot, not carried over
         act((wId && cards[wId]) || null, true, aim && aim[0]); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
         if (aim) {
+          if (blow && blow === fatal) X.openFinish(fatal.ref.side);
           const at = centerOf(aEl), to = centerOf(tEl); await takeAim(aEl, to); await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null);
           if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
-          castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0] }; continue;
+          castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0], el: aim[0], shot: aim }; continue;
         }
+        if (blow && blow === fatal) X.openFinish(fatal.ref.side);
         const way = meleeOf(wId), home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow, !!(blow && e.to.kind === 'hero' && blow.hp !== undefined && blow.hp <= 0), way);
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
@@ -173,10 +177,12 @@ export function mountPlayback(X) {
         if (tp) { if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
         if (!gpu()) sfx.hit();
         if (lg) await pace(pow >= 6 ? 105 : 65); // hit-stop: hold the frame of impact so the blow has weight
-        lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt };
+        lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
       } else if (e.type === 'dmg') {
         // the attacker is still over its target: its own damage shows at its slot
         const tp = swing && swing.at && sameRef(e.ref, swing.ref) ? swing.at : ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
+        if (spellHit && fatal && (e === fatal || (hitMode === 'aoe' && aoeSides && fatalAt > i && fatalAt <= hitLast))) X.openFinish(fatal.ref.side);
+        if (e === fatal) how = spellHit ? { strike, style: castStyle, from } : swing ? { way: swing.way, strike: swing.shot, style: swing.el || swing.style, from: swing.at } : {};
         if (spellHit) { const fs = S.fxStats || (S.fxStats = { aoe: 0, proj: 0 }); if (hitMode === 'aoe') { if (aoeSides) fs.aoe++; } else fs.proj++; } // counted for QA
         if (spellHit && windup != null) { // the minion gathers itself, then lets go: it is the one doing this
           const el = $(`.minion[data-uid="${windup}"]`); windup = null;
@@ -185,6 +191,7 @@ export function mountPlayback(X) {
         if (spellHit && hitMode === 'aoe') { if (aoeSides) { const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { const shot = VFX.castProjectile(from, tp, castStyle, 0.62, strike), first = shots++ === 0; if (gpu()) await Promise.race([shot, pace(first ? 430 : 125)]); /* the first one may gather itself (a drawn bow, a circle): its number waits for contact */ else { await pace(140); VFX.hitSpark(tp, castStyle); } }
         else if (spellHit && tp) { await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (strike && strike[1] === 'roAsura' && e.amt >= 6) { impactFrame(tp, 110); VFX.hitstop && VFX.hitstop(75, 0.08); } if (!gpu()) VFX.hitSpark(tp, castStyle); }
+        if (e === fatal) X.landed();
         const weakTxt = e.weak ? `${e.adv ? `${ICON[e.adv.ae]}\u25B6${ICON[e.adv.te]} ` : ''}${U('WEAK!', 'แพ้ธาตุ!')} ${e.adv && e.adv.base === 1 ? '+1' : '\u00D71.5'}` : ''; // the reason stays readable on the hit itself
         const burst = !!(tp && !castStyle && e.amt >= 4 && VFX.critBurst);
         if (burst) { VFX.critBurst(tp, weakTxt || 'CRITICAL!', V.SPEED); sfx.crit && sfx.crit(); }
@@ -268,7 +275,7 @@ export function mountPlayback(X) {
         const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
       } else if (e.type === 'over') {
         refresh();
-        for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o);
+        for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o, how);
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'overheal') {

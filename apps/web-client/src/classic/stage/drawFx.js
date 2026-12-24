@@ -94,7 +94,8 @@ export function mountDrawFx(X) {
     } finally { el.remove(); }
   }
   // Hero defeated: shake + burst on the portrait before the result screen
-  async function animDefeat(side) {
+  async function animDefeat(side, how) {
+    if (X.playFinish && await X.playFinish(side, how)) return;
     const h = $(`#hero-${side} .hero-frame`); const p = heroPt(side);
     if (h && h.animate) h.animate([0, -12, 12, -9, 9, -5, 0].map((dx) => ({ transform: `translateX(${dx}px)`, filter: dx ? 'brightness(1.6) saturate(.4)' : 'none' })), { duration: 550 / V.SPEED });
     if (VFX.stats().gpu) { if (sfx.cue) ['shock', 'quake'].forEach((n) => sfx.cue(n, { delay: 0.46, jitter: 0 })); VFX.heroDefeat(p); await pace(500); VFX.critBurst(p, U('DEFEATED', 'พ่ายแพ้')); X.impactFrame(p, 130); await pace(700); return; }
