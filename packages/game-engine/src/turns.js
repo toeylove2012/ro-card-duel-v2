@@ -34,7 +34,7 @@ export function nextFatigue(g, side) { const n = g.players[side].fatigue + 1; re
 export function draw(g, side, silent) {
   const p = g.players[side];
   if (!p.deck.length) { const n = nextFatigue(g, side); p.fatigue++; note(g, `${p.name} is out of cards! Fatigue deals ${n} damage.`); emit(g, 'fatigue', { side, dmg: n }); withSource(g, null, () => dealDamage(g, R(side), n, null, {})); return null; }
-  const card = p.deck.pop();
+  const card = { ...p.deck.pop() }; // a card of its own from here on: the AI's copies of the game share the cards still in the deck (preview.js)
   if (p.hand.length >= MAX_HAND) { note(g, `${p.name}'s hand is full — ${g.cards[card.id].name} burned.`); emit(g, 'burn', { side, id: card.id }); return null; } // burned cards are shown to both players
   p.hand.push(card);
   if (!silent) emit(g, 'draw', side === 0 || g.human1 ? { side, id: card.id, uid: card.uid } : { side }); // the AI's card stays hidden (with two humans the server hides it per player)

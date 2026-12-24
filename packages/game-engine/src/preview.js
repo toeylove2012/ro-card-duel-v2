@@ -9,13 +9,18 @@ import { memoryActive } from './returner.js';
 // ---------- UI previews (pure: simulate on a throwaway copy, never mutate g) ----------
 // Hand-written copy (a JSON round trip per simulated action was the AI's main cost). Card data, quests and Deathrattle
 // definitions are never mutated, so they are shared.
-const copyAll = (a) => a.map((x) => ({ ...x }));
-function copyPlayer(p) {
-  return { ...p, deck: copyAll(p.deck), hand: copyAll(p.hand), board: copyAll(p.board), secrets: copyAll(p.secrets), graveyard: p.graveyard.slice(),
-    deadFriendlyHistory: p.deadFriendlyHistory.slice(), weapon: p.weapon && { ...p.weapon }, quest: p.quest && { ...p.quest } };
+// Every kind of object is copied at a line of its own: one line that sees cards, minions and players alike makes the engine's
+// fast copy give up, and the copies were half of the AI's time. The cards in the deck are shared: nothing changes one before it is
+// drawn, and draw() (turns.js) makes it a card of its own. A test holds the two together.
+const copyHand = (a) => a.map((x) => ({ ...x })), copyBoard = (a) => a.map((x) => ({ ...x })), copySecrets = (a) => a.map((x) => ({ ...x }));
+function fill(c, p) {
+  c.deck = p.deck.slice(); c.hand = copyHand(p.hand); c.board = copyBoard(p.board); c.secrets = copySecrets(p.secrets); c.graveyard = p.graveyard.slice(); c.deadFriendlyHistory = p.deadFriendlyHistory.slice();
+  if (p.weapon) c.weapon = { ...p.weapon }; if (p.quest) c.quest = { ...p.quest };
+  return c;
 }
+const copyMe = (p) => fill({ ...p }, p), copyFoe = (p) => fill({ ...p }, p);
 export function previewCopy(g, side, seed) {
-  const c = { ...g, players: g.players.map(copyPlayer), log: [], events: [], pending: g.pending && { ...g.pending }, pendingQ: g.pendingQ.map((x) => ({ ...x })) };
+  const c = { ...g }; c.players = [copyMe(g.players[0]), copyFoe(g.players[1])]; c.log = []; c.events = []; c.pending = g.pending && { ...g.pending }; c.pendingQ = g.pendingQ.map((x) => ({ ...x }));
   c.rng = createSeededRng(seed);
   c.players[foe(side)].secrets = []; // never leak hidden enemy traps through a preview
   // nor the order of either deck: only a card the player put on top with Predict is known

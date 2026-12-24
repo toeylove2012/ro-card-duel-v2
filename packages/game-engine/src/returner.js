@@ -79,11 +79,11 @@ export function aiPendingChoice(g) {
 export function applyPredict(g, side, uids, chosenIdx, hook = {}) {
   const p = g.players[side]; p.knownTop = null;
   const shown = uids.map((u) => p.deck.find((c) => c.uid === u)).filter(Boolean);
-  const chosen = chosenIdx >= 0 ? shown[chosenIdx] || shown[0] : null;
+  let chosen = chosenIdx >= 0 ? shown[chosenIdx] || shown[0] : null;
   if (shown.length) {
     p.deck = p.deck.filter((c) => !shown.includes(c));
     for (const c of shown) if (c !== chosen) p.deck.unshift(c);         // others -> bottom
-    if (chosen) { p.deck.push(chosen); p.knownTop = chosen.uid; }                                     // chosen -> top
+    if (chosen) { chosen = { ...chosen }; p.deck.push(chosen); p.knownTop = chosen.uid; }                                     // chosen -> top
   }
   emit(g, 'predict', { side, n: shown.length });
   switch (hook.kind) {
@@ -140,7 +140,7 @@ const RETURNER_EFFECTS = {
   roswaal({ g, side }) { draw(g, foe(side)); draw(g, side); draw(g, side); gainMemory(g, side, 1); },
   puck({ g, side, p, up, tm }) {
     if (tm) setFrozen(g, tm.m);
-    if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) (() => { const c = p.deck.splice(i, 1)[0]; p.hand.push(c); emit(g, 'draw', side === 0 || g.human1 ? { side, id: c.id, uid: c.uid } : { side }); })(); }
+    if (up && p.hand.length < MAX_HAND) { const i = p.deck.map((c, k) => k).filter((k) => (g.cards[p.deck[k].id] || {}).type === 'spell').pop(); if (i != null) (() => { const c = { ...p.deck.splice(i, 1)[0] }; p.hand.push(c); emit(g, 'draw', side === 0 || g.human1 ? { side, id: c.id, uid: c.uid } : { side }); })(); }
   },
   cor_leonis({ g, side, up, tm, buff }) { heal(g, R(side), 5, side); if (up && tm && tm.side === side) { buff(tm.m, 2, 2); tm.m.lifesteal = true; } },
   crossroads({ g, side, p }) {
