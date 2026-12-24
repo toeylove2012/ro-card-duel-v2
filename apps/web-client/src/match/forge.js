@@ -63,7 +63,8 @@ export function mountForge(M) {
     const f = st.forge; if (!f || f.busy) return;
     const P = g.players[0], idx = P.hand.indexOf(f.inst); if (idx < 0) return;
     const cost = f.enriched ? 2 : 1; if (P.mana < cost || g.active !== 0) return;
-    const r = E.doRefine(g, 0, idx, f.enriched); if (!r) return;
+    const r = E.doRefine(g, 0, idx, f.enriched); if (!r) return; M.save(); // the roll counts, even if the page closes during its animation
+   
     f.busy = true; f.fx = ''; render();
     const $ = S.$, furn = $('#rfFurnace'), slot = $('#rfAnvilSlot');
     furn.className = 'rf-stage'; slot.className = 'rf-anvil-slot'; void furn.offsetWidth;

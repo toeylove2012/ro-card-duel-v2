@@ -3,7 +3,7 @@
 //   QA_URL=http://localhost:8811/index.html PLAYWRIGHT=/path/to/playwright/index.mjs node apps/web-client/qa/duel-flow-qa.mjs
 const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium, URL = process.env.QA_URL || 'http://localhost:8811/index.html';
-const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); await page.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1'));
+const browser = await chromium.launch(), page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await page.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1'));
 const failures = [], notes = [], errors = [];
 const check = (name, ok, info = '') => { (ok ? notes : failures).push(`${name}${info === '' ? '' : ` — ${typeof info === 'string' ? info : JSON.stringify(info)}`}`); };
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|fonts\.g/.test(m.text())) errors.push(m.text()); });
@@ -11,6 +11,7 @@ await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
 process.on('uncaughtException', (e) => { console.log('CRASH', e.message.split('\n')[0]); notes.forEach((n) => console.log('  ok  ' + n)); failures.forEach((f) => console.log('FAIL  ' + f)); console.log(errors.slice(0, 5)); process.exit(1); });
 const idle = (ms = 20000) => page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: ms });
 const start = async () => {
+  if (page.url() !== 'about:blank') await page.evaluate(() => localStorage.removeItem('ro_match_v1')); // no "Continue your match?"
   await page.goto(URL); await page.waitForSelector('#bDuel'); await page.click('#bDuel'); await page.waitForTimeout(400);
   await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await page.waitForTimeout(150);
   await page.evaluate(() => document.getElementById('hpPlay').click()); await page.waitForSelector('#mullOk', { timeout: 8000 });
@@ -103,6 +104,33 @@ await start();
 { await page.evaluate(() => { localStorage.setItem('ro_duel_speed_v2', '2'); }); await page.evaluate(() => { const b = document.getElementById('speedBtn'); if (!/2/.test(b.textContent)) b.click(); }); await page.click('#autoBtn');
   const done = await page.waitForFunction(() => __T.g.over && __T.st.presented, null, { timeout: 420000 }).then(() => true, () => false);
   check('AUTO finishes a full match', done, await page.evaluate(() => ({ turn: __T.g.turn, winner: __T.g.winner, active: __T.g.active, pending: __T.g.pending?.type || null, corpses: document.querySelectorAll('#corpseLayer > *').length, hidden: [...document.querySelectorAll('#hand .card')].filter((c) => c.style.visibility === 'hidden').length }))); }
+// 10. one finger at a time: a second finger neither drops the dragged card nor takes it over
+await start();
+{ const r = await page.evaluate(async () => { const { g, S, render } = __T, w = (ms) => new Promise((f) => setTimeout(f, ms)); Q.clear(); g.players[0].hand = [{ uid: g.uid++, id: 'rz_tok_wisp' }]; render(); S.setHandOpen(true); await w(400);
+    const ev = (t, x, y, id, el = window) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: id, pointerType: 'touch', isPrimary: id === 1, button: 0 })), el = document.querySelector('#hand .card[data-hand]'), b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    ev('pointerdown', x, y, 1, el); for (let i = 1; i <= 8; i++) ev('pointermove', x, y - i * 30, 1); ev('pointerdown', 640, 330, 2, document.elementFromPoint(640, 330)); ev('pointerup', 640, 330, 2); const mid = g.players[0].board.length; ev('pointermove', 640, 330, 1); ev('pointerup', 640, 330, 1); await w(100); return { mid, end: g.players[0].board.length }; });
+  check('second finger does not drop the dragged card, the first one does', r.mid === 0 && r.end === 1, r); await idle(); }
+
+// 11. a match survives a reload: in your turn, in the enemy's turn; leaving asks first
+{ const sum = () => page.evaluate(() => { const g = __T.g; return JSON.stringify([g.turn, g.players.map((p) => [p.hp, p.mana, p.hand.map((c) => c.uid), p.board.map((m) => [m.uid, m.hp, m.attacks]), p.deck.length])]); });
+  const back = async () => { await page.goto(URL); await page.click('[data-cont]'); await page.waitForFunction(() => window.__T && __T.g && document.querySelector('#clsRoot')); };
+  await page.evaluate(() => { __T.g.players[0].hand.push({ uid: __T.g.uid++, id: 'mg_fire_ball' }); __T.g.players[0].mana = 10; Q.play('tk_sprint'); }); await idle(); const a = await sum(); await back(); const b = await sum(); check('reload in your turn: the same board, hand and deck', a === b, a === b ? '' : { a, b });
+  await page.waitForFunction(() => !document.getElementById('endTurn').disabled); await page.click('#endTurn'); await page.waitForFunction(() => __T.g.active === 1); const t = await page.evaluate(() => __T.g.turn); await back();
+  check('reload in the enemy turn: it plays on and your turn comes', await page.waitForFunction((n) => __T.g.active === 0 && __T.g.turn > n && !__T.st.busy, t, { timeout: 60000 }).then(() => true, () => false));
+  const p2 = await page.context().newPage(); await p2.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p2.route(/fonts\.(googleapis|gstatic)/, (q) => q.abort()); await p2.goto(URL); await p2.click('[data-cont]'); await p2.waitForSelector('#clsRoot');
+  check('continued in a second tab: the first one steps back to the Hub', await page.waitForFunction(() => !document.querySelector('#clsRoot') && document.querySelector('#bDuel'), null, { timeout: 5000 }).then(() => true, () => false)); await p2.close();
+  await back(); await page.evaluate(() => homeBtn.click()); await page.click('[data-stay]'); const stays = await page.evaluate(() => !!document.querySelector('#clsRoot') && !document.querySelector('#metaModal')); await page.evaluate(() => homeBtn.click()); await page.click('[data-out]'); await page.waitForSelector('#bDuel');
+  check('leaving asks first and gives the match up', stays && await page.evaluate(() => !document.querySelector('#clsRoot') && !localStorage.getItem('ro_match_v1'))); }
+
+// 12. Weekly Run: a reload keeps the fight; the leave window left open while AUTO wins still works
+{ await page.evaluate(() => { const k = 'ro_duel_store_v2', s = JSON.parse(localStorage[k]); s.etRun = { active: true, startedAt: Date.now(), classId: 'swordsman', deckId: null, boss: 'boss_eddga', wins: 4, inMatch: false }; localStorage[k] = JSON.stringify(s); });
+  const run = () => page.evaluate(() => { const r = JSON.parse(localStorage.ro_duel_store_v2).etRun; return { active: r.active, wins: r.wins, boss: r.boss }; });
+  await page.goto(URL); await page.click('#bTower'); await page.waitForTimeout(700); if (!/Continue/.test(await page.evaluate(() => etGo.textContent))) { await page.evaluate(() => document.querySelector('[data-wing=auto]').click()); await page.waitForTimeout(300); } await page.evaluate(() => etGo.click());
+  await page.waitForSelector('#mullOk', { timeout: 15000 }); const hand = await page.evaluate(() => __T.g.players[0].hand.map((c) => c.id).join()); await page.goto(URL); await page.click('[data-cont]'); await page.waitForSelector('#mullOk', { timeout: 15000 });
+  check('Weekly Run: a reload during the Mulligan keeps the run and the same cards', (await run()).active && hand === await page.evaluate(() => __T.g.players[0].hand.map((c) => c.id).join()));
+  await page.click('#mullOk'); await idle(); await page.evaluate(() => { window.__old = __T.g; __T.st.auto = true; homeBtn.click(); __T.g.players[1].hp = 0; __T.g.over = true; __T.g.winner = 0; __T.g.events.push({ type: 'over', winner: 0 }); __T.afterAction(); });
+  await page.waitForTimeout(9000); const held = await page.evaluate(() => __T.g === __old && !!document.querySelector('#metaModal')); await page.click('[data-out]'); await page.waitForSelector('#bDuel'); const r = await run();
+  check('Weekly Run: AUTO waits for the open leave window; leaving after the win keeps the run', held && r.active && r.wins === 5 && r.boss !== 'boss_eddga', { held, ...r }); }
 check('no page errors', errors.length === 0, errors.slice(0, 5));
 await browser.close();
 notes.forEach((n) => console.log('  ok  ' + n)); failures.forEach((f) => console.log('FAIL  ' + f));

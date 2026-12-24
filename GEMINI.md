@@ -192,4 +192,11 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Practice boss fights count for the daily boss quest and nothing else.
 - `healSave` (meta.js) runs on every load: unusable parts of a pasted save are dropped. Every save carries `rev` and `savedAt` for a later cloud save.
 - The offline art set (about 50 MB) is downloaded only if the player says yes (`pwa.js`, asked once after the first match; switch in Settings; never on Safari / iOS).
-- Still open: a match is not saved, so a reload loses it and ends a Weekly Run.
+
+## 2ag. A running match is saved
+- `engine/save.js`: `saveGame(g)` / `loadGame(data, gameData)` (6 KB). Everything in `g` must stay plain JSON (no functions, Maps, Sets); `save.test.mjs` plays 300 matches that are saved and loaded before every action and must come out event for event the same.
+- `match/savedMatch.js` writes it after every action (`M.save`, called by `afterAction`, at the start and by the Forge), so a reload can neither lose a match nor undo a move. It is removed in the same moment the result is recorded.
+- The Hub offers "Continue your match?" once per visit and before a new match starts. A match has one owner tab; an older tab steps back to the Hub.
+- Weekly Run: closing the app keeps the fight. Only losing, "Leave" or "Give up" ends the run. If a saved match cannot be loaded after an update, the same floor is fought again.
+- `M.asking` is the open leave window: AUTO waits for it, `leave()` closes it.
+- Every bug fix gets a lasting test: engine and save logic in `packages/game-engine/test` (`client.test.mjs` loads web-client modules in Node), touch and screens in `qa/duel-flow-qa.mjs`.

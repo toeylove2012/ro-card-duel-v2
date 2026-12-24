@@ -3,7 +3,7 @@ import manifest from '@shared/assets-manifest.json';
 import { GAME_RULES } from '@engine/rules.js';
 import { loadUnifiedStore } from '../store/useGameStore.js';
 import { watchLang, toggleLang, isTH, thCardText } from '../classic/i18n.js';
-import { mountMeta, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, createStarterDeck, createDeck } from './meta.js';
+import { mountMeta, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, savedRunFits, endTowerRun, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
 import { canInstall, promptInstall, onInstallChange, checkForUpdate, canOfflineArt, offlineArt, setOfflineArt } from '../pwa.js';
@@ -13,6 +13,7 @@ import { HEROES, L, asset, portrait, esc, patchStore } from '../match/shared.js'
 import { isMuted, toggleMuted, isBgmOn, toggleBgm, bgmPlay } from '../match/sound.js';
 import { preloadImages } from '../match/images.js';
 import { startMatch as openMatch } from '../match/match.js';
+import { clearMatch, readMatch } from '../match/savedMatch.js';
 import { TUTORIAL } from '../match/tutorial.js';
 import { ic } from './icons.js';
 import { ensureMetaTheme, entering, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
@@ -135,10 +136,12 @@ const goldenCopies = (ids) => { const col = loadEcon().collection || {}, c = {};
 // a save nobody has played on yet (ro_qa_no_tutorial: the browser tests start from fresh saves all the time)
 let WELCOMED = false;
 const isNewSave = (s) => { try { if (localStorage.getItem('ro_qa_no_tutorial')) return false; } catch {} return !s.tutorialDone && !(s.stats && s.stats.games) && !s.packsOpened && !Object.keys(s.etCleared || {}).length; };
-let RUN_RECOVERED = false;
+// the match that was closed before it ended, if it can still be played on
+function waiting() { const m = readMatch(); if (m && (!HEROES[m.mine] || !HEROES[m.opp] || (m.opts.towerRun && !savedRunFits(m)))) { clearMatch(); return null; } return m; }
+let RUN_RECOVERED = false, OFFERED = false; // offered once per visit, and again when a new match is started
 let offInstall = null; // Install-pill subscription (one per page)
 export function mountHub(root) {
-  if (!RUN_RECOVERED) { RUN_RECOVERED = true; recoverTowerRun(); } // closed mid-fight last time -> that run is lost
+  if (!RUN_RECOVERED) { RUN_RECOVERED = true; recoverTowerRun(waiting()); }
   if (!document.getElementById('dz-css')) { const s = document.createElement('style'); s.id = 'dz-css'; s.textContent = CSS; document.head.appendChild(s); }
   const box = document.createElement('div'); box.className = 'dz'; root.innerHTML = ''; root.appendChild(box);
   ensureMetaTheme();
@@ -181,7 +184,23 @@ export function mountHub(root) {
     box.querySelector('#bPacks').onclick = () => mountMeta(box, 'packs', hub);
     box.querySelector('#bCol').onclick = () => collectionBook();
     box.querySelector('#bSet').onclick = () => settings();
-    if (!WELCOMED && isNewSave(s)) { WELCOMED = true; welcome(); }
+    if (!OFFERED) { OFFERED = true; if (waiting()) return offer(); }
+    if (!WELCOMED && !waiting() && isNewSave(s)) { WELCOMED = true; welcome(); }
+  }
+  // ---------- a match that was closed before it ended ----------
+  // instead: what the player was about to start (runs once the old match is given up)
+  function offer(instead) {
+    const m = waiting(); if (!m) return instead && instead();
+    const run = m.opts.towerRun, w = modal({ title: L('Continue your match?', 'เล่นแมตช์ที่ค้างต่อไหม?'),
+      body: `<div class="wl-art" aria-hidden="true"><img src="${portrait(m.g.players[0].heroId)}" alt=""><i>VS</i><img src="${portrait(m.g.players[1].heroId)}" alt=""></div><p><b>${esc(HEROES[m.g.players[0].heroId]?.name || '')} VS ${esc(HEROES[m.opp].name)}</b> · ${L('Turn', 'เทิร์น')} ${Math.max(1, Math.ceil(m.g.turn / 2))} · ${L('Health', 'เลือด')} ${m.g.players[0].hp} : ${m.g.players[1].hp}${run ? ` · ${L('Weekly Run', 'หอคอยประจำสัปดาห์')}` : ''}</p>${run ? `<p>${L('Giving up ends your Weekly Run.', 'ถ้ายอมแพ้ การลงหอคอยประจำสัปดาห์จะจบ')}</p>` : ''}
+        <div class="mm-row"><button class="mt-btn" data-drop type="button">${L('Give up', 'ยอมแพ้')}</button><button class="mt-btn gold" data-cont type="button">${ic('sword')}<span>${L('Continue', 'เล่นต่อ')}</span></button></div>` });
+    w.el.querySelector('[data-drop]').onclick = () => { if (run) endTowerRun(); clearMatch(); w.close(); if (instead && !run) instead(); else hub(); };
+    w.el.querySelector('[data-cont]').onclick = () => { w.close(); goOn(); };
+  }
+  function goOn() {
+    const m = waiting(); if (!m) return hub();
+    let ok = false; try { ok = play(m.mine, m.opp, m.opts, m); } catch (e) { console.error('saved match', e); clearMatch(); return location.reload(); } // half open: start clean (a Weekly Run keeps its floor)
+    if (!ok) { clearMatch(); recoverTowerRun(null); hub(); toast(L('That match could not be continued after the update.', 'เล่นแมตช์นั้นต่อไม่ได้หลังอัปเดต')); }
   }
   // ---------- first duel ----------
   const tutorial = () => startMatch(TUTORIAL.mine, TUTORIAL.foe, { tutorial: true });
@@ -285,13 +304,14 @@ export function mountHub(root) {
   // Endless Tower weekly run: next floor of the active run with the run's deck (falls back to the class starter deck)
   function runMatch(auto) {
     const info = towerRunInfo(); if (info.state !== 'active') return tower();
+    if (savedRunFits(readMatch())) return goOn();
     const r = info.run, d = loadDecks().deckList.find((x) => x.id === r.deckId);
-    setTowerRunInMatch(true);
     startMatch(r.classId, r.boss, { deckIds: d && d.classId === r.classId ? deckIds(d) : undefined, towerRun: true, tower: true, auto: !!auto });
   }
 
-  function startMatch(mine, opp, opts = {}) {
-    openMatch({ box, mine, opp, opts, diff: DIFF, deck: opts.deckIds ? goldenFromIds(opts.deckIds) : goldenDeck(mine), mastery: masteryOf((store().classWins || {})[mine] || 0),
-      nav: { hub, play: () => playScreen('duel'), again: () => startMatch(mine, opp, opts), nextFloor: (auto) => runMatch(auto) } });
+  function startMatch(mine, opp, opts = {}) { if (opts.tutorial) return play(mine, opp, opts); offer(() => { if (opts.towerRun) setTowerRunInMatch(true); play(mine, opp, opts); }); }
+  function play(mine, opp, opts, resume = null) {
+    return openMatch({ box, mine, opp, opts, resume, diff: DIFF, deck: opts.deckIds ? goldenFromIds(opts.deckIds) : goldenDeck(mine), mastery: masteryOf((store().classWins || {})[mine] || 0),
+      nav: { hub, taken: () => { hub(); toast(L('This match was taken over in another tab', 'แมตช์นี้ถูกเปิดในอีกแท็บแล้ว')); }, play: () => playScreen('duel'), again: () => startMatch(mine, opp, opts), nextFloor: (auto) => runMatch(auto) } });
   }
 }

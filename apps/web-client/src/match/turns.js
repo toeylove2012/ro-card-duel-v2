@@ -10,7 +10,7 @@ export function mountTurns(M) {
   // The engine resolves instantly; the board is re-rendered by the animation queue so every hit, death and trap can be
   // seen in order. Input is locked while the queue plays (the turn timer is not).
   function afterAction() {
-    const evs = [...g.events]; g.events.length = 0; if (M.hints) M.hints.sync(evs);
+    const evs = [...g.events]; g.events.length = 0; M.save(); if (M.hints) M.hints.sync(evs);
     if (!evs.length) { render(); return st.fx; }
     if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
     st.pendingFx++; S.animating = true; S.queueEvents(evs); // drawn cards / Health totals wait for their own animation
@@ -38,14 +38,15 @@ export function mountTurns(M) {
     try { E.endTurn(g); } catch (e2) { console.error('turn', e2); if (g.active === side) { g.active = 1 - side; } }
     afterAction();
   }
-  async function enemyTurn() {
+  async function enemyTurn(ended = false) { // ended: your turn is already over (a match that was closed during the enemy's turn)
     S.setHandOpen(false);
     st.busy = true;
-    try { E.endTurn(g); afterAction(); await playEnemyTurn(); } catch (e) { recover(e, 1); }
+    try { if (!ended) { E.endTurn(g); afterAction(); } await playEnemyTurn(); } catch (e) { recover(e, 1); }
     await st.fx; if (st.gone) return;
     st.busy = false; st.left = TURN_SECONDS; render();
     if (st.auto && !g.over && g.active === 0) autoLoop();
   }
+  function goOn() { if (g.active === 1) enemyTurn(true); else if (st.auto) autoLoop(); }
   async function autoLoop() {
     if (st.busy) return; st.busy = true; render();
     try {
@@ -85,5 +86,5 @@ export function mountTurns(M) {
       endPlayerTurn();
     }, 1000);
   }
-  return { afterAction, enemyTurn, autoLoop, endPlayerTurn, startTimer, showTime };
+  return { afterAction, enemyTurn, goOn, autoLoop, endPlayerTurn, startTimer, showTime };
 }

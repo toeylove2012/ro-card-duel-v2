@@ -6,6 +6,7 @@
 //   jjk       Gojo (Six Eyes, Infinity, Purple) and Sukuna (Fingers, Fuga, Binding Vow, Shrine)
 //   queries   costs, targets, what is playable     returner Memory, Predict and the Returner cards
 //   ai        opponent AI and look-ahead AUTO      forge    weapon refine        preview  what-if copies
+//   save      a running match as JSON and back
 export { GAME_RULES } from './rules.js';
 export { UNSUPPORTED, runEffect } from './effects.js';
 export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, spellBonus } from './state.js';
@@ -18,4 +19,5 @@ export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minion
 export { MEMORY_MAX, isReturner, memoryActive, memoryUpgradeActive, gainMemory, spendMemory, predict, aiPendingChoice } from './returner.js';
 export { autoStep, aiStep, RZ_W, lookaheadChoose, returnerChoose, aiTurn, smartTurn } from './ai.js';
 export { RO_REFINE_RATES, refineProfile, doRefine } from './forge.js';
+export { saveGame, loadGame } from './save.js';
 export { previewCopy, previewLethal, previewAction, effectDamagePreview, liveNumbers } from './preview.js';

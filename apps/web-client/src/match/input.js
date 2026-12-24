@@ -3,6 +3,7 @@ import { L } from './shared.js';
 import { SFX, toggleMuted, toggleBgm } from './sound.js';
 import { endTowerRun } from '../ui/meta.js';
 import { modal } from '../ui/metaKit.js';
+import { clearMatch } from './savedMatch.js';
 
 const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 'Prepare yourself!', '/heh almost had you!'];
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
@@ -55,12 +56,12 @@ export function mountInput(M) {
     if (pw.target) { const ts = E.validTargets(g, 0, pw.target, true); if (ts.length) { st.mode = { type: 'power', targets: ts }; return render(); } return; }
     E.usePower(g, 0, null); afterAction();
   }
-  // a running match is not saved, so one stray tap must not end it (our own window: a browser dialog would drop Android out of full screen)
+  // leaving gives the match up, so one stray tap must not do it (our own window: a browser dialog would drop Android out of full screen)
   function askLeave() {
     const run = !!opts.towerRun, m = modal({ title: run ? L('Leave the fight?', 'ออกจากการต่อสู้?') : L('Leave this duel?', 'ออกจากแมตช์นี้?'),
-      body: `<p>${run ? L('Your Weekly Run ends here (counts as a loss).', 'การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้)') : L('This match will be lost.', 'แมตช์นี้จะหายไป')}</p><div class="mm-row"><button class="mt-btn" data-out type="button">${L('Leave', 'ออก')}</button><button class="mt-btn gold" data-stay type="button">${L('Keep playing', 'เล่นต่อ')}</button></div>` });
-    m.el.querySelector('[data-stay]').onclick = m.close;
-    m.el.querySelector('[data-out]').onclick = () => { m.close(); if (st.gone) return; if (run && !g.over) endTowerRun(); M.leave(M.nav.hub); };
+      onClose: () => { M.asking = null; }, body: `<p>${run ? L('Your Weekly Run ends here (counts as a loss). Closing the app instead keeps it: you can continue later.', 'การลงหอคอยประจำสัปดาห์จะจบทันที (นับเป็นแพ้) ถ้าแค่ปิดแอป แมตช์จะยังอยู่ กลับมาเล่นต่อได้') : L('You give this match up. Closing the app instead keeps it: you can continue later.', 'เท่ากับยอมแพ้แมตช์นี้ ถ้าแค่ปิดแอป แมตช์จะยังอยู่ กลับมาเล่นต่อได้')}</p><div class="mm-row"><button class="mt-btn" data-out type="button">${L('Leave', 'ออก')}</button><button class="mt-btn gold" data-stay type="button">${L('Keep playing', 'เล่นต่อ')}</button></div>` });
+    M.asking = m; m.el.querySelector('[data-stay]').onclick = m.close;
+    m.el.querySelector('[data-out]').onclick = () => { m.close(); if (st.gone) return; if (!g.over) { clearMatch(); if (run) endTowerRun(); } M.leave(M.nav.hub); };
   }
   // one finger at a time: while a card / attack is being dragged, other fingers neither move nor drop it, nor start a second drag
   let held = null; const other = (ev) => held !== null && held !== ev.pointerId && !ev.isPrimary;

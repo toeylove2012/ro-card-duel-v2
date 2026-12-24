@@ -592,8 +592,14 @@ const patchRun = (fn) => { const s = loadEcon(); if (s.etRun) { fn(s.etRun); sav
 export const setTowerRunInMatch = (v) => patchRun((r) => { r.inMatch = !!v; });
 export const towerRunWon = () => patchRun((r) => { const o = towerOrder(); r.wins = (r.wins || 0) + 1; r.boss = o[(o.indexOf(r.boss) + 1) % o.length]; r.inMatch = false; });
 export const endTowerRun = () => patchRun((r) => { r.active = false; r.inMatch = false; r.endedAt = Date.now(); });
-// app start: a run left "in a match" (tab closed / reloaded mid-fight) is over, so a lost floor cannot be retried
-export function recoverTowerRun() { const r = loadEcon().etRun; if (r && r.active && r.inMatch) { endTowerRun(); return true; } return false; }
+// app start: a run left "in a match" goes on from the saved match (match/savedMatch.js). Without one (storage was full, or an update changed
+// the cards in it) the same floor is simply fought again: the player did nothing wrong. true = the run no longer waits for a match
+export function recoverTowerRun(saved) {
+  const r = loadEcon().etRun; if (!r || !r.active || !r.inMatch || savedRunFits(saved)) return false;
+  setTowerRunInMatch(false); return true;
+}
+// does this saved match belong to the Weekly Run that is going on?
+export const savedRunFits = (m) => { const r = loadEcon().etRun; return !!(m && m.opts.towerRun && r && r.active && r.boss === m.opp && r.classId === m.mine); };
 export function formatCountdown(ms) {
   const m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
   return d ? L(`${d}d ${h}h`, `${d} วัน ${h} ชม.`) : h ? L(`${h}h ${mm}m`, `${h} ชม. ${mm} นาที`) : L(`${mm}m`, `${mm} นาที`);

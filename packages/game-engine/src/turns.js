@@ -7,12 +7,14 @@ import { createSeededRng } from './rng.js';
 import { GAME_RULES } from './rules.js';
 import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
 
+// spells a random "spell of another class" may be
+export const spellPool = (cards) => Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_|jjk_|sk_)/.test(id); });
 export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
   const rng = createSeededRng(seed);
   const g = {
     cards: { ...cards, ...buildJobCards(heroes, quests) }, heroes, quests, kafra, rng, uid: 1, turn: 0, active: 0, over: false, winner: null,
     log: [], logSeq: 0, events: [], pending: null, pendingQ: [], players: [null, null], aiDiff: aiDiff || (heroes[hero1] && heroes[hero1].boss ? 'mvp' : 'normal'),
-    otherSpells: Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_|jjk_|sk_)/.test(id); })
+    otherSpells: spellPool(cards)
   };
   g.players[0] = makePlayer(g, 0, hero0, deck0);
   g.players[1] = makePlayer(g, 1, hero1, deck1);

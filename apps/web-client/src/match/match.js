@@ -16,6 +16,7 @@ import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
 import { mountInput } from './input.js';
 import { mountTurns } from './turns.js';
+import { claimMatch, clearMatch, onTakenOver, ownsMatch, writeMatch } from './savedMatch.js';
 import { hintsSeen, mountFirstHints } from './firstHints.js';
 import { setupTutorial, tutorialRules, mountCoach } from './tutorial.js';
 
@@ -33,13 +34,16 @@ function goLandscape() {
 
 // box: the menu container (hidden during the duel) · deck: card ids / golden copies · mastery: { golden } of this class
 // nav: { hub, again, nextFloor(auto) } — where the result screen's buttons go
-export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav }) {
+// resume: a match from savedMatch.js; false is returned when this version cannot play it on
+export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav, resume = null }) {
   const isBoss = !!HEROES[opp].boss, coachT = opts.tutorial ? { id: '', foeDone: false } : null, E = coachT ? tutorialRules(ENGINE, coachT) : ENGINE;
-  const g = E.createGame({ cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
-  const st = { mode: null, busy: false, recorded: false, reward: '', auto: !!opts.auto, left: TURN_SECONDS, mull: null, intro: !opts.auto, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
+  const data = { cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS };
+  const g = resume ? E.loadGame(resume.g, data) : E.createGame({ ...data, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
+  if (!g) return false;
+  const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
-  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length) st.mull = { marked: new Set() }; }
+  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
   // Pictures, in the order the match needs them. The VS opening hides the first group: this board, both heroes, both hands. Then both decks,
   // then every token / related card either deck can create. The reveal of an enemy card still waits for its own picture (stage/playback.js).
   let qaBoard = null; try { qaBoard = localStorage.getItem('ro_qa_board'); } catch {}
@@ -74,20 +78,26 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
 
-  const M = { g, st, S, E, cards, opts, mine, opp, isBoss, nav, render, leave };
+  const M = { g, st, S, E, cards, opts, mine, opp, isBoss, nav, render, leave, save, asking: null };
   M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
   const offLang = onLang(() => { render(); });
-  function leave(fn) { offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  // written after every action (6 KB): what you did cannot be taken back by a reload, and nothing is lost by one either
+  function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, g: E.saveGame(g) }); }
+  if (!coachT) claimMatch();
+  const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
+  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;
-    if (g.over && !st.recorded) { st.recorded = true; saveResult(); } // saved at once: closing the app cannot lose (or dodge) a result
+    if (g.over && !st.recorded) { st.recorded = true; saveResult(); if (st.gone) return; } // saved at once: closing the app cannot lose (or dodge) a result
     if (st.mullReady) soon(); S.render(g, st); S.setModal(M.modals.modalHTML()); M.forge.renderForge(); st.snap = S.snapshot(g);
     M.turns.showTime();
     if (g.over && !st.presented && !st.pendingFx) { st.presented = true; presentResult(); } // shown only after the last hit has played
   }
   function saveResult() {
     if (coachT) return tutorialSeen(); // a lesson: no gold, no stats
+    if (!ownsMatch()) return leave(() => nav.taken()); // played on in another tab: that one gets the result
+    clearMatch();
     const won = g.winner === 0, practice = isBoss && !opts.towerRun;
     patchStore((s) => { s.stats = s.stats || {}; s.stats.games = (s.stats.games || 0) + 1; if (won) { s.stats.wins = (s.stats.wins || 0) + 1; if (!practice) { s.classWins = s.classWins || {}; s.classWins[mine] = (s.classWins[mine] || 0) + 1; } } });
     st.reward = recordMatchEconomy(won, opp, isBoss, { practice });
@@ -99,15 +109,16 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     if (g.winner === 0) SFX.win(); else SFX.lose();
     if (st.mvpDrop) M.modals.showMvpDrop(st.mvpDrop);
     if (opts.towerRun && st.auto && g.winner === 0 && towerRunInfo().state === 'active') { // AUTO keeps climbing the weekly run
-      const next = () => setTimeout(() => { if (!st.gone) leave(() => nav.nextFloor(true)); }, 2400);
+      const next = () => setTimeout(() => { if (st.gone) return; if (M.asking) return next(); leave(() => nav.nextFloor(true)); }, 2400); // the leave window is open: wait for the answer
       if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
     }
   }
-  const hints = !coachT && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
+  const hints = !coachT && !resume && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
   if (coachT) M.coach = mountCoach(M, coachT, { onSkip: () => { tutorialSeen(); leave(nav.hub); } });
   M.turns.startTimer();
-  render();
+  render(); save();
   const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });
   if (st.intro) S.playIntro({ me: hero(mine), foe: hero(opp), first: g.active }).then(() => { st.intro = false; st.dealt = 0; if (!st.gone) render(); });
-  if (st.auto && !st.mull) M.turns.autoLoop();
+  if (resume && !st.mull) M.turns.goOn(); else if (st.auto && !st.mull) M.turns.autoLoop();
+  return true;
 }

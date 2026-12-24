@@ -2,7 +2,7 @@
 import { play as playSample, playLayers, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
-  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; }
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended' || AC.state === 'interrupted') AC.resume()?.catch?.(() => {}); return AC; /* 'interrupted': iPhone, after a call or Siri */ } catch { return null; }
 }
 // everything meets in one limiter: a sweep that hits seven units plus a Legendary landing must not clip
 const OUT = new WeakMap();

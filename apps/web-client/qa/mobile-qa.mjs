@@ -57,7 +57,7 @@ const boxOf = (page, s) => page.evaluate((s) => { const e = document.querySelect
 const intersects = (a, b) => a && b && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;
 
 // ---- death in place, History pairs, hidden enemy Secret, spell wind-up, board keywords (needs window.__T) ----
-const returning = (p) => p.addInitScript(() => { try { localStorage.setItem('ro_qa_no_tutorial', '1'); } catch {} }); // no welcome window on the fresh saves used here
+const returning = (p) => p.addInitScript(() => { try { localStorage.setItem('ro_qa_no_tutorial', '1'); localStorage.removeItem('ro_match_v1'); } catch {} }); // no welcome window on the fresh saves used here
 let expectMissing = false; // the broken-art test requests a missing file on purpose
 // the VS + coin opening runs first (about 3 s), then the Mulligan cards fly in: wait until they rest
 async function mullReady(page) { await page.waitForSelector('#mullOk', { timeout: 12000 }).catch(() => fail(page.viewportSize(), 'mulligan', 'the Mulligan never opened after the VS opening')); await page.waitForTimeout(900); }
