@@ -1,7 +1,7 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
 import { meleeOf, MELEE_SOUND } from '../classic/melee.js';
 import { themeOf, playTheme } from './theme.js';
-import { play as playSample, playLayers, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
+import { play as playSample, playLayers, listenSounds, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended' || AC.state === 'interrupted') AC.resume()?.catch?.(() => {}); return AC; /* 'interrupted': iPhone, after a call or Siri */ } catch { return null; }
@@ -14,7 +14,7 @@ export function out(ac) {
   // the limiter needs 2 ms to react, and a layered blow is over the top before that: a soft clipper rounds those peaks off (straight up to 0.8, never past 1)
   const pre = ac.createGain(), clip = ac.createWaveShaper(), N = 2049, c = new Float32Array(N); pre.gain.value = 0.5; // the curve covers -2 .. 2
   for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); c[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); }
-  clip.curve = c; n.connect(pre); pre.connect(clip); clip.connect(ac.destination); OUT.set(ac, n); return n;
+  clip.curve = c; n.connect(pre); pre.connect(clip); clip.connect(ac.destination); n.music = pre; OUT.set(ac, n); return n; // music joins behind the limiter: a loud song must not press the blows down, nor they the song
 }
 export const primeAudio = () => loadSamples(audioCtx()); // starts loading the recorded sounds (match, pack opening)
 const flag = (key) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
@@ -30,10 +30,10 @@ let BGM = null, THEME = null;
 export const setTheme = (heroIds, url) => { const t = themeOf(heroIds); THEME = t && { ...t, url: url(t.src) }; }; // before bgmPlay; [] = none
 export const bgmNow = () => BGM && BGM.theme;
 export function bgmPlay(on) {
-  if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); BGM = null; } else if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
+  if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); listenSounds(null); BGM = null; } else if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
   if (BGM) return true;
   try {
-    const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac), THEME.url) }; return true; }
+    const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac).music, THEME.url) }; listenSounds(BGM.theme.duck); return true; }
     const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
     const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
     let step = 0;
@@ -246,5 +246,5 @@ export const SFX = {
   packRip: or('pack_rip', null), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); if (!rec('slam', { jitter: 0 })) rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
   filmCut: (i) => { SYNTH.filmCut(i); if (!rec(['cut_quick', 'cut_snap', 'cut_heavy', 'cut_ring'][i % 4], { gap: 0.03 })) rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmSheath: () => { SYNTH.filmSheath(); rec('cut_sheath', { vol: 0.8, rate: 0.9 }); }, filmBlast: () => { SYNTH.filmBlast(); if (playRecipe('furnace')) return; if (!rec('boom', { rate: 0.95 })) rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },
   // voice lines, when the manifest lists one: id = hero or card id, hook = play | attack | death | emote
-  voice(id, hook) { const ac = acx(); if (ac && id) speak(ac, out(ac), id, hook, (on) => { if (BGM) { const g = BGM.g.gain; g.cancelScheduledValues(ac.currentTime); g.linearRampToValueAtTime(on ? 0.014 : 0.05, ac.currentTime + 0.25); } }); }
+  voice(id, hook) { const ac = acx(); if (ac && id) speak(ac, out(ac), id, hook, (on) => { if (BGM && BGM.theme) BGM.theme.voice(on); else if (BGM) { const g = BGM.g.gain; g.cancelScheduledValues(ac.currentTime); g.linearRampToValueAtTime(on ? 0.014 : 0.05, ac.currentTime + 0.25); } }); }
 };

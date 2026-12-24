@@ -35,6 +35,7 @@ export async function loadSamples(ac) { // once, in the background; six files at
   const layer = async () => { for (let f; (f = files.shift());) try { bufs.set(f, bufs.get(known.get(f)) || await ac.decodeAudioData(await get(f, 'arrayBuffer', 'assets/'))); } catch { /* recipes that need it fall back */ } };
   await Promise.all(Array.from({ length: 6 }, layer));
 }
+let onSound = null; export const listenSounds = (fn) => { onSound = fn; }; // fn(when, volume) for every recorded sound; null = nobody
 export const weaponOf = (id) => manifest.weapons[id] || null;
 export const spellOf = (id) => manifest.spells[id] || null; // a card whose wind-up is a recipe of its own
 export const hitOf = (id) => manifest.hits[id] || null; // a card whose spell or skill lands with a recipe of its own
@@ -45,6 +46,7 @@ function start(ac, out, buf, { vol, rate = 1, delay = 0, skip = 0, hp = 0, len =
   s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(skip ? 0.0001 : vol, t); if (skip) g.gain.linearRampToValueAtTime(vol, t + 0.004);
   let f = null; if (hp) { f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; s.connect(f); f.connect(g); } else s.connect(g);
   if (len) { g.gain.setValueAtTime(vol, t + Math.max(0.005, len - 0.03)); g.gain.linearRampToValueAtTime(0.0001, t + len); }
+  if (onSound) onSound(t, vol); // the music makes room (theme.js)
   g.connect(out); live++; s.onended = () => { live--; g.disconnect(); if (f) f.disconnect(); }; s.start(t, skip); if (len) s.stop(t + len + 0.01); return s;
 }
 // vol / rate multiply the mix table; the same sound twice within `gap` seconds counts as one; no two plays have quite the same pitch

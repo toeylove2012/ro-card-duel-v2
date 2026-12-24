@@ -34,6 +34,14 @@ test('a theme belongs to a real Hero, its song is there and its loop is a loop',
   for (const [id, t] of Object.entries(THEMES)) { assert.ok(HEROES[id], id); const f = new URL('../../../apps/web-client/public/' + t.src, import.meta.url), sec = fs.statSync(f).size * 8 / 192000; assert.ok(t.from > 0 && t.to > t.from + 30 && t.to <= sec, `${id}: loop ends at ${t.to} of ${sec}`); }
   assert.equal(themeOf(['swordsman', 'shadowmonarch']), THEMES.shadowmonarch); assert.equal(themeOf(['swordsman', 'thief']), null); assert.equal(themeOf([]), null);
 });
+test('the song steps back under a blow, and further under a harder one; clicks and voices never break it', async () => {
+  const { duckDepth, makeDuck } = await import(new URL('../../../apps/web-client/src/match/theme.js', import.meta.url));
+  assert.equal(duckDepth(0.05), 1); assert.ok(duckDepth(0.3) > duckDepth(0.6) && duckDepth(0.6) > duckDepth(1) && duckDepth(1.5) >= 0.3);
+  const ev = [], duck = makeDuck({ cancelScheduledValues: (t) => { for (let i = ev.length; i--;) if (ev[i][1] >= t) ev.splice(i, 1); }, setTargetAtTime: (v, t) => ev.push([v, t]) });
+  duck(1, 0.05); assert.equal(ev.length, 0); duck(1, 1); duck(1.1, 0.4); duck(1.02, 0.6); // three layers of one blow, not in order
+  assert.equal(ev.at(-1)[0], 1, 'it always swells back'); assert.ok(ev.at(-1)[1] > 1.2); assert.equal(Math.min(...ev.map((e) => e[0])), duckDepth(1)); assert.equal(ev.filter((e) => e[0] === 1).length, 1);
+  const s = fs.readFileSync(new URL('../../../apps/web-client/src/match/sound.js', import.meta.url), 'utf8'); assert.match(s, /BGM\.theme\.voice\(on\)/); assert.match(s, /out\(ac\)\.music/);
+});
 test('no monster Size anywhere: cards and Hero Powers have no Big bonus', () => {
   const all = [...Object.entries(CARDS), ...Object.entries(HEROES).map(([k, h]) => [k, h.power || {}])];
   assert.deepEqual(all.filter(([, d]) => /giantBonus/.test(JSON.stringify(d)) || /\b(Big|Small|Medium|Large) (targets?|minions?)\b|<b>Big<\/b>/.test(d.text || '')).map(([k]) => k), []);
