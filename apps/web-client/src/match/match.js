@@ -74,7 +74,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   S.setBoard(board);
   st.timer = !coachT && (S.timerOn() || !!opts.pvp); S.onTimer = (on) => { st.timer = !coachT && (on || !!opts.pvp); if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());
-  setTheme([g.players[0].heroId, g.players[1].heroId], (src) => asset('/' + src));
+  setTheme(g.players.map((p) => p.baseHeroId || p.heroId), (src) => asset('/' + src), g.players.map((p) => (HEROES[p.heroId] || {}).tier || 1));
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
 

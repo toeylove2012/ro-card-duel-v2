@@ -58,5 +58,5 @@ test('recommended: every card of the three decks is owned, so a player can mix t
     assert.equal(isDeckPlayable(s, { classId: k, cards: mix }, CARDS), true, k); assert.equal(styleOf({ classId: k, cards: mix }, REC), null); }
 });
 test('pictures: a card without one is on the waiting list, and nothing on the list has one', () => {
-  const none = [...new Set(Object.values(CARDS).filter((c) => c.artKey && !ASSETS_MANIFEST.CARD_ARTS[c.artKey]).map((c) => c.artKey))]; assert.deepEqual([...ASSETS_MANIFEST.ART_PENDING].sort(), none.sort());
+  const none = [...new Set(Object.values(CARDS).filter((c) => c.artKey && !ASSETS_MANIFEST.CARD_ARTS[c.artKey] && !ASSETS_MANIFEST.PORTRAITS[c.artKey]).map((c) => c.artKey))]; assert.deepEqual([...ASSETS_MANIFEST.ART_PENDING].sort(), none.sort());
 });

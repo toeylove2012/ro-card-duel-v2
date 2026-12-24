@@ -30,8 +30,9 @@ test('layered recipes: built from measured clips, with one heavy low layer at mo
   assert.deepEqual(bad, []);
 });
 test('a theme belongs to a real Hero, its song is there and its loop is a loop', async () => {
-  const { THEMES, themeOf } = await import(new URL('../../../apps/web-client/src/match/theme.js', import.meta.url));
-  for (const [id, t] of Object.entries(THEMES)) { assert.ok(HEROES[id], id); const f = new URL('../../../apps/web-client/public/' + t.src, import.meta.url), sec = fs.statSync(f).size * 8 / 192000; assert.ok(t.from > 0 && t.to > t.from + 30 && t.to <= sec, `${id}: loop ends at ${t.to} of ${sec}`); }
+  const { THEMES, themeOf, partOf, enterAt } = await import(new URL('../../../apps/web-client/src/match/theme.js', import.meta.url));
+  for (const [id, t] of Object.entries(THEMES)) { assert.ok(HEROES[id], id); const f = new URL('../../../apps/web-client/public/' + t.src, import.meta.url), sec = fs.statSync(f).size * 8 / 192000; assert.ok(t.from > 0 && t.to > t.from + 30 && t.to <= sec, `${id}: loop ends at ${t.to} of ${sec}`);
+    if (t.jobs) { assert.equal(HEROES[id].tier, 1, `${id}: a growing song belongs to a 1st job`); for (const j of [1, 2, 3]) { const p = partOf(t, j); assert.ok(p.enter >= 0 && p.enter < p.to && p.to > p.from + 30 && p.to <= sec, `${id}: job ${j}`); assert.ok(Math.abs(((p.to - p.from) / t.bar) % 1) < 0.001, `${id}: job ${j} loops whole bars`); for (const now of [0.4, 33.33, 130.1]) { const at = enterAt(p, now); assert.ok(at >= p.enter && at < p.enter + t.bar && Math.abs((((at - now) / t.bar) % 1 + 1.5) % 1 - 0.5) < 0.001, 'the bar goes on'); } } } }
   assert.equal(themeOf(['swordsman', 'shadowmonarch']), THEMES.shadowmonarch); assert.equal(themeOf(['swordsman', 'thief']), null); assert.equal(themeOf([]), null);
 });
 test('the song steps back under a blow, and further under a harder one; clicks and voices never break it', async () => {

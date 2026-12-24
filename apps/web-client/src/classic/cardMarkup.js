@@ -56,6 +56,7 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
   function cardArtImg(d) {
     if (d.type === 'hero' && d.heroKey) return CA[d.heroKey] ? asset(CA[d.heroKey]) : asset(PO[d.heroKey] || PO.swordsman);
     if (d.artKey && CA[d.artKey]) return asset(CA[d.artKey]);
+    if (d.artKey && PO[d.artKey]) return asset(PO[d.artKey]); // a skill of an advanced job shows whoever uses it
     if (d.artKey && d.art) return H.iconArt(d); // no picture yet
     const st = H.vfxStyleOf(d);
     const k = { fire: 'fire', ice: 'ice', lightning: 'lightning', poison: 'poison', arrow: 'spell_arrow_trap', holy: 'holy', heal: 'holy', bullet: 'gun', shadow: 'spell_shuriken' }[st] || 'knight';

@@ -1,6 +1,6 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
 import { meleeOf, MELEE_SOUND } from '../classic/melee.js';
-import { themeOf, playTheme } from './theme.js';
+import { themeOf, partOf, playTheme } from './theme.js';
 import { play as playSample, playLayers, listenSounds, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
@@ -27,13 +27,15 @@ export function toggleBgm() { BGM_ON = !BGM_ON; keep('ro_duel_bgm_v2', BGM_ON); 
 
 // Procedural fantasy BGM (WebAudio): slow pad + arpeggio loop.
 let BGM = null, THEME = null;
-export const setTheme = (heroIds, url) => { const t = themeOf(heroIds); THEME = t && { ...t, url: url(t.src) }; }; // before bgmPlay; [] = none
+// before bgmPlay; [] = none. heroIds: the 1st jobs of both, jobs: which job each has now (1, 2, 3)
+export const setTheme = (heroIds, url, jobs = []) => { const t = themeOf(heroIds), side = heroIds.findIndex((id) => t && themeOf([id]) === t); THEME = t && { ...partOf(t, jobs[side] || 1), url: url(t.src), song: t, side, job: jobs[side] || 1 }; };
+export const themeJob = (side, job) => { if (!THEME || !THEME.jobs || side !== THEME.side || job === THEME.job) return; THEME = { ...THEME, ...partOf(THEME.song, job), job }; if (BGM && BGM.theme) BGM.theme.turn(THEME); }; // a job change
 export const bgmNow = () => BGM && BGM.theme;
 export function bgmPlay(on) {
   if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); listenSounds(null); BGM = null; } else if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
   if (BGM) return true;
   try {
-    const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac).music, THEME.url) }; listenSounds(BGM.theme.duck); return true; }
+    const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac).music, THEME.url, THEME.job > 1) }; listenSounds(BGM.theme.duck); return true; }
     const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
     const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
     let step = 0;
@@ -197,7 +199,7 @@ const DARK = ['mvp_card_dark_lord', 'mvp_card_baphomet', 'mvp_card_beelzebub'], 
 const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun', limitless: 'martial', curseking: 'claw', shadowmonarch: 'dagger' };
 const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
 export const SFX = {
-  ...SYNTH, playRecipe,
+  ...SYNTH, playRecipe, jobSong: themeJob,
   // d: the card that acts (a minion, a spell, the hero's weapon). attack: a body blow, so a minion without its own weapon uses claws or its class weapon
   theme(d, attack = false, aim = null) { // aim: the style of a shot; it is heard instead of a blow
     theme = null; actor = d || null; if (!d) return; if (attack && aim) { theme = { bullet: 'gun', arrow: 'bow' }[aim] || null; return; } theme = weaponOf(d.id) || weaponOf(d.artKey); if (theme) return;

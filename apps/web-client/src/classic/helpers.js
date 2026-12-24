@@ -40,7 +40,7 @@ const AIM = {
   ar_steel_cr: ['arrow', 'mvArrow', 'arrow'], ar_warg: ['arrow', 'mvArrow', 'arrow'], ar_charge_a: ['arrow', 'mvArrow', 'arrow'], ar_vulture: ['arrow', 'mvArrow', 'arrow'], wpn_hunter_bow: ['arrow', 'mvArrow', 'arrow'], nj_kunai: ['fire', 'mvKunai', 'fire'], wpn_huuma_blade: ['physical', 'shuriken'], wpn_wizardry: ['arcane'],
   mg_sp_rec: ['arcane'], mg_lov: ['lightning'], gs_firednc: ['lightning'], mvp_card_mistress: ['lightning'], nj_cicada: ['shadow'], mvp_card_white_lady: ['shadow'], mvp_card_osiris: ['shadow'], mvp_card_entweihen: ['poison', 'mvVines', 'wind'], mvp_card_dark_lord: ['fire'],
   rz_beatrice: ['arcane'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], tok_sl_shadow_mage: ['shadow'], sl_tusk: ['fire'], sk_uraume: ['ice'], sk_jogo: ['fire'],
-  neu_kobold_archer: ['arrow', 'mvArrow', 'fire'], neu_violy: ['shadow'], neu_loli_ruri: ['shadow'], neu_medusa: ['poison'], jjk_choso: ['physical', 'beam', 'red']
+  neu_kobold_archer: ['arrow', 'mvArrow', 'fire'], neu_violy: ['shadow', 'mvSound', 'shadow'], neu_gazeti: ['ice', 'mvColdBolt', 'ice'], neu_medusa: ['poison'], jjk_choso: ['physical', 'beam', 'red']
 };
 export const aimOf = (id) => AIM[id] || null;
 export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };

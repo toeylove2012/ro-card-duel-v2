@@ -363,6 +363,7 @@ export function mountPlayback(X) {
         pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), card: d || null, title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
         await banner(U('QUEST COMPLETE!', 'เควสต์สำเร็จ!'), 'job');
       } else if (e.type === 'jobchange') {
+        sfx.jobSong && sfx.jobSong(e.side, (heroes[e.to] && heroes[e.to].tier) || 2); // an Archer's song moves on with the Hero
         await cutIn({ img: portraitOf(e.to), name: (heroes[e.to] && heroes[e.to].name) || '', color: '#ffd35a', foe: e.side === 1, sub: U('JOB CHANGE', 'เปลี่ยนอาชีพ') }); X.shown(e); refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
       } else if (e.type === 'queststart') { // the 3rd job's quest is already on: say so once, on your side only
         refresh(); if (e.side === 0) { const q = g.quests[e.id]; sfx.quest && sfx.quest(); await banner(`${U('NEW QUEST', 'เควสต์ใหม่')}: ${q ? q.name : ''}`, 'job'); }

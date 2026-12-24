@@ -8,7 +8,7 @@ export const HEROES = heroesData.HEROES;
 export const L = (en, th) => (isTH() ? th : en);
 const BASE = import.meta.env.BASE_URL;
 export const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
-export const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey]);
+export const artOf = (c) => asset(manifest.CARD_ARTS[c.artKey] || manifest.PORTRAITS[c.artKey]);
 export const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS[HEROES[id]?.power?.artKey] || manifest.PORTRAITS.swordsman);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
