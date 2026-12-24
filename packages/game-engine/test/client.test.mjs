@@ -161,3 +161,11 @@ test('states over a portrait: every picture exists, is loaded with the match, an
   assert.match(match, /Object\.values\(STATE_ART\)/);
   for (const k of ['freeze', 'stealth', 'elusive', 'silence']) assert.ok(SIGNS[k], k);
 });
+test('damage numbers: every style has a material, weight follows the amount, and a number always goes away', async () => {
+  const N = await import(new URL('src/classic/stage/numbers.js', client));
+  for (const s of ['fire', 'ice', 'lightning', 'shadow', 'holy', 'heal', 'poison', 'arrow', 'wind', 'bullet', 'arcane']) assert.ok(N.LOOKS.includes(N.lookOf(s, false)), s);
+  assert.equal(N.lookOf('physical', true), 'steel'); assert.equal(N.lookOf('physical', false), 'stone'); assert.equal(N.lookOf('fire', true), 'fire');
+  assert.deepEqual([1, 2, 3, 4, 5, 7, 8, 30].map(N.weightOf), [0, 0, 1, 1, 2, 2, 3, 3]);
+  for (let a = 1; a < 40; a++) assert.ok(N.sizeOfNumber(a + 1) >= N.sizeOfNumber(a) && N.sizeOfNumber(a) <= 138, String(a));
+  const src = fs.readFileSync(new URL('src/classic/stage/numbers.js', client), 'utf8'); for (const l of N.LOOKS) assert.match(src, new RegExp(`\\n  ${l}: \\{ edge`)); assert.match(src, /setTimeout\(gone/);
+});

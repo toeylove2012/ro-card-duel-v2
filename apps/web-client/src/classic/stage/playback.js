@@ -6,6 +6,7 @@ import { U, LOCS } from './common.js';
 import { DOMAINS } from './domain.js';
 import { meleeOf } from '../melee.js';
 import { lastBlow } from '../finishers.js';
+import { lookOf } from './numbers.js';
 import { FILM_OF, filmHero, filmFits } from './film.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
@@ -207,7 +208,7 @@ export function mountPlayback(X) {
         if (own) flashRef(e.ref); else recoil(e.ref, spellHit ? (hitMode === 'aoe' ? null : from) : swing ? swing.at : null, e.amt);
         const cut = spellHit ? !!(strike && strike[1] === 'slash') : !!(swing && swing.edge && !own);
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp, 85, cut); VFX.camera && VFX.camera(tp, 1); }
-        if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, STYLE_COL[(spellHit ? castStyle : swing && swing.style) || 'physical']);
+        if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, { look: lookOf((spellHit ? castStyle : swing && swing.style) || 'physical', cut), cut });
         if (e.weak && !burst) floatText(e.ref, weakTxt, 'why', tp); // one WEAK! label: the burst already says it
         if (tp && e.ref.kind === 'minion' && (snap[e.ref.uid] || {}).id === 'sl_iron') VFX.signature('sl_iron', [tp]);
         if (tp) lsFrom = tp; if (e.ref.kind === 'hero' && e.armor0 > 0) sfx.armorHit && sfx.armorHit();

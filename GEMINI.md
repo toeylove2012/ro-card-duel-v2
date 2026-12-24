@@ -233,3 +233,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
   `live: true` in a spec: the first scene is drawn over the real board. Free ideas: paper cut-out, map, mirror, security camera, chess board, music score.
 - They are drawn from the card's own picture (u_card), so a new film adds no download.
 
+## 2am. Damage numbers
+- `classic/stage/numbers.js`: a number is made of what hit (`LOOKS`: fire, ice, lightning, shadow, holy, wind, poison, arcane, bullet, steel = blade, stone = blunt) and weighs what it says (`weightOf`: 1-2 hops, 3-4 pops, 5-7 is slammed, 8+ falls from above and cracks the board). A blade also cuts an elemental number in two.
+- Drawn once per look and size on a canvas (cache), then only moved. It must be readable within a tenth of a second: dark edge, light rim. Healing and words keep `.float`.

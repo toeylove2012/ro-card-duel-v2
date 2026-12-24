@@ -6,6 +6,7 @@ import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { meleeFlight } from './melee.js';
+import { damageNumber } from './stage/numbers.js';
 import { charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
@@ -499,16 +500,19 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
   const refKey = (r) => (r.kind === 'hero' ? 'h' + r.side : 'm' + r.uid);
-  function floatText(ref, text, cls, at, amt = 0, col = '#ffcf7a') {
+  function floatText(ref, text, cls, at, amt = 0, num = null) {
     const p = at || ptOfRef(ref); if (!p) return;
     const k = refKey(ref), now = performance.now(), st = floatStack.get(k);
     const n = st && now - st.t < 700 / V.SPEED ? st.n + 1 : 0; floatStack.set(k, { n, t: now });
+    if (amt) { damageNumber($('#fx'), { x: p.x, y: p.y - n * 28 }, text, { amt, look: num ? num.look : 'stone', cut: !!(num && num.cut), speed: V.SPEED, res: Math.min(3, Math.max(1, V.SCALE * (window.devicePixelRatio || 1) * 1.15)), calm: calmMQ.matches, slam: numberSlam, k: V.COMPACT_ON ? 1.4 : 1 }); return; }
     const life = 1150 / V.SPEED;
     const f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text;
-    if (amt) { f.classList.add('dmg'); f.style.setProperty('--dk', String(Math.min(1.6, 0.66 + amt * 0.085))); f.style.setProperty('--dc', col); f.style.setProperty('--dr', `${Math.round(Math.random() * 16 - 24)}deg`); }
     f.style.left = p.x + 'px'; f.style.top = (p.y - n * 28) + 'px'; f.style.animationDuration = life + 'ms';
     $('#fx').appendChild(f); setTimeout(() => f.remove(), life + 60);
   }
+  const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  // a heavy number hits the board: 5+ thuds, 8+ cracks it
+  function numberSlam(p, w) { VFX.numberSlam && VFX.numberSlam({ x: p.x, y: p.y + 26 }, w); if (w === 3) { triggerShake(12); sfx.cue && sfx.cue('slam', { rate: 0.85, vol: 0.9, gap: 0.12 }); } else sfx.cue && sfx.cue('thud', { rate: 1.1, vol: 0.55, gap: 0.12 }); }
   async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); await pace(1100); b.className = ''; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {

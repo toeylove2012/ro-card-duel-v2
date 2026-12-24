@@ -1912,17 +1912,14 @@ button{font-family:inherit;cursor:pointer}
 #fpsMeter b{display:block;color:#9dffb4;font-size:15px;font-variant-numeric:tabular-nums}#fpsMeter.low b{color:#ffb35c}#fpsMeter span{display:block}
 
 /* ---- damage number: heavy slanted figure in the element's colour over a sharp cut of ink; it grows with the damage ---- */
-.float.dmg{font:900 50px/1 'Arial Black','Segoe UI Black',Impact,system-ui,'Noto Sans Thai',sans-serif;letter-spacing:-.03em;color:#fff;-webkit-text-stroke:8px #22060a;paint-order:stroke fill;text-shadow:0 3px 0 #22060a;padding:0 10px;scale:var(--dk,1);animation-name:dmgUp}
-.float.dmg:not(.cut)::before{content:"";position:absolute;left:50%;top:50%;width:142px;height:121px;margin:-60px 0 0 -71px;z-index:-1;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 170'><defs><radialGradient id='g' cx='.5' cy='.42' r='.6'><stop offset='0' stop-color='%23ff7a3c'/><stop offset='.55' stop-color='%23d81f1f'/><stop offset='1' stop-color='%238e0b12'/></radialGradient></defs><polygon points='100,5 118,34 155,15 151,49 191,51 166,77 187,95 156,106 178,141 134,129 129,166 100,132 73,160 68,126 27,137 43,106 13,95 42,78 16,54 50,49 46,16 84,39' fill='%232a0508'/><polygon points='100,13 116,40 149,23 145,53 182,54 159,78 178,94 150,104 170,135 131,124 126,158 100,127 76,152 72,121 34,132 49,104 22,94 48,79 25,57 55,53 51,23 85,44' fill='%23ffd27a'/><polygon points='100,13 116,40 149,23 145,53 182,54 159,78 178,94 150,104 170,135 131,124 126,158 100,127 76,152 72,121 34,132 49,104 22,94 48,79 25,57 55,53 51,23 85,44' fill='url(%23g)' transform='translate(100 85) scale(.93) translate(-100 -85)'/><polygon points='100,30 112,51 138,37 134,61 163,62 145,80 160,92 138,99 154,123 123,115 120,141 100,117 82,137 78,113 50,121 61,99 40,92 61,80 42,63 66,61 63,37 89,54' fill='%23ff9a4a' opacity='.38'/></svg>") center/100% 100% no-repeat;filter:drop-shadow(0 4px 5px #000a);animation:dmgPop .3s cubic-bezier(.15,1.5,.4,1) both}
-@keyframes dmgPop{0%{transform:scale(.25) rotate(-24deg)}100%{transform:scale(1) rotate(0deg)}}
-/* the ink cut: only behind a blow from a blade */
-.float.dmg.cut{font-style:italic;letter-spacing:-.04em;-webkit-text-stroke:7px #0b0710;text-shadow:0 0 16px var(--dc),0 0 4px var(--dc)}
-.float.dmg.cut::before,.float.dmg.cut::after{content:"";position:absolute;left:50%;top:50%;z-index:-1;rotate:var(--dr,-16deg);transform-origin:50% 50%;animation:dmgCut .34s cubic-bezier(.05,.9,.2,1) both}
-.float.dmg.cut::before{width:190px;height:40px;margin:-20px 0 0 -95px;background:#0b0710;clip-path:polygon(0 58%,30% 14%,100% 34%,72% 88%)}
-.float.dmg.cut::after{width:220px;height:7px;margin:11px 0 0 -118px;background:linear-gradient(90deg,transparent,var(--dc) 30%,#fff 60%,var(--dc) 80%,transparent);clip-path:polygon(0 60%,62% 0,100% 40%,60% 100%);animation-delay:.03s}
-.float.dmg.weak{color:#fff0a0}
-@keyframes dmgUp{0%{opacity:0;transform:translate3d(-50%,-50%,0) scale(2.5)}8%{opacity:1;transform:translate3d(-50%,-50%,0) scale(.84)}16%{transform:translate3d(-50%,-50%,0) scale(1.07)}26%{transform:translate3d(-50%,-50%,0) scale(1)}66%{opacity:1;transform:translate3d(-46%,-54%,0) scale(1)}100%{opacity:0;transform:translate3d(-34%,-88%,0) scale(.9)}}
-@keyframes dmgCut{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+/* damage numbers (stage/numbers.js): a canvas and its pieces, moved by the Web Animations API */
+.float.dmg{animation:none;transform:none;pointer-events:none;z-index:3}.float.dmg.w2{z-index:4}.float.dmg.w3{z-index:5}
+.num{position:absolute;inset:0;will-change:transform}
+.num>i{position:absolute;pointer-events:none}
+.num-cut{left:-22%;top:50%;width:144%;height:7px;margin-top:-3px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 14px 3px #ff4a4a;border-radius:50%;z-index:2}
+.num-ember{left:4%;top:0;width:92%;height:12px;background:radial-gradient(50% 50% at 50% 50%,#fff2b0,#ff8a1cd0 45%,transparent)}
+.num-ash{width:7px;height:7px;background:#ff9a3c;box-shadow:0 0 6px #ff6a10}
+.num-shine{left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;z-index:-1;background:repeating-conic-gradient(#ffe59a90 0 8deg,transparent 8deg 24deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
 /* ---- death: pieces of the portrait ---- */
 #corpseLayer .shatter{pointer-events:none;z-index:6}
 #corpseLayer .shatter .piece{will-change:transform}
