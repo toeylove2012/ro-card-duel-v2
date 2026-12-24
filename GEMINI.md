@@ -252,3 +252,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2ap. Class picker by world
 - `WORLDS` in `ui/duel.js` (RO, Re:Zero, Jujutsu, Solo Leveling): small tabs, one world at a time, the last one is remembered. A new faction needs an entry there or its Heroes cannot be picked.
+
+## 2aq. Three recommended decks per class
+- `balanced` = the Starter Original (`deck` in heroes.json, also what the AI plays); `aggro` and `control` = `packages/shared-data/src/decks.json`. Rules around them: `buildRecommended`, `styleOf`, `allRecipes` in `starterDecks.js`. The class picker offers all three (`.cs-style`), a deck that is exactly one of them wears its name.
+- Every card of all three is owned from the start and cannot be disenchanted, so a player can mix them into a deck of their own. Changing a list changes what everybody owns.
+- 26 cards were added for them (14 Neutral monsters, 4 each for Gojo, Sukuna, Jinwoo). RO race, element and skills from ratemyserver.net (renewal mob db, 24 Dec 2026): Hornet, Desert Wolf, Kobold Archer, Explosion, High Orc, Injustice, Executioner, Ghoul, Gazeti, Violy, Medusa, Ice Titan, Loli Ruri, Chimera.
+- Only a quick sanity check was made (about 52-65 matches a list, AI against the Starter Originals): NOT balanced yet. Known too strong: control of Gunslinger, Ninja, Jinwoo (63-65 %), Swordsman (60 %), Merchant (58 %).
+- A card whose picture has not come yet is listed in `ART_PENDING` (assets-manifest.json) and shows its own icon and colours (`iconArt` in classic/helpers.js). When the picture arrives: add it to `CARD_ARTS`, take it off the list (a test checks both).

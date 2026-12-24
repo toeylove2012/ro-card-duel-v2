@@ -7755,5 +7755,639 @@
       "kind": "sl",
       "key": "domain"
     }
+  },
+  "neu_hornet": {
+    "id": "neu_hornet",
+    "cardClass": "neutral",
+    "name": "Hornet",
+    "nameTH": "ฮอร์เน็ต",
+    "type": "minion",
+    "cost": 1,
+    "atk": 2,
+    "hp": 2,
+    "rarity": "common",
+    "tribe": "Insect",
+    "elem": "wind",
+    "artKey": "card_neu_hornet",
+    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Divine Shield</b>.",
+    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่ศักดิ์สิทธิ์</b>",
+    "rush": true,
+    "pierceAttack": true,
+    "art": {
+      "icon": "sprite",
+      "c1": "#ffe27a",
+      "c2": "#3a2a08"
+    }
+  },
+  "neu_desert_wolf": {
+    "id": "neu_desert_wolf",
+    "cardClass": "neutral",
+    "name": "Desert Wolf",
+    "nameTH": "หมาป่าทะเลทราย",
+    "type": "minion",
+    "cost": 2,
+    "atk": 3,
+    "hp": 3,
+    "rarity": "common",
+    "tribe": "Brute",
+    "elem": "fire",
+    "artKey": "card_neu_desert_wolf",
+    "text": "<b>Rush</b>. <b>Arrival:</b> Give all other friendly <b>Brutes</b> +1 Attack.",
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> <b>สัตว์ป่า</b>ฝ่ายเราตัวอื่น +1 พลังโจมตี",
+    "rush": true,
+    "battlecry": {
+      "kind": "buffTribe",
+      "tribes": [
+        "Brute"
+      ],
+      "atk": 1,
+      "hp": 0
+    },
+    "art": {
+      "icon": "beast",
+      "c1": "#ffb46a",
+      "c2": "#4a2408"
+    }
+  },
+  "neu_kobold_archer": {
+    "id": "neu_kobold_archer",
+    "cardClass": "neutral",
+    "name": "Kobold Archer",
+    "nameTH": "โคโบลด์อาร์เชอร์",
+    "type": "minion",
+    "cost": 2,
+    "atk": 3,
+    "hp": 3,
+    "rarity": "common",
+    "tribe": "Demi-Human",
+    "elem": "fire",
+    "artKey": "card_neu_kobold_archer",
+    "text": "<b>Arrival:</b> Fire 2 random arrows (1 dmg each).",
+    "textTH": "<b>ลงสนาม:</b> ยิงธนูสุ่ม 2 ดอก (ดอกละ 1 ดาเมจ)",
+    "battlecry": {
+      "kind": "randomMulti",
+      "hits": 2,
+      "amount": 1,
+      "style": "arrow"
+    },
+    "art": {
+      "icon": "bow",
+      "c1": "#ff9a6a",
+      "c2": "#3a1608"
+    }
+  },
+  "neu_explosion": {
+    "id": "neu_explosion",
+    "cardClass": "neutral",
+    "name": "Explosion",
+    "nameTH": "เอ็กซ์โพลชัน",
+    "type": "minion",
+    "cost": 3,
+    "atk": 4,
+    "hp": 4,
+    "rarity": "common",
+    "tribe": "Brute",
+    "elem": "fire",
+    "artKey": "card_neu_explosion",
+    "text": "<b>Last Breath:</b> Deal 2 dmg to a random enemy.",
+    "textTH": "<b>เสียงสุดท้าย:</b> ดาเมจ 2 ใส่ศัตรูสุ่ม 1 ตัว",
+    "deathrattle": {
+      "kind": "randomEnemyDamage",
+      "amount": 2
+    },
+    "art": {
+      "icon": "flame",
+      "c1": "#ffb040",
+      "c2": "#5a1408"
+    }
+  },
+  "neu_high_orc": {
+    "id": "neu_high_orc",
+    "cardClass": "neutral",
+    "name": "High Orc",
+    "nameTH": "ไฮออร์ค",
+    "type": "minion",
+    "cost": 3,
+    "atk": 4,
+    "hp": 4,
+    "rarity": "rare",
+    "tribe": "Demi-Human",
+    "elem": "fire",
+    "artKey": "card_neu_high_orc",
+    "text": "<b>Arrival:</b> Give all other friendly <b>Demi-Humans</b> +1/+1.",
+    "textTH": "<b>ลงสนาม:</b> <b>กึ่งมนุษย์</b>ฝ่ายเราตัวอื่น +1/+1",
+    "battlecry": {
+      "kind": "buffTribe",
+      "tribes": [
+        "Demi-Human"
+      ],
+      "atk": 1,
+      "hp": 1
+    },
+    "art": {
+      "icon": "warlord",
+      "c1": "#a8e070",
+      "c2": "#24380c"
+    }
+  },
+  "neu_injustice": {
+    "id": "neu_injustice",
+    "cardClass": "neutral",
+    "name": "Injustice",
+    "nameTH": "อินจัสทิส",
+    "type": "minion",
+    "cost": 4,
+    "atk": 4,
+    "hp": 4,
+    "rarity": "rare",
+    "tribe": "Undead",
+    "elem": "shadow",
+    "artKey": "card_neu_injustice",
+    "text": "<b>Rush</b>. <b>Windfury</b>.",
+    "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b>",
+    "rush": true,
+    "windfury": true,
+    "art": {
+      "icon": "dagger",
+      "c1": "#c9a0ff",
+      "c2": "#1c1030"
+    }
+  },
+  "neu_executioner": {
+    "id": "neu_executioner",
+    "cardClass": "neutral",
+    "name": "Executioner",
+    "nameTH": "เอ็กซีคิวชันเนอร์",
+    "type": "minion",
+    "cost": 5,
+    "atk": 6,
+    "hp": 4,
+    "rarity": "epic",
+    "tribe": "Formless",
+    "elem": "shadow",
+    "artKey": "card_neu_executioner",
+    "text": "<b>Charge</b>.",
+    "textTH": "<b>พุ่งชน</b>",
+    "charge": true,
+    "art": {
+      "icon": "sword",
+      "c1": "#e0a0ff",
+      "c2": "#1a0a24"
+    }
+  },
+  "neu_ghoul": {
+    "id": "neu_ghoul",
+    "cardClass": "neutral",
+    "name": "Ghoul",
+    "nameTH": "กูล",
+    "type": "minion",
+    "cost": 2,
+    "atk": 2,
+    "hp": 2,
+    "rarity": "common",
+    "tribe": "Undead",
+    "artKey": "card_neu_ghoul",
+    "text": "<b>Taunt</b>. <b>Reborn</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>คืนชีพ</b>",
+    "taunt": true,
+    "reborn": true,
+    "art": {
+      "icon": "skull",
+      "c1": "#b8c8a0",
+      "c2": "#20281a"
+    }
+  },
+  "neu_gazeti": {
+    "id": "neu_gazeti",
+    "cardClass": "neutral",
+    "name": "Gazeti",
+    "nameTH": "กาเซติ",
+    "type": "minion",
+    "cost": 3,
+    "atk": 2,
+    "hp": 3,
+    "rarity": "common",
+    "tribe": "Demon",
+    "elem": "water",
+    "artKey": "card_neu_gazeti",
+    "text": "<b>Arrival:</b> Deal 1 Water dmg to an enemy minion and <b>Freeze</b> it.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจน้ำ 1 ใส่มินเนี่ยนศัตรูและ<b>แช่แข็ง</b>",
+    "battlecry": {
+      "kind": "damage",
+      "amount": 1,
+      "freeze": true,
+      "target": "enemyMinion"
+    },
+    "art": {
+      "icon": "frost",
+      "c1": "#a8e8ff",
+      "c2": "#0c2c48"
+    }
+  },
+  "neu_violy": {
+    "id": "neu_violy",
+    "cardClass": "neutral",
+    "name": "Violy",
+    "nameTH": "ไวโอลี",
+    "type": "minion",
+    "cost": 3,
+    "atk": 2,
+    "hp": 4,
+    "rarity": "rare",
+    "tribe": "Demi-Human",
+    "artKey": "card_neu_violy",
+    "text": "<b>Arrival:</b> <b>Silence</b> an enemy minion.",
+    "textTH": "<b>ลงสนาม:</b> <b>ใบ้</b>มินเนี่ยนศัตรู 1 ตัว",
+    "battlecry": {
+      "kind": "silence",
+      "target": "enemyMinion"
+    },
+    "art": {
+      "icon": "star",
+      "c1": "#ffc8e8",
+      "c2": "#3a1838"
+    }
+  },
+  "neu_medusa": {
+    "id": "neu_medusa",
+    "cardClass": "neutral",
+    "name": "Medusa",
+    "nameTH": "เมดูซ่า",
+    "type": "minion",
+    "cost": 4,
+    "atk": 3,
+    "hp": 5,
+    "rarity": "rare",
+    "tribe": "Demon",
+    "artKey": "card_neu_medusa",
+    "text": "<b>Taunt</b>. <b>Freezes</b> any minion it damages.",
+    "textTH": "<b>ยั่วยุ</b> <b>แช่แข็ง</b>มินเนี่ยนที่มันทำดาเมจใส่",
+    "taunt": true,
+    "freezeAttacker": true,
+    "art": {
+      "icon": "bramble",
+      "c1": "#b0e890",
+      "c2": "#1a3018"
+    }
+  },
+  "neu_ice_titan": {
+    "id": "neu_ice_titan",
+    "cardClass": "neutral",
+    "name": "Ice Titan",
+    "nameTH": "ไอซ์ไททัน",
+    "type": "minion",
+    "cost": 5,
+    "atk": 3,
+    "hp": 7,
+    "rarity": "epic",
+    "tribe": "Formless",
+    "elem": "water",
+    "artKey": "card_neu_ice_titan",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> <b>Freeze</b> a random enemy minion.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> <b>แช่แข็ง</b>มินเนี่ยนศัตรูสุ่ม 1 ตัว",
+    "taunt": true,
+    "battlecry": {
+      "kind": "freezeEnemy"
+    },
+    "art": {
+      "icon": "golem",
+      "c1": "#9ae8ff",
+      "c2": "#0e2c54"
+    }
+  },
+  "neu_loli_ruri": {
+    "id": "neu_loli_ruri",
+    "cardClass": "neutral",
+    "name": "Loli Ruri",
+    "nameTH": "โลลิ รูริ",
+    "type": "minion",
+    "cost": 5,
+    "atk": 4,
+    "hp": 5,
+    "rarity": "epic",
+    "tribe": "Demon",
+    "elem": "shadow",
+    "artKey": "card_neu_loli_ruri",
+    "text": "<b>Lifesteal</b>. <b>Arrival:</b> Restore 4 Health to your Hero.",
+    "textTH": "<b>ดูดเลือด</b> <b>ลงสนาม:</b> ฟื้นฟูฮีโร่เรา 4",
+    "lifesteal": true,
+    "battlecry": {
+      "kind": "heal",
+      "amount": 4,
+      "selfHero": true
+    },
+    "art": {
+      "icon": "crown",
+      "c1": "#ff9ad0",
+      "c2": "#2a0c28"
+    }
+  },
+  "neu_chimera": {
+    "id": "neu_chimera",
+    "cardClass": "neutral",
+    "name": "Chimera",
+    "nameTH": "คิเมร่า",
+    "type": "minion",
+    "cost": 6,
+    "atk": 5,
+    "hp": 5,
+    "rarity": "epic",
+    "tribe": "Brute",
+    "elem": "fire",
+    "artKey": "card_neu_chimera",
+    "text": "<b>Arrival:</b> Deal 2 dmg to all enemy minions.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 2 ใส่มินเนี่ยนศัตรูทั้งหมด",
+    "battlecry": {
+      "kind": "aoe",
+      "amount": 2
+    },
+    "art": {
+      "icon": "drake",
+      "c1": "#ffb070",
+      "c2": "#4a1408"
+    }
+  },
+  "jjk_panda": {
+    "id": "jjk_panda",
+    "cardClass": "limitless",
+    "name": "Panda - Gorilla Mode",
+    "nameTH": "แพนด้า - ร่างกอริลลา",
+    "type": "minion",
+    "cost": 3,
+    "atk": 3,
+    "hp": 2,
+    "rarity": "rare",
+    "tribe": "Brute",
+    "artKey": "card_jjk_panda",
+    "text": "<b>Rush</b>. <b>Reborn</b>.",
+    "textTH": "<b>จู่โจม</b> <b>คืนชีพ</b>",
+    "rush": true,
+    "reborn": true,
+    "art": {
+      "icon": "beast",
+      "c1": "#f0f4ff",
+      "c2": "#20242c"
+    }
+  },
+  "jjk_choso": {
+    "id": "jjk_choso",
+    "cardClass": "limitless",
+    "name": "Choso - Piercing Blood",
+    "nameTH": "โชโซ - โลหิตทะลวง",
+    "type": "minion",
+    "cost": 4,
+    "atk": 4,
+    "hp": 4,
+    "rarity": "epic",
+    "tribe": "Demi-Human",
+    "artKey": "card_jjk_choso",
+    "text": "<b>Arrival:</b> Deal 3 damage to an enemy.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 3 ใส่ศัตรู 1 ตัว",
+    "battlecry": {
+      "kind": "damage",
+      "amount": 3,
+      "target": "enemy"
+    },
+    "art": {
+      "icon": "lance",
+      "c1": "#ff7a7a",
+      "c2": "#3a0810"
+    }
+  },
+  "jjk_miwa": {
+    "id": "jjk_miwa",
+    "cardClass": "limitless",
+    "name": "Kasumi Miwa - Simple Domain",
+    "nameTH": "คาสึมิ มิวะ - อาณาเขตอย่างง่าย",
+    "type": "minion",
+    "cost": 2,
+    "atk": 1,
+    "hp": 2,
+    "rarity": "common",
+    "tribe": "Demi-Human",
+    "artKey": "card_jjk_miwa",
+    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b>",
+    "taunt": true,
+    "shield": true,
+    "art": {
+      "icon": "blade",
+      "c1": "#a8d8ff",
+      "c2": "#10243c"
+    }
+  },
+  "jjk_shoko": {
+    "id": "jjk_shoko",
+    "cardClass": "limitless",
+    "name": "Shoko Ieiri - Healer",
+    "nameTH": "โชโกะ อิเอริ - ผู้รักษา",
+    "type": "minion",
+    "cost": 3,
+    "atk": 2,
+    "hp": 3,
+    "rarity": "rare",
+    "tribe": "Demi-Human",
+    "artKey": "card_jjk_shoko",
+    "text": "<b>Arrival:</b> Restore 4 Health to your Hero. Draw a card.",
+    "textTH": "<b>ลงสนาม:</b> ฟื้นฟูฮีโร่เรา 4 จั่วการ์ด 1 ใบ",
+    "battlecry": {
+      "kind": "heal",
+      "amount": 4,
+      "selfHero": true,
+      "draw": 1
+    },
+    "art": {
+      "icon": "heal",
+      "c1": "#c8ffe0",
+      "c2": "#103428"
+    }
+  },
+  "sk_totality": {
+    "id": "sk_totality",
+    "cardClass": "curseking",
+    "name": "Divine Dog: Totality",
+    "nameTH": "สุนัขหยก \"หุน\"",
+    "type": "minion",
+    "cost": 3,
+    "atk": 4,
+    "hp": 4,
+    "rarity": "rare",
+    "tribe": "Brute",
+    "artKey": "card_sk_totality",
+    "text": "<b>Rush</b>.",
+    "textTH": "<b>จู่โจม</b>",
+    "rush": true,
+    "art": {
+      "icon": "beast",
+      "c1": "#d8d8e8",
+      "c2": "#18181f"
+    }
+  },
+  "sk_piercing_ox": {
+    "id": "sk_piercing_ox",
+    "cardClass": "curseking",
+    "name": "Piercing Ox",
+    "nameTH": "วัวทะลวง",
+    "type": "minion",
+    "cost": 4,
+    "atk": 5,
+    "hp": 3,
+    "rarity": "epic",
+    "tribe": "Brute",
+    "artKey": "card_sk_piercing_ox",
+    "text": "<b>Charge</b>.",
+    "textTH": "<b>พุ่งชน</b>",
+    "charge": true,
+    "art": {
+      "icon": "hornskull",
+      "c1": "#ffb0a0",
+      "c2": "#380c08"
+    }
+  },
+  "sk_round_deer": {
+    "id": "sk_round_deer",
+    "cardClass": "curseking",
+    "name": "Round Deer",
+    "nameTH": "กวางกลม",
+    "type": "minion",
+    "cost": 4,
+    "atk": 2,
+    "hp": 6,
+    "rarity": "rare",
+    "tribe": "Brute",
+    "artKey": "card_sk_round_deer",
+    "text": "<b>Taunt</b>. At the end of your turn, restore 2 Health to your Hero.",
+    "textTH": "<b>ยั่วยุ</b> จบเทิร์นของคุณ ฟื้นฟูฮีโร่เรา 2",
+    "taunt": true,
+    "endTurn": {
+      "kind": "heal",
+      "selfHero": true,
+      "amount": 2
+    },
+    "art": {
+      "icon": "heal",
+      "c1": "#d0ffd8",
+      "c2": "#10341c"
+    }
+  },
+  "sk_max_elephant": {
+    "id": "sk_max_elephant",
+    "cardClass": "curseking",
+    "name": "Max Elephant",
+    "nameTH": "ช้างเต็มพิกัด",
+    "type": "minion",
+    "cost": 5,
+    "atk": 3,
+    "hp": 4,
+    "rarity": "epic",
+    "tribe": "Brute",
+    "elem": "water",
+    "artKey": "card_sk_max_elephant",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Deal 2 dmg to all enemy minions.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ดาเมจ 2 ใส่มินเนี่ยนศัตรูทั้งหมด",
+    "taunt": true,
+    "battlecry": {
+      "kind": "aoe",
+      "amount": 2
+    },
+    "art": {
+      "icon": "wave",
+      "c1": "#a0d8ff",
+      "c2": "#0c2848"
+    }
+  },
+  "sl_shadow_ant": {
+    "id": "sl_shadow_ant",
+    "cardClass": "shadowmonarch",
+    "name": "Shadow Ant",
+    "nameTH": "มดเงา",
+    "type": "minion",
+    "cost": 2,
+    "atk": 3,
+    "hp": 3,
+    "rarity": "common",
+    "tribe": "Undead",
+    "artKey": "card_sl_shadow_ant",
+    "text": "<b>Rush</b>. <b>Arrival:</b> Deal 1 damage to a random enemy.",
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> ดาเมจ 1 ใส่ศัตรูสุ่ม 1 ตัว",
+    "rush": true,
+    "battlecry": {
+      "kind": "randomEnemyDamage",
+      "amount": 1
+    },
+    "art": {
+      "icon": "dagger",
+      "c1": "#b48cff",
+      "c2": "#120a28"
+    }
+  },
+  "sl_greed": {
+    "id": "sl_greed",
+    "cardClass": "shadowmonarch",
+    "name": "Greed, Shadow General",
+    "nameTH": "กรีด นายพลเงา",
+    "type": "minion",
+    "cost": 4,
+    "atk": 5,
+    "hp": 4,
+    "rarity": "epic",
+    "tribe": "Undead",
+    "artKey": "card_sl_greed",
+    "text": "<b>Rush</b>. <b>Lifesteal</b>.",
+    "textTH": "<b>จู่โจม</b> <b>ดูดเลือด</b>",
+    "rush": true,
+    "lifesteal": true,
+    "art": {
+      "icon": "warlord",
+      "c1": "#c08cff",
+      "c2": "#180a30"
+    }
+  },
+  "sl_jima": {
+    "id": "sl_jima",
+    "cardClass": "shadowmonarch",
+    "name": "Jima, Shadow Naga",
+    "nameTH": "จิมะ นาคเงา",
+    "type": "minion",
+    "cost": 4,
+    "atk": 2,
+    "hp": 4,
+    "rarity": "rare",
+    "tribe": "Undead",
+    "artKey": "card_sl_jima",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Deal 2 damage to an enemy minion.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> ดาเมจ 2 ใส่มินเนี่ยนศัตรู 1 ตัว",
+    "taunt": true,
+    "battlecry": {
+      "kind": "damage",
+      "amount": 2,
+      "target": "enemyMinion"
+    },
+    "art": {
+      "icon": "lance",
+      "c1": "#8cb4ff",
+      "c2": "#0c1838"
+    }
+  },
+  "sl_shadow_giant": {
+    "id": "sl_shadow_giant",
+    "cardClass": "shadowmonarch",
+    "name": "Shadow Giant",
+    "nameTH": "ยักษ์เงา",
+    "type": "minion",
+    "cost": 6,
+    "atk": 4,
+    "hp": 6,
+    "rarity": "epic",
+    "tribe": "Undead",
+    "artKey": "card_sl_shadow_giant",
+    "text": "<b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b>",
+    "taunt": true,
+    "art": {
+      "icon": "golem",
+      "c1": "#a07cff",
+      "c2": "#100824"
+    }
   }
 }

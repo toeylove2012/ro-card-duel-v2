@@ -2,17 +2,17 @@
 // The word picks the way it moves (lunge in stage.js), what is seen on the target (melee in fx/moves.js) and, when the card has no
 // sound of its own in the audio manifest, what is heard. A shooter is not here: it is in AIM (helpers.js). A test keeps the list complete.
 const BY = {
-  cut: 'tok_bapho_jr sw_spear_boom sw_steel_kn sw_lord_kn th_clone th_sinx nv_snov_ex nj_sh_slsh nj_kagerou nj_sw_pet gs_plat_a mvp_card_drake mvp_card_samurai mvp_card_doppel mvp_card_baphomet mvp_card_hibram mvp_card_naght rz_felt rz_crusch rz_wilhelm rz_julius rz_reinhard jjk_nanami jjk_yuta sk_kamutoke sk_mahoraga tok_sl_shadow_infantry tok_sl_shadow_knight sl_igris sl_bellion sl_kasaka_fang sl_knight_killer sl_kamish_wrath wpn_claymore wpn_katar wpn_grand_cross wpn_novice_cutter rz_wpn_reid',
-  thrust: 'tok_valk_slave sw_spear_m sw_bowling th_flee ac_judex_s mvp_card_maya mvp_card_valkyrie mvp_card_beelzebub', // spears and lances
-  smash: 'sw_endure mg_ice_wall mg_myst_amp mg_stone_g ac_kyrie mc_skin_t mc_hammer_f mc_pwr_max mc_mado_g tk_heel_dr gs_ammo wpn_doom_slayer wpn_sun_moon neu_golem mvp_card_turtle_gen mvp_card_pharaoh mvp_card_atroce mvp_card_orc_hero sl_iron rz_rom rz_rem jjk_nobara jjk_maki', // hammers, clubs, axes, stone fists
-  claw: 'tok_sl_ice_bear sl_tank sl_beru tok_bigfoot ac_sanct tk_mild_w tk_sol_bar tk_lunar_p neu_phreeoni mvp_card_eddga mvp_card_moonlight rz_garfiel sk_finger_bearer sk_mahito sk_hanami sk_agito sk_tok_transfigured',
-  bite: 'tok_nine_tail mg_sight th_dbl_atk th_steal th_v_dust th_sonic_a tk_fly_kick mvp_card_snake_lord jjk_megumi jjk_tok_divine_dog',
+  cut: 'neu_executioner neu_injustice jjk_miwa tok_bapho_jr sw_spear_boom sw_steel_kn sw_lord_kn th_clone th_sinx nv_snov_ex nj_sh_slsh nj_kagerou nj_sw_pet gs_plat_a mvp_card_drake mvp_card_samurai mvp_card_doppel mvp_card_baphomet mvp_card_hibram mvp_card_naght rz_felt rz_crusch rz_wilhelm rz_julius rz_reinhard jjk_nanami jjk_yuta sk_kamutoke sk_mahoraga tok_sl_shadow_infantry tok_sl_shadow_knight sl_igris sl_bellion sl_kasaka_fang sl_knight_killer sl_kamish_wrath wpn_claymore wpn_katar wpn_grand_cross wpn_novice_cutter rz_wpn_reid',
+  thrust: 'sl_jima neu_hornet tok_valk_slave sw_spear_m sw_bowling th_flee ac_judex_s mvp_card_maya mvp_card_valkyrie mvp_card_beelzebub', // spears and lances
+  smash: 'neu_high_orc neu_ice_titan sl_shadow_giant sw_endure mg_ice_wall mg_myst_amp mg_stone_g ac_kyrie mc_skin_t mc_hammer_f mc_pwr_max mc_mado_g tk_heel_dr gs_ammo wpn_doom_slayer wpn_sun_moon neu_golem mvp_card_turtle_gen mvp_card_pharaoh mvp_card_atroce mvp_card_orc_hero sl_iron rz_rom rz_rem jjk_nobara jjk_maki', // hammers, clubs, axes, stone fists
+  claw: 'neu_ghoul neu_chimera neu_gazeti tok_sl_ice_bear sl_tank sl_beru tok_bigfoot ac_sanct tk_mild_w tk_sol_bar tk_lunar_p neu_phreeoni mvp_card_eddga mvp_card_moonlight rz_garfiel sk_finger_bearer sk_mahito sk_hanami sk_agito sk_tok_transfigured',
+  bite: 'neu_desert_wolf sk_totality sl_shadow_ant tok_nine_tail mg_sight th_dbl_atk th_steal th_v_dust th_sonic_a tk_fly_kick mvp_card_snake_lord jjk_megumi jjk_tok_divine_dog',
   dive: 'sl_kaisel tok_falcon_charge ar_f_scout ar_blitz_f sk_nue', // birds
   bounce: 'tok_peco_chick tok_poring sw_peco_egg ac_angelus ac_aqua mc_homun nv_por_bud nv_steal_c nv_mini_ice nv_por_egg nv_soul_nov nv_g_angel nv_ang_fury nj_sh_scr sk_tok_rabbit', // everything round and soft
-  fist: 'tok_kick_spirit nv_son_nov tk_sprint tk_tumbling tk_st_glad rz_appa jjk_yuji jjk_todo jjk_gojo_awakened', // fists and kicks
-  charge: 'tok_peco_charge tok_amistr sw_peco sw_charge_atk mc_pushcart mc_vending mc_overth gs_quick_d mvp_card_gtb rz_otto rz_patrasche', // mounts, carts, machines
+  fist: 'jjk_panda jjk_shoko sl_greed tok_kick_spirit nv_son_nov tk_sprint tk_tumbling tk_st_glad rz_appa jjk_yuji jjk_todo jjk_gojo_awakened', // fists and kicks
+  charge: 'sk_piercing_ox sk_max_elephant sk_round_deer tok_peco_charge tok_amistr sw_peco sw_charge_atk mc_pushcart mc_vending mc_overth gs_quick_d mvp_card_gtb rz_otto rz_patrasche', // mounts, carts, machines
   ghost: 'tok_poison_cloud tok_shadow_clone tok_dark_illusion tok_cicada_clone th_hiding th_v_splash th_cloaking nj_nj_cln', // goes through its target
-  elem: 'tok_spark tok_holy_spirit tok_bomb sw_dragon_br mg_soul_str mg_fire_pil mg_safety_w ac_magnif ac_pneuma ac_impos ac_hpriest mc_self_des nj_exp_drg ro_kafra_storage neu_ktullanux mvp_card_ifrit jjk_inumaki' // the element itself is the blow
+  elem: 'neu_explosion tok_spark tok_holy_spirit tok_bomb sw_dragon_br mg_soul_str mg_fire_pil mg_safety_w ac_magnif ac_pneuma ac_impos ac_hpriest mc_self_des nj_exp_drg ro_kafra_storage neu_ktullanux mvp_card_ifrit jjk_inumaki' // the element itself is the blow
 };
 export const MELEE = Object.fromEntries(Object.entries(BY).flatMap(([kind, ids]) => ids.split(' ').map((id) => [id, kind])));
 export const meleeOf = (id) => MELEE[id] || null;

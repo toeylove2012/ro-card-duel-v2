@@ -85,6 +85,10 @@ html body .cs-arch .cs-name{background:linear-gradient(180deg,#232a3a,#0b0e16);b
 @media (min-width:1000px) and (max-height:860px){html body .cs-grid{--w:124px;--gx:14px;gap:24px var(--gx)}html body .cs-arch,html body .dz .cs-arch{width:124px}html body .cs-arch .cs-frame{width:124px;height:158px}html body .cs-arch .cs-medal{top:122px;width:38px;height:38px}html body .cs-arch .cs-name{min-width:112px;padding:5px 6px}}
 html body .cs-foot{background:linear-gradient(0deg,#07090ff5 40%,transparent);padding:18px 12px 14px}
 html body .cs-foot .cs-go{all:unset;box-sizing:border-box;cursor:pointer;min-height:50px;padding:0 30px;display:inline-grid;place-items:center;border-radius:11px;background:var(--ui-goldface);border:1px solid #ffedb8;color:#2a1704;font:900 17px var(--ui-title);box-shadow:inset 0 1px 0 #fff6d6,0 6px 18px #000a}
+html body .cs-styles{display:flex;gap:12px}
+html body .cs-foot .cs-go.cs-style{grid-template:auto auto/28px auto;column-gap:11px;place-items:center start;padding:6px 20px 7px 15px;--st:#ffd35a;background:linear-gradient(180deg,color-mix(in srgb,var(--st) 26%,#1a2030),#0f131c);border-color:var(--st);color:#fff}
+html body .cs-foot .cs-style svg{grid-row:1/3;width:28px;height:28px;color:var(--st)}html body .cs-foot .cs-style b{font-size:17px;line-height:1.1}html body .cs-foot .cs-style small{font:600 12px var(--ui-body,inherit);color:#cfd6e6;white-space:nowrap}
+html body .cs-foot .cs-style.st-aggro{--st:#ff6b52}html body .cs-foot .cs-style.st-control{--st:#5db8ff}
 html body .cs-foot .cs-go.cs-scratch{background:linear-gradient(180deg,#2c3346,#121620);border-color:var(--ui-gold);color:var(--ui-text)}html body .cs-foot .cs-go:disabled{opacity:.4;filter:none;cursor:default}
 /* class picker on a phone held sideways: every class on the left, the chosen one and its buttons in one column on the right; nothing floats over anything */
 @media (orientation:landscape) and (max-height:520px){
@@ -97,7 +101,8 @@ html body .cs-arch .cs-medal,html body .cs-arch .cs-prog{display:none}
 html body .cs-arch .cs-name{box-sizing:border-box;width:100%;min-width:0;min-height:30px;margin-top:-6px;padding:2px 0;border-width:1px;display:grid;place-items:center;font-size:11.5px;line-height:1.05;letter-spacing:-.2px}
 html body .cs-arch.sel .cs-name{background:var(--ui-goldface);color:#2a1704;text-shadow:none}
 html body .cs-detail{grid-area:2/2;position:static;min-height:0;overflow-y:auto;padding:10px 12px;font-size:13px;line-height:1.4;scrollbar-width:none}html body .cs-detail h3{font-size:18px;line-height:1.15;margin:0 0 6px}html body .cs-detail .cs-sec{margin-top:6px;padding-top:6px}
-html body .cs-foot{grid-area:3/2;position:static;padding:0;gap:6px;flex-direction:column;flex-wrap:nowrap;background:none}html body .cs-foot .cs-go,html body .cs-foot .cs-go:is(.cs-starter,.cs-scratch){width:100%;min-height:44px;padding:0 8px;font-size:15px}
+html body .cs-foot{grid-area:3/2;position:static;padding:0;gap:6px;flex-direction:column;flex-wrap:nowrap;background:none}html body .cs-foot .cs-go,html body .cs-foot .cs-go.cs-scratch{width:100%;min-height:44px;padding:0 8px;font-size:15px}
+html body .cs-styles{gap:6px;width:100%}html body .cs-foot .cs-go.cs-style{flex:1 1 0;min-width:0;min-height:50px;grid-template:auto auto/auto;place-items:center;padding:4px 2px;row-gap:1px}html body .cs-foot .cs-style svg{grid-row:auto;width:19px;height:19px}html body .cs-foot .cs-style b{font-size:13px}html body .cs-foot .cs-style small{display:none}
 }
 
 /* ---- Choose Your Deck ---- */

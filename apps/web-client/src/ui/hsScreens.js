@@ -16,7 +16,7 @@ import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar
 import { heroMastery } from './mastery.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount,
-  markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE, isStarterDeck, createStarterDeck, loadStarterInto
+  markSeen, setMetaRerender, MAX_DECKS, DECKS_PER_PAGE, DECK_SIZE, isStarterDeck, createStarterDeck, loadStarterInto, deckStyle, styleName, RECOMMENDED
 } from './meta.js';
 
 const HEROES = heroesData.HEROES;
@@ -35,7 +35,7 @@ const CM = makeCardMarkup({ elementOf, manifest, asset });
 export function fitCards(root) { root.querySelectorAll('.rfx[data-fit]').forEach((el) => { const w = el.parentElement.clientWidth; if (w) el.style.setProperty('--z', (w / CARD_W).toFixed(4)); }); }
 // cards from any class's Starter deck are always usable, so the book shows them as "Starter" instead of "Not owned"
 // (display only: they are not added to the collection, so they cannot be disenchanted for dust)
-const STARTER = new Set(Object.values(HEROES).filter((h) => h.selectable).flatMap((h) => Object.keys(h.deck || {})));
+const STARTER = new Set(Object.values(RECOMMENDED).flatMap((r) => Object.values(r).flatMap((d) => Object.keys(d))));
 
 function ensureCss() {
   ensureMetaCardCss(); ensureMetaTheme();
@@ -72,7 +72,7 @@ export function mountPlayScreen(box, ctx) {
     const slot = (d) => { const n = deckCount(d), ok = n === DECK_SIZE;
       return `<button type="button" class="hp-deck${d.id === (sel && sel.id) ? ' sel' : ''}${ok ? '' : ' warn'}" data-deck="${d.id}" style="--cc:${classColor(d.classId)}">
         <span class="hp-banner"><img src="${portrait(d.classId)}" alt=""></span><span class="hp-dname">${esc(d.name)}</span>
-        <span class="hp-medal"><img src="${powerArt(d.classId)}" alt=""></span>${isStarterDeck(d) ? `<span class="hp-starter">${L('Starter', 'ต้นฉบับ')}</span>` : ''}${ok ? '' : `<span class="hp-warn" title="${L('Deck is not complete', 'เด็คยังไม่ครบ')}">!</span>`}<span class="hp-count">${n}/${DECK_SIZE}</span><span class="hp-edit" data-editdeck="${d.id}" role="button" title="${L('Edit deck', 'แก้ไขเด็ค')}">${ic('craft')}</span></button>`; };
+        <span class="hp-medal"><img src="${powerArt(d.classId)}" alt=""></span>${deckStyle(d) ? `<span class="hp-starter ds-${deckStyle(d)}">${styleName(deckStyle(d))}</span>` : ''}${ok ? '' : `<span class="hp-warn" title="${L('Deck is not complete', 'เด็คยังไม่ครบ')}">!</span>`}<span class="hp-count">${n}/${DECK_SIZE}</span><span class="hp-edit" data-editdeck="${d.id}" role="button" title="${L('Edit deck', 'แก้ไขเด็ค')}">${ic('craft')}</span></button>`; };
     const empties = Math.max(0, DECKS_PER_PAGE - shown.length);
     const w = sel ? wins[sel.classId] || 0 : 0, m = mastery(w), h = sel && HEROES[sel.classId], ready = sel && deckCount(sel) === DECK_SIZE;
     box.innerHTML = `<div class="hp-screen hs-wood meta-stage bg-hub${entering(box, '.hp-screen')}">${topbar({ title: L('Choose Your Deck', 'เลือกเด็คของคุณ'), icon: 'sword', s: loadEcon(), back: 'hpBack', lang: 'hpLang', gear: true })}
@@ -213,7 +213,7 @@ export function mountCollectionBook(box, ctx) {
   function decksPanel(s) {
     const list = s.deckList;
     return `<div class="hb-sidehead">${L('My Decks', 'เด็คของฉัน')}</div><div class="hb-decks">
-      ${list.map((d) => { const n = deckCount(d); return `<button type="button" class="hb-deckrow" data-edit="${d.id}" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><span class="hb-dn">${esc(d.name)}${isStarterDeck(d) ? ` <i class="hb-starter">${L('Starter', 'ต้นฉบับ')}</i>` : ''}</span><span class="hb-dc${n === DECK_SIZE ? '' : ' warn'}">${n}/${DECK_SIZE}</span></button>`; }).join('')}
+      ${list.map((d) => { const n = deckCount(d); return `<button type="button" class="hb-deckrow" data-edit="${d.id}" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><span class="hb-dn">${esc(d.name)}${deckStyle(d) ? ` <i class="hb-starter ds-${deckStyle(d)}">${styleName(deckStyle(d))}</i>` : ''}</span><span class="hb-dc${n === DECK_SIZE ? '' : ' warn'}">${n}/${DECK_SIZE}</span></button>`; }).join('')}
       ${list.length < MAX_DECKS ? `<button type="button" id="hbNew" class="hb-newdeck">＋ ${L('New Deck', 'เด็คใหม่')}</button>` : ''}
       ${Array.from({ length: Math.max(0, 3 - list.length) }, () => '<div class="hb-slot"></div>').join('')}</div>
       <div class="hb-sidefoot"><span>${list.length}/${MAX_DECKS} ${L('Decks', 'เด็ค')}</span></div>`;
@@ -273,7 +273,7 @@ export function mountCollectionBook(box, ctx) {
   }
   function wireRest() {
     const $ = (q) => box.querySelector(q);
-    if ($('#hbNew')) $('#hbNew').onclick = () => { setMetaRerender(null); ctx.pickClass((classId, how) => { const d = how === 'starter' ? createStarterDeck(classId) : createDeck(classId, L(`Custom ${HEROES[classId].name}`, `เด็ค ${HEROES[classId].name}`)); mountCollectionBook(box, { ...ctx, editDeckId: d && d.id }); }); };
+    if ($('#hbNew')) $('#hbNew').onclick = () => { setMetaRerender(null); ctx.pickClass((classId, how) => { const d = how !== 'scratch' ? createStarterDeck(classId, how) : createDeck(classId, L(`Custom ${HEROES[classId].name}`, `เด็ค ${HEROES[classId].name}`)); mountCollectionBook(box, { ...ctx, editDeckId: d && d.id }); }); };
     box.querySelectorAll('[data-edit]').forEach((el) => (el.onclick = () => { st.editId = el.dataset.edit; selectDeck(st.editId); st.msg = ''; st.del = false; st.ld = false; st.tab = null; render(); }));
     wireTopbar(box, { back: 'hbBack', lang: 'hbLang', onBack: () => { if (editing()) { $('#hbDone').click(); return; } setMetaRerender(null); ctx.onBack(); } });
     const d = editing(); if (!d) return;
@@ -561,6 +561,7 @@ const CSS = `
 .hs-wood .hp-deck.empty.new{cursor:pointer}
 .hs-wood .hp-deck.empty.new .hp-plus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe7a8;font:800 14px Georgia,'Noto Sans Thai',serif;text-shadow:0 1px 2px #000}
 .hs-wood .hp-deck.empty.new:hover{border-color:#d6a33c}
+.hs-wood .hp-deck .hp-starter.ds-aggro,.hs-wood .hb-starter.ds-aggro{background:#d8492f;color:#fff}.hs-wood .hp-deck .hp-starter.ds-control,.hs-wood .hb-starter.ds-control{background:#2f7fd0;color:#fff}
 .hs-wood .hb-starter{font-style:normal;display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:#d6a33c;color:#2a1402;font:900 9.5px/1.5 system-ui,'Noto Sans Thai',sans-serif;vertical-align:1px}
 .hs-wood .hs-btn.starter{background:linear-gradient(180deg,#f5d27a,#b8862c);color:#2a1402;border-color:#fff1b0}
 .hs-wood .hs-btn.starter:disabled{opacity:.55;cursor:default}

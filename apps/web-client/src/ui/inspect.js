@@ -17,7 +17,7 @@ import { isTH, thCardText } from '../classic/i18n.js';
 import { rarityLabel } from '../classic/helpers.js';
 import { makeCardMarkup, ensureMetaCardCss, typeLabel, CARD_H, CARD_W } from '../classic/cardMarkup.js';
 import { RO_LOCATION_LORE } from '../classic/lore.js';
-import { loadEcon, saveEcon, addCardToCollection, copyCap, ownedCount, STARTER_COPIES } from './meta.js';
+import { loadEcon, saveEcon, addCardToCollection, copyCap, ownedCount, STARTER_COPIES, RECOMMENDED } from './meta.js';
 
 const HEROES = heroesData.HEROES;
 const BASE = import.meta.env.BASE_URL;
@@ -25,8 +25,8 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const L = (en, th) => (isTH() ? th : en);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const CM = makeCardMarkup({ elementOf, manifest, asset });
-const STARTER_OF = {}; // card id -> the classes whose Starter deck includes it
-for (const [k, h] of Object.entries(HEROES)) if (h.selectable) for (const id of Object.keys(h.deck || {})) (STARTER_OF[id] = STARTER_OF[id] || []).push(k);
+const STARTER_OF = {}; // card id -> the classes whose recommended decks include it
+for (const [k, r] of Object.entries(RECOMMENDED)) for (const id of new Set(Object.values(r).flatMap((d) => Object.keys(d)))) (STARTER_OF[id] = STARTER_OF[id] || []).push(k);
 const bossName = (k) => String(HEROES[k]?.name || k).replace(/^MVP\s+/i, '');
 const pct = () => `${+(RO_MVP_CARD_DROP_RATE * 100).toFixed(4)}%`;
 
@@ -38,7 +38,8 @@ export function obtainText(id) {
   }
   const r = getCardRarity(c), cost = ARCANE_DUST.craft[r].normal;
   const parts = [];
-  if (STARTER_OF[id]) parts.push(L(`Starter deck (${STARTER_OF[id].map((k) => HEROES[k].name).join(', ')})`, `เด็คเริ่มต้น (${STARTER_OF[id].map((k) => HEROES[k].name).join(', ')})`));
+  if (STARTER_OF[id] && STARTER_OF[id].length > 3) parts.push(L(`Recommended decks of ${STARTER_OF[id].length} classes`, `เด็คแนะนำของ ${STARTER_OF[id].length} อาชีพ`));
+  else if (STARTER_OF[id]) parts.push(L(`Recommended deck (${STARTER_OF[id].map((k) => HEROES[k].name).join(', ')})`, `เด็คแนะนำ (${STARTER_OF[id].map((k) => HEROES[k].name).join(', ')})`));
   parts.push(L('Card Packs', 'ซองการ์ด'), L(`Crafting (${cost} Dust)`, `คราฟต์ (${cost} Dust)`));
   return parts.join(' · ');
 }

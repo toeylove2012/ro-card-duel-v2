@@ -10,6 +10,16 @@ export const STARTER_CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 't
 export function buildStarterRecipes(HEROES) {
   return Object.freeze(Object.fromEntries(STARTER_CLASSES.filter((k) => HEROES[k]).map((k) => [k, Object.freeze({ ...(HEROES[k].deck || {}) })])));
 }
+// The three recommended decks of a class: { classId: { balanced, aggro, control } }. balanced = the Starter Original, the others = decks.json
+export const DECK_STYLES = ['balanced', 'aggro', 'control'];
+export function buildRecommended(HEROES, DECKS) {
+  const S = buildStarterRecipes(HEROES);
+  return Object.freeze(Object.fromEntries(Object.keys(S).map((k) => [k, Object.freeze({ balanced: S[k], ...(DECKS[k] || {}) })])));
+}
+// every recipe as one flat list, for the rules that ask "is this card in any of them" (ownership, no disenchanting)
+export const allRecipes = (recommended) => Object.values(recommended).flatMap((r) => Object.values(r));
+// 'balanced' | 'aggro' | 'control' when the deck is exactly one of them, else null
+export const styleOf = (deck, recommended) => DECK_STYLES.find((s) => deck && (recommended[deck.classId] || {})[s] && isStarterOriginal(deck, { [deck.classId]: recommended[deck.classId][s] })) || null;
 export const recipeCount = (r) => Object.values(r || {}).reduce((a, b) => a + b, 0);
 export const copyLimit = (card) => (getCardRarity(card) === 'legend' ? 1 : 2);
 // a card a deck of `classId` may hold: exists, collectible (no tokens, quest-only or signature cards), class or Neutral
@@ -30,13 +40,13 @@ export function validateStarterRecipe(classId, recipe, cards) {
   }
   return errs;
 }
-// highest copy count any Starter Original uses, per card (these copies are always owned and never disenchanted)
+// highest copy count any recommended deck uses, per card (these copies are always owned and never disenchanted)
 export function starterCopies(recipes) {
   const out = {};
   for (const r of Object.values(recipes)) for (const [id, n] of Object.entries(r)) out[id] = Math.max(out[id] || 0, n);
   return out;
 }
-// every card of every Starter Original is owned at least as many times as a recipe uses it (new and old saves);
+// every card of every recommended deck is owned at least as many times as a recipe uses it (new and old saves);
 // returns true when the collection changed
 export function grantStarterCollection(s, recipes) {
   s.collection = s.collection || {}; let changed = false;

@@ -1477,7 +1477,7 @@ button{font-family:inherit;cursor:pointer}
 /* what you can do now (green / aimed at / chosen) stays readable: the aura moves inside the frame */
 .minion:is(.ready,.selected,.targetable) :is(.m-reborn,.m-stealth,.m-elusive):not(.calm){left:11px;top:7px;width:94px;height:120px}
 .minion:is(.ready,.selected,.targetable) .m-reborn:not(.calm){border-width:3px;box-shadow:0 0 5px 1px #1fd2ff,inset 0 0 20px 8px #1fc8ffc8,inset 0 0 40px 8px #0e8fd466}
-.kw-sign{-webkit-user-drag:none}
+.kw-sign{-webkit-user-drag:none;width:24px;height:24px;vertical-align:-7px;margin:0 6px 2px 0}.m-icons .kw-sign{margin:0} /* a size of its own everywhere: a tooltip without one showed it as large as the box */
 #preview .kw-sign,#handPeek .kw-sign,.ins-kw .kw-sign{width:24px;height:24px;vertical-align:-7px;margin:0 6px 2px 0;filter:drop-shadow(0 1px 1px #000a)}
 
 /* === TOOLTIP: buff/debuff chips + struck-out abilities when silenced === */

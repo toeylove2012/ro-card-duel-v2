@@ -29,6 +29,9 @@ const STRIKE = {
   nj_watery: ['ice', 'mvWater', 'ice'], nj_crimson: ['fire', 'mvBlossom', 'fire'], rz_shamac: ['shadow', 'mvMist', 'shadow'], rz_final_loop: ['arcane', 'mvLoop', 'shadow'], gs_spread: ['bullet', 'mvPlasma', 'red'], gs_heat_b: ['bullet', 'mvHeat', 'fire'], gs_track: ['bullet', 'mvTrack', 'bullet'],
   // Sung Jinwoo (fx/sl.js)
   sl_vital_strike: ['physical', 'slVital', 'shadow'], sl_mutilate: ['physical', 'slMutilate', 'shadow'], sl_rulers_authority: ['ice', 'slRuler', 'shadow'], sl_tusk: ['fire', 'slTusk', 'fire'], sl_monarchs_domain: ['shadow', 'slDomain', 'shadow'], sl_kasaka_fang: ['poison', 'slVenom', 'poison'], sl_kamish_wrath: ['physical', 'slWave', 'red'],
+  // the monsters and fighters of the recommended decks
+  neu_kobold_archer: ['arrow', 'mvArrow', 'fire'], neu_gazeti: ['ice', 'mvColdBolt', 'ice'], neu_chimera: ['physical', 'crystal', 'stone'], // Double Strafe, Cold Bolt, Heaven's Drive
+  jjk_choso: ['physical', 'beam', 'red'], sk_max_elephant: ['ice', 'mvWater', 'ice'], sl_shadow_ant: ['poison', 'mvVenomKnife', 'poison'], sl_jima: ['physical', 'mvSpears', 'shadow'],
   mvp_card_snake_lord: ['ice', 'mvSnake', 'ice'], mvp_card_entweihen: ['shadow', 'mvVines', 'wind']
 };
 // Who shoots instead of running into its target, read off the ART (a gun, a bow, a cannon, a caster with empty hands). [style, kind of strike, colour]
@@ -36,7 +39,8 @@ const AIM = {
   gs_trigger: ['bullet'], gs_crim_m: ['bullet'], gs_spread: ['bullet', 'mvPlasma', 'red'], wpn_garrison: ['bullet'], gs_gatling: ['fire', 'beam', 'red'], gs_round_t: ['holy', 'beam', 'holy'], mc_arm_can: ['lightning', 'beam', 'lightning'],
   ar_steel_cr: ['arrow', 'mvArrow', 'arrow'], ar_warg: ['arrow', 'mvArrow', 'arrow'], ar_charge_a: ['arrow', 'mvArrow', 'arrow'], ar_vulture: ['arrow', 'mvArrow', 'arrow'], wpn_hunter_bow: ['arrow', 'mvArrow', 'arrow'], nj_kunai: ['fire', 'mvKunai', 'fire'], wpn_huuma_blade: ['physical', 'shuriken'], wpn_wizardry: ['arcane'],
   mg_sp_rec: ['arcane'], mg_lov: ['lightning'], gs_firednc: ['lightning'], mvp_card_mistress: ['lightning'], nj_cicada: ['shadow'], mvp_card_white_lady: ['shadow'], mvp_card_osiris: ['shadow'], mvp_card_entweihen: ['poison', 'mvVines', 'wind'], mvp_card_dark_lord: ['fire'],
-  rz_beatrice: ['arcane'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], tok_sl_shadow_mage: ['shadow'], sl_tusk: ['fire'], sk_uraume: ['ice'], sk_jogo: ['fire']
+  rz_beatrice: ['arcane'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], tok_sl_shadow_mage: ['shadow'], sl_tusk: ['fire'], sk_uraume: ['ice'], sk_jogo: ['fire'],
+  neu_kobold_archer: ['arrow', 'mvArrow', 'fire'], neu_violy: ['shadow'], neu_loli_ruri: ['shadow'], neu_medusa: ['poison'], jjk_choso: ['physical', 'beam', 'red']
 };
 export const aimOf = (id) => AIM[id] || null;
 export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
@@ -94,6 +98,14 @@ export const ICONS = {
 export function miniIconSVG(icon, color='#ffe49c'){
   const fn = ICONS[icon] || ICONS.sprite;
   return `<svg viewBox="0 0 100 100">${fn(color, '#1a0e05')}</svg>`;
+}
+// a card whose picture has not arrived yet: its own icon in its own colours (nobody else's picture)
+const drawn = new Map();
+export function iconArt({ artKey, art }){
+  if (drawn.has(artKey)) return drawn.get(artKey);
+  const fn = ICONS[art.icon] || ICONS.sprite;
+  const url = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 404" width="440" height="404"><defs><radialGradient id="g" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${art.c1}" stop-opacity=".62"/><stop offset=".45" stop-color="${art.c2}"/><stop offset="1" stop-color="#07060a"/></radialGradient><filter id="b"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="440" height="404" fill="${art.c2}"/><rect width="440" height="404" fill="url(#g)"/><g transform="translate(110 72) scale(2.2)"><g filter="url(#b)" opacity=".85">${fn(art.c1, art.c1)}</g>${fn(art.c1, art.c2)}</g></svg>`);
+  drawn.set(artKey, url); return url;
 }
 export function artBG(art){ return `radial-gradient(circle at 50% 34%, ${art.c1} 0%, ${art.c2} 84%)`; }
 const ATK_SVG = `<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="17" fill="#f5c02e" stroke="#5e4100" stroke-width="2.5"/><path d="M28 8 L33 8 L33 13 L18 28 L13 23Z" fill="#fff3b0" opacity=".55"/></svg>`;

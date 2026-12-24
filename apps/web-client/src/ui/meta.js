@@ -15,7 +15,8 @@ import { ic } from './icons.js';
 import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
 import { elementOf } from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
-import { buildStarterRecipes, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
+import { buildStarterRecipes, buildRecommended, allRecipes, styleOf, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
+import DECKS from '@shared/decks.json';
 import { makeCardMarkup, ensureMetaCardCss } from '../classic/cardMarkup.js';
 
 // Pack screen styles: Classic pack rules + full-bleed overrides (no frame, blurred backdrop).
@@ -186,7 +187,7 @@ export function loadEcon() {
   s.collection = s.collection || {}; s.mvpKills = s.mvpKills || {}; s.decks = s.decks || {};
   s.dust = s.dust || 0; s.winsTowardBonus = s.winsTowardBonus || 0; s.dailyWinGold = s.dailyWinGold || 0;
   pruneRemovedCards(s);
-  if (grantStarterCollection(s, STARTER_RECIPES)) saveUnifiedStore(s); // every Starter Original card is owned (new + old saves)
+  if (grantStarterCollection(s, ALL_RECIPES)) saveUnifiedStore(s); // every card of the three recommended decks is owned (new + old saves), so they can be mixed freely
   repairStarterDecks(s);
   grantGoldenStarter(s);
   const td = todayISO();
@@ -276,7 +277,11 @@ export function ensureDecks(s) {
 }
 // ---------- Starter Original decks (SSOT: @shared/starterDecks.js, recipes = heroes.json decks) ----------
 export const STARTER_RECIPES = buildStarterRecipes(HEROES);
-export const STARTER_COPIES = starterCopies(STARTER_RECIPES); // owned copies that can never be disenchanted
+export const RECOMMENDED = buildRecommended(HEROES, DECKS); // { classId: { balanced, aggro, control } }
+const ALL_RECIPES = allRecipes(RECOMMENDED);
+export const deckStyle = (d) => styleOf(d, RECOMMENDED);
+export const styleName = (s) => ({ balanced: L('Balanced', 'สมดุล'), aggro: L('Aggro', 'บุก'), control: L('Control', 'คุมบอร์ด') })[s];
+export const STARTER_COPIES = starterCopies(ALL_RECIPES); // owned copies that can never be disenchanted
 export const isStarterDeck = (d) => isStarterOriginal(d, STARTER_RECIPES);
 const DEFAULT_STARTERS = ['swordsman', 'returner']; // ready on every save
 const STARTER_DECKS_VERSION = 1;
@@ -287,10 +292,10 @@ function ensureStarterDecks(s) {
   for (const k of DEFAULT_STARTERS) if (s.deckList.length < MAX_DECKS && !s.deckList.some((d) => d.classId === k && (d.starter || isStarterDeck(d)))) s.deckList.push(starterDeckOf(k));
   s.starterDecksV = STARTER_DECKS_VERSION; return true;
 }
-// 1-click: a new deck holding the class's Starter Original (selected), or null when all deck slots are used
-export function createStarterDeck(classId) {
+// 1-click: a new deck holding one of the class's recommended lists (selected), or null when all deck slots are used
+export function createStarterDeck(classId, style = 'balanced') {
   const s = loadDecks(); if (s.deckList.length >= MAX_DECKS || !STARTER_RECIPES[classId]) return null;
-  const d = starterDeckOf(classId); s.deckList.push(d); s.selectedDeckId = d.id; saveEcon(s); return d;
+  const d = starterDeckOf(classId); if (style !== 'balanced') { d.cards = { ...RECOMMENDED[classId][style] }; d.name = `${styleName(style)} ${HEROES[classId].className || HEROES[classId].name}`; delete d.starter; } s.deckList.push(d); s.selectedDeckId = d.id; saveEcon(s); return d;
 }
 // replaces a deck's cards with its class's Starter Original
 export function loadStarterInto(deck) { if (!STARTER_RECIPES[deck.classId]) return false; deck.cards = { ...STARTER_RECIPES[deck.classId] }; return true; }

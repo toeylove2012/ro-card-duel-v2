@@ -1,9 +1,11 @@
 // The Hub: main menu, class select and the way into a duel (the duel itself lives in ../match).
 import manifest from '@shared/assets-manifest.json';
+import cardsData from '@shared/cards.json';
+import { DECK_STYLES } from '@shared/starterDecks.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { loadUnifiedStore } from '../store/useGameStore.js';
 import { watchLang, toggleLang, isTH, thCardText } from '../classic/i18n.js';
-import { mountMeta, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, savedRunFits, endTowerRun, createStarterDeck, createDeck } from './meta.js';
+import { mountMeta, RECOMMENDED, styleName, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, savedRunFits, endTowerRun, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
 import { mountTowerScreen } from './tower.js';
 import { canInstall, promptInstall, onInstallChange, checkForUpdate, canOfflineArt, offlineArt, setOfflineArt } from '../pwa.js';
@@ -234,14 +236,19 @@ export function mountHub(root) {
       openSettings: (redraw) => settings(redraw),
       onBack: towerBoss ? () => tower(null, towerBoss) : hub, openCollection: (id) => collectionBook(id || undefined),
       // empty deck slot: pick a class -> its Starter Original (selected, back here ready to Play) or an empty deck to build
-      newDeck: (m) => pickClass((k, how) => { if (how === 'starter') { createStarterDeck(k); playScreen(m, towerBoss); } else { const d = createDeck(k, L(`Custom ${HEROES[k].name}`, `เด็ค ${HEROES[k].name}`)); collectionBook(d && d.id); } }, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => playScreen(m, towerBoss), { newDeck: true }), openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
+      newDeck: (m) => pickClass((k, how) => { if (how !== 'scratch') { createStarterDeck(k, how); playScreen(m, towerBoss); } else { const d = createDeck(k, L(`Custom ${HEROES[k].name}`, `เด็ค ${HEROES[k].name}`)); collectionBook(d && d.id); } }, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => playScreen(m, towerBoss), { newDeck: true }), openJournal: () => mountMeta(box, 'journal', () => playScreen(mode, towerBoss))
     });
   }
   function collectionBook(editDeckId) {
     mountCollectionBook(box, { onBack: hub, editDeckId, pickClass: (cb) => pickClass(cb, ['New Deck — Choose a class', 'เด็คใหม่ — เลือกคลาส'], null, () => collectionBook(), { newDeck: true }) });
   }
 
-  // opts.newDeck: two ways to start a deck — the class's Starter Original (30/30, 1 click) or an empty deck
+  // opts.newDeck: one of the three recommended decks (30/30, 1 click) or an empty deck
+  const STYLE_INFO = {
+    balanced: { say: () => L('A bit of everything', 'ครบทุกทาง'), icon: '<path d="M12 3v17M6 20h12M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' },
+    aggro: { say: () => L('Fast, hits the Hero', 'เร็ว ตีฮีโร่'), icon: '<path d="M20 3l-9.5 9.5M20 3h-4.5L8 10.5l5.5 5.5L21 8.5V3zM5 13l6 6M7.5 16.5L3 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' },
+    control: { say: () => L('Slow, holds the board', 'ช้า คุมกระดาน'), icon: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 7.9-7.5 9.5-4.3-1.6-7.5-4.9-7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' }
+  };
   // the worlds the heroes come from, one page each. The signs are our own drawings
   const WORLDS = [
     { id: 'ro', name: 'Ragnarok', icon: '<path d="M4 3l9 9-2 2-9-9V3zM20 3h2v2l-9 9-2-2zM6.500 13.500l4 4-2 2-1.500-1.500L4 21l-1-1 3-3-1.500-1.500zM17.500 13.500l2 2L18 17l3 3-1 1-3-3-1.500 1.500-2-2z"/>' },
@@ -256,6 +263,7 @@ export function mountHub(root) {
     const all = Object.keys(HEROES).filter((k) => HEROES[k].selectable), facOf = (k) => HEROES[k].faction || 'ro', worlds = WORLDS.filter((w) => all.some((k) => facOf(k) === w.id));
     const st = store(), wins = st.classWins || {};
     const world = sel && all.includes(sel) ? facOf(sel) : lastWorld, ids = all.filter((k) => facOf(k) === (worlds.some((w) => w.id === world) ? world : 'ro')); // one world at a time
+    const styleBtn = (s) => `<button type="button"${s === 'balanced' ? ' id="csStarter"' : ''} class="cs-go cs-style st-${s}" data-style="${s}"><svg viewBox="0 0 24 24" aria-hidden="true">${STYLE_INFO[s].icon}</svg><b>${styleName(s)}</b><small></small></button>`;
     let chosen = sel && ids.includes(sel) ? sel : ids[0]; // one is always picked: the panel is never empty and the buttons always work
     const arch = (id) => { const m = masteryOf(wins[id] || 0), h = HEROES[id];
       return `<button type="button" class="cs-arch${m.golden ? ' golden' : ''}${chosen === id ? ' sel' : ''}" data-id="${id}">
@@ -265,7 +273,7 @@ export function mountHub(root) {
     box.innerHTML = `<div class="cs-screen meta-stage bg-hub crimson${entering(box, '.cs-screen')}">${topbar({ title: L(...title), icon: 'crown', s: st, back: 'back', lang: 'csLang' })}
       <div class="cs-body"><div class="cs-grid">${ids.map(arch).join('')}</div>
       <aside class="cs-detail" id="csDetail"></aside></div>
-      <div class="cs-foot">${opts.newDeck ? `<button id="csStarter" class="cs-go cs-starter">${L('Use Starter Original (30/30)', 'ใช้เด็คต้นฉบับ (30/30)')}</button><button id="csScratch" class="cs-go cs-scratch">${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go">${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
+      <div class="cs-foot">${opts.newDeck ? `<div class="cs-styles">${DECK_STYLES.map(styleBtn).join('')}</div><button id="csScratch" class="cs-go cs-scratch">${L('Build from Scratch', 'จัดเองตั้งแต่ต้น')}</button>` : `<button id="csGo" class="cs-go">${L('Choose', 'เลือกคลาสนี้')}</button>`}</div></div>`;
     { const bar = document.createElement('div'); bar.className = 'cs-facs'; bar.setAttribute('role', 'tablist'); bar.innerHTML = worlds.map((w) => `<button type="button" role="tab" class="cs-fac${facOf(chosen) === w.id ? ' on' : ''}" data-fac="${w.id}" aria-selected="${facOf(chosen) === w.id}" title="${w.name}" aria-label="${w.name}"><svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg><span>${w.name}</span></button>`).join('');
       box.querySelector('.cs-screen').firstElementChild.after(bar); bar.querySelectorAll('.cs-fac').forEach((b) => (b.onclick = () => { if (b.classList.contains('on')) return; lastWorld = b.dataset.fac; pickClass(cb, title, all.find((k) => facOf(k) === b.dataset.fac), onBack, opts); })); }
     const detail = (id) => {
@@ -280,7 +288,9 @@ export function mountHub(root) {
           <small>${m.golden ? L('★ Golden Hero + Golden Hero Power unlocked', '★ ปลดล็อกฮีโร่ทอง + สกิลฮีโร่ทองแล้ว') : L(`Golden Hero at ${GAME_RULES.GOLDEN_HERO_WINS} wins`, `ฮีโร่ทองเมื่อชนะ ${GAME_RULES.GOLDEN_HERO_WINS} ครั้ง`)}</small></div>
         <div class="cs-sec"><b>${L('Deck', 'เด็ค')}</b><div>${custom ? L('Custom deck (30)', 'เด็คที่จัดเอง (30 ใบ)') : L('Starter deck', 'เด็คเริ่มต้น')}${golden ? ` · ${golden} ${L('golden', 'ใบทอง')}` : ''}</div></div>`;
     };
-    detail(chosen);
+    // each recommended deck says how fast it is for the class being looked at
+    const styles = (id) => box.querySelectorAll('.cs-style').forEach((b) => { const r = RECOMMENDED[id][b.dataset.style], avg = Object.entries(r).reduce((a, [c, n]) => a + cardsData[c].cost * n, 0) / 30; b.querySelector('small').textContent = `${STYLE_INFO[b.dataset.style].say()} · ${L('avg', 'เฉลี่ย')} ${avg.toFixed(1)}`; });
+    detail(chosen); styles(chosen);
     // symmetric rows for the real class count: the most columns that fit, preferring a count that divides evenly
     const balance = () => { const grid = box.querySelector('.cs-grid'); if (!grid) return;
       if (PHONE.matches) { const n = ids.length, fit = Math.floor((grid.clientWidth - 12 + 7) / 75); grid.style.setProperty('--per', Math.max(3, Math.min(fit, Math.ceil(n / 2)))); return; } // two rows when they fit, else the grid scrolls
@@ -291,13 +301,13 @@ export function mountHub(root) {
     balance(); window.removeEventListener('resize', window.__csBalance || (() => {})); window.__csBalance = balance; window.addEventListener('resize', balance);
     const go = (how) => { if (!chosen) return; setMetaRerender(null); cb(chosen, how || 'pick'); };
     wireTopbar(box, { back: 'back', lang: 'csLang', onBack: () => { setMetaRerender(null); onBack(); } });
-    if (opts.newDeck) { box.querySelector('#csStarter').onclick = () => go('starter'); box.querySelector('#csScratch').onclick = () => go('scratch'); }
+    if (opts.newDeck) { box.querySelectorAll('.cs-style').forEach((b) => (b.onclick = () => go(b.dataset.style))); box.querySelector('#csScratch').onclick = () => go('scratch'); }
     else box.querySelector('#csGo').onclick = () => go();
     box.querySelectorAll('.cs-arch').forEach((el) => {
       el.onmouseenter = () => detail(el.dataset.id);
       el.onmouseleave = () => detail(chosen);
-      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); detail(chosen); };
-      el.ondblclick = () => { chosen = el.dataset.id; go(opts.newDeck ? 'starter' : 'pick'); };
+      el.onclick = () => { chosen = el.dataset.id; box.querySelectorAll('.cs-arch').forEach((x) => x.classList.toggle('sel', x === el)); detail(chosen); styles(chosen); };
+      el.ondblclick = () => { chosen = el.dataset.id; go(opts.newDeck ? 'balanced' : 'pick'); };
     });
   }
 
