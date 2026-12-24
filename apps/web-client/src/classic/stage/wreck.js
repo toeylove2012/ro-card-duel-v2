@@ -1,0 +1,94 @@
+// The scenery takes damage too: a heavy blow breaks a prop on the board, and two turns later a crew of Porings comes to mend it.
+// Only for show: nothing here is known to the engine, nothing waits for it, and it never covers anything you need.
+import { U } from './common.js';
+
+// where each prop is on the 1600 x 900 stage, where its crew stands, and from which side it comes. A board without an entry has nothing to break
+export const PROPS = {
+  prontera: {
+    lantern: { x: 100, y: 236, r: 60, crew: [[42, 318], [160, 326]], from: -190, phone: false },
+    fountain: { x: 1384, y: 130, r: 105, box: [1204, 0, 380], crew: [[1302, 236], [1452, 232]], from: 1800, phone: true }
+  }
+};
+export const MEND_AFTER = 2; // turns
+// how much a blow does to the scenery: 0 nothing, 1 it rattles, 2 one prop breaks, 3 everything breaks
+export const blowOf = (amt, sweep) => (amt >= 8 || (sweep && amt >= 4) ? 3 : amt >= 5 || (sweep && amt >= 2) ? 2 : amt >= 3 ? 1 : 0);
+// what is broken, for how long, and who is being mended. No DOM: tested in client.test.mjs
+export function wreckState(props) { // a list, or a function that gives it (a phone shows fewer props)
+  const all = typeof props === 'function' ? props : () => props;
+  const age = new Map(); let next = 0, job = null;
+  return {
+    broken: (k) => age.has(k), get job() { return job; },
+    hit(level) { if (level < 2) return []; const whole = all().filter((k) => !age.has(k)); const out = level > 2 ? whole : whole.length ? [whole[next++ % whole.length]] : []; out.forEach((k) => age.set(k, 0)); return out; },
+    turn() { for (const [k, n] of age) age.set(k, n + 1); if (job) return null; job = [...age].filter(([k, n]) => n >= MEND_AFTER && all().includes(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k)[0] || null; return job; },
+    mended() { if (job) age.delete(job); job = null; },
+    flee() { if (job) age.set(job, MEND_AFTER - 1); job = null; } // back next turn
+  };
+}
+
+export function mountWreck(X) {
+  const { $, asset, sfx, V, rootEl } = X, calm = matchMedia('(prefers-reduced-motion: reduce)'), under = document.createElement('div'), box = document.createElement('div');
+  under.id = 'wreckUnder'; box.id = 'wreck'; $('#bg').after(under); $('#shaker').insertBefore(box, $('#enemyHand'));
+  let board = '', spec = {}, st = wreckState([]), crew = [], run = 0, lastBlow = 0; const pics = {}, T = (ms) => ms / V.SPEED, nap = (ms) => new Promise((r) => setTimeout(r, T(ms)));
+  const names = () => Object.keys(spec).filter((k) => spec[k].phone || !V.COMPACT_ON), cue = (n, o) => sfx.cue && sfx.cue(n, o), toyImg = () => $('#boardToys .toy-lantern img');
+  const fx = (p, style, k) => X.VFX.wreck && X.VFX.wreck(p, style, k);
+  function show(k, style) { // the picture changes in the flash of the blow
+    if (k === 'lantern') { const im = toyImg(); if (!im) return; im.src = pics.lantern; const b = im.parentNode; b.classList.remove('lit'); b.classList.add('broken'); b.dataset.by = style; }
+    else { const im = document.createElement('img'); im.src = pics[k]; im.alt = ''; im.draggable = false; im.className = 'wreck-pic'; im.dataset.k = k; im.dataset.by = style; const [x, y, w] = spec[k].box; im.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w}px`; under.appendChild(im); }
+  }
+  function mend(k) {
+    if (k === 'lantern') { const im = toyImg(); if (!im) return; im.src = asset('/assets/toys/toy_lantern.webp'); im.parentNode.classList.remove('broken'); delete im.parentNode.dataset.by; if (!calm.matches) im.animate([{ transform: 'scale(.9,1.12)' }, { transform: 'scale(1.1,.92)', offset: 0.4 }, { transform: 'none' }], { duration: T(420), easing: 'ease-out' }); return; }
+    const im = under.querySelector(`[data-k="${k}"]`); if (!im) return; const an = im.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm.matches ? 1 : T(420), fill: 'forwards' }); an.finished.catch(() => {}).then(() => im.remove());
+  }
+  const rattle = (k, n) => { if (calm.matches) return; const e = k === 'lantern' ? toyImg() : under.querySelector(`[data-k="${k}"]`); if (e) e.animate([0, 1, -0.8, 0.5, -0.3, 0].map((d) => ({ transform: k === 'lantern' ? `rotate(${d * n}deg)` : `translateX(${d * n * 0.4}px)` })), { duration: T(620), easing: 'ease-out' }); };
+
+  // ---------- the crew ----------
+  const POS = (p) => `translate(${p[0]}px,${p[1]}px)`;
+  function hop(c, to, ms, high = 42) { // from where it is, in hops, squashed at each landing
+    const a = c.at, n = Math.max(2, Math.round(Math.hypot(to[0] - a[0], to[1] - a[1]) / 95)), kf = []; for (let i = 0; i <= n * 2; i++) { const u = i / (n * 2), x = a[0] + (to[0] - a[0]) * u, y = a[1] + (to[1] - a[1]) * u, up = i % 2; kf.push({ transform: `${POS([x, y - (up ? high : 0)])} ${up ? 'scale(.92,1.1)' : i === 0 || i === n * 2 ? 'scale(1)' : 'scale(1.16,.8)'}`, offset: u, easing: up ? 'cubic-bezier(.5,0,.9,.6)' : 'cubic-bezier(.1,.5,.4,1)' }); }
+    c.at = to; const an = c.el.animate(kf, { duration: T(ms), fill: 'forwards' }); return an.finished.catch(() => {});
+  }
+  function hire(k) {
+    crew = spec[k].crew.map((to, i) => {
+      const el = document.createElement('button'), flip = to[0] > spec[k].x; el.type = 'button'; el.tabIndex = -1; el.className = `crew${flip ? '' : ' flip'}`; el.setAttribute('aria-label', U('Poring at work', 'โพริ่งช่าง')); el.innerHTML = `<img class="c-body" src="${pics.poring}" alt="" draggable="false"><img class="c-ham" src="${pics.hammer}" alt="" draggable="false"><b>!</b>`; box.appendChild(el);
+      const c = { el, to, at: [spec[k].from + (i ? 70 : 0) * Math.sign(spec[k].from), to[1] + 20], ham: el.querySelector('.c-ham'), body: el.querySelector('.c-body'), scared: 0 }; el.style.transform = POS(c.at);
+      el.addEventListener('click', (e) => { e.stopPropagation(); startle(c); }); return c;
+    });
+  }
+  function startle(c) { // poked: it jumps out of its skin and drops the hammer
+    if (performance.now() < c.scared) return; c.scared = performance.now() + T(1100); sfx.toy && sfx.toy('pop', 4); c.el.classList.add('eek'); setTimeout(() => c.el.classList.remove('eek'), T(700));
+    c.body.animate([{ transform: 'none' }, { transform: 'scale(1.25,.7)', offset: 0.12 }, { transform: 'translateY(-46px) scale(.8,1.25)', offset: 0.4 }, { transform: 'scale(1.2,.78)', offset: 0.72 }, { transform: 'none' }], { duration: T(700), easing: 'ease-out' });
+    c.ham.getAnimations().forEach((a) => a.cancel()); c.ham.animate([{ transform: 'rotate(-20deg)' }, { transform: 'translate(10px,-34px) rotate(200deg)', offset: 0.35 }, { transform: 'translate(20px,18px) rotate(450deg)', offset: 0.75 }, { transform: 'translate(20px,18px) rotate(450deg)' }], { duration: T(1100), easing: 'ease-in' });
+  }
+  function knock(c, k, last) { // one stroke of the hammer: lift, wait, down
+    if (performance.now() < c.scared) return; const d = T(430);
+    c.ham.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(58deg)', offset: 0.48, easing: 'cubic-bezier(.8,0,1,.6)' }, { transform: 'rotate(-46deg)', offset: 0.66, easing: 'ease-out' }, { transform: 'rotate(0)' }], { duration: d });
+    c.body.animate([{ transform: 'none' }, { transform: 'scale(.93,1.09)', offset: 0.48 }, { transform: 'scale(1.14,.84)', offset: 0.68 }, { transform: 'none' }], { duration: d });
+    setTimeout(() => { if (!c.el.isConnected || performance.now() < c.scared) return; const s = c.to[0] > spec[k].x ? -1 : 1; X.VFX.wreck && X.VFX.wreck({ x: c.to[0] + s * 44, y: c.to[1] - 22 }, 'knock', 0.4); cue('thud', { rate: last ? 1.25 : 1.6, vol: 0.28, gap: 0.05 }); rattle(k, last ? 5 : 2.5); }, d * 0.66);
+  }
+  async function repair(k) {
+    const me = ++run, off = () => me !== run || !box.isConnected; if (calm.matches) { mend(k); st.mended(); return; }
+    hire(k); sfx.toy && sfx.toy('pop', 1); await Promise.all(crew.map((c, i) => nap(i * 180).then(() => (off() ? 0 : hop(c, c.to, 1500))))); if (off()) return; crew.forEach((c) => c.el.classList.add('work'));
+    for (let i = 0; i < 7; i++) { if (off()) return; knock(crew[i % 2], k, i === 6); if (i === 6) knock(crew[1], k, true); await nap(390); }
+    await nap(120); if (off()) return; crew.forEach((c) => c.el.classList.remove('work')); mend(k); st.mended(); fx({ x: spec[k].x, y: spec[k].y }, 'mended', 1); if (sfx.toy) sfx.toy(k === 'lantern' ? 'lantern' : 'water', true);
+    await Promise.all(crew.map((c, i) => nap(i * 90).then(() => c.body.animate([{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-10deg) scale(.95,1.08)', offset: 0.3 }, { transform: 'scale(1.12,.86)', offset: 0.5 }, { transform: 'translateY(-26px) rotate(10deg)', offset: 0.72 }, { transform: 'none' }], { duration: T(900) }).finished.catch(() => {})))); if (off()) return;
+    await leave(k, 1500, off);
+  }
+  async function leave(k, ms, off) { const mine = crew; await Promise.all(mine.map((c, i) => nap(i * 120).then(() => hop(c, [spec[k].from, c.at[1] + 14], ms, ms < 1000 ? 58 : 42)))); if (off && off()) return; mine.forEach((c) => c.el.remove()); if (crew === mine) crew = []; }
+  function flee() { const k = st.job; if (!k) return; run++; st.flee(); const mine = crew; mine.forEach((c) => { c.el.classList.add('eek'); c.el.classList.remove('work'); }); sfx.toy && sfx.toy('pop', 5); leave(k, 800); setTimeout(() => mine.forEach((c) => c.el.remove()), T(1400)); }
+
+  return {
+    setBoard(key) {
+      if (key === board) return; board = key; run++; crew = []; box.innerHTML = ''; under.innerHTML = ''; spec = PROPS[key] || {}; st = wreckState(names);
+      if (!Object.keys(spec).length) return; for (const [n, f] of [['lantern', 'toy_lantern_broken'], ['fountain', 'wreck_fountain'], ['poring', 'crew_poring'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
+    },
+    // one blow from the match: how hard, over a whole row or not, of which element. The hits of one sweep count once
+    blow(amt, sweep, style = 'physical') {
+      const lv = blowOf(amt, sweep), now = performance.now(); if (!lv || !Object.keys(spec).length || now - lastBlow < T(700)) return; if (lv > 1) lastBlow = now;
+      if (lv === 1) { names().forEach((k) => rattle(k, 5)); return; }
+      if (st.job) flee();
+      st.hit(lv).forEach((k, i) => setTimeout(() => { if (!spec[k]) return; const p = { x: spec[k].x, y: spec[k].y }; show(k, style); fx(p, style, spec[k].r / 70); rattle(k, 14); cue(k === 'lantern' ? 'glass' : 'quake', { vol: 0.6, gap: 0.05 }); if (k === 'fountain' && sfx.toy) sfx.toy('water'); }, T(90 + i * 160)));
+    },
+    turn() { const k = st.turn(); if (k) setTimeout(() => { if (st.job === k && box.isConnected) repair(k); }, T(1500)); },
+    state: () => ({ broken: Object.keys(spec).filter((k) => st.broken(k)), job: st.job, crew: crew.length })
+  };
+}

@@ -21,6 +21,7 @@ import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
 import { mountFinish } from './stage/finish.js';
 import { mountBoardToys } from './stage/boardToys.js';
+import { mountWreck } from './stage/wreck.js';
 import { startCardTilt } from './stage/cardTilt.js';
 import { mountRope } from './stage/rope.js';
 import { mountIntro } from './stage/intro.js';
@@ -86,9 +87,9 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
   // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
-  let BOARD = '', toysPart = null, air = null;
+  let BOARD = '', toysPart = null, wreck = null, air = null;
   function setBoard(key) {
-    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) toysPart.setToys(k); if (air) air.setAir(k);
+    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) { toysPart.setToys(k); wreck.setBoard(k); } if (air) air.setAir(k);
     BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
     stage.dataset.board = k; $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
@@ -668,7 +669,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, handFace, heroPt, lunge, lungeBack, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
-  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
+  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);

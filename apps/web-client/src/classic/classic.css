@@ -2228,3 +2228,14 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.modal-open #firstHints,#clsRoot.film-on #firstHints,#hudLayer.menu-open~#firstHints,#clsRoot.ended #firstHints,#firstHints.off{visibility:hidden}#firstHints b{color:#ffd35a;white-space:nowrap}#firstHints button{all:unset;pointer-events:auto;cursor:pointer;min-width:44px;min-height:44px;margin:-4px 0;text-align:center;line-height:44px;color:#c9cedb;position:relative}#firstHints button:focus-visible{outline:2px solid #fff;border-radius:50%}
 
 @media (prefers-reduced-motion:reduce){:is(.m-stealth,.m-elusive)::before,:is(.m-stealth,.m-elusive)::after,.m-silence{animation:none}}
+
+/* === the scenery breaks and is mended (stage/wreck.js) === */
+#wreckUnder,#wreck{position:absolute;inset:0;pointer-events:none}#wreck{z-index:6}
+.wreck-pic{position:absolute;display:block;transform-origin:50% 60%}
+.wreck-pic[data-by=fire]{filter:brightness(.72) sepia(.45)}.wreck-pic[data-by=ice]{filter:brightness(1.12) saturate(.6) hue-rotate(-12deg)}.wreck-pic[data-by=shadow]{filter:brightness(.72) saturate(.7) hue-rotate(20deg)}
+.toy-lantern[data-by=fire] img{filter:brightness(.62) sepia(.4) drop-shadow(0 6px 6px #0008)}.toy-lantern[data-by=ice] img{filter:brightness(1.3) saturate(.5) hue-rotate(150deg) drop-shadow(0 6px 6px #0008)}
+.crew{all:unset;position:absolute;left:-40px;top:-76px;width:80px;height:80px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%}
+.crew .c-body{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 96%;filter:drop-shadow(0 5px 4px #0007)}.crew.flip .c-body{scale:-1 1}
+.crew .c-ham{position:absolute;left:-16px;top:16px;height:50px;width:auto;transform-origin:52% 92%}.crew.flip .c-ham{left:auto;right:-16px;scale:-1 1}
+.crew b{position:absolute;left:50%;top:-30px;translate:-50% 0;font:900 34px/1 'Arial Black',system-ui,sans-serif;color:#ffe04a;-webkit-text-stroke:6px #3a1400;paint-order:stroke fill;opacity:0}.crew.eek b{opacity:1}
+#clsRoot.compact .crew{width:96px;height:96px;left:-48px;top:-92px}

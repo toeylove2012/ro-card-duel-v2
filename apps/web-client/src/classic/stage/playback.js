@@ -209,6 +209,7 @@ export function mountPlayback(X) {
         const cut = spellHit ? !!(strike && strike[1] === 'slash') : !!(swing && swing.edge && !own);
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp, 85, cut); VFX.camera && VFX.camera(tp, 1); }
         if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, { look: lookOf((spellHit ? castStyle : swing && swing.style) || 'physical', cut), cut });
+        X.wreck && X.wreck.blow(e.amt, spellHit && hitMode === 'aoe', (spellHit ? castStyle : swing && swing.style) || 'physical'); // the scenery feels it too
         if (e.weak && !burst) floatText(e.ref, weakTxt, 'why', tp); // one WEAK! label: the burst already says it
         if (tp && e.ref.kind === 'minion' && (snap[e.ref.uid] || {}).id === 'sl_iron') VFX.signature('sl_iron', [tp]);
         if (tp) lsFrom = tp; if (e.ref.kind === 'hero' && e.armor0 > 0) sfx.armorHit && sfx.armorHit();
@@ -357,7 +358,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'phase2') {
         refresh(); sfx.playRecipe && sfx.playRecipe('boss_phase'); triggerShake(12); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        refresh(); act(null); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+        refresh(); act(null); X.wreck && X.wreck.turn(); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
     await releaseHold(); // never leave survivors pinned after the queue

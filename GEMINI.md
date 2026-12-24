@@ -236,3 +236,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2am. Damage numbers
 - `classic/stage/numbers.js`: a number is made of what hit (`LOOKS`: fire, ice, lightning, shadow, holy, wind, poison, arcane, bullet, steel = blade, stone = blunt) and weighs what it says (`weightOf`: 1-2 hops, 3-4 pops, 5-7 is slammed, 8+ falls from above and cracks the board). A blade also cuts an elemental number in two.
 - Drawn once per look and size on a canvas (cache), then only moved. It must be readable within a tenth of a second: dark edge, light rim. Healing and words keep `.float`.
+
+## 2an. The scenery breaks and is mended
+- `classic/stage/wreck.js` (show only, the engine knows nothing of it): damage 5+ or a sweep for 2+ breaks one prop, 8+ or a sweep for 4+ breaks all, 3-4 rattles them. Two `turn` events later a crew of Porings mends one prop at a time; poked they drop the hammer, a new heavy blow drives them off until next turn. Nothing waits for it.
+- Props per board in `PROPS` (Prontera only so far; `phone: false` = not shown on phones). A new board needs its own broken pictures and its own crew. Pictures are cut by `tools/make_wreck_art.py`; the broken fountain is a repaint of the board's own corner, so it must be made again if that board picture changes.

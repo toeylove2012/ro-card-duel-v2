@@ -169,3 +169,10 @@ test('damage numbers: every style has a material, weight follows the amount, and
   for (let a = 1; a < 40; a++) assert.ok(N.sizeOfNumber(a + 1) >= N.sizeOfNumber(a) && N.sizeOfNumber(a) <= 138, String(a));
   const src = fs.readFileSync(new URL('src/classic/stage/numbers.js', client), 'utf8'); for (const l of N.LOOKS) assert.match(src, new RegExp(`\\n  ${l}: \\{ edge`)); assert.match(src, /setTimeout\(gone/);
 });
+test('breakable scenery: what breaks, when the crew comes, and that a new blow drives it away', async () => {
+  const W = await import(new URL('src/classic/stage/wreck.js', client));
+  assert.deepEqual([[2, false], [3, false], [5, false], [2, true], [4, true], [8, false]].map(([a, s]) => W.blowOf(a, s)), [0, 1, 2, 2, 3, 3]);
+  const s = W.wreckState(['lantern', 'fountain']); assert.deepEqual(s.hit(1), []); assert.equal(s.turn(), null); assert.deepEqual(s.hit(2), ['lantern']); assert.deepEqual(s.hit(2), ['fountain']); assert.deepEqual(s.hit(3), []);
+  assert.equal(s.turn(), null); assert.equal(s.turn(), 'lantern'); assert.equal(s.turn(), null, 'one job at a time'); s.flee(); assert.ok(s.broken('lantern')); assert.ok(s.turn()); s.mended(); assert.ok(s.turn()); s.mended(); assert.ok(!s.broken('lantern') && !s.broken('fountain')); assert.equal(s.turn(), null);
+  for (const f of ['toy_lantern_broken', 'wreck_fountain', 'crew_poring', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
+});

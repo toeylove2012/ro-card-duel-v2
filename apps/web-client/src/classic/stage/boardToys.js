@@ -23,7 +23,7 @@ export function mountBoardToys(X) {
   };
   const at = (k) => ({ x: TOYS[k].x, y: TOYS[k].y }), burst = (kind, k) => !calm.matches && VFX.toy && VFX.toy(kind, at(k));
   const play = {
-    lantern(b, im) { const on = b.classList.toggle('lit'); sfx.toy && sfx.toy('lantern', on); im.animate([{ rotate: '0deg' }, { rotate: '7deg' }, { rotate: '-5deg' }, { rotate: '2deg' }, { rotate: '0deg' }], { duration: dur(900), easing: 'ease-in-out' }); if (on) burst('firefly', 'lantern'); },
+    lantern(b, im) { if (b.classList.contains('broken')) { sfx.toy && sfx.toy('stone'); im.animate([0, 2, -2, 1, 0].map((d) => ({ rotate: `${d}deg` })), { duration: dur(420) }); return; } const on = b.classList.toggle('lit'); sfx.toy && sfx.toy('lantern', on); im.animate([{ rotate: '0deg' }, { rotate: '7deg' }, { rotate: '-5deg' }, { rotate: '2deg' }, { rotate: '0deg' }], { duration: dur(900), easing: 'ease-in-out' }); if (on) burst('firefly', 'lantern'); },
     poring(b, im) {
       if (b.classList.contains('gone')) return; clearTimeout(hitT); hitT = setTimeout(() => { hits = 0; }, 1600);
       if (++hits >= 5) { hits = 0; b.classList.add('gone'); sfx.toy && sfx.toy('burst'); burst('bubble', 'poring'); setTimeout(() => { if (!b.isConnected) return; b.classList.remove('gone'); sfx.toy && sfx.toy('pop'); im.animate([{ transform: 'translateY(-150px) scale(.5,.7)', opacity: 0 }, { transform: 'translateY(0) scale(1.3,.65)', opacity: 1, offset: 0.45 }, { transform: 'translateY(-26px) scale(.88,1.14)', offset: 0.65 }, { transform: 'translateY(0) scale(1.1,.9)', offset: 0.84 }, { transform: 'none', opacity: 1 }], { duration: dur(820), easing: 'ease-out' }); }, 2500); return; }
