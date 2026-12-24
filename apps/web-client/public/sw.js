@@ -65,7 +65,7 @@ self.addEventListener('fetch', (e) => {
   if (isFont(u)) return e.respondWith(staleWhileRevalidate(r, FONT_CACHE));
   if (u.origin !== location.origin) return;
   if (r.mode === 'navigate') return e.respondWith(navigate(r));
-  if (/\.(mp4|webm)$/i.test(u.pathname)) return; // clips are streamed in ranges: the browser's own cache handles them
+  if (/\.(mp4|webm)$|\/audio\/bgm\//i.test(u.pathname)) return; // clips and songs are streamed in ranges: the browser's own cache handles them
   if (isMedia(u)) return e.respondWith(mediaFirst(r, u));
   e.respondWith(cacheFirst(r, SHELL_CACHE)); // hashed JS/CSS + manifest: immutable per build
 });

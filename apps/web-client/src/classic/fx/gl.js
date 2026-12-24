@@ -20,13 +20,13 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
-uniform sampler2D u_n; uniform sampler2D u_s; uniform sampler2D u_r; uniform sampler2D u_m; uniform float u_rows;
+uniform sampler2D u_n; uniform sampler2D u_s; uniform sampler2D u_r; uniform sampler2D u_m; uniform sampler2D u_j; uniform float u_rows;
 vec4 N(vec2 p){ return texture2D(u_n, p); }
 float h1(float x){ return fract(sin(x * 91.345) * 47453.5453); }
 void main(){
   float k = v_m.x, u = v_m.y, s = v_m.z, q = v_m.w; vec2 p = v_uv; float d = length(p); vec3 col = v_mid; float a = 0.0;
   if (k > 22.5) {                                   // 23 SPRITE: a painted picture of the atlas (q = cell; + 16: drawn stroke by stroke along x)
-    float ro = step(31.5, q), mv = step(63.5, q), q1 = q - 32.0 * (ro + mv), c = mod(q1, 16.0), wipe = step(15.5, q1); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, mix(u_rows, 4.0, ro)); vec4 t = mv > 0.5 ? texture2D(u_m, uv) : ro > 0.5 ? texture2D(u_r, uv) : texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
+    float ro = step(31.5, q), mv = step(63.5, q), sl = step(95.5, q), q1 = q - 32.0 * (ro + mv + sl), c = sl > 0.5 ? q1 : mod(q1, 16.0), wipe = step(15.5, q1) * (1.0 - sl); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, sl > 0.5 ? 5.0 : mix(u_rows, 4.0, ro)); vec4 t = sl > 0.5 ? texture2D(u_j, uv) : mv > 0.5 ? texture2D(u_m, uv) : ro > 0.5 ? texture2D(u_r, uv) : texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
     float along = (p.y + 1.0) * 0.5 + (N(p * 0.35 + s).r - 0.5) * 0.25; if (wipe > 0.5) a *= smoothstep(0.0, 0.12, u * 4.6 - along) * smoothstep(0.0, 0.2, along + 1.0 - max(0.0, u - 0.35) * 3.2);
     else a *= smoothstep(0.0, 0.25, 1.15 - N(p * 0.5 + s * 3.0).g - max(0.0, u - 0.45) * 2.1);   // it breaks up as it fades
     col = t.rgb * mix(1.35, 1.0, min(1.0, u * 5.0)) + t.rgb * exp(-u * 22.0) * 0.75;   // born white-hot
@@ -172,6 +172,7 @@ export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, sha
 export const SPR = { storm: 0, blast: 1, bolt: 2, flail: 3, wind: 4, cross: 5, dark: 6, venom: 7, // cells of vfx_atlas.webp (4 x 2)
   blue: 8, red: 9, purple: 10, blackFlash: 11, dismantle: 12, cleave: 13, fuga: 14, worldSlash: 15 }; // two more rows, only loaded when a Gojo / Sukuna card is around
 export const EXTRA = ['vfx_jjk_blue', 'vfx_jjk_red', 'vfx_jjk_purple', 'vfx_jjk_black_flash', 'vfx_sk_dismantle', 'vfx_sk_cleave', 'vfx_sk_fuga', 'vfx_sk_world_slash']; // in cell order
+export const SL = Object.fromEntries(['arise', 'daily_quest', 'kasaka_fang', 'shadow_infantry', 'stealth', 'shadow_exchange', 'vital_strike', 'knight_killer', 'tank', 'iron', 'mutilate', 'rulers_authority', 'tusk', 'igris', 'kaisel', 'beru', 'kamish_wrath', 'bellion', 'monarchs_domain'].map((k, i) => [k, 96 + i])); // cells of vfx_sl_atlas.webp (4 x 5, tools/make_sl_sheet.py)
 export const MV = Object.fromEntries(['condor', 'nue', 'snake', 'cart', 'tatami', 'vknife', 'kunai', 'arrow', 'spear', 'holysword', 'jaw', 'vine', 'fangs', 'note', 'feather', 'scope'].map((k, i) => [k, 64 + i])); // cells of vfx_moves_atlas.webp (tools/make_move_sheet.py)
 export const RO = Object.fromEntries(['firstAid', 'magnumBreak', 'grandCross', 'meteor', 'diamondDust', 'vermilion', 'sanctuary', 'asura', 'sonicBlow', 'stripShadow', 'mammonite', 'acidBomb', 'arrowShower', 'desperado', 'huumaShuriken', 'soulEsma'].map((k, i) => [k, 32 + i])); // cells of vfx_ro_atlas.webp
 export const WIPE = 16; // SPR.x + WIPE: the picture is drawn stroke by stroke
@@ -203,7 +204,7 @@ export function bakeNoise(n = 128) {
 
 const FLOATS = 11, MAX_QUADS = 2600;
 export function createGL(canvas) {
-  const SHEET = { ro: { unit: 3 }, moves: { unit: 4 } };
+  const SHEET = { ro: { unit: 3 }, moves: { unit: 4 }, sl: { unit: 5 } };
   let gl = null, prog = null, buf = null, lost = false, U = {}, progP = null, bufP = null, P = {};
   const portraits = new Map(), bursts = [], dataP = new Float32Array(7 * 5000); // url -> small texture (oldest first) · portraits flying apart
   const parts = []; // { k, x, y, w, h, vx, vy, ... } see add()
@@ -217,8 +218,8 @@ export function createGL(canvas) {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('fx shader: ' + gl.getShaderInfoLog(o)); return o; };
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
     ['a_pos', 'a_uv', 'a_m', 'a_c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(prog));
-    gl.useProgram(prog); U = { pal: gl.getUniformLocation(prog, 'u_pal'), n: gl.getUniformLocation(prog, 'u_n'), s: gl.getUniformLocation(prog, 'u_s'), r: gl.getUniformLocation(prog, 'u_r'), m: gl.getUniformLocation(prog, 'u_m'), rows: gl.getUniformLocation(prog, 'u_rows') };
-    gl.uniform3fv(U.pal, new Float32Array(Object.values(PALETTES).flat().flatMap(hex))); gl.uniform1i(U.n, 0); gl.uniform1i(U.s, 2); gl.uniform1i(U.r, 3); gl.uniform1i(U.m, 4); gl.uniform1f(U.rows, 2);
+    gl.useProgram(prog); U = { pal: gl.getUniformLocation(prog, 'u_pal'), n: gl.getUniformLocation(prog, 'u_n'), s: gl.getUniformLocation(prog, 'u_s'), r: gl.getUniformLocation(prog, 'u_r'), m: gl.getUniformLocation(prog, 'u_m'), j: gl.getUniformLocation(prog, 'u_j'), rows: gl.getUniformLocation(prog, 'u_rows') };
+    gl.uniform3fv(U.pal, new Float32Array(Object.values(PALETTES).flat().flatMap(hex))); gl.uniform1i(U.n, 0); gl.uniform1i(U.s, 2); gl.uniform1i(U.r, 3); gl.uniform1i(U.m, 4); gl.uniform1i(U.j, 5); gl.uniform1f(U.rows, 2);
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, bakeNoise(128));
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
@@ -245,7 +246,7 @@ export function createGL(canvas) {
     if (s.tex && !lost) gl.deleteTexture(s.tex); s.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + s.unit); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.im);
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v); gl.activeTexture(gl.TEXTURE0);
   }
-  function loadSheet(name, url) { const s = SHEET[name]; if (!s || s.asked || typeof Image === 'undefined') return; s.asked = true; const im = new Image(); im.onload = () => { s.im = im; if (BASE < 1) { s.im = document.createElement('canvas'); s.im.width = s.im.height = 1024; s.im.getContext('2d').drawImage(im, 0, 0, 1024, 1024); } if (good && !lost) try { uploadSheet(s); } catch { s.im = null; } }; im.onerror = () => { s.asked = false; }; im.src = url; }
+  function loadSheet(name, url) { const s = SHEET[name]; if (!s || s.asked || typeof Image === 'undefined') return; s.asked = true; const im = new Image(); im.onload = () => { s.im = im; if (BASE < 1) { s.im = document.createElement('canvas'); s.im.width = 1024; s.im.height = Math.round((1024 * im.naturalHeight) / im.naturalWidth); s.im.getContext('2d').drawImage(im, 0, 0, s.im.width, s.im.height); } if (good && !lost) try { uploadSheet(s); } catch { s.im = null; } }; im.onerror = () => { s.asked = false; }; im.src = url; }
   function loadSprites(url) { if (atlas || typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { atlas = im; if (good && !lost) try { uploadAtlas(); } catch { sprites = false; } }; im.src = url; }
   // eight more pictures, painted under the first sheet: one texture, so nothing changes for the drawing itself
   function loadExtra(urls) {
@@ -387,5 +388,5 @@ export function createGL(canvas) {
     else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
   function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { hitstop, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  return { hitstop, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.im : i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

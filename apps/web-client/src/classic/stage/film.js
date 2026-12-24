@@ -7,7 +7,7 @@ import { createFilm, planFilm, FILM_SPECS } from '../fx/films.js';
 import { U } from './common.js';
 
 const SAMURAI = { eyes: [[0.633, 0.277], [0.667, 0.285]] }; // where the eyes are in the art (0..1)
-export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic' };
+export const FILM_OF = { jjk_hollow_purple: 'purple', jjk_unlimited_void: 'void', sk_fuga: 'fuga', sk_world_slash: 'world', sk_malevolent_shrine: 'shrine', sig_asura_strike: 'ro_asura', mg_fire_ball: 'ro_meteor', sig_tetra_vortex: 'ro_meteor', th_sonic_b: 'ro_sonic', sl_monarchs_domain: 'sl_arise' };
 export const filmHero = (film) => FILM_SPECS[film] && FILM_SPECS[film].hero; // whose portrait the film needs // spells that are a film
 export const filmOfCard = (d) => (d ? FILM_OF[d.id] || ((d.titan || []).find((s) => s.film) || {}).film || null : null);
 const calmNow = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -84,9 +84,9 @@ export function mountFilm(X) {
       film3.draw(t); if (t >= P.end) close();
     }
     (async () => {
-      const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(hero), ...(sam ? T.map((x) => loaded(x.img)) : [])]);
+      const fxp = spec && spec.fx ? await Promise.all(spec.fx.map((u) => loaded(X.asset ? X.asset(u) : document.baseURI + u.slice(1)))) : []; const big = (u) => warm(u).then((im) => im || loaded(u)), [art, pic, ...tp] = await Promise.all([big(cardArtImg(card)), sam ? loaded(cardArtImg(card)) : big(hero), ...(sam ? T.map((x) => loaded(x.img)) : [])]);
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // let the grey start before the shaders compile
-      try { film3 = art && !sam ? pic && createFilm({ id: film, brief, canvas, art: pic, card: art, src, dst, w, h, quality: q }) : art && createUltimate({ canvas, art, eyes: SAMURAI.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
+      try { film3 = art && !sam ? pic && createFilm({ id: film, brief, canvas, art: pic, card: art, fx: fxp, src, dst, w, h, quality: q }) : art && createUltimate({ canvas, art, eyes: SAMURAI.eyes, src: { ...src, img: pic }, targets: T.map((x, i) => ({ ...x, img: tp[i] || pic })), w, h, quality: q }); } catch (e) { console.warn(e); film3 = null; }
       if (!film3 || !ov.isConnected) { close(); return; }
       requestAnimationFrame(frame);
     })();

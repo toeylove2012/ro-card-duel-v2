@@ -92,7 +92,7 @@ export function viewFor(m, you, events = [], log = []) {
   const side = (s) => {
     const p = g.players[s], mine = s === you, own = s === you ? 0 : 1;
     const pub = { side: own, heroId: p.heroId, baseHeroId: p.baseHeroId, name: p.name, hp: p.hp, maxHp: p.maxHp, armor: p.armor, frozen: p.frozen, mana: p.mana, maxMana: p.maxMana, weapon: p.weapon, quest: p.quest,
-      powerUsed: p.powerUsed, heroAttacks: p.heroAttacks, zeny: p.zeny, coins: p.coins, memory: p.memory, totalMemorySpent: p.totalMemorySpent, sixEyes: p.sixEyes, infinityShield: p.infinityShield, castBlue: p.castBlue, castRed: p.castRed, fingers: p.fingers, castDismantle: p.castDismantle, castCleave: p.castCleave, bindingVowDiscount: p.bindingVowDiscount, shrineTurns: p.shrineTurns, overload: p.overload, graveyard: p.graveyard, deckCount: p.deck.length, fatigue: p.fatigue,
+      powerUsed: p.powerUsed, heroAttacks: p.heroAttacks, zeny: p.zeny, coins: p.coins, memory: p.memory, totalMemorySpent: p.totalMemorySpent, sixEyes: p.sixEyes, infinityShield: p.infinityShield, castBlue: p.castBlue, castRed: p.castRed, shadowSouls: p.shadowSouls, dailyQuests: p.dailyQuests, enemyDiedTurn: p.enemyDiedTurn, fingers: p.fingers, castDismantle: p.castDismantle, castCleave: p.castCleave, bindingVowDiscount: p.bindingVowDiscount, shrineTurns: p.shrineTurns, overload: p.overload, graveyard: p.graveyard, deckCount: p.deck.length, fatigue: p.fatigue,
       board: p.board.map((x) => ({ ...x, side: own })) };
     if (mine) return { ...pub, hand: p.hand, secrets: p.secrets, spellDiscount: p.spellDiscount, played: p.played };
     // no uid either: uids follow the deck list, so they could give a card away

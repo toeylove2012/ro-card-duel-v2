@@ -3,6 +3,7 @@
 //   state     constants, players, minions          turns    setup, mulligan, draw, turn flow
 //   combat    damage, summons, deaths, winner      quests   RO job quests and job change
 //   effects   one handler per card effect          actions  play / attack / power / Location / choices / Secrets
+//   sl        Sung Jinwoo (Shadow Souls, Arise!, the shadow army)
 //   jjk       Gojo (Six Eyes, Infinity, Purple) and Sukuna (Fingers, Fuga, Binding Vow, Shrine)
 //   queries   costs, targets, what is playable     returner Memory, Predict and the Returner cards
 //   ai        opponent AI and look-ahead AUTO      forge    weapon refine        preview  what-if copies
@@ -13,6 +14,7 @@ export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, sp
 export { createGame, draw, nextFatigue, startTurn, endTurn, mulligan } from './turns.js';
 export { dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
 export { trackQuest } from './quests.js';
+export { SOULS_MAX, isShadowMonarch, enemyDied, slReady } from './sl.js';
 export { SIX_EYES_MAX, FINGERS_MAX, isLimitless, isCurseKing, isJjk, gainSixEyes, gainFingers, purpleReady, fugaReady, jjkReady, shrineDamage, isDamageSpell } from './jjk.js';
 export { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, locationTargetSpec, resolvePending, titanSkills, titanBound, titanReady, useTitan, isOutcast } from './actions.js';

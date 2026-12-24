@@ -84,10 +84,10 @@ export function afterHeroAttack(g, side, weaponId) {
 // spells Falling Blossom Emotion answers: the ones that damage the other side
 const DAMAGE_KINDS = new Set(['damage', 'damageAndHeal', 'damageAndSummon', 'damageAndMulti', 'aoe', 'aoeAll', 'randomMulti', 'randomEnemyDamage', 'asuraStrike', 'acidDemo', 'shatterArmor', 'tetraVortex', 'unlimit', 'divestWeapon',
   'spendZenyDmg', 'spendZenyAoE', 'spendCoinsMulti', 'spendCoinsAoE', 'spendCoinsDmg']);
-const DAMAGE_KEYS = new Set(['el_minya', 'shamac', 'emilia', 'final_loop', 'black_flash', 'blue', 'red', 'flash_domain', 'purple', 'dismantle', 'cleave', 'amp', 'fuga', 'world_slash', 'shrine']);
+const DAMAGE_KEYS = new Set(['el_minya', 'shamac', 'emilia', 'final_loop', 'black_flash', 'blue', 'red', 'flash_domain', 'purple', 'dismantle', 'cleave', 'amp', 'fuga', 'world_slash', 'shrine', 'vital', 'mutilate', 'ruler', 'domain']);
 export function isDamageSpell(c) {
   const e = c && c.type === 'spell' && !c.isSecret && c.effect; if (!e) return false;
-  return DAMAGE_KINDS.has(e.kind) || (e.kind === 'freezeEnemy' && !!e.amount) || (e.kind === 'gainArmor' && !!e.aoe) || (e.kind === 'summon' && !!e.aoe) || (['rz', 'jjk'].includes(e.kind) && DAMAGE_KEYS.has(e.key));
+  return DAMAGE_KINDS.has(e.kind) || (e.kind === 'freezeEnemy' && !!e.amount) || (e.kind === 'gainArmor' && !!e.aoe) || (e.kind === 'summon' && !!e.aoe) || (['rz', 'jjk', 'sl'].includes(e.kind) && DAMAGE_KEYS.has(e.key));
 }
 
 // ---------- one handler per card (`key` in cards.json) ----------

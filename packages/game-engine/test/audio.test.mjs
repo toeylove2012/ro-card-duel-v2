@@ -17,7 +17,7 @@ test('audio manifest: files exist, weapons and voices point at real cards and so
 });
 test('layered recipes: built from measured clips, with one heavy low layer at most', () => {
   const root = new URL('../../../', import.meta.url), pub = new URL('apps/web-client/public/assets/', root), cat = new Map(JSON.parse(fs.readFileSync(new URL('tools/sfx-catalog.json', root))).map((c) => [c.file, c])), bad = [];
-  const have = ['sfx', 'audio'].flatMap((d) => fs.readdirSync(new URL(d + '/', pub), { recursive: true }).filter((f) => f.endsWith('.mp3')).map((f) => `${d}/${f.replace(/\\/g, '/')}`));
+  const have = ['sfx', 'audio'].flatMap((d) => fs.readdirSync(new URL(d + '/', pub), { recursive: true }).filter((f) => f.endsWith('.mp3') && !/bgm[\\/]/.test(f)).map((f) => `${d}/${f.replace(/\\/g, '/')}`));
   assert.deepEqual([have.filter((f) => !cat.has(f)), [...cat.keys()].filter((f) => !have.includes(f))], [[], []], 'run python3 tools/analyze_sfx.py');
   for (const [id, r] of Object.entries(RECIPES)) {
     const L = r.layers, heavy = L.filter((l) => cat.get(l.file)?.sub_ratio >= 0.45 && !(l.hp >= 80)).map((l) => l.gain).sort((a, b) => b - a), blow = L.filter((l) => !isLead(r, l));
@@ -29,13 +29,18 @@ test('layered recipes: built from measured clips, with one heavy low layer at mo
   }
   assert.deepEqual(bad, []);
 });
+test('a theme belongs to a real Hero, its song is there and its loop is a loop', async () => {
+  const { THEMES, themeOf } = await import(new URL('../../../apps/web-client/src/match/theme.js', import.meta.url));
+  for (const [id, t] of Object.entries(THEMES)) { assert.ok(HEROES[id], id); const f = new URL('../../../apps/web-client/public/' + t.src, import.meta.url), sec = fs.statSync(f).size * 8 / 192000; assert.ok(t.from > 0 && t.to > t.from + 30 && t.to <= sec, `${id}: loop ends at ${t.to} of ${sec}`); }
+  assert.equal(themeOf(['swordsman', 'shadowmonarch']), THEMES.shadowmonarch); assert.equal(themeOf(['swordsman', 'thief']), null); assert.equal(themeOf([]), null);
+});
 test('no monster Size anywhere: cards and Hero Powers have no Big bonus', () => {
   const all = [...Object.entries(CARDS), ...Object.entries(HEROES).map(([k, h]) => [k, h.power || {}])];
   assert.deepEqual(all.filter(([, d]) => /giantBonus/.test(JSON.stringify(d)) || /\b(Big|Small|Medium|Large) (targets?|minions?)\b|<b>Big<\/b>/.test(d.text || '')).map(([k]) => k), []);
 });
 test('high-resolution art: every file listed in HD exists', () => {
   const root = new URL('../../../', import.meta.url), man = JSON.parse(fs.readFileSync(new URL('packages/shared-data/src/assets-manifest.json', root)));
-  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'jjk/', 'sk/', 'rz/']; // the loader looks in hd/ next to the small picture
+  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'jjk/', 'sk/', 'rz/', 'sl/']; // the loader looks in hd/ next to the small picture
   assert.deepEqual(man.HD.filter((f) => { const d = dirs.find((x) => fs.existsSync(at(x + f))); return d === undefined || !fs.existsSync(at(d + 'hd/' + f)); }), []);
 });
 test('painted cards: every picture a skin names exists, and no two cards share a name with an MVP', () => {

@@ -10,7 +10,7 @@ import { mountStage } from '../classic/stage.js';
 import { onLang } from '../classic/i18n.js';
 import { loadEcon, recordMatchEconomy, towerRunInfo, towerRunWon, endTowerRun } from '../ui/meta.js';
 import { HEROES, L, asset, artOf, esc, portrait, patchStore } from './shared.js';
-import { SFX, isMuted, isBgmOn, bgmPlay, primeAudio } from './sound.js';
+import { SFX, isMuted, isBgmOn, bgmPlay, setTheme, primeAudio } from './sound.js';
 import { holdMatch, loadOne, preloadImages, releaseMatch } from './images.js';
 import { matchLoadout, runLoadout } from './loadout.js';
 import { skinImages } from '../classic/cardSkin.js';
@@ -53,7 +53,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const picOf = (id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }, once = (l) => [...new Set(l.filter(Boolean))]; // a Job Card shows its class portrait
   const ids = (l) => l.map((c) => c.id), plan = matchLoadout({ decks: [ids(me.deck).reverse(), ids(foe.deck).reverse()], hands: [ids(me.hand), ids(foe.hand)], cards, quests: g.quests, jobCardId: E.jobCardId });
   const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback.webp'), ...skinImages(asset), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
-  const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once(plan.made.map(picOf)).filter((u) => !must.includes(u) && !deckPics.includes(u));
+  const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once([...plan.made.map(picOf), ...([me, foe].some((p) => p.heroId === 'shadowmonarch') ? ['atlas', 'arise', 'monarchs_domain'].map((n) => asset(`/assets/vfx/vfx_sl_${n}.webp`)) : [])]).filter((u) => !must.includes(u) && !deckPics.includes(u));
   holdMatch([...must, ...deckPics, ...rest]); const loading = runLoadout({ must, deck: deckPics, rest }, (u) => loadOne(u));
   loading.ready.then(() => { st.mullReady = true; if (!st.gone) render(); });
   // cards the opponent holds (also those made during the match) and both next draws: their pictures go first, so nothing is ever turned over black
@@ -73,6 +73,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   S.setBoard(board);
   st.timer = !coachT && (S.timerOn() || !!opts.pvp); S.onTimer = (on) => { st.timer = !coachT && (on || !!opts.pvp); if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());
+  setTheme([g.players[0].heroId, g.players[1].heroId], (src) => asset('/' + src));
   if (isBgmOn()) bgmPlay(true);
   S.setBgm(isBgmOn());
 
@@ -83,7 +84,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, g: E.saveGame(g) }); }
   if (!coachT) claimMatch();
   const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
-  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); setTheme([]); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;

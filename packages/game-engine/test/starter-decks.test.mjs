@@ -5,8 +5,8 @@ import { STARTER_CLASSES, buildStarterRecipes, validateStarterRecipe, grantStart
 
 const R = buildStarterRecipes(HEROES);
 
-test('starter: a Starter Original exists for all 13 playable classes', () => {
-  assert.equal(STARTER_CLASSES.length, 13);
+test('starter: a Starter Original exists for all 14 playable classes', () => {
+  assert.equal(STARTER_CLASSES.length, 14);
   assert.deepEqual(Object.keys(R).sort(), [...STARTER_CLASSES].sort());
   for (const k of Object.keys(HEROES)) if (HEROES[k].selectable) assert.ok(STARTER_CLASSES.includes(k), `selectable class ${k} has no Starter Original`);
 });
@@ -24,7 +24,7 @@ test('starter: Returner is Balanced Draft 2.1, tuned for long Tower fights (v2.0
   assert.deepEqual({ ...R.returner }, Object.fromEntries([...two.map((id) => [id, 2]), ...one.map((id) => [id, 1])]));
 });
 
-test('starter: a fresh save owns every Starter Original card, so all 13 decks are playable out of the box', () => {
+test('starter: a fresh save owns every Starter Original card, so all 14 decks are playable out of the box', () => {
   const s = { collection: {} };
   for (const k of STARTER_CLASSES) assert.equal(isDeckPlayable(s, { classId: k, cards: { ...R[k] } }, CARDS), false, `${k} playable before the grant`);
   assert.equal(grantStarterCollection(s, R), true);

@@ -62,7 +62,7 @@ def measure(f):
     return {'file': str(f.relative_to(PUB)), **m, 'role': role(f.stem, m)}
 
 
-rows = [measure(f) for f in sorted([*(PUB / 'sfx').rglob('*.mp3'), *(PUB / 'audio').rglob('*.mp3')])]
+rows = [measure(f) for f in sorted([*(PUB / 'sfx').rglob('*.mp3'), *(f for f in (PUB / 'audio').rglob('*.mp3') if f.parent.name != 'bgm')])]
 out = ROOT / 'tools/sfx-catalog.json'
 out.write_text('[\n' + ',\n'.join('  ' + json.dumps(r) for r in rows) + '\n]\n')
 print(len(rows), 'sounds ->', out.relative_to(ROOT))

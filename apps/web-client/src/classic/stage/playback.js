@@ -39,7 +39,7 @@ export function mountPlayback(X) {
   }
   async function playEvents2(g, evs, snap, draw) {
     // whatever a render does to the rows, minions glide to their slots; Armor and Divine Shields that were not there before are heard
-    let guarded = !snap.armor, sigId = null; const sigKey = () => sigId, act = (d, attack, aim) => { V.strikeKind = null; sigId = d && !attack ? d.id || null : null; if (sfx.theme) sfx.theme(d, attack, aim); }; // sigId: whose painted skill picture belongs to what happens now
+    let guarded = !snap.armor, sigId = null; const sigKey = () => sigId, act = (d, attack, aim) => { V.strikeKind = null; sigId = d && !attack ? d.id || null : null; if (sfx.theme) sfx.theme(d, attack, aim); if (d && /^(tok_)?sl_/.test(d.id || '')) X.needShadow(); }; // sigId: whose painted skill picture belongs to what happens now
     const refresh = () => {
       reflow(draw); if (guarded) return; guarded = true;
       if (g.players.some((p, i) => (p.armor || 0) > snap.armor[i]) && sfx.armorGain) sfx.armorGain();
@@ -174,7 +174,7 @@ export function mountPlayback(X) {
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
         const edge = way ? way === 'cut' : !!(sfx.blade && sfx.blade()); // only a blade leaves cut lines; everything else leaves the mark of what it is (melee in fx/moves.js)
-        if (tp) { if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
+        if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
         if (!gpu()) sfx.hit();
         if (lg) await pace(pow >= 6 ? 105 : 65); // hit-stop: hold the frame of impact so the blow has weight
         lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
@@ -202,6 +202,7 @@ export function mountPlayback(X) {
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp, 85, cut); VFX.camera && VFX.camera(tp, 1); }
         if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, STYLE_COL[(spellHit ? castStyle : swing && swing.style) || 'physical']);
         if (e.weak && !burst) floatText(e.ref, weakTxt, 'why', tp); // one WEAK! label: the burst already says it
+        if (tp && e.ref.kind === 'minion' && (snap[e.ref.uid] || {}).id === 'sl_iron') VFX.signature('sl_iron', [tp]);
         if (tp) lsFrom = tp; if (e.ref.kind === 'hero' && e.armor0 > 0) sfx.armorHit && sfx.armorHit();
         if (e.amt >= 5 && !(spellHit && hitMode === 'aoe')) triggerShake(Math.min(10, 2 + e.amt)); // only heavy blows shake the board (a sweep has its own shake)
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
@@ -239,9 +240,14 @@ export function mountPlayback(X) {
         const p = e.side === 0 && $('#res-0') && $('#res-0').offsetParent ? centerOf($('#res-0')) : heroPt(e.side); VFX.coinBurst(p); sfx.coin && sfx.coin();
       } else if (e.type === 'exile') {
         const c = corpses.get(e.uid), p = c ? centerOf(c) : snap[e.uid];
-        if (p) VFX.silenceWave(p);
+        if (p) { if (castCard && castCard.id === 'sl_shadow_exchange') VFX.signature('sl_shadow_exchange', [p]); else VFX.silenceWave(p); }
         if (c) { corpses.delete(e.uid); await c.animate([{ filter: 'none', opacity: 1 }, { filter: 'hue-rotate(250deg) saturate(2) brightness(1.6)', opacity: 1, offset: 0.3 }, { filter: 'hue-rotate(260deg) saturate(1.4) brightness(.7) blur(3px)', opacity: 0 }], { duration: 500 / V.SPEED, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); c.remove(); } // in place, like a death: no spin, no jump
         if (!evs[i + 1] || !['die', 'exile', 'deathrattle'].includes(evs[i + 1].type)) await releaseHold();
+      } else if (e.type === 'souls') { // a shadow soul rises from the fallen into Jinwoo's pill, or leaves it
+        const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); refresh(); if (e.delta > 0) { sfx.cue && sfx.cue('dark_portal', { vol: 0.5, rate: 1.3, gap: 0.5 }); mote(p, 'shadow'); await pace(140); }
+      } else if (e.type === 'feast') { // Beru
+        const r = { kind: 'minion', side: e.side, uid: e.uid }, p = ptOfRef(r); refresh(); if (p) { VFX.signature('sl_beru', [p]); floatText(r, `+${e.n}/+${e.n}`, 'buff', p); await pace(320); }
+      } else if (e.type === 'weaken') { const p = ptOfRef(e.ref); refresh(); if (p) { VFX.signature('sl_stealth', [p]); floatText(e.ref, `-${e.n} ${U('Attack', 'พลังโจมตี')}`, 'info', p); await pace(240); }
       } else if (e.type === 'sixeyes' || e.type === 'finger') {
         const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); if (e.delta > 0) { sfx.cue && sfx.cue(e.type === 'finger' ? 'dark_surge' : 'portal', { vol: 0.8, gap: 0.7 }); mote(p, e.type === 'finger' ? 'red' : 'ice'); await pace(180); }
       } else if (e.type === 'mark') {

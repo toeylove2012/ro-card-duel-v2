@@ -2,6 +2,7 @@
 import { dealDamage, enterBoard, resolveDeaths } from './combat.js';
 import { runEffect } from './effects.js';
 import { jjkPay, isDamageSpell, afterMinionAttack, afterHeroAttack } from './jjk.js';
+import { powerBlocked, slAfterCombat, slAfterHeroAttack, weaponBonus, weaponSwings } from './sl.js';
 import { effectiveCost, plainCost, targetSpec, validTargets, attackTargets, canPlay } from './queries.js';
 import { trackQuest, resolveQuests, giveJobCard, finishJobChange } from './quests.js';
 import { memoryActive, spendMemory, applyPredict } from './returner.js';
@@ -67,8 +68,8 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   if (c.type === 'weapon') {
     const lv = inst.refine || 0;
     const atk = c.atk + (combo && c.comboAtk ? c.comboAtk : 0) + (inst.bonusAtk || 0), dur = (c.durability || 2) + (inst.bonusDur || 0);
-    p.weapon = { id: inst.id, name: (lv > 0 ? `+${lv} ` : '') + c.name, atk, durability: dur, maxDurability: dur, refine: lv, elem: c.elem || null, lifesteal: !!c.lifesteal, immuneAttack: !!c.immuneAttack };
-    p.heroAttacks = p.heroAttacked ? 0 : 1;
+    p.weapon = { id: inst.id, name: (lv > 0 ? `+${lv} ` : '') + c.name, atk, durability: dur, maxDurability: dur, refine: lv, elem: c.elem || null, lifesteal: !!c.lifesteal, immuneAttack: !!c.immuneAttack, windfury: !!c.windfury };
+    p.heroAttacks = p.heroAttacked ? 0 : weaponSwings(p.weapon);
     if (c.onEquip) runEffect(g, c.onEquip, side, null, null, combo, false);
   } else if (c.type === 'location') {
     p.board.splice(Math.min(pos ?? p.board.length, p.board.length), 0, makeMinion(g, inst.id, side));
@@ -99,7 +100,7 @@ function onSpellCast(g, side) {
 }
 export function powerUsable(g, side) {
   const p = g.players[side], pw = heroPower(g, side);
-  return !g.over && !g.pending && g.active === side && !p.powerUsed && p.mana >= pw.cost;
+  return !g.over && !g.pending && g.active === side && !p.powerUsed && p.mana >= pw.cost && !powerBlocked(g, side, pw);
 }
 export function usePower(g, side, target) {
   if (!powerUsable(g, side)) return false;
@@ -181,7 +182,7 @@ function attackInner(g, side, attackerRef, target) {
       }
       if (atkB > 0) dealDamage(g, MR(a), atkB, foe(side), { poison: dm.poison, freeze: dm.freezeAttacker, elem: elementOf(g.cards[dm.id]) });
       if (dm.counter > 0 && a.hp > 0) dealDamage(g, MR(a), dm.counter, foe(side), {});
-      afterMinionAttack(g, side, a, target);
+      slAfterCombat(g, a, dm); afterMinionAttack(g, side, a, target);
     }
   }
   }, { line, from: MR(a), to: target });
@@ -200,12 +201,13 @@ function heroAttack(g, side, target) {
   if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); resolveQuests(g); return true; }
   emit(g, 'attack', { from: R(side), to: target });
   withSource(g, w.name, () => {
-  if (target.kind === 'hero') dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal });
+  const blow = w.atk + weaponBonus(g, w, target);
+  if (target.kind === 'hero') dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
-    if (tf) { const atkB = tf.m.atk; dealDamage(g, target, w.atk, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
+    if (tf) { const atkB = tf.m.atk; dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
   }
-  afterHeroAttack(g, side, w.id);
+  afterHeroAttack(g, side, w.id); slAfterHeroAttack(g, side, w.id, target);
   }, { line, from: R(side), to: target });
   w.durability--;
   if (w.durability <= 0) { note(g, `${w.name} shatters!`); p.weapon = null; emit(g, 'weaponbreak', { side }); }

@@ -2,6 +2,7 @@
 import { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, resolvePending, titanReady, useTitan } from './actions.js';
 import { previewCopy } from './preview.js';
 import { isJjk, purpleReady, fugaReady, shrineDamage } from './jjk.js';
+import { isShadowMonarch, SOULS_IGRIS, enemyDied } from './sl.js';
 import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
 import { MAX_BOARD, pick, foe, R, MR, sameRef, heroPower, findMinion } from './state.js';
@@ -163,7 +164,7 @@ function classicChoose(g, side) {
         consider(score, A(target));
       } else {
         const e = d.effect; if (!e) return; const k = e.kind;
-        if (k === 'jjk') { const a = simulatedChoice(g, side, i); if (a) consider(12 + a.gain * 2, A(a.target)); return; }
+        if (k === 'jjk' || k === 'sl') { const a = simulatedChoice(g, side, i); if (a) consider(12 + a.gain * 2, A(a.target)); return; }
         if (k === 'rz') { const a = rzSpellChoice(g, side, d, e, { damageTarget, aoeValue, buffTarget, val }); if (a) consider(a.score, A(a.target)); return; }
         if (k === 'gainZeny' || k === 'gainCoins' || k === 'gainManaAndZeny') consider(18, A(null));
         else if (['damage', 'spendZenyDmg', 'spendCoinsDmg', 'damageAndMulti', 'asuraStrike', 'acidDemo'].includes(k)) {
@@ -273,7 +274,7 @@ export function aiStep(g, side) {
   if (g.pending) return false;
   if (titanStep(g, side)) return true;
   // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the crossover classes, whose cards build on each other
-  if (side === 0 || isReturner(g, side) || isJjk(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
+  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
   let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;
   return doAiAction(g, side, act);
@@ -323,7 +324,7 @@ function rzEval(c, side) {
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
-    - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
+    - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + slResources(c, me, side) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
 // class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
 function rzClassResources(c, me) {
@@ -340,6 +341,13 @@ function jjkResources(me, en) {
   if (holds('sk_fuga')) v += (me.castDismantle ? 1.5 : 0) + (me.castCleave ? 1.5 : 0) + (fugaReady(me) ? 1.5 : 0);
   const cuts = (p, o) => p.shrineTurns * shrineDamage(p) * (1 + 0.6 * o.board.filter((m) => !m.isLocation && m.hp > 0).length);
   return v + cuts(me, en) - cuts(en, me);
+}
+// Jinwoo: souls (the first three count more while Igris waits), and an enemy minion that fell this turn is worth a Knight: so he trades first, then raises
+function slResources(c, me, side) {
+  const s = me.shadowSouls; let v = s * 0.7; if (s && me.hand.some((h) => h.id === 'sl_igris')) v += Math.min(s, SOULS_IGRIS) * 0.6;
+  if (c.active === side && enemyDied(c, side)) { if (isShadowMonarch(c, side) && !me.powerUsed && me.mana >= 2 && me.board.length < 7) v += 1.2; if (me.hand.some((h) => h.id === 'sl_shadow_infantry') && me.mana >= 2 && me.board.length < 6) v += 1.6; }
+  if (me.hand.some((h) => h.id === 'sl_monarchs_domain')) v += Math.min(6, [...me.graveyard].map((id) => c.cards[id].cost).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) * 0.25); // the longer the list of the fallen, the better the last card
+  return v;
 }
 function rzCandidates(g, side) {
   const p = g.players[side], acts = [];

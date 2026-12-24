@@ -37,7 +37,7 @@ export function charmsOf(m, d = {}) {
   if (m.silenced || m.isLocation) return [];
   const out = []; if (m.poison) out.push('poison'); if (m.dr) out.push('deathrattle'); if (m.lifesteal) out.push('lifesteal'); if (m.cleave) out.push('cleave'); if (m.counter > 0) out.push('counter');
   if (m.freezeAttacker) out.push('frostTouch'); if (d.pierceAttack) out.push('piercing'); if (m.spellDmg > 0) out.push('spellDmg'); if (m.spellGrow) out.push('spellGrow'); if (m.overheal) out.push('overheal');
-  if (m.spellShuriken || d.afterAttack || d.endTurn || d.adapt || d.rzBeatrice) out.push('passive');
+  if (m.spellShuriken || d.afterAttack || d.endTurn || d.adapt || d.armorOnHit || d.feast || d.rzBeatrice) out.push('passive');
   return out;
 }
 

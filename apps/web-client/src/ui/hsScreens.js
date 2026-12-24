@@ -27,7 +27,7 @@ const powerArt = (id) => asset(manifest.CARD_ARTS[HEROES[id]?.power?.artKey] || 
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const L = (en, th) => (isTH() ? th : en);
 const CLASSES = () => Object.keys(HEROES).filter((k) => HEROES[k].selectable);
-const CLASS_COLOR = { swordsman: '#a3312c', magician: '#3e46b8', thief: '#4f6b2a', archer: '#2f8045', acolyte: '#b89a3e', merchant: '#a8682a', novice: '#a2588a', taekwon: '#c25220', ninja: '#30365e', gunslinger: '#6e4222', returner: '#5a3fb0', limitless: '#1f7ea8', curseking: '#8a1230' };
+const CLASS_COLOR = { swordsman: '#a3312c', magician: '#3e46b8', thief: '#4f6b2a', archer: '#2f8045', acolyte: '#b89a3e', merchant: '#a8682a', novice: '#a2588a', taekwon: '#c25220', ninja: '#30365e', gunslinger: '#6e4222', returner: '#5a3fb0', limitless: '#1f7ea8', curseking: '#8a1230', shadowmonarch: '#4a1d8f' };
 const classColor = (k) => CLASS_COLOR[k] || `hsl(${[...k].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 38%)`;
 const mastery = (w) => heroMastery(w); // shared with duel.js (and the ?preview= owner preview)
 const CM = makeCardMarkup({ elementOf, manifest, asset });

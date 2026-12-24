@@ -5,6 +5,7 @@
 // so the number, the knock-back and the sound land on the same frame.
 import { SPR, K, WIPE } from './gl.js';
 import { createMoves } from './moves.js';
+import { createShadow } from './sl.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
@@ -159,6 +160,7 @@ export function createStrikes({ tech, roSkills, add, run, after, times, safe, sf
   }
   // one door for all of them. pts: the struck units (one, or a whole row) · k < 0.8: one shot of a volley
   const moves = createMoves({ kit: tech.kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade, flame, arc, sprite, fly, between, impact, iceBurst, blunt });
+  const shadow = createShadow({ kit: tech.kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, fissure, blade, flame, arc, sprite, impact, iceBurst });
   function strike([, kind, pal, pal2], from, pts, k = 1, power = 1) {
     big = power >= 0.5;
     const sweep = pts.length > 1;
@@ -169,8 +171,9 @@ export function createStrikes({ tech, roSkills, add, run, after, times, safe, sf
     if (kind === 'crystal') return eruption(from, pts, { pal });
     if (kind === 'beam') return Promise.all(pts.map((p) => beam(from, p, { pal, k: sweep ? 0.85 : k })));
     if (kind === 'shuriken') return Promise.all(pts.map((p) => shuriken(from, p, k)));
+    { const j = shadow.play(kind, from, pts, { pal, k, power }); if (j) return j; }
     { const j = moves.play(kind, from, pts, { pal, k, power }); if (j) return j; } // the way this card strikes: moves.js
     return (tech && tech.play(kind, from, pts, { pal, k, power })) || (roSkills && roSkills.play(kind, from, pts, { pal, k, power })) || null; // painted RO skills: ro.js · the painted techniques of Gojo and Sukuna
   }
-  return { iceStorm, iceBurst, strike, blunt, windCut, charge, melee: moves.melee, kit: tech.kit };
+  return { iceStorm, iceBurst, strike, blunt, windCut, charge, melee: moves.melee, shadow, kit: tech.kit };
 }

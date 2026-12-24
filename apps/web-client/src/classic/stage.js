@@ -245,6 +245,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[o], el = $('#res-' + o);
     const sd = P.board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
     if (E.isJjk(g, o) || P.sixEyes || P.fingers || P.infinityShield || P.shrineTurns || P.castBlue || P.castRed || P.castDismantle || P.castCleave) return renderJjk(g, o, el, sd);
+    if (E.isShadowMonarch(g, o) || P.shadowSouls) return renderSouls(g, o, el, sd);
     const isM = P.baseHeroId === 'merchant' || P.zeny > 0, isG = P.baseHeroId === 'gunslinger' || P.coins > 0, parts = [];
     if (isM) parts.push(`&#128176; Zeny: <b>${P.zeny}</b>`);
     if (isG) parts.push(`&#129689; Coins: <b>${P.coins}</b>`);
@@ -270,6 +271,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
     el.className = `res-badge on jjk ${eyes ? 'lim' : 'cur'}${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = tips.join(' \u00b7 ');
     const v = P.sixEyes + P.fingers; if (jjkLast[o] !== null && v > jjkLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); jjkLast[o] = v;
+  }
+  // Sung Jinwoo: his Shadow Souls (0-10), and a lit mark while an enemy that fell this turn makes the next soldiers Knights
+  const soulsLast = [null, null];
+  function renderSouls(g, o, el, sd) {
+    const P = g.players[o], max = E.SOULS_MAX, up = E.enemyDied(g, o) && g.active === o, parts = [`<span class="jr-lbl">${U('Shadow Souls', 'วิญญาณเงา')}</span><b>${P.shadowSouls}/${max}</b><span class="jr-souls"><i style="transform:scaleX(${P.shadowSouls / max})"></i></span>`];
+    if (up) parts.push(`<i class="jr-tag kni">${U('KNIGHTS', 'อัศวิน')}</i>`); if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
+    el.className = `res-badge on jjk mon${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = U(`Shadow Souls ${P.shadowSouls}/${max}: one for every enemy minion that dies. Arise! spends 1 for a 2/2 Knight.`, `วิญญาณเงา ${P.shadowSouls}/${max}: ได้ 1 ทุกครั้งที่มินเนี่ยนศัตรูตาย Arise! จ่าย 1 เพื่อได้อัศวิน 2/2`) + (up ? ` \u00b7 ${U('An enemy minion died this turn: Knights for free', 'มินเนี่ยนศัตรูตายเทิร์นนี้: ได้อัศวินฟรี')}` : '');
+    if (soulsLast[o] !== null && P.shadowSouls > soulsLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); soulsLast[o] = P.shadowSouls;
   }
   const QUEST_PIN = 'M32 4C16 4 5.5 15.5 5.5 30 5.5 46 20 60 32 76 44 60 58.5 46 58.5 30 58.5 15.5 48 4 32 4Z';
   function renderQuest(g, o) {
@@ -369,7 +378,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       if (active && !st.mode && E.canPlay(g, 0, i)) cls.push('playable');
       if (st.mode && st.mode.type === 'play' && st.mode.hand === i) cls.push('selected');
       const ec = E.effectiveCost(g, 0, c), memOn = E.memoryUpgradeActive(g, 0, c);
-      if (d.vfx) needTechniques(); const ready = E.jjkReady(g, 0, c.id); if (ready) cls.push(E.isCurseKing(g, 0) ? 'jjk-on cur' : 'jjk-on');
+      if (d.vfx) needTechniques(); const ready = E.jjkReady(g, 0, c.id) || E.slReady(g, 0, c.id); if (ready) cls.push(E.isCurseKing(g, 0) ? 'jjk-on cur' : 'jjk-on');
       if (memOn) cls.push('mem-on'); if (d.outcast && cls.includes('playable') && E.isOutcast(g.players[0], i)) cls.push('out-on');
       setClass(el, cls.join(' ')); el.dataset.hand = i;
       const memTitle = memOn ? (d.memory ? U(`Memory ${d.memory} upgrade active`, `อัปเกรดความทรงจำ ${d.memory} พร้อมใช้`) : U('Memory upgrade active', 'อัปเกรดความทรงจำพร้อมใช้')) : '';
@@ -389,7 +398,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     }, (el) => el.animate([{ transform: 'translate3d(1100px,60px,0) scale(.55)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { fill: 'backwards', duration: 360, easing: 'ease-out' }));
     $('#enemyHandCount').textContent = U(`${n} card${n === 1 ? '' : 's'} in hand`, `การ์ดบนมือ ${n} ใบ`);
   }
-  let techAsked = false; const needTechniques = () => { if (techAsked || !VFX.extraSprites) return; techAsked = true; VFX.extraSprites(asset); }; X.needTechniques = needTechniques; setTimeout(() => VFX.roSprites && VFX.roSprites(asset), 3500); /* the RO skill pictures: after the opening, before the first spell */ // the eight painted techniques: only when such a card can be cast
+  let techAsked = false; const needTechniques = () => { if (techAsked || !VFX.extraSprites) return; techAsked = true; VFX.extraSprites(asset); }; X.needTechniques = needTechniques; let shadowAsked = false; X.needShadow = () => { if (shadowAsked || !VFX.slSprites) return; shadowAsked = true; VFX.slSprites(asset); }; // Jinwoo's painted effects: only when he or one of his cards is there
+  setTimeout(() => VFX.roSprites && VFX.roSprites(asset), 3500); /* the RO skill pictures: after the opening, before the first spell */ // the eight painted techniques: only when such a card can be cast
   const memLast = [null, null];
   function renderMemory(g, o) {
     const P = g.players[o], el = $('#mem-' + o); if (!el) return;
@@ -475,7 +485,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const active = g.active === 0 && !g.over && !st.busy && !g.pending && !st.mull && !st.pendingFx;
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
-    applyHold(); if (!S.animating) X.syncDomain(g); if (!techAsked && (E.isJjk(g, 0) || E.isJjk(g, 1))) needTechniques();
+    applyHold(); if (!S.animating) X.syncDomain(g); if (!techAsked && (E.isJjk(g, 0) || E.isJjk(g, 1))) needTechniques(); if (E.isShadowMonarch(g, 0) || E.isShadowMonarch(g, 1)) X.needShadow();
     V.lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
     const et = $('#endTurn'); et.disabled = !active; { const mine = g.active === 0 || g.over; setHTML(et, `<span class="et-in"><span class="et-face f">${g.over ? U('GAME OVER', 'จบเกม') : U('END TURN', 'จบเทิร์น')}</span><span class="et-face b">${U('ENEMY TURN', 'เทิร์นศัตรู')}</span></span>`); et.classList.toggle('foe', !mine); et.classList.toggle('wait', mine && !active); }

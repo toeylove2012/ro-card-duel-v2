@@ -7256,5 +7256,504 @@
     "atk": 1,
     "hp": 1,
     "tribe": "Demi-Human"
+  },
+  "tok_sl_shadow_infantry": {
+    "id": "tok_sl_shadow_infantry",
+    "name": "Shadow Infantry",
+    "nameTH": "ทหารเงา",
+    "type": "minion",
+    "artKey": "tok_sl_shadow_infantry",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Rush</b>.",
+    "textTH": "<b>จู่โจม</b>",
+    "art": {
+      "icon": "blade",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "token": true,
+    "atk": 1,
+    "hp": 1,
+    "rush": true,
+    "tribe": "Undead"
+  },
+  "tok_sl_shadow_knight": {
+    "id": "tok_sl_shadow_knight",
+    "name": "Shadow Knight",
+    "nameTH": "อัศวินเงา",
+    "type": "minion",
+    "artKey": "tok_sl_shadow_knight",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Rush</b>.",
+    "textTH": "<b>จู่โจม</b>",
+    "art": {
+      "icon": "blade",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "token": true,
+    "atk": 2,
+    "hp": 2,
+    "rush": true,
+    "tribe": "Undead"
+  },
+  "tok_sl_shadow_mage": {
+    "id": "tok_sl_shadow_mage",
+    "name": "Shadow Mage",
+    "nameTH": "จอมเวทเงา",
+    "type": "minion",
+    "artKey": "tok_sl_shadow_mage",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Spell Damage +1</b>.",
+    "textTH": "<b>พลังเวท +1</b>",
+    "art": {
+      "icon": "sprite",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "token": true,
+    "atk": 2,
+    "hp": 1,
+    "spellDmg": 1,
+    "tribe": "Undead"
+  },
+  "tok_sl_ice_bear": {
+    "id": "tok_sl_ice_bear",
+    "name": "Shadow Ice Bear",
+    "nameTH": "หมีน้ำแข็งเงา",
+    "type": "minion",
+    "artKey": "tok_sl_ice_bear",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#7fdcff",
+      "c2": "#0a1a30"
+    },
+    "token": true,
+    "atk": 2,
+    "hp": 2,
+    "taunt": true,
+    "tribe": "Undead"
+  },
+  "sl_daily_quest": {
+    "id": "sl_daily_quest",
+    "name": "Daily Quest",
+    "nameTH": "เควสประจำวัน",
+    "type": "spell",
+    "artKey": "card_sl_daily_quest",
+    "cost": 1,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "Draw a card. Gain 1 <b>Shadow Soul</b>. Your 2nd Daily Quest also restores 4 Health.",
+    "textTH": "จั่ว 1 ใบ รับ<b>วิญญาณเงา</b> 1 ใบที่ 2 ที่ใช้ในแมตช์ ฟื้นฟูฮีโร่ 4 ด้วย",
+    "art": {
+      "icon": "scroll",
+      "c1": "#38bdf8",
+      "c2": "#04202e"
+    },
+    "effect": {
+      "kind": "sl",
+      "key": "daily"
+    }
+  },
+  "sl_kasaka_fang": {
+    "id": "sl_kasaka_fang",
+    "name": "Kasaka's Venom Fang",
+    "nameTH": "เขี้ยวพิษคาซากะ",
+    "type": "weapon",
+    "artKey": "card_sl_kasaka_fang",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "After your Hero attacks, deal 1 damage to the target and give it -1 Attack.",
+    "textTH": "หลังฮีโร่โจมตี ดาเมจ 1 ใส่เป้าหมายซ้ำ และลดพลังโจมตี 1",
+    "art": {
+      "icon": "blade",
+      "c1": "#c084fc",
+      "c2": "#0d2410"
+    },
+    "atk": 2,
+    "durability": 2,
+    "venomStrike": 1
+  },
+  "sl_shadow_infantry": {
+    "id": "sl_shadow_infantry",
+    "name": "Shadow Extraction",
+    "nameTH": "สกัดเงา",
+    "type": "spell",
+    "artKey": "card_sl_shadow_infantry",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "Summon two 1/1 Shadow Infantry with <b>Rush</b>. If an enemy minion died this turn: 2/2 Knights.",
+    "textTH": "อัญเชิญทหารเงา 1/1 <b>จู่โจม</b> 2 ตัว ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ ได้อัศวิน 2/2 แทน",
+    "art": {
+      "icon": "blade",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "effect": {
+      "kind": "sl",
+      "key": "extract"
+    },
+    "relatedCard": "tok_sl_shadow_knight",
+    "makes": "tok_sl_shadow_infantry"
+  },
+  "sl_stealth": {
+    "id": "sl_stealth",
+    "name": "Stealth & Bloodlust",
+    "nameTH": "พรางตัว & จิตสังหาร",
+    "type": "spell",
+    "artKey": "card_sl_stealth",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "Give a friendly minion <b>Stealth</b> and +2/+1. A random enemy minion has -2 Attack this turn.",
+    "textTH": "มินเนี่ยนเรา 1 ตัวได้<b>พรางตัว</b>และ +2/+1 มินเนี่ยนศัตรูสุ่ม 1 ตัว พลังโจมตี -2 เทิร์นนี้",
+    "art": {
+      "icon": "blade",
+      "c1": "#f43f5e",
+      "c2": "#1a0508"
+    },
+    "target": "friendlyMinion",
+    "effect": {
+      "kind": "sl",
+      "key": "stealth"
+    }
+  },
+  "sl_shadow_exchange": {
+    "id": "sl_shadow_exchange",
+    "name": "Shadow Exchange",
+    "nameTH": "สลับเงา",
+    "type": "spell",
+    "artKey": "card_sl_shadow_exchange",
+    "cost": 2,
+    "rarity": "rare",
+    "cardClass": "shadowmonarch",
+    "text": "Return a friendly minion to your hand; it costs (2) less. Summon a 2/1 Shadow Mage.",
+    "textTH": "นำมินเนี่ยนเรากลับขึ้นมือ ค่ามานาลด 2 แล้วอัญเชิญจอมเวทเงา 2/1",
+    "art": {
+      "icon": "sprite",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "target": "friendlyMinion",
+    "effect": {
+      "kind": "sl",
+      "key": "exchange"
+    },
+    "relatedCard": "tok_sl_shadow_mage"
+  },
+  "sl_vital_strike": {
+    "id": "sl_vital_strike",
+    "name": "Vital Strike",
+    "nameTH": "แทงจุดตาย",
+    "type": "spell",
+    "artKey": "card_sl_vital_strike",
+    "cost": 3,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "Deal 3 damage to an enemy. If it is undamaged, deal 4 and gain 1 <b>Shadow Soul</b>.",
+    "textTH": "ดาเมจ 3 ใส่ศัตรู ถ้าเป้าหมายเลือดเต็ม ดาเมจ 4 แทนและรับ<b>วิญญาณเงา</b> 1",
+    "art": {
+      "icon": "blade",
+      "c1": "#60a5fa",
+      "c2": "#0b1030"
+    },
+    "target": "enemy",
+    "effect": {
+      "kind": "sl",
+      "key": "vital"
+    }
+  },
+  "sl_knight_killer": {
+    "id": "sl_knight_killer",
+    "name": "Knight Killer & Baruka's Dagger",
+    "nameTH": "ไนท์คิลเลอร์ & มีดบารูก้า",
+    "type": "weapon",
+    "artKey": "card_sl_knight_killer",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Windfury</b>. +2 damage to minions with <b>Taunt</b> and to a Hero with Armor.",
+    "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +2 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ",
+    "art": {
+      "icon": "blade",
+      "c1": "#fb7185",
+      "c2": "#0a1c2e"
+    },
+    "atk": 3,
+    "durability": 2,
+    "windfury": true,
+    "guardBreaker": 2
+  },
+  "sl_tank": {
+    "id": "sl_tank",
+    "name": "Tank, Shadow Alpha Bear",
+    "nameTH": "แทงก์ จ่าฝูงหมีเงา",
+    "type": "minion",
+    "artKey": "card_sl_tank",
+    "cost": 3,
+    "rarity": "rare",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Summon a 2/2 Shadow Ice Bear with <b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> อัญเชิญหมีน้ำแข็งเงา 2/2 <b>ยั่วยุ</b>",
+    "art": {
+      "icon": "beast",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "atk": 2,
+    "hp": 4,
+    "taunt": true,
+    "tribe": "Brute",
+    "battlecry": {
+      "kind": "summon",
+      "token": "tok_sl_ice_bear",
+      "n": 1
+    }
+  },
+  "sl_iron": {
+    "id": "sl_iron",
+    "name": "Iron, Shadow Vanguard",
+    "nameTH": "ไอรอน แนวหน้าเงา",
+    "type": "minion",
+    "artKey": "card_sl_iron",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Taunt</b>. <b>Divine Shield</b>. Whenever this takes damage, gain 1 Armor.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> ทุกครั้งที่ตัวนี้รับดาเมจ ฮีโร่เรารับเกราะ 1",
+    "art": {
+      "icon": "hammer",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "atk": 2,
+    "hp": 5,
+    "taunt": true,
+    "shield": true,
+    "armorOnHit": 1,
+    "tribe": "Undead"
+  },
+  "sl_mutilate": {
+    "id": "sl_mutilate",
+    "name": "Mutilate: Dagger Rush",
+    "nameTH": "มิวทิเลต มีดสั้นพายุ",
+    "type": "spell",
+    "artKey": "card_sl_mutilate",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "shadowmonarch",
+    "text": "Deal 2 damage to a random enemy. Repeat 3 more times.",
+    "textTH": "ดาเมจ 2 ใส่ศัตรูแบบสุ่ม ทำซ้ำอีก 3 ครั้ง",
+    "art": {
+      "icon": "blade",
+      "c1": "#38bdf8",
+      "c2": "#1a0b30"
+    },
+    "effect": {
+      "kind": "sl",
+      "key": "mutilate"
+    }
+  },
+  "sl_rulers_authority": {
+    "id": "sl_rulers_authority",
+    "name": "Ruler's Authority",
+    "nameTH": "อำนาจแห่งผู้ปกครอง",
+    "type": "spell",
+    "artKey": "card_sl_rulers_authority",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "shadowmonarch",
+    "text": "Deal 3 damage to all enemy minions and <b>Freeze</b> them. Gain 2 <b>Shadow Souls</b>.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b> รับ<b>วิญญาณเงา</b> 2",
+    "art": {
+      "icon": "sprite",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "effect": {
+      "kind": "sl",
+      "key": "ruler"
+    }
+  },
+  "sl_tusk": {
+    "id": "sl_tusk",
+    "name": "Tusk, High Orc Shaman",
+    "nameTH": "ทัสก์ ชาแมนไฮออร์ค",
+    "type": "minion",
+    "artKey": "card_sl_tusk",
+    "cost": 5,
+    "rarity": "epic",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Spell Damage +1</b>. <b>Arrival:</b> Deal 2 Fire damage to all enemy minions.",
+    "textTH": "<b>พลังเวท +1</b> <b>ลงสนาม:</b> ดาเมจไฟ 2 ใส่มินเนี่ยนศัตรูทั้งหมด",
+    "art": {
+      "icon": "flame",
+      "c1": "#fb923c",
+      "c2": "#2a0a10"
+    },
+    "atk": 4,
+    "hp": 4,
+    "spellDmg": 1,
+    "tribe": "Demi-Human",
+    "battlecry": {
+      "kind": "sl",
+      "key": "tusk"
+    }
+  },
+  "sl_igris": {
+    "id": "sl_igris",
+    "name": "Igris, Blood-Red Commander",
+    "nameTH": "อิกริส ผู้บัญชาการโลหิต",
+    "type": "minion",
+    "artKey": "card_sl_igris",
+    "cost": 5,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Rush</b>. <b>Divine Shield</b>. <b>Arrival:</b> If you have 3 <b>Shadow Souls</b>, gain <b>Windfury</b>.",
+    "textTH": "<b>จู่โจม</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ถ้ามี<b>วิญญาณเงา</b> 3 ได้<b>ตีเบิ้ล</b>",
+    "art": {
+      "icon": "blade",
+      "c1": "#ef4444",
+      "c2": "#1a0410"
+    },
+    "atk": 4,
+    "hp": 4,
+    "rush": true,
+    "shield": true,
+    "tribe": "Undead",
+    "battlecry": {
+      "kind": "sl",
+      "key": "igris"
+    }
+  },
+  "sl_kaisel": {
+    "id": "sl_kaisel",
+    "name": "Kaisel, Shadow Wyvern",
+    "nameTH": "ไคเซล ไวเวิร์นเงา",
+    "type": "minion",
+    "artKey": "card_sl_kaisel",
+    "cost": 6,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Rush</b>. <b>Arrival:</b> Draw a Spell or minion. It costs (2) less.",
+    "textTH": "<b>จู่โจม</b> <b>ลงสนาม:</b> จั่วเวทหรือมินเนี่ยน 1 ใบ ใบนั้นค่ามานาลด 2",
+    "art": {
+      "icon": "drake",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "atk": 4,
+    "hp": 5,
+    "rush": true,
+    "tribe": "Dragon",
+    "battlecry": {
+      "kind": "sl",
+      "key": "kaisel"
+    }
+  },
+  "sl_kamish_wrath": {
+    "id": "sl_kamish_wrath",
+    "name": "Kamish's Wrath",
+    "nameTH": "โทสะแห่งคามิช",
+    "type": "weapon",
+    "artKey": "card_sl_kamish_wrath",
+    "cost": 6,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Lifesteal</b>. After your Hero attacks, deal 2 damage to all enemies.",
+    "textTH": "<b>ดูดเลือด</b> หลังฮีโร่โจมตี ดาเมจ 2 ใส่ศัตรูทั้งหมด",
+    "art": {
+      "icon": "blade",
+      "c1": "#f43f5e",
+      "c2": "#1c0524"
+    },
+    "atk": 4,
+    "durability": 2,
+    "lifesteal": true,
+    "afterHeroWave": 2
+  },
+  "sl_beru": {
+    "id": "sl_beru",
+    "name": "Beru, Ant King",
+    "nameTH": "เบรู ราชามด",
+    "type": "minion",
+    "artKey": "card_sl_beru",
+    "cost": 8,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Rush</b>. <b>Lifesteal</b>. When this kills a minion in combat, heal your Hero 3 and gain +2/+2.",
+    "textTH": "<b>จู่โจม</b> <b>ดูดเลือด</b> เมื่อฆ่ามินเนี่ยนจากการต่อสู้ ฟื้นฟูฮีโร่ 3 และรับ +2/+2",
+    "art": {
+      "icon": "beast",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "atk": 6,
+    "hp": 6,
+    "rush": true,
+    "lifesteal": true,
+    "feast": 2,
+    "tribe": "Insect"
+  },
+  "sl_bellion": {
+    "id": "sl_bellion",
+    "name": "Bellion, Grand Marshal",
+    "nameTH": "เบลเลียน จอมทัพใหญ่",
+    "type": "minion",
+    "artKey": "card_sl_bellion",
+    "cost": 9,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Taunt</b>. <b>Lifesteal</b>. <b>Arrival:</b> Summon two 2/2 Shadow Knights. Your other minions get +2/+2.",
+    "textTH": "<b>ยั่วยุ</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> อัญเชิญอัศวินเงา 2/2 2 ตัว มินเนี่ยนเราตัวอื่นได้ +2/+2",
+    "art": {
+      "icon": "blade",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "atk": 7,
+    "hp": 8,
+    "taunt": true,
+    "lifesteal": true,
+    "tribe": "Demon",
+    "battlecry": {
+      "kind": "sl",
+      "key": "bellion"
+    },
+    "relatedCard": "tok_sl_shadow_knight"
+  },
+  "sl_monarchs_domain": {
+    "id": "sl_monarchs_domain",
+    "name": "Monarch's Domain: ARISE!",
+    "nameTH": "อาณาเขตจักรพรรดิ: จงตื่นขึ้น!",
+    "type": "spell",
+    "artKey": "card_sl_monarchs_domain",
+    "cost": 9,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "Resurrect your 3 costliest minions. Your minions get +3/+3 and <b>Rush</b>. Deal 3 damage to all enemies.",
+    "textTH": "ชุบมินเนี่ยนเราที่แพงสุด 3 ตัว ทุกตัวได้ +3/+3 และ<b>จู่โจม</b> ดาเมจ 3 ใส่ศัตรูทั้งหมด",
+    "art": {
+      "icon": "crown",
+      "c1": "#a855f7",
+      "c2": "#13092b"
+    },
+    "effect": {
+      "kind": "sl",
+      "key": "domain"
+    }
   }
 }

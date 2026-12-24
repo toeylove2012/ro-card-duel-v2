@@ -1,6 +1,7 @@
 // Damage, healing, Silence, summoning, deaths, boss Phase 2 and who won.
 import { runEffect } from './effects.js';
 import { adaptAfterHit } from './jjk.js';
+import { slAfterHit, slOnDeath } from './sl.js';
 import { trackQuest } from './quests.js';
 import { recordFriendlyDeath } from './returner.js';
 import { GAME_RULES, ELEMENT_ADVANTAGE } from './rules.js';
@@ -37,7 +38,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     if (opts.poison && m.hp > 0) { m.hp = 0; emit(g, 'poison', { ref: { kind: 'minion', uid: m.uid, side: m.side } }); }
     if (opts.freeze && m.hp > 0) setFrozen(g, m);
     dealt = amt; emit(g, 'dmg', { ref, amt, weak, hp0, hp, ...(adv && { adv }) }); tally(g, ref, -amt);
-    adaptAfterHit(g, m);
+    adaptAfterHit(g, m); slAfterHit(g, m);
   }
   if (dealt > 0 && opts.lifesteal && srcSide !== null && srcSide !== undefined) heal(g, R(srcSide), dealt, srcSide);
   if (dealt > 0 && srcSide !== null && srcSide !== undefined && targetSide !== srcSide) trackQuest(g, srcSide, 'damage_dealt', dealt);
@@ -91,7 +92,7 @@ export function sweepDeaths(g) {
     }
     if (!dead.length) return;
     for (const { m, s } of dead) emit(g, 'die', { uid: m.uid, side: s });
-    for (const { m, s } of dead) if (!m.isLocation) { g.players[s].graveyard.push(m.id); recordFriendlyDeath(g, s, m); }
+    for (const { m, s } of dead) if (!m.isLocation) { g.players[s].graveyard.push(m.id); recordFriendlyDeath(g, s, m); slOnDeath(g, s); }
     const born = new Map(); // dead uid -> what its Deathrattle summoned
     for (const { m, s, row } of dead) {
       if ((!m.dr && !m.reborn) || m.isLocation) continue;

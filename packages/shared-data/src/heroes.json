@@ -3252,6 +3252,59 @@
           "c2": "#2a060b"
         }
       }
+    },
+    "shadowmonarch": {
+      "faction": "sl",
+      "selectable": true,
+      "tier": 1,
+      "name": "Sung Jinwoo",
+      "nameTH": "ซอง จินอู",
+      "className": "Shadow Monarch",
+      "classNameTH": "จักรพรรดิเงา",
+      "path": "Shadow Monarch · Solo Leveling",
+      "tags": [
+        "Shadow Souls",
+        "Arise!",
+        "Shadow Army"
+      ],
+      "shadowmonarch": true,
+      "deck": {
+        "sl_daily_quest": 2,
+        "sl_kasaka_fang": 2,
+        "sl_shadow_infantry": 2,
+        "sl_stealth": 2,
+        "sl_shadow_exchange": 2,
+        "sl_vital_strike": 2,
+        "sl_knight_killer": 2,
+        "sl_tank": 2,
+        "sl_iron": 2,
+        "sl_mutilate": 2,
+        "sl_rulers_authority": 2,
+        "sl_tusk": 2,
+        "sl_igris": 1,
+        "sl_kaisel": 1,
+        "sl_beru": 1,
+        "sl_kamish_wrath": 1,
+        "sl_bellion": 1,
+        "sl_monarchs_domain": 1
+      },
+      "power": {
+        "name": "Arise!",
+        "nameTH": "จงตื่นขึ้น!",
+        "cost": 2,
+        "text": "Summon a 1/1 Shadow Infantry with Rush. If an enemy minion died this turn, or for 1 Shadow Soul: a 2/2 Knight.",
+        "textTH": "อัญเชิญทหารเงา 1/1 จู่โจม ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ หรือจ่ายวิญญาณเงา 1 ได้อัศวินเงา 2/2 แทน",
+        "target": null,
+        "artKey": "art_sl_arise",
+        "effect": {
+          "kind": "jinwooArise"
+        },
+        "art": {
+          "icon": "skull",
+          "c1": "#a855f7",
+          "c2": "#13092b"
+        }
+      }
     }
   },
   "MVP_BOSSES": [

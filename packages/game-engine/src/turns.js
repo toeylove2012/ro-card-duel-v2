@@ -1,6 +1,7 @@
 // Match setup and turn flow: create a game, mulligan, draw, start / end turn, Freeze thaw.
 import { dealDamage, resolveDeaths } from './combat.js';
 import { jjkTurnStart, jjkTurnEnd } from './jjk.js';
+import { slTurnEnd, weaponSwings } from './sl.js';
 import { resolveQuests } from './quests.js';
 import { isReturner, returnerTurnStart } from './returner.js';
 import { createSeededRng } from './rng.js';
@@ -8,7 +9,7 @@ import { GAME_RULES } from './rules.js';
 import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
 
 // spells a random "spell of another class" may be
-export const spellPool = (cards) => Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_|jjk_|sk_)/.test(id); });
+export const spellPool = (cards) => Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_|jjk_|sk_|sl_)/.test(id); });
 export function createGame({ cards, heroes, quests = {}, kafra = {}, hero0, hero1, seed = Date.now(), deck0, deck1, aiDiff }) {
   const rng = createSeededRng(seed);
   const g = {
@@ -44,7 +45,7 @@ export function startTurn(g, side) {
   g.active = side; g.turn++;
   const p = g.players[side];
   p.maxMana = Math.min(MAX_MANA, p.maxMana + 1); p.overloaded = Math.min(p.maxMana, p.overload || 0); p.overload = 0; p.mana = p.maxMana - p.overloaded; p.powerUsed = false; p.played = 0; p.spellDiscount = 0; p.heroAttacked = false; p.riskyRefines = 0;
-  p.heroAttacks = p.weapon ? 1 : 0; // a Frozen hero / minion still cannot attack: canHeroAttack / minionCanAttack check it
+  p.heroAttacks = weaponSwings(p.weapon); // a Frozen hero / minion still cannot attack: canHeroAttack / minionCanAttack check it
   returnerTurnStart(g, side); jjkTurnStart(g, side);
   p.board.forEach((m) => {
     if (m.isLocation) { if (m.cooldown > 0) m.cooldown--; return; }
@@ -67,7 +68,7 @@ function thawSide(g, side) {
 export function endTurn(g) {
   if (g.over || g.pending) return;
   if (jjkTurnEnd(g, g.active)) return; // "at the end of your turn"
-  thawSide(g, g.active);
+  slTurnEnd(g); thawSide(g, g.active);
   g.players[g.active].spellDiscount = 0;
   if (isReturner(g, g.active)) g.players[g.active].minionDiedSinceLastTurn = false; // window: opponent's turn + this turn
   startTurn(g, foe(g.active));

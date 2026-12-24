@@ -1,7 +1,7 @@
 // The painted card frames (assets/frames): one blank frame per class with an open art window, one for the MVPs (black stone and
 // lava) and the ornate gold one for every golden copy; sculpted badges hold the live numbers. The art sits BEHIND the frame.
 // Class colours are baked by tools/bake_frames.py from the owner's blank frame. Geometry: a card is 138 x 194 units.
-const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking'];
+const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking', 'shadowmonarch'];
 // golden copies with a real animation instead of the living-art shader; still: its first picture, sharper than the small card art
 // made by tools/make_golden_film.sh; only the ones on screen load and play (goldenCardShader.js)
 const film = (n) => ({ still: `/assets/anim/${n}.webp`, film: `/assets/anim/${n}` });

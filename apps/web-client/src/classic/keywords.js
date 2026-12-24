@@ -34,6 +34,7 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   overheal: ['Overheal', 'Triggers when it is healed past its full Health.'],
   sixEyes: ['Six Eyes', 'Gojo\'s charges (0–3). Each Limitless spell you cast spends 1 to cost (1) less, or to add the bonus written on it.'],
   infinity: ['Infinity', 'The next damage hit to your Hero is negated completely.'],
+  souls: ['Shadow Souls', 'Jinwoo\'s resource (0–10): one for every enemy minion that dies. Arise! spends 1 to raise a 2/2 Knight.'],
   finger: ['Cursed Finger', 'Sukuna\'s resource (0–5). Every 2 make Malevolent Shrine deal 1 more damage.'],
   pierce: ['Piercing', 'Ignores Armor and Divine Shield.'],
   frostTouch: ['Frost Touch', 'Freezes any minion it damages.'],
@@ -53,6 +54,7 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'],
   sixEyes: ['Six Eyes (ริคุกัน)', 'ชาร์จของโกโจ (0–3) เวท Limitless แต่ละใบใช้ 1 ชาร์จเพื่อลดค่ามานา (1) หรือเพื่อรับโบนัสที่เขียนบนการ์ด'],
   infinity: ['โล่มุเก็น (Infinity)', 'ดาเมจครั้งถัดไปที่ฮีโร่โดนเป็น 0'],
+  souls: ['วิญญาณเงา (Shadow Souls)', 'ทรัพยากรของจินอู (0–10) ได้ 1 ทุกครั้งที่มินเนี่ยนศัตรูตาย Arise! จ่าย 1 เพื่ออัญเชิญอัศวิน 2/2'],
   finger: ['นิ้วคำสาป (Cursed Finger)', 'ทรัพยากรของสุคุนะ (0–5) ทุก 2 นิ้ว อารามคำสาปแรงขึ้น 1'],
   pierce: ['ทะลวง (Piercing)', 'ไม่สนเกราะและโล่ศักดิ์สิทธิ์'],
   frostTouch: ['สัมผัสน้ำแข็ง (Frost Touch)', 'แช่แข็งมินเนี่ยนทุกตัวที่มันทำดาเมจใส่'],
@@ -67,7 +69,7 @@ export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charg
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
   ['Reborn', 'reborn'], ['Elusive', 'elusive'], ['Overload', 'overload'], ['Outcast', 'outcast'], ['Overheal', 'overheal'],
   ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract'],
-  ['Six Eyes', 'sixEyes'], ['Infinity', 'infinity'], ['Cursed Fingers?', 'finger'], ['Piercing', 'pierce'], ['Marks', 'mark']]; // 'Cleave' is also Sukuna's spell: "Marks Cleave." and "Dismantle and Cleave this match" are not the keyword
+  ['Six Eyes', 'sixEyes'], ['Infinity', 'infinity'], ['Cursed Fingers?', 'finger'], ['Shadow Souls?', 'souls'], ['Piercing', 'pierce'], ['Marks', 'mark']]; // 'Cleave' is also Sukuna's spell: "Marks Cleave." and "Dismantle and Cleave this match" are not the keyword
 function effectKws(e, out) {
   if (!e || typeof e !== 'object') return;
   if (e.kind === 'silence' || e.silence || e.silenceAll) out.add('silence');

@@ -216,3 +216,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `match/loadout.js`: `matchLoadout()` lists only what this match can show (hands, both decks, then tokens and Job Cards), `runLoadout()` loads it in that order. The VS screen stays until board, Heroes, frames, hands and decks are in (decks: at most 5 s more; 14 s in all). AUTO and a continued match get a plain cover, only when it is needed.
 - `images.js`: a failed picture is asked for again (0.5 s, 2 s); the pictures of the match are held until it ends (`holdMatch` / `releaseMatch`) and on phones what the menus had decoded is dropped first. `healImages` is the last net for every `<img>`.
 - Online matches: call the same two functions when an opponent is found. Never send the enemy's real deck list to the browser: send all cards of that class.
+
+## 2ak. Sung Jinwoo (`shadowmonarch`, faction `sl`)
+- Rules in `packages/game-engine/src/sl.js`: Shadow Souls (0 to 10, `SHADOW_SOULS_MAX`; +1 whenever an enemy minion dies), Hero Power "Arise!" (1/1 Shadow Infantry; a 2/2 Knight if an enemy minion died this turn, or for 1 Soul), weapons with a bonus, Domain. Events `souls`, `feast`, `weaken`. Tests: `sl.test.mjs`.
+- The numbers are NOT those of the first design (75% wins). Tuned to about 50% over 2,080 games; every class stays inside 45 to 55%. Re-measure after any change.
+- Pictures: 19 painted effects baked by `tools/make_sl_sheet.py` into `assets/vfx/vfx_sl_atlas.webp` (cells `SL.*`, texture unit 5); drawn by `classic/fx/sl.js`. The atlas and the two film pictures are loaded with the match only when Jinwoo is in it.
+- Film `sl_arise` (`fx/films.js`, scenes `sl_seal`, `sl_portrait`, `sl_army`): "ARISE!", full once, short afterwards, tap to skip, off with reduced motion.
+- Music: `match/theme.js` lists a song per Hero (intro + loop points, streamed, never decoded whole). It replaces the synth music when that Hero is in the match and Music is on; it stops with the page hidden. Songs live in `assets/audio/bgm/` and are not in the sound catalogue. Only songs the owner has the rights to.

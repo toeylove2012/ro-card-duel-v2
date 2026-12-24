@@ -4,7 +4,7 @@
 import { getCardRarity } from './economy.js';
 
 export const STARTER_DECK_SIZE = 30;
-export const STARTER_CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking'];
+export const STARTER_CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchant', 'novice', 'taekwon', 'ninja', 'gunslinger', 'returner', 'limitless', 'curseking', 'shadowmonarch'];
 
 // { classId: { cardId: copies } } — frozen copies of heroes.json decks
 export function buildStarterRecipes(HEROES) {

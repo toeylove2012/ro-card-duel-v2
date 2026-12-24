@@ -1,5 +1,6 @@
 // All game sound goes through ONE AudioContext (browsers cap how many a page may open, and phones pay for each one).
 import { meleeOf, MELEE_SOUND } from '../classic/melee.js';
+import { themeOf, playTheme } from './theme.js';
 import { play as playSample, playLayers, loadSamples, weaponOf, spellOf, hitOf, speak } from './samples.js';
 let AC = null;
 export function audioCtx() {
@@ -25,12 +26,15 @@ export const isBgmOn = () => BGM_ON;
 export function toggleBgm() { BGM_ON = !BGM_ON; keep('ro_duel_bgm_v2', BGM_ON); bgmPlay(BGM_ON); return BGM_ON; }
 
 // Procedural fantasy BGM (WebAudio): slow pad + arpeggio loop.
-let BGM = null;
+let BGM = null, THEME = null;
+export const setTheme = (heroIds, url) => { const t = themeOf(heroIds); THEME = t && { ...t, url: url(t.src) }; }; // before bgmPlay; [] = none
+export const bgmNow = () => BGM && BGM.theme;
 export function bgmPlay(on) {
-  if (!on) { if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
+  if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); BGM = null; } else if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
   if (BGM) return true;
   try {
-    const ac = audioCtx(); if (!ac) return false; const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
+    const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac), THEME.url) }; return true; }
+    const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
     const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
     let step = 0;
     const note = (f, d, type, vol) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0.0001, ac.currentTime); e.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(e); e.connect(g); o.start(); o.stop(ac.currentTime + d + 0.05); };
@@ -133,6 +137,9 @@ const direct = (fn) => (...x) => { const ac = acx(); if (ac) try { fn(ac, ac.cur
 const steel = (a, t, f, vol, dur) => [1, 1.47, 2.09, 2.56, 3.38].forEach((k, i) => partial(a, t, f * k, dur / (1 + i * 0.45), vol / (1 + i * 0.7), 'sine', -f * k * 0.02));
 const FILM = {
   filmDrain: direct((a, t) => { noise(a, t, 0.5, { f: 5200, to: 140, vol: 0.16 }); partial(a, t, 150, 0.6, 0.14, 'sine', -95); }),
+  // ARISE: a ring in the ears while the air is gone, then the floor drops out
+  arisePing: direct((a, t) => { [3520, 5274, 7040].forEach((f, i) => partial(a, t, f, 0.5 - i * 0.1, 0.030 - i * 0.008, 'sine')); thump(a, t, 0.42, 120, 0.12); }),
+  ariseDrop: direct((a, t) => { thump(a, t, 0.62, 150, 0.9); thump(a, t + 0.12, 0.5, 64, 0.8); for (let i = 0; i < 6; i++) partial(a, t + 0.06 + i * 0.075, 46 - i * 2, 0.16, 0.13 - i * 0.015, 'sawtooth', 6); noise(a, t, 0.7, { f: 1400, to: 70, vol: 0.2 }); }),
   filmEyes: direct((a, t) => { thump(a, t, 0.5, 58, 0.5); thump(a, t + 0.3, 0.36, 52, 0.5); partial(a, t, 41, 1.0, 0.10, 'sawtooth', 6); noise(a, t + 0.1, 0.62, { f: 900, to: 7200, vol: 0.045, type: 'bandpass', attack: 0.5 }); }),
   filmInk: direct((a, t) => { noise(a, t, 0.32, { f: 3600, to: 300, vol: 0.26, attack: 0.01 }); thump(a, t + 0.12, 0.55, 72, 0.7); noise(a, t + 0.12, 0.10, { f: 1900, vol: 0.3 }); thump(a, t + 0.62, 0.3, 64, 0.5); }),
   filmCut: direct((a, t, i) => { noise(a, t, 0.10, { f: 7800, to: 2400, vol: 0.26, type: 'highpass', attack: 0.002 }); noise(a, t, 0.16, { f: 1400, to: 260, vol: 0.20 }); steel(a, t, 1480 + (i % 4) * 210, 0.035, 0.34); thump(a, t, 0.24, 130, 0.12); }),
@@ -187,7 +194,7 @@ let enteringUntil = 0;
 // the recipe a spell or skill of its own lands with; not while that card is still arriving
 const ownHit = () => (actor && Date.now() > enteringUntil ? hitOf(actor.id) : null);
 const DARK = ['mvp_card_dark_lord', 'mvp_card_baphomet', 'mvp_card_beelzebub'], entry = () => (!actor ? 'legend_entry' : DARK.includes(actor.id) ? 'dark_boss_entry' : actor.mvpDrop || actor.titan ? 'boss_entry' : 'legend_entry');
-const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun', limitless: 'martial', curseking: 'claw' };
+const CLASS_WEAPON = { swordsman: 'sword', thief: 'dagger', archer: 'bow', merchant: 'hammer', taekwon: 'martial', ninja: 'dagger', gunslinger: 'gun', limitless: 'martial', curseking: 'claw', shadowmonarch: 'dagger' };
 const hitBy = (k) => rec(k >= 1.1 ? 'hit_heavy' : 'hit_light', { vol: Math.min(1.25, 0.6 + 0.4 * k) });
 export const SFX = {
   ...SYNTH, playRecipe,
