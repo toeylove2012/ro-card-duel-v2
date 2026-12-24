@@ -13,3 +13,10 @@ test('golden art: every picture has an effect and a motion map (new art: add it 
   assert.deepEqual(files.filter((f) => !known.includes(KIND[f])), []);
   assert.deepEqual(files.filter((f) => !fs.existsSync(new URL(`apps/web-client/public/assets/motion/${f}`, root))), []);
 });
+
+test('portraits: every job has its own picture, with a 1536 px version', () => {
+  const jobs = Object.entries(M.PORTRAITS).filter(([k]) => !k.startsWith('boss_')), names = jobs.map(([, p]) => path.posix.basename(p));
+  assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(names.filter((f) => !M.HD.includes(f) || !M.HD_NATIVE.includes(f)), []);
+  assert.deepEqual(jobs.filter(([, p]) => ![p, p.replace(/([^/]+)$/, 'hd/$1')].every((f) => fs.existsSync(new URL(`apps/web-client/public${f}`, root)))), []);
+});

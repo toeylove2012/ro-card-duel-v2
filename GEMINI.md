@@ -179,3 +179,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Most games reach it, in the Tower almost always. A 3rd job's Hero Power must be a plain step up from the 2nd one; its strength counts most in long games, so tune it with `winrate.mjs bosses`, and use the quest's `goal` for when it arrives (change `goal`, `desc` and the quest card's text together).
 - Returner, Gojo and Sukuna have no jobs: their decks carry a little more early strength instead.
 - Tower bosses: Health stays 30 / 40 / 50 with no opening Armor; difficulty lives in the Hero Power (Armor, small AoE, healing). Aim: the climber wins about 60 % on floors 4-30 and about 50 % from there up.
+
+## 2ae. Every job has its own portrait
+- All 44 class portraits exist (`portrait_<job>.webp` 512 px + `hd/` 1536 px): same person per class line, older and stronger per tier. A new job needs: both files, `PORTRAITS`, `HD` and `HD_NATIVE` in `assets-manifest.json`, a kind in `golden-kinds.json`, and `python3 tools/make_motion_maps.py`. `golden-art.test.mjs` checks that no two jobs share a picture.
+- The Sonic film shows the Assassin (`spec.hero`), because its banner names him.
+- `jobchange` carries `from`: `heroShown` in `stage.js` keeps the old face, name and Hero Power on the board until the cut-in has played.

@@ -202,7 +202,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- what the board may already show ----------
   // The engine has resolved the whole action; until an event has been played, the board keeps showing the state before it:
   // drawn cards and summoned minions stay hidden, Health / Armor keep their value from before the first unplayed hit.
-  const pendingDraws = new Set(), pendingSummons = new Set(), pendingFreeze = new Set(), hpQueue = [], queued = new WeakSet();
+  const pendingDraws = new Set(), pendingSummons = new Set(), pendingFreeze = new Set(), hpQueue = [], jobQueue = [], queued = new WeakSet();
   S.queueEvents = (evs) => { // called as soon as events exist, before any other render can run
     if (queued.has(evs)) return; queued.add(evs);
     for (const e of evs) {
@@ -210,9 +210,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       else if (e.type === 'summon') pendingSummons.add(e.uid);
       else if (e.type === 'freeze' && e.ref && e.ref.kind === 'minion' && !$(`.minion[data-uid="${e.ref.uid}"] .m-frozen`)) pendingFreeze.add(e.ref.uid); // no ice on it before the ice arrives
       else if ((e.type === 'dmg' || e.type === 'heal') && e.hp0 !== undefined) hpQueue.push(e);
+      else if (e.type === 'jobchange' && e.from) jobQueue.push(e); // the new face belongs to the cut-in
     }
   };
-  const shown = (e) => { const i = hpQueue.indexOf(e); if (i >= 0) hpQueue.splice(i, 1); };
+  const shown = (e) => { for (const q of [hpQueue, jobQueue]) { const i = q.indexOf(e); if (i >= 0) q.splice(i, 1); } };
+  const heroShown = (g, o) => { const P = g.players[o], e = jobQueue.find((x) => x.side === o); return e ? { ...P, heroId: e.from, name: (heroes[e.from] || P).name } : P; }; // the job before an unplayed job change
   S.dropEvents = (evs) => { // this chain is over (or failed): nothing of it may stay hidden
     for (const e of evs) {
       if (e.type === 'draw' && e.uid != null) { pendingDraws.delete(String(e.uid)); const el = $(`#hand .card[data-uid="${e.uid}"]`); if (el) el.style.visibility = ''; }
@@ -229,7 +231,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- section renderers ----------
   const isT = (st, ref) => !!(st.mode && st.mode.targets.some((t) => E.sameRef(t, ref)));
   function renderHero(g, st, o, active) {
-    const P = g.players[o], h = heroes[P.heroId], el = $('#hero-' + o), now = shownHp({ side: o, kind: 'hero' }, P.hp, P.armor);
+    const P = heroShown(g, o), h = heroes[P.heroId], el = $('#hero-' + o), now = shownHp({ side: o, kind: 'hero' }, P.hp, P.armor);
     const cls = ['hero', 'tier-' + (h.tier || 1)];
     if (o === 0 && MASTERY.golden) cls.push('golden-hero');
     if (isT(st, { side: o, kind: 'hero' })) cls.push('targetable');
@@ -299,7 +301,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (was && was !== at) { el.classList.remove('step'); void el.offsetWidth; el.classList.add('step'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('step'), 1700); }
   }
   function renderPower(g, st, o, active) {
-    const P = g.players[o], pw = E.heroPower(g, o), el = $('#power-' + o);
+    const P = heroShown(g, o), pw = E.heroPower(P === g.players[o] ? g : { ...g, players: o ? [g.players[0], P] : [P, g.players[1]] }, o), el = $('#power-' + o);
     const cls = ['power']; if (o === 0 && MASTERY.golden) cls.push('golden-power');
     if (P.powerUsed) cls.push('used'); else if (o === 0 && active && !st.mode && E.powerUsable(g, 0)) cls.push('usable');
     if (st.mode && st.mode.type === 'power' && o === 0) cls.push('selected');

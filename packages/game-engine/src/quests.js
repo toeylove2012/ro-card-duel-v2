@@ -38,11 +38,11 @@ export function giveJobCard(g, side, q, branchIdx) {
   emit(g, 'questdone', { side, id });
 }
 export function finishJobChange(g, side, q, branch) {
-  const p = g.players[side], old = p.name;
+  const p = g.players[side], old = p.name, from = p.heroId;
   p.heroId = branch ? branch.evolveTo : q.evolveTo; p.powerUsed = false;
   const nh = g.heroes[p.heroId]; p.name = nh.name;
   note(g, `JOB CHANGE! ${old} evolved to ${nh.name}! Hero Power upgraded to ${nh.power.name}.`);
-  emit(g, 'jobchange', { side, to: p.heroId });
+  emit(g, 'jobchange', { side, from, to: p.heroId }); // from: who stands there until the UI has played this
   withSource(g, nh.name, () => {
   if (branch && branch.sigs && branch.sigs.length) {
     for (const cid of branch.sigs) if (g.cards[cid] && p.hand.length < MAX_HAND) p.hand.push(mk(g, cid));
