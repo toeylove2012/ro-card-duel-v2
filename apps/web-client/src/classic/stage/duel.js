@@ -38,6 +38,7 @@ export function mountDuel(X) {
       await Promise.all([a, b].map((o) => o.mv([{ x: C.x - step(o) * 262, r: -step(o) * 9, s: (o === a ? sa : sb) * 1.04, o: 0.6, e: 'cubic-bezier(.7,0,1,.6)' }, { x: C.x - step(o) * 74, r: step(o) * 7 }], 250 * T)));
       const mid = { x: C.x, y: C.y }; for (const o of [a, b]) { const foe = other(o), id = X.idOf(foe.ref.uid), way = meleeOf(id); if (quick) continue; if (!(way && way !== 'cut' && VFX.melee(way, o.pt(), foe.pt(), last ? 1.2 : 0.95, 'physical'))) VFX.addSlash(o.x, o.y, 'physical', null, false, last ? 1.3 : 1); }
       VFX.parryHit && VFX.parryHit(mid, last ? 'gold' : 'steel'); VFX.hitstop && VFX.hitstop(last ? 150 : 60, 0.05); if (last) { impactFrame(mid, 110); VFX.camera && VFX.camera(mid, 1.8); }
+      await X.held(); // both stand still with the sparks, then they are thrown apart
       for (const x of rounds[i]) { shown(x); const o = x.ref ? by(x.ref.uid) : x.uid ? by(x.uid) : null; if (!o) continue;
         if (x.type === 'dmg') { o.set('hp', x.hp, 'damaged'); floatText(x.ref, `${x.amt}`, x.weak ? 'weak' : '', { x: o.x - step(o) * 46, y: o.y - 24 }, x.amt, { look: lookOf('physical', true), cut: true }); o.el.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: ms(220) }); }
         else if (x.type === 'pop') { VFX.shieldBreak(o.pt()); const q = o.el.querySelector('.m-shield'); if (q) q.remove(); } else if (x.type === 'heal') floatText(x.ref, `+${x.amt}`, 'heal'); }

@@ -1,11 +1,13 @@
 // Damage numbers. Two ideas: a number is MADE OF what hit (burning coal, ice, cut steel, stone, lightning...), and it WEIGHS what it says
 // (1-2 hops, 5+ is slammed down, 8+ falls from above and cracks the board). A number is drawn once on a small canvas per look and size, and
-// from then on only moved: its pieces are copies of that canvas cut out with clip-path, so nothing is painted while it plays.
+// from then on only moved. What breaks is drawn on that number's one canvas while the pieces fly (pieces), a few copies of the finished picture per frame.
 export const LOOKS = ['fire', 'ice', 'lightning', 'shadow', 'holy', 'wind', 'poison', 'arcane', 'bullet', 'steel', 'stone'];
 const OF_STYLE = { fire: 'fire', ice: 'ice', lightning: 'lightning', shadow: 'shadow', holy: 'holy', heal: 'poison', poison: 'poison', arrow: 'wind', wind: 'wind', bullet: 'bullet', arcane: 'arcane' };
 // cut: a blade did it. An element keeps its own material and only falls apart along the cut
 export const lookOf = (style, cut) => OF_STYLE[style] || (cut ? 'steel' : 'stone');
 export const weightOf = (amt) => (amt >= 8 ? 3 : amt >= 5 ? 2 : amt >= 3 ? 1 : 0);
+// Where the n-th thing said about one unit within a moment stands: above the last one, by the height of that one, a little to the side in turns
+export function stackStep(prev, size, k = 1) { return prev ? { y: prev.y + Math.max(46, (prev.size * 0.42 + size * 0.36)) * k, x: (prev.x > 0 ? -1 : 1) * 16 * k, size } : { y: 0, x: 0, size }; }
 export const sizeOfNumber = (amt) => [62, 74, 92, 116][weightOf(amt)] + (amt >= 8 ? Math.min(22, (amt - 8) * 3) : 0);
 
 const FONT = "'Arial Black','Segoe UI Black',Impact,system-ui,'Noto Sans Thai',sans-serif";
@@ -42,14 +44,26 @@ export function numberArt(text, look, size, res = 2, doc = document) {
   const art = { cv, w, h }; if (cache.size > 90) cache.delete(cache.keys().next().value); cache.set(key, art); return art;
 }
 
-const SHARDS = ['0 0,42% 0,33% 46%,0 58%', '42% 0,74% 0,66% 38%,33% 46%', '74% 0,100% 0,100% 44%,66% 38%', '0 58%,33% 46%,45% 100%,0 100%', '33% 46%,66% 38%,72% 100%,45% 100%', '66% 38%,100% 44%,100% 100%,72% 100%'], CUT = ['0 0,100% 0,100% 34%,0 66%', '0 66%,100% 34%,100% 100%,0 100%'];
-const poly = (s) => `polygon(${s})`;
+// The pieces of a number, in parts of its width and height. They are drawn on ONE canvas (drawPieces): seven units hit at once are seven canvases, not forty-nine
+const SHARDS = [[[0, 0], [.42, 0], [.33, .46], [0, .58]], [[.42, 0], [.74, 0], [.66, .38], [.33, .46]], [[.74, 0], [1, 0], [1, .44], [.66, .38]], [[0, .58], [.33, .46], [.45, 1], [0, 1]], [[.33, .46], [.66, .38], [.72, 1], [.45, 1]], [[.66, .38], [1, .44], [1, 1], [.72, 1]]];
+const CUT = [[[0, 0], [1, 0], [1, .34], [0, .66]], [[0, .66], [1, .34], [1, 1], [0, 1]]];
+const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) * (1 - u), line: (u) => u };
+/** Where a piece is at u (0 .. 1): keys = [[offset, x, y, degrees, opacity, ease to the next], ...] */
+export function pieceAt(keys, u) { let k = 0; while (k < keys.length - 2 && u >= keys[k + 1][0]) k++; const a = keys[k], b = keys[k + 1], v = EASE[a[5] || 'line'](Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0] || 1)))); return [1, 2, 3, 4].map((i) => a[i] + (b[i] - a[i]) * v); }
 // at: where · opts: { amt, look, cut, speed, res, calm, slam(p, k) } . Returns the element (already playing); it removes itself
 export function damageNumber(parent, at, text, { amt = 1, look = 'stone', cut = false, speed = 1, res = 2, calm = false, slam = null, tilt = null, k = 1, stay = 0 } = {}) { // stay: ms it can be read longer
   // k: bigger on a phone, where the whole board is small
   const W = weightOf(amt), size = Math.round(sizeOfNumber(amt) * (W === 3 ? Math.sqrt(k) : k)), art = numberArt(text, look, size, res), T = [1000, 1100, 1250, 1600][W] + stay, ms = (x) => x / speed, el = document.createElement('div'), box = document.createElement('div');
   el.className = `float dmg num-${look} w${W}`; el.setAttribute('aria-label', text); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${art.w}px;height:${art.h}px;margin:${-art.h / 2}px 0 0 ${-art.w / 2}px`; box.className = 'num'; el.appendChild(box); parent.appendChild(el);
-  const layer = (clip) => { const c = document.createElement('canvas'); c.width = art.cv.width; c.height = art.cv.height; c.getContext('2d').drawImage(art.cv, 0, 0); c.style.cssText = `position:absolute;inset:0;width:100%;height:100%${clip ? `;clip-path:${poly(clip)}` : ''}`; box.appendChild(c); return c; };
+  const layer = () => { const c = document.createElement('canvas'); c.width = art.cv.width; c.height = art.cv.height; c.getContext('2d').drawImage(art.cv, 0, 0); c.style.cssText = `position:absolute;inset:0;width:100%;height:100%`; box.appendChild(c); return c; };
+  // whole until `from` ms, then the pieces fly: one canvas with room around the number, redrawn only while they move
+  const pieces = (list, from, len) => {
+    const PX = 70, PY = 96, R = art.cv.width / art.w, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil((art.w + PX * 2) * R); c.height = Math.ceil((art.h + PY * 2) * R); c.style.cssText = `position:absolute;left:${-PX}px;top:${-PY}px;width:${art.w + PX * 2}px;height:${art.h + PY * 2}px`; box.appendChild(c); x.drawImage(art.cv, PX * R, PY * R);
+    const t0 = performance.now(); const step = () => { if (!el.isConnected) return; const u = (performance.now() - t0 - ms(from)) / ms(len); if (u < 0) { setTimeout(() => requestAnimationFrame(step), Math.max(0, -u * ms(len) - 20)); return; }
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); if (u >= 1) return;
+      for (const p of list) { const [dx, dy, a, o] = pieceAt(p.keys, u); if (o <= 0.01) continue; x.setTransform(R, 0, 0, R, (PX + art.w / 2 + dx) * R, (PY + art.h / 2 + dy) * R); x.rotate((a * Math.PI) / 180); x.globalAlpha = o; x.save(); x.beginPath(); p.shape.forEach(([q, w], i) => x[i ? 'lineTo' : 'moveTo']((q - 0.5) * art.w, (w - 0.5) * art.h)); x.closePath(); x.clip(); x.drawImage(art.cv, -art.w / 2, -art.h / 2, art.w, art.h); x.restore(); }
+      requestAnimationFrame(step); }; step();
+  };
   const run = (n, kf, t, o = {}) => n.animate(kf, { duration: ms(t), fill: 'both', ...o, ...(o.delay ? { delay: ms(o.delay) } : {}) }), gone = () => { el.remove(); }; setTimeout(gone, ms(T) + 80);
   if (calm || !el.animate) { layer(); run(el, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], T); return el; }
   const tl = tilt === null ? (Math.random() - 0.5) * [10, 8, 9, 6][W] : tilt, r = (d) => `rotate(${(tl + d).toFixed(1)}deg)`, side = tl < 0 ? -1 : 1, OUT = 'cubic-bezier(.15,.8,.3,1)', IN = 'cubic-bezier(.6,0,.95,.5)';
@@ -65,11 +79,10 @@ export function damageNumber(parent, at, text, { amt = 1, look = 'stone', cut = 
   const X = (T - stay) * 0.66 + stay, L = T - X, split = cut || look === 'steel';
   if (split) { // cut in two shortly after it lands, held together for a moment by nothing
     const D = [300, 260, 420, 460][W] + stay, line = document.createElement('i'); line.className = 'num-cut'; line.style.rotate = `${(-Math.atan2(art.h * 0.32, art.w) * 57.3).toFixed(1)}deg`; box.appendChild(line); run(line, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleX(1) scaleY(.1)', opacity: 0 }], 260, { delay: D });
-    CUT.forEach((p, i) => { const s = i ? 1 : -1, c = layer(p); run(c, [{ transform: 'none', opacity: 1 }, { transform: `translate(${-s * 5}px,${s * 2}px)`, opacity: 1, offset: 0.12, easing: 'ease-out' }, { transform: `translate(${-s * 8}px,${s * 3}px)`, opacity: 1, offset: 0.55, easing: IN }, { transform: `translate(${-s * 30}px,${i ? 62 : 18}px) rotate(${-s * 13}deg)`, opacity: 0 }], T - D - 60, { delay: D + 60 }); }); return el;
+pieces(CUT.map((shape, i) => { const s = i ? 1 : -1; return { shape, keys: [[0, 0, 0, 0, 1, 'out'], [0.12, -s * 5, s * 2, 0, 1, 'out'], [0.55, -s * 8, s * 3, 0, 1, 'in'], [1, -s * 30, i ? 62 : 18, -s * 13, 0]] }; }), D + 60, T - D - 60); return el;
   }
   if (look === 'ice' || look === 'stone' || look === 'bullet') { // breaks into pieces that fall
-    const whole = layer(); whole.style.zIndex = '1'; run(whole, [{ opacity: 1 }, { opacity: 1, offset: 0.99 }, { opacity: 0 }], X + 10); // no seams before it breaks
-    SHARDS.forEach((p, i) => { const c = layer(p), dx = ((i % 3) - 1) * (26 + (i * 7) % 11) + (i > 2 ? 6 : -4), up = i < 3 ? -16 : -5; run(c, [{ transform: 'none', opacity: 1, easing: 'ease-out' }, { transform: `translate(${dx * 0.45}px,${up}px) rotate(${dx * 0.4}deg)`, opacity: 1, offset: 0.3, easing: 'cubic-bezier(.5,0,1,.7)' }, { transform: `translate(${dx * 1.25}px,${78 + (i * 13) % 24}px) rotate(${dx * 2}deg)`, opacity: 0 }], L, { delay: X }); }); return el;
+    pieces(SHARDS.map((shape, i) => { const dx = ((i % 3) - 1) * (26 + (i * 7) % 11) + (i > 2 ? 6 : -4), up = i < 3 ? -16 : -5; return { shape, keys: [[0, 0, 0, 0, 1, 'out'], [0.3, dx * 0.45, up, dx * 0.4, 1, 'in'], [1, dx * 1.25, 78 + (i * 13) % 24, dx * 2, 0]] }; }), X, L); return el;
   }
   const c = layer();
   if (look === 'fire') { // burns up from below: flakes of it fly away

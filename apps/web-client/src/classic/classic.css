@@ -356,8 +356,14 @@ button{font-family:inherit;cursor:pointer}
 .grave-item .card{position:relative;cursor:default}
 .grave-empty{padding:36px 24px;color:#98a4be;font-size:15px}
 /* ---------- P1-B / P2-B / P3-A: Hitstop, Deck Viewer, Stats & AI Diff ---------- */
-#shaker.impact-frame{filter:grayscale(1) contrast(2.1) brightness(.62)}
-#shaker.hitstop{filter:brightness(1.16) contrast(1.08)}
+/* The impact sheets (stage/impact.js): over the board, under the effects. No filter on #shaker or #stage, ever: it repaints the whole board on a phone */
+#plate{display:contents} /* no box of its own: a stacking context would cut the sheets off from the board they blend with */
+#plate>i{position:absolute;inset:-40px;z-index:193;pointer-events:none;visibility:hidden;opacity:0}#plate:is(.grey,.ink,.neg)>i{visibility:visible}
+.pl-grey{background:#808080;mix-blend-mode:saturation}.pl-dark{background:radial-gradient(circle 620px at calc(var(--px,800px) + 40px) calc(var(--py,450px) + 40px),#05060a40,#05060ab8 70%,#05060ad8)}.pl-neg{background:#fff;mix-blend-mode:difference}
+#plate:is(.grey,.ink)>:is(.pl-grey,.pl-dark){opacity:1}#plate.neg>.pl-neg{opacity:1}#plate.neg>.pl-dark{opacity:0}
+#clsRoot.compact .pl-grey{display:none}#clsRoot.compact .pl-neg{mix-blend-mode:normal}#clsRoot.compact #plate.neg>.pl-neg{opacity:.55}
+/* the same for the long scenes: a Territory's film and the ink films darken the table with a sheet */
+#veil{position:absolute;inset:0;z-index:150;pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
 .opp-bar{flex-wrap:nowrap;white-space:nowrap}
 .opp-bar select{max-width:210px}
 #diffSelect{max-width:128px}
@@ -833,8 +839,8 @@ button{font-family:inherit;cursor:pointer}
 
 /* === 4. CINEMATIC RO LOCATION WARP TRANSITION CUTSCENE === */
 /* === WUWA / HONKAI STAR RAIL ULTIMATE TERRITORY LIBERATION CUTSCENE === */
-#stage.ult-zoom{transition:transform .9s cubic-bezier(.22,1,.36,1),filter .45s ease;transform:scale(1.045);filter:saturate(.55) brightness(.72)}
-#stage.ult-settle{transition:transform 1.15s cubic-bezier(.16,1,.3,1),filter .9s ease;transform:scale(1);filter:saturate(1) brightness(1)}
+#stage.ult-zoom{transition:transform .9s cubic-bezier(.22,1,.36,1);transform:scale(1.045)}
+#stage.ult-settle{transition:transform 1.15s cubic-bezier(.16,1,.3,1);transform:scale(1)}
 #envLayer.field-shifting .env-art{animation:envIrisReveal 1.35s cubic-bezier(.12,.92,.24,1) forwards}
 @keyframes envIrisReveal{
   0%{clip-path:circle(0% at 50% 50%);-webkit-clip-path:circle(0% at 50% 50%);filter:brightness(1.9) saturate(1.55) contrast(1.25)}
@@ -2050,7 +2056,6 @@ button{font-family:inherit;cursor:pointer}
 .tp-skill.used{opacity:.42}.tp-skill.used>b{text-decoration:line-through}
 .tp-skill.locked{opacity:.72}
 #clsRoot.compact .titan-pick>*{zoom:1.5}
-#stage.ink{filter:grayscale(1) contrast(1.35) brightness(.5);transition:filter .3s ease-out}
 #clsRoot.film-on>#stage,#clsRoot.film-on>#stageBackdrop,#clsRoot.film-on>#hudLayer{content-visibility:hidden}
 /* Outcast ready: the card sits at the left or right end of the hand */
 #hand .card.out-on.playable,#handPeek .card.out-on.playable{box-shadow:0 0 0 3px #ffd23e,0 0 22px 8px #ff9a2eb8,0 8px 18px #000c}
@@ -2228,7 +2233,7 @@ button{font-family:inherit;cursor:pointer}
 @media (max-aspect-ratio:1/1){#clsRoot.compact .rf-box{height:auto}#clsRoot.compact .rf-stage{height:260px}#clsRoot.compact .branch-panel .mrow{flex-direction:column}}
 
 /* ---- the impact frame (stage/impact.js) and the film bars of the last blow (stage/finish.js) ---- */
-#shaker.impact-ink{filter:grayscale(1) contrast(2.1) brightness(.62)}#shaker.impact-ink.impact-neg{filter:invert(1) grayscale(1) contrast(1.7)}
+
 .crack-fx{position:absolute;width:0;height:0;pointer-events:none;z-index:2}.crack-fx svg{position:absolute;left:-500px;top:-500px;overflow:visible}
 #finBars{position:fixed;inset:0;z-index:11;pointer-events:none}#finBars i{position:absolute;left:0;right:0;height:10dvh;background:#000;transform:scaleY(0);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 #finBars i:first-child{top:0;transform-origin:50% 0}#finBars i:last-child{bottom:0;transform-origin:50% 100%}#finBars.on i{transform:none;animation:finBar .32s cubic-bezier(.2,.8,.2,1)}@keyframes finBar{from{transform:scaleY(0)}}

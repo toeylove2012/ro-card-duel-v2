@@ -211,7 +211,7 @@ export function mountPlayback(X) {
         if (aim) {
           if (blow && blow === fatal) X.openFinish(fatal.ref.side);
           const at = centerOf(aEl), to = centerOf(tEl); const thrownBack = !!(guard && guard.type === 'parry'); await takeAim(aEl, to); if (thrownBack && VFX.loosen) VFX.loosen(true); try { await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null); } finally { if (VFX.loosen) VFX.loosen(false); }
-          if (guard) guardFx(guard, tEl, to, at); else if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
+          if (guard) guardFx(guard, tEl, to, at); else { if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) X.strikeFrame(to, pow, false); }
           castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0], el: aim[0], shot: aim, back: thrownBack ? to : null }; if (e.to.kind === 'minion' && !(guard && guard.type === 'parry')) answer = { uid: e.to.uid, side: e.to.side, id: (snap[e.to.uid] || {}).id || ((E.findMinion(g, e.to.uid) || {}).m || {}).id, ref: e.from, at }; continue;
         }
         if (blow && blow === fatal) X.openFinish(fatal.ref.side);
@@ -223,12 +223,12 @@ export function mountPlayback(X) {
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
         const edge = way ? way === 'cut' : !!(sfx.blade && sfx.blade()); // only a blade leaves cut lines; everything else leaves the mark of what it is (melee in fx/moves.js)
         if (tp && guard) guardFx(guard, tEl, tp, home);
-        else if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
+        else if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) X.strikeFrame(tp, pow, edge); }
         if (!gpu()) sfx.hit();
         if (lg) await pace(pow >= 6 ? 105 : 65); // hit-stop: hold the frame of impact so the blow has weight
         const mine = e.to.kind === 'minion' && !(guard && guard.type === 'parry') ? evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'thorns' || (x.dr === undefined && ((x.type === 'dmg' && sameRef(x.ref, e.from)) || (['pop', 'block'].includes(x.type) && x.uid === e.from.uid)))) : null, foeId = mine && mine.type !== 'thorns' && lg ? (snap[e.to.uid] || {}).id || ((E.findMinion(g, e.to.uid) || {}).m || {}).id : null;
         if (foeId && H.aimOf(foeId)) answer = { uid: e.to.uid, side: e.to.side, id: foeId, ref: e.from, at: home, near: { el: aEl, lg, at: home } }; // a shooter: it answers before the attacker goes home
-        else lungeBack(aEl, lg, !!(guard && guard.type === 'parry'));
+        else lungeBack(aEl, lg, !!(guard && guard.type === 'parry'), V.heftOf(aId, aId ? (snap[e.from.uid] || {}).atk || 0 : 3));
         castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
       } else if (e.type === 'dmg') {
         // the attacker is still over its target: its own damage shows at its slot
@@ -257,7 +257,7 @@ export function mountPlayback(X) {
         const own = swing && sameRef(e.ref, swing.ref); // the attacker is flying home: only its target is knocked back
         if (own) flashRef(e.ref); else recoil(e.ref, spellHit ? (hitMode === 'aoe' ? null : from) : swing ? swing.at : null, e.amt);
         const cut = spellHit ? !!(strike && strike[1] === 'slash') : !!(swing && swing.edge && !own);
-        if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp, 85, cut); VFX.camera && VFX.camera(tp, 1); }
+        if (spellHit && hitMode === 'single' && tp && e.amt >= 6 && e !== fatal) X.strikeFrame(tp, e.amt, cut);
         if (late && e !== fatal) { VFX.hitstop && VFX.hitstop(70, 0.06); await pace(190); } // first the blow is seen, then what it did
         if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, { look: lookOf((spellHit ? castStyle : swing && swing.style) || 'physical', cut), cut, stay: form && spellHit ? (hitMode === 'single' ? 700 : 300) : 0 }); late = false;
         if (tp && e !== fatal) { if (e.ref.kind === 'hero' && e.armor0 >= PLATE && e.armor === 0) X.crackFrame(tp, 'steel'); else if (e.amt >= HEAVY) X.crackFrame(tp, 'heavy'); }
@@ -352,7 +352,7 @@ export function mountPlayback(X) {
       } else if (e.type === 'memory') {
         const m = $('#mem-' + e.side); if (m && m.classList.contains('on')) { const p = centerOf(m); if (e.delta > 0) { VFX.summonPop(p, '#b08bff'); await pace(240); } }
       } else if (e.type === 'predict') {
-        const dk = $('#deck-' + e.side); if (dk) { sfx.cue && sfx.cue('portal', { gap: 0.3 }); dk.classList.remove('dl-shimmer'); void dk.offsetWidth; dk.classList.add('dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
+        const dk = $('#deck-' + e.side); if (dk) { sfx.cue && sfx.cue('portal', { gap: 0.3 }); X.again(dk, 'dl-shimmer'); setTimeout(() => dk.classList.remove('dl-shimmer'), 1100); await pace(320); }
       } else if (e.type === 'weaponbreak') {
         const w = $('#weapon-' + e.side); if (w && VFX.weaponBreak) VFX.weaponBreak(centerOf(w)); await pace(200);
       } else if (e.type === 'over') {
@@ -475,7 +475,7 @@ export function mountPlayback(X) {
     if (!skipped) { el.className = 'on phase-slowmo'; await waitS(1720); }
     if (!skipped) { el.className = 'on phase-impact'; await sleep(160); }
     sx.ultBoom && sx.ultBoom();
-    if (envLayer) { envLayer.classList.remove('field-shifting'); void envLayer.offsetWidth; envLayer.classList.add('field-shifting'); }
+    if (envLayer) { X.again(envLayer, 'field-shifting'); }
     S.holdEnv = false; renderEnv(V.lastG);
     el.className = 'on phase-shatter'; stage.classList.remove('ult-zoom'); stage.classList.add('ult-settle');
     await sleep(skipped ? 420 : 1240);

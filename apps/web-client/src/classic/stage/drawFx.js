@@ -21,7 +21,7 @@ export function mountDrawFx(X) {
     DLAY().appendChild(el); return el;
   }
   const dlAnim = (el, frames, ms, easing = 'cubic-bezier(.2,.8,.3,1)') => el.animate(frames, { duration: ms / V.SPEED, easing, fill: 'forwards' }).finished.catch(() => {});
-  const deckPulse = (o) => { const dk = $('#deck-' + o); if (!dk) return; dk.classList.remove('dl-pulse'); void dk.offsetWidth; dk.classList.add('dl-pulse'); setTimeout(() => dk.classList.remove('dl-pulse'), 900); };
+  const deckPulse = (o) => { const dk = $('#deck-' + o); if (!dk) return; X.again(dk, 'dl-pulse'); setTimeout(() => dk.classList.remove('dl-pulse'), 900); };
   // your draw: back at the deck -> flips while flying to the showcase -> held to read -> glides into the hand
   async function animDrawMine(id, uid) {
     const d = cards[id]; if (!d) { pendingDraws.delete(String(uid)); return; }

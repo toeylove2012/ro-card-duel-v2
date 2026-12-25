@@ -1,7 +1,9 @@
-// The impact frame of a heavy blow (8 damage or more) and of armour or a Divine Shield that breaks: a third of a second in which the board
-// turns to ink, leans in, and cracks spread from the point that was hit. One drawing for every card: no pictures of its own.
+// The one place that decides what a blow does to the whole picture. Three tiers: light (6-7 damage: the board goes grey and dark for a beat), heavy
+// (8+, armour or a Divine Shield that breaks: a short negative, ink, cracks from the point that was hit) and lethal (the last blow of the match, stage/finish.js).
+// Never two in a row: within COOL ms only a higher tier may follow. Nothing here puts a CSS filter on the board: #plate is a sheet between the board and the
+// effects, so the effects keep their colour, and only its opacity and blending change (a phone gets the dark sheet alone).
 const LOOK = { heavy: ['#ffffff', 450, 13], steel: ['#d6ecff', 280, 11], gold: ['#ffe89a', 230, 11] }; // colour, reach, how many cracks
-export const HEAVY = 8, PLATE = 3; // damage; Armor that has to be there for its breaking to be worth a frame
+export const COOL = 180, HEAVY = 8, PLATE = 3; // damage; Armor that has to be there for its breaking to be worth a frame
 
 // Broken glass seen from the front: long needles out of one point (wide at the blow, nothing at the tip), short splinters between them, and the
 // pieces in between marked off by arcs. gash = the dark opening, edge = the light on its rim.
@@ -18,12 +20,22 @@ export function cracks(n, reach, rnd = Math.random) {
 }
 
 export function mountImpact(X) {
-  const { $, VFX, V, S, sfx, calm } = X; let last = 0;
+  const { $, VFX, V, S, sfx, calm } = X; let last = 0, at = -1e9, rank = 0, timers = [];
+  const plate = $('#plate');
+  function show(p, tier, steps) { // steps: [class, from ms, to ms]
+    const now = performance.now(); if (now - at < COOL && tier <= rank) return false; at = now; rank = tier; timers.forEach(clearTimeout); timers = []; plate.className = ''; plate.style.setProperty('--px', p.x + 'px'); plate.style.setProperty('--py', p.y + 'px'); S.frames = (S.frames || 0) + 1;
+    for (const [c, a, b] of steps) { if (a) timers.push(setTimeout(() => plate.classList.add(c), a / V.SPEED)); else plate.classList.add(c); timers.push(setTimeout(() => plate.classList.remove(c), b / V.SPEED)); } return true;
+  }
+  // light: also the beat of a parry, a Domain, a named skill
+  function impactFrame(p, ms = 85, lines = false) {
+    if (calm() || !p || !show(p, 1, [['grey', 0, ms]])) return; VFX.freeze((ms * 0.7) / V.SPEED); lines && VFX.speedLines && VFX.speedLines(p);
+  }
+  // a blow of `amt` lands on p: the tier follows from its weight
+  function strikeFrame(p, amt, lines = false) { if (amt >= HEAVY) return crackFrame(p, 'heavy'); impactFrame(p, 85, lines); VFX.camera && VFX.camera(p, 0.8); return true; }
   // kind: heavy | steel | gold. force: the last blow of the match (stage/finish.js), which has a lens of its own
   function crackFrame(p, kind = 'heavy', force = false) {
     const now = performance.now(); if (!p || calm() || (!force && (V.closeUp || now - last < 900))) return false; last = now; // never two in a row: a sweep breaks everything at once
-    const [col, reach, n] = LOOK[kind], T = 350 / V.SPEED, sh = $('#shaker'); (S.fxStats || (S.fxStats = { aoe: 0, proj: 0 })).crack = (S.fxStats.crack || 0) + 1;
-    sh.classList.add('impact-ink', 'impact-neg'); setTimeout(() => sh.classList.remove('impact-neg'), 60 / V.SPEED); setTimeout(() => sh.classList.remove('impact-ink'), (kind === 'heavy' ? 190 : 130) / V.SPEED); // one short negative, then black and white
+    const [col, reach, n] = LOOK[kind], T = 350 / V.SPEED; show(p, force ? 3 : 2, [['neg', 0, 55], ['ink', 0, kind === 'heavy' ? 190 : 130]]); (S.fxStats || (S.fxStats = { aoe: 0, proj: 0 })).crack = (S.fxStats.crack || 0) + 1;
     VFX.freeze((T * 0.45)); if (VFX.hitstop) VFX.hitstop(T * 0.45, 0.08); if (!force) { VFX.camera && VFX.camera(p, kind === 'heavy' ? 3 : 1.6); if (kind === 'heavy' && VFX.speedLines) VFX.speedLines(p); }
     const el = document.createElement('div'); el.className = 'crack-fx'; el.style.cssText = `left:${p.x}px;top:${p.y}px`;
     const { gash, edge } = cracks(n, reach); el.innerHTML = `<svg viewBox="-500 -500 1000 1000" width="1000" height="1000" stroke-linejoin="miter"><path d="${edge}" fill="none" stroke="#05060a" stroke-width="5" opacity=".55"/><path d="${gash}" fill="#05060a"/><path d="${edge}" fill="none" stroke="${col}" stroke-width="2.2"/><path d="${gash}" fill="${col}" opacity=".16"/></svg>`;
@@ -32,5 +44,5 @@ export function mountImpact(X) {
     if (sfx.cue && !force) sfx.cue(kind === 'heavy' ? 'slam' : 'film_glass_world', { vol: kind === 'heavy' ? 0.9 : 0.45, rate: kind === 'steel' ? 0.8 : 1.1, jitter: 0, gap: 0.2 }, ['shatter']);
     return true;
   }
-  return { crackFrame };
+  return { crackFrame, impactFrame, strikeFrame };
 }

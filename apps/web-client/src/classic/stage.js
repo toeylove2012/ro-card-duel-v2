@@ -6,7 +6,7 @@ import { STAGE_INNER } from './stageHtml.js';
 import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { meleeFlight } from './melee.js';
-import { damageNumber } from './stage/numbers.js';
+import { damageNumber, sizeOfNumber, stackStep } from './stage/numbers.js';
 import { BOARD_ART, charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
@@ -118,24 +118,30 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     $('#shaker').animate([f(0, 0), { ...f(1.5, 1), offset: 0.08 }, f(-0.9, -0.8), f(0.55, 0.5), f(-0.3, -0.25), f(0.12, 0.1), f(0, 0)], { duration: 320 + px * 14, easing: 'ease-out' });
   };
   const shakeAll = (px) => { $('#shaker').animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-px}px,${px * 0.5}px,0)` }, { transform: `translate3d(${px * 0.85}px,${-px * 0.55}px,0)` }, { transform: `translate3d(${-px * 0.55}px,${-px * 0.35}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 260 + px * 14, easing: 'ease-out' }); };
+  // play a CSS animation again without forcing a layout in the middle of a frame: the class goes, a frame is drawn, it comes back
+  const again = (el, ...cls) => { el.classList.remove(...cls); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add(...cls))); };
   const S = {};
-  const X = { E, cards, heroes, quests, asset, manifest, sfx, S, V, $, rootEl, stage }; // the stage context every part receives
+  const X = { again, E, cards, heroes, quests, asset, manifest, sfx, S, V, $, rootEl, stage }; // the stage context every part receives
   let MASTERY = { golden: false };
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   // camera punch-in towards a point (separate `scale` property, so it never fights the shake's transform)
   const camera = (p, k = 1) => { const s = $('#shaker'); if (!p || !s || calm() || V.closeUp) return; s.style.transformOrigin = `${p.x}px ${p.y}px`; s.animate([{ scale: '1' }, { scale: String(1 + 0.03 * k), offset: 0.16, easing: 'cubic-bezier(.2,.7,.2,1)' }, { scale: '1' }], { duration: 420 / V.SPEED, easing: 'ease-out' }); };
-  const VFX = createVFX({ asset, $, SFX: sfx, triggerShake, sleep, centerOf, camera, speed: () => V.SPEED });
-  // impact frame: for one beat the board turns to stark black and white while the effect keeps its colour (heavy blows only)
-  function impactFrame(p, ms = 85, lines = false) {
-    if (calm() || !p) return; const s = $('#shaker'); s.classList.add('impact-frame'); VFX.freeze((ms * 0.7) / V.SPEED); lines && VFX.speedLines && VFX.speedLines(p);
-    clearTimeout(V.ifT); V.ifT = setTimeout(() => s.classList.remove('impact-frame'), ms / V.SPEED);
+  const VFX = createVFX({ asset, $, SFX: sfx, triggerShake, sleep, centerOf, camera, held: (ms) => holdAll(ms), speed: () => V.SPEED });
+  // hitstop: particles, attacker and struck stop together (VFX.hitstop calls this), then all go on. What starts during the stop waits for its end
+  const moving = new Set(); let holdTo = 0;
+  const track = (an) => { moving.add(an); an.finished.catch(() => {}).then(() => moving.delete(an)); return an; }, heldFor = () => (V.closeUp ? 0 : Math.max(0, holdTo - performance.now()));
+  function holdAll(ms) {
+    if (V.closeUp || calm()) return; const now = performance.now(), end = now + Math.min(170, ms); if (end <= holdTo) return; holdTo = end; const still = [...moving].filter((a) => a.playState === 'running'); for (const a of still) a.pause();
+    if (still.length) setTimeout(() => { for (const a of still) if (a.playState === 'paused') a.play(); }, end - now);
   }
+  X.held = () => { const ms = heldFor(); return ms ? sleep(ms) : Promise.resolve(); };
+  const impactFrame = (p, ms = 85, lines = false) => X.impactFrame(p, ms, lines); // stage/impact.js
   // a struck unit is knocked back from where the blow came, bends, and settles; a sweep only squeezes it in place
   function recoil(ref, from, amt = 1) {
-    const e = elOfRef(ref); if (!e || !e.animate) return; const p = centerOf(e), f = Math.min(1, 0.35 + amt * 0.09); let dx = 0, dy = 0;
-    if (from) { const l = Math.hypot(p.x - from.x, p.y - from.y) || 1; dx = ((p.x - from.x) / l) * 20 * f; dy = ((p.y - from.y) / l) * 20 * f; }
+    const e = elOfRef(ref); if (!e || !e.animate) return; const f = Math.min(1, 0.35 + amt * 0.09); let dx = 0, dy = 0;
+    if (from) { const p = centerOf(e), l = Math.hypot(p.x - from.x, p.y - from.y) || 1; dx = ((p.x - from.x) / l) * 20 * f; dy = ((p.y - from.y) / l) * 20 * f; }
     const r = (dx / 20) * 5, z = from ? 0.96 : 1 - 0.09 * f;
-    e.animate([{ transform: 'translate(0,0)', filter: 'brightness(2.6) saturate(0)' }, { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${z})`, filter: 'brightness(1.8) saturate(.5)', offset: 0.18 }, { transform: `translate(${-dx * 0.22}px,${-dy * 0.22}px) rotate(${-r * 0.35}deg) scale(1.02)`, filter: 'none', offset: 0.58 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 360 / V.SPEED, easing: 'ease-out' });
+    e.animate([{ transform: 'translate(0,0)', filter: 'brightness(2.6) saturate(0)' }, { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${z})`, filter: 'brightness(1.8) saturate(.5)', offset: 0.18 }, { transform: `translate(${-dx * 0.22}px,${-dy * 0.22}px) rotate(${-r * 0.35}deg) scale(1.02)`, filter: 'none', offset: 0.58 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 360 / V.SPEED, delay: heldFor(), fill: 'backwards', easing: 'ease-out' });
   }
   // cut-in: a slanted band with the character's art crosses the screen before a Legendary (or a Job Change) takes the field
   async function cutIn({ img, id = '', name, sub = '', color = '#ffd35a', foe = false, legend = false }) {
@@ -300,7 +306,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal)), was = el.dataset.at, at = `${P.quest.id}:${P.quest.progress}`; el.dataset.at = at; el.classList.add('on');
     el.setAttribute('aria-label', `${U('RO Quest', 'เควสต์ RO')}: ${q.name} ${P.quest.progress}/${q.goal}`);
     setHTML(el, `<svg viewBox="0 0 64 80" aria-hidden="true"><path class="qp-rim" d="${QUEST_PIN}"/><path class="qp-way" d="${QUEST_PIN}" pathLength="100"/><path class="qp-fill" d="${QUEST_PIN}" pathLength="100" style="stroke-dasharray:${pct} 100"/><path class="qp-gem" d="M32 13C22 13 14.5 20.5 14.5 30 14.5 41 24 52 32 63 40 52 49.5 41 49.5 30 49.5 20.5 42 13 32 13Z"/><path class="qp-shine" d="M20 27C21 21 26 17.5 32 17.5"/><path class="qp-mark" d="M28.200 20.5H35.800L34.400 40H29.600ZM32 43.5A4 4 0 1 1 32 51.5 4 4 0 0 1 32 43.5Z"/></svg><b class="qp-count">${P.quest.progress}/${q.goal}</b>`);
-    if (was && was !== at) { el.classList.remove('step'); void el.offsetWidth; el.classList.add('step'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('step'), 1700); }
+    if (was && was !== at) { again(el, 'step'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('step'), 1700); }
   }
   function renderPower(g, st, o, active) {
     const P = heroShown(g, o), pw = E.heroPower(P === g.players[o] ? g : { ...g, players: o ? [g.players[0], P] : [P, g.players[1]] }, o), el = $('#power-' + o);
@@ -419,7 +425,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     for (let i = 0; i < max; i++) pips += `<i class="${i < P.memory ? 'full' : ''}"></i>`;
     setHTML(el, `<span class="mem-ico">&#10227;</span><span class="mem-lbl">${U('Memory', 'ความทรงจำ')}</span><b>${P.memory}/${max}</b><span class="mem-pips">${pips}</span>`);
     el.classList.add('on'); el.title = U(`Memory ${P.memory}/${max} · spent this game: ${P.totalMemorySpent}`, `ความทรงจำ ${P.memory}/${max} · ใช้ไปแล้วในเกมนี้: ${P.totalMemorySpent}`);
-    if (memLast[o] !== null && memLast[o] !== P.memory) { el.classList.remove('pulse', 'gain', 'spend'); void el.offsetWidth; el.classList.add('pulse', P.memory > memLast[o] ? 'gain' : 'spend'); }
+    if (memLast[o] !== null && memLast[o] !== P.memory) { el.classList.remove('gain', 'spend'); again(el, 'pulse', P.memory > memLast[o] ? 'gain' : 'spend'); }
     memLast[o] = P.memory;
   }
   // the crystals a hovered or dragged card (or the Hero Power) is about to spend, on the desktop bar; phones have their own tray
@@ -513,24 +519,24 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
   function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr, sh: !!mi.shield, atk: mi.atk, hp: mi.hp, maxHp: mi.maxHp }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
-  // floating combat text: texts on the same unit within ~0.7s stack upward (28px each) so '-4' and 'WEAK!' never collide;
+  // floating combat text: what is said about one unit within ~0.7s stacks upward by its size (numbers.js stackStep), so a barrage, Thorns and '-4 WEAK!' never collide;
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
   const refKey = (r) => (r.kind === 'hero' ? 'h' + r.side : 'm' + r.uid);
   function floatText(ref, text, cls, at, amt = 0, num = null) {
     const p = at || ptOfRef(ref); if (!p) return;
     const k = refKey(ref), now = performance.now(), st = floatStack.get(k);
-    const n = st && now - st.t < 700 / V.SPEED ? st.n + 1 : 0; floatStack.set(k, { n, t: now });
-    if (amt) { damageNumber($('#fx'), { x: p.x, y: p.y - n * 28 }, text, { amt, look: num ? num.look : 'stone', cut: !!(num && num.cut), speed: V.SPEED, res: Math.min(3, Math.max(1, V.SCALE * (window.devicePixelRatio || 1) * 1.15)), calm: calmMQ.matches, slam: numberSlam, k: V.COMPACT_ON ? 1.4 : 1, stay: (num && num.stay) || 0 }); return; }
+    const z = V.COMPACT_ON ? 1.4 : 1, pos = stackStep(st && now - st.t < 700 / V.SPEED ? st : null, amt ? sizeOfNumber(amt) : 34, z); floatStack.set(k, { ...pos, t: now }); const at2 = { x: p.x + pos.x, y: Math.max(54, p.y - pos.y) };
+    if (amt) { damageNumber($('#fx'), at2, text, { amt, look: num ? num.look : 'stone', cut: !!(num && num.cut), speed: V.SPEED, res: Math.min(3, Math.max(1, V.SCALE * (window.devicePixelRatio || 1) * 1.15)), calm: calmMQ.matches, slam: numberSlam, k: V.COMPACT_ON ? 1.4 : 1, stay: (num && num.stay) || 0 }); return; }
     const life = 1150 / V.SPEED;
     const f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text;
-    f.style.left = p.x + 'px'; f.style.top = (p.y - n * 28) + 'px'; f.style.animationDuration = life + 'ms';
+    f.style.left = at2.x + 'px'; f.style.top = at2.y + 'px'; f.style.animationDuration = life + 'ms';
     $('#fx').appendChild(f); setTimeout(() => f.remove(), life + 60);
   }
   const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
   // a heavy number hits the board: 5+ thuds, 8+ cracks it
   function numberSlam(p, w) { VFX.numberSlam && VFX.numberSlam({ x: p.x, y: p.y + 26 }, w); if (w === 3) { triggerShake(12); sfx.cue && sfx.cue('slam', { rate: 0.85, vol: 0.9, gap: 0.12 }); } else sfx.cue && sfx.cue('thud', { rate: 1.1, vol: 0.55, gap: 0.12 }); }
-  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); clearTimeout(banner._t); banner._t = setTimeout(() => { b.className = ''; }, 1150); await pace(480); } // it fades while the next thing already begins
+  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; again(b, 'show', ...(cls ? [cls] : [])); clearTimeout(banner._t); banner._t = setTimeout(() => { b.className = ''; }, 1150); await pace(480); } // it fades while the next thing already begins
   // what was asked for cannot be done: the thing itself shakes, the reason stands above it for a moment, and what is in the way lights up
   function refuse(el, text, point = '') {
     sfx.error && sfx.error(); if (el && el.animate) el.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '6px 0' }, { translate: '-4px 0' }, { translate: '2px 0' }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' });
@@ -542,7 +548,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {
     const d = cards[id]; if (!d) return; const r = $('#reveal');
-    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; void r.offsetWidth; r.className = 'show';
+    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; again(r, 'show');
   }
   const LUNGE_END_SCALE = 1.16;
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
@@ -558,7 +564,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!aEl || !tEl || !aEl.animate) return null;
     const a = centerOf(aEl), b = centerOf(tEl), fl = meleeFlight(kind, b.x - a.x, b.y - a.y, Math.min(8, power), LUNGE_END_SCALE), T = fl.ms, dx = (b.x - a.x) * fl.reach, dy = (b.y - a.y) * fl.reach; aEl.style.zIndex = '50'; raiseRow(aEl, true);
     sfx.lunge && sfx.lunge(T / 1000 / V.SPEED, power, fatal);
-    const an = aEl.animate(fl.frames, { duration: T / V.SPEED, fill: 'forwards' });
+    const an = track(aEl.animate(fl.frames, { duration: T / V.SPEED, fill: 'forwards' }));
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
   // a shooter stays where it stands: it rises, takes aim, and is kicked back by its own shot
@@ -578,13 +584,17 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!el || !el.animate) return; const a = centerOf(el), l = Math.hypot(at.x - a.x, at.y - a.y) || 1, x = (at.x - a.x) / l, y = (at.y - a.y) / l, r = (at.x < a.x ? 1 : -1) * 6, T = 520 / V.SPEED;
     el.animate([{ transform: 'none', easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: `translate(${-x * 24}px,${-y * 24}px) rotate(${r}deg) scale(.95)`, offset: 0.26, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.46 }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.52, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate(${-x * 30}px,${-y * 30}px) rotate(${r * 0.8}deg) scale(1.04)`, offset: 0.66, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T }); await sleep(T * 0.52);
   }
-  async function lungeBack(aEl, lg, thrown = false) { // thrown: it does not go, it is flung back
+  // heft 0 .. 1: a light one springs back, a giant takes its time and lands so that the board feels it. thrown: it does not go, it is flung back
+  V.heftOf = (id, atk = 0) => { const d = cards[id] || {}; return Math.max(0, Math.min(1, (Math.max(d.cost || 0, atk, d.titan || d.mvpDrop ? 8 : 0) - 1) / 7)); };
+  async function lungeBack(aEl, lg, thrown = false, heft = 0.3) {
     if (!aEl) return;
     try {
       if (!lg) return;
       // starts exactly where lunge() ended (same translate + scale), so the return has no pop
       const r = lg.dx > 0 ? -1 : 1, start = { transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, end = { transform: 'translate3d(0,0,0) scale(1)' };
-      const back = aEl.animate(thrown ? [{ ...start, filter: 'brightness(2.2)', easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `translate3d(${-lg.dx * 0.32}px,${-lg.dy * 0.32}px,0) rotate(${r * 15}deg) scale(1.05)`, filter: 'none', offset: 0.55, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: `translate3d(0,0,0) rotate(${-r * 4}deg) scale(1)`, offset: 0.8 }, end] : [start, end], { fill: 'backwards', duration: (thrown ? 400 : 230) / V.SPEED, easing: thrown ? 'linear' : 'cubic-bezier(.3,.1,.3,1)' });
+      const s = heft, go = { ...start, easing: s > 0.6 ? 'cubic-bezier(.45,0,.55,1)' : 'cubic-bezier(.2,.7,.3,1)' }, down = 0.72, land = [{ transform: 'translate3d(0,0,0) scale(1)', offset: down, easing: 'ease-out' }, { transform: `translate3d(0,${(1 + 3 * s).toFixed(1)}px,0) scale(${(1.015 + 0.035 * s).toFixed(3)},${(0.985 - 0.055 * s).toFixed(3)})`, offset: down + 0.12, easing: 'ease-out' }];
+      if (!thrown && s > 0.7 && VFX.land) setTimeout(() => { if (aEl.isConnected) triggerShake(3); }, ((230 + 190 * s) * down) / V.SPEED);
+      const back = track(aEl.animate(thrown ? [{ ...start, filter: 'brightness(2.2)', easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `translate3d(${-lg.dx * 0.32}px,${-lg.dy * 0.32}px,0) rotate(${r * 15}deg) scale(1.05)`, filter: 'none', offset: 0.55, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: `translate3d(0,0,0) rotate(${-r * 4}deg) scale(1)`, offset: 0.8 }, end] : [go, ...land, end], { fill: 'backwards', duration: (thrown ? 400 : 230 + 190 * s) / V.SPEED, easing: 'linear' }));
       lg.an.cancel(); await back.finished.catch(() => {});
     } finally { aEl.style.zIndex = ''; raiseRow(aEl, false); } // reset even if the node was re-rendered or the animation interrupted
   }
@@ -728,5 +738,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- teardown ----------
   function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, floatText, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

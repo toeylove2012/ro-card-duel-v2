@@ -57,7 +57,7 @@ export function mountHistory(X) {
       if (!isReady(src)) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; }
     }
     r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
-    r.className = ''; void r.offsetWidth; r.className = late ? 'show turned' : 'show';
+    r.className = ''; X.again(r, 'show', ...(late ? ['turned'] : []));
   }
 
   return { pushHistory, renderHistory, refLabel, tgtOf, sameRef, cardTextOf, HIDDEN_SECRET, showReveal };

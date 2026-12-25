@@ -350,7 +350,7 @@ export function createGL(canvas) {
   const after = (sec, fn) => run(0.0001, () => {}, sec).then(fn);
 
   const TICK = 0.0155; // emitters fire at most ~60 times per second, so 120 Hz screens get the same amount of particles
-  let frozen = 0, crawl = 0.08; const hitstop = (ms = 75, scale = 0.08) => { frozen = ms / 1000; crawl = scale; }; // the blow lands and everything holds its breath
+  let frozen = 0, crawl = 0.08; let onHold = null; const hitstop = (ms = 75, scale = 0.08) => { frozen = ms / 1000; crawl = scale; if (onHold) onHold(ms); }; // the blow lands and everything holds its breath
   function step(dt) {
     if (frozen > 0) { frozen -= dt; dt *= crawl; }
     for (let i = emitters.length - 1; i >= 0; i--) { const e = emitters[i]; e.t += dt; if (e.t < 0) continue; const u = Math.min(1, e.t / e.dur); e.acc = (e.acc || 0) + dt; if (u < 1 && e.n && e.acc < TICK) continue; e.n = 1; const d = e.acc; e.acc = 0; try { e.fn(u, d); } catch (err) { console.error('fx', err); } if (u >= 1) { emitters.splice(emitters.indexOf(e), 1); e.done(); } }
@@ -395,5 +395,5 @@ export function createGL(canvas) {
     else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
   }
   function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { hitstop, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.im : i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  return { hitstop, whenHeld: (fn) => { onHold = fn; }, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.im : i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

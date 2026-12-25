@@ -56,6 +56,13 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - A "no" is never silent: `S.refuse(el, text, point)` shakes the thing, says why (EN + TH from `why.js`) and lights up the Mana or the Taunt minions. A new rule that forbids something needs its reason in `why.js`.
 - Pace: a player's action ends with its last blow; the breath between actions is only the enemy's and AUTO's (`S.acted` in turns.js). `banner()` stops waiting after 480 ms and fades over what follows.
 
+## 2bd. Blows on the picture (`stage/impact.js`, `stage/numbers.js`)
+- One director: `X.strikeFrame(p, amt)` (6-7 light, 8+ heavy), `impactFrame` (a named beat), `crackFrame` (armour, Divine Shield, the lethal blow). Within 180 ms only a higher tier may follow. Never call two for one blow.
+- No CSS `filter` on `#stage` or `#shaker` (tested): `#plate` (sheets that blend with the board, `display:contents` so that they can; a phone gets the dark one alone) and `#veil` (long scenes) do it with opacity.
+- `VFX.hitstop` also stops the board: `holdAll` pauses the running lunges (`track`), `recoil` starts when it ends, `X.held()` waits for it. New motion of a fighter goes through `track`.
+- `lungeBack(el, lg, thrown, heft)`: `V.heftOf(id, atk)` makes a giant slow and heavy, a small one quick.
+- A number has ONE canvas, also when it breaks (`pieces`). `stackStep` keeps numbers on one unit apart. Restart a CSS animation with `X.again(el, cls)`, never `void el.offsetWidth`.
+
 ## 4. Before every push
 
 Both commands must pass with 0 errors:

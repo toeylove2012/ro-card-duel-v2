@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { clockState, clockStep, newClock } from '../../../apps/web-client/src/match/clock.js';
+import { pieceAt, sizeOfNumber, stackStep } from '../../../apps/web-client/src/classic/stage/numbers.js';
 import { REASONS, whyCard, whyMinion, whyPower, whyTarget } from '../../../apps/web-client/src/match/why.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../../shared-data/src/${n}.json`, import.meta.url)));
@@ -31,4 +32,14 @@ test('every refusal has a reason in both languages, and what can be done has non
   const mode = { type: 'attack', from: ref(a), targets: E.minionTargets(b, a) }; assert.equal(whyTarget(E, b, mode, ref(foe)), REASONS.taunt); assert.equal(whyTarget(E, b, mode, { side: 1, kind: 'hero' }), REASONS.taunt);
   wall.taunt = false; foe.stealth = true; assert.equal(whyTarget(E, b, { ...mode, targets: E.minionTargets(b, a) }, ref(foe)), REASONS.stealth);
   assert.equal(whyPower(E, b), null); b.players[0].powerUsed = true; assert.equal(whyPower(E, b), REASONS.used);
+});
+
+test('numbers on one unit: each stands above the last by at least 46, more after a big one; a piece starts whole and ends gone', () => {
+  let p = null, last = null; for (const n of [2, 9, 5, 1]) { const q = stackStep(p, sizeOfNumber(n)); if (p) { assert.ok(q.y - p.y >= 46, `${q.y - p.y}`); assert.notEqual(Math.sign(q.x), Math.sign(p.x) || 2); } if (last === 9) assert.ok(q.y - p.y > 60); p = q; last = n; }
+  const keys = [[0, 0, 0, 0, 1, 'out'], [0.3, 10, -16, 5, 1, 'in'], [1, 30, 80, 50, 0]]; assert.deepEqual(pieceAt(keys, 0), [0, 0, 0, 1]); assert.deepEqual(pieceAt(keys, 1), [30, 80, 50, 0]); assert.equal(pieceAt(keys, 0.3)[0], 10);
+});
+
+test('the board itself never carries a CSS filter (a phone repaints all of it)', () => {
+  const css = fs.readFileSync(new URL('../../../apps/web-client/src/classic/classic.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const s of m[1].split(',')) if (/(^|\s|>)#(stage|shaker)(\.[\w-]+|:[\w-]+)*\s*$/.test(s)) assert.ok(!/(^|[;\s])(backdrop-)?filter\s*:|transition:[^;]*filter/.test(m[2]), s.trim());
 });

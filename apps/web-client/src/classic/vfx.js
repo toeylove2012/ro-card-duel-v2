@@ -4,8 +4,8 @@
 import { createGL } from './fx/gl.js';
 import { createRecipes } from './fx/recipes.js';
 
-export function createVFX({ $, SFX, triggerShake, sleep, centerOf, camera = () => {}, speed = () => 1, asset = (p) => p }) {
-  const cvGL = $('#vfxGL'), G = cvGL ? createGL(cvGL) : null; if (G) G.loadSprites(asset('/assets/vfx/vfx_atlas.webp'));
+export function createVFX({ $, SFX, triggerShake, sleep, centerOf, camera = () => {}, held = null, speed = () => 1, asset = (p) => p }) {
+  const cvGL = $('#vfxGL'), G = cvGL ? createGL(cvGL) : null; if (G) { G.loadSprites(asset('/assets/vfx/vfx_atlas.webp')); G.whenHeld(held); }
 const VFX = (() => {
   const cv = $('#vfxCanvas');
   const ctx = cv.getContext('2d');

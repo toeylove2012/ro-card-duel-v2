@@ -9,9 +9,10 @@ export function startCardTilt() {
   const apply = () => {
     raf = 0; const { x, y, t } = next, host = t && t.closest && (t.closest(PICK) || (t.closest('.hb-card:not(.missing),.ins-cardwrap') || { querySelector: () => null }).querySelector('.rfx>.card'));
     if (!host || !host.matches(PICK)) return drop();
+    const r = host.getBoundingClientRect(); // read before anything is written in this frame
     if (cur !== host) { drop(); cur = host; cur.classList.add('tilting'); }
     if (!cur.querySelector(':scope>.card-sheen')) { const s = document.createElement('i'); s.className = 'card-sheen'; s.setAttribute('aria-hidden', 'true'); cur.appendChild(s); } // a redraw of the card's inside removes it
-    const r = cur.getBoundingClientRect(), u = Math.max(0, Math.min(1, (x - r.left) / r.width)), v = Math.max(0, Math.min(1, (y - r.top) / r.height)), st = cur.style;
+    const u = Math.max(0, Math.min(1, (x - r.left) / r.width)), v = Math.max(0, Math.min(1, (y - r.top) / r.height)), st = cur.style;
     st.setProperty('--rx', `${((0.5 - v) * 2 * MAX).toFixed(2)}deg`); st.setProperty('--ry', `${((u - 0.5) * 2 * MAX).toFixed(2)}deg`); st.setProperty('--mx', `${(u * 100).toFixed(1)}%`); st.setProperty('--my', `${(v * 100).toFixed(1)}%`);
   };
   document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.buttons || calm.matches) return drop(); next = { x: e.clientX, y: e.clientY, t: e.target }; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
