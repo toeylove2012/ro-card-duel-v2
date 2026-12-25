@@ -303,3 +303,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2ay. Shot from afar, a minion answers (`hitBack` in `classic/stage/playback.js`)
 - A shooter stays where it stands, so its damage needs a reason: after the shot lands, the target runs over, strikes and goes home; a shooter shoots back. Then the damage shows. Once per attack, also when it is dying (it falls apart only after it is home). Parry and Thorns have a picture of their own; no attack = no answer. Rules are unchanged, this is only how it is shown.
+
+## 2az. The cast bar (`CAST` in `classic/stage/cast.js`)
+- In Ragnarok a gauge over the caster's head starts black and fills with green; the skill goes when it is full. Here too, for cards that are Ragnarok skills WITH a cast time (looked up in rAthena `db/pre-re/skill_db.yml`, never guessed); instant skills and heroes of other worlds have none. Short / medium / long casts take 0.55 / 0.75 / 0.95 s. It already fills while the player aims, so a good aim waits for nothing.

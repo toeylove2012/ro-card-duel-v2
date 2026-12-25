@@ -136,11 +136,11 @@ export function mountPlayback(X) {
             const show = playFilm({ film: FILM_OF[e.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: { ...d, id: e.id }, hero: portraitOf(filmHero(FILM_OF[e.id])), from: { kind: 'hero', side: e.side }, targets: hits.map((ref) => ({ ref })), at: { x: lane.left + lane.width / 2, y: lane.top + lane.height * (foe ? 0.36 : 0.56) }, title: d.name, sub: cardTextOf(d).replace(/<[^>]+>/g, '') });
             if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst) { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
           }
-          const mine = evs.slice(i + 1, groupEnd(i)), hits = mine.some((x) => x.type === 'dmg' && x.dr === undefined), formed = !DOMAINS[d.id] && (hits || !!e.target); form = null; // a spell that only draws or gives has nothing to throw
+          const mine = evs.slice(i + 1, groupEnd(i)), hits = mine.some((x) => x.type === 'dmg' && x.dr === undefined), formed = !DOMAINS[d.id] && (hits || !!e.target || X.castTimed(d.id)); form = null; // a spell that only draws or gives has nothing to throw
           V.casts = V.casts && V.casts.turn === g.turn && V.casts.side === e.side ? { ...V.casts, n: V.casts.n + 1 } : { turn: g.turn, side: e.side, n: 1 }; const brisk = V.casts.n >= 3 ? 0.6 : 1; // from the third spell of a turn on everybody knows how it goes
           if (formed) { // the thing itself is there first (stage/cast.js): you made it while aiming, or it takes shape now
-            form = e.side === 0 ? X.castClaim(d.id) : null; if (!form) { if (e.side === 0) X.castBurn(d.id, S.dropAt && performance.now() - S.dropAt.t < 900 ? S.dropAt : { x: 800, y: 560 }, heroPt(0)); form = X.castHold(d.id, heroPt(e.side)); } V.form = form;
-            if (form) await pace(Math.max(60, (VFX.formNeed(d.id, d.cost, hits) * brisk - form.age() * V.SPEED) * 1000));
+            form = e.side === 0 ? X.castClaim(d.id) : null; if (!form) { if (e.side === 0) X.castBurn(d.id, S.dropAt && performance.now() - S.dropAt.t < 900 ? S.dropAt : { x: 800, y: 560 }, heroPt(0)); form = X.castHold(d.id, heroPt(e.side), brisk); } V.form = form;
+            if (form) await pace(Math.max(60, (X.castNeed(d.id, VFX.formNeed(d.id, d.cost, hits)) * brisk - form.age() * V.SPEED) * 1000));
           }
           if (!form) VFX.castWindup(heroPt(e.side), style);
           if (!form && ((d.cost || 0) >= 6 || H.rarityOf(d) === 'legend')) VFX.stageDim(0.22, 0.7); // big spells: Hearthstone-style board dim

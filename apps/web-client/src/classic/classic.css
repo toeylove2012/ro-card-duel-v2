@@ -2278,3 +2278,8 @@ button{font-family:inherit;cursor:pointer}
 .float.info.tag{font-size:32px;color:#e2f1ff;-webkit-text-stroke:0;text-shadow:0 0 4px #04122e,0 2px 3px #04122e,0 0 12px #1d62c8,0 0 3px #04122e}
 /* a spell's card that burns up into the spell (stage/cast.js) */
 .cast-burn{position:absolute;width:0;height:0;z-index:3;pointer-events:none}.cast-burn .card{position:absolute;left:-69px;top:-97px;margin:0}
+/* Ragnarok's cast bar (stage/cast.js) */
+.ro-cast{position:absolute;width:128px;height:13px;margin-left:-64px;padding:2px;box-sizing:border-box;background:#0a0c0a;border:1px solid #d9e0d4;border-radius:2px;box-shadow:0 2px 6px #000a;z-index:6;pointer-events:none;transition:opacity .16s}
+.ro-cast i{display:block;height:100%;background:linear-gradient(#9dff7a,#2fd11f 45%,#159a12);transform-origin:0 50%;transform:scaleX(0)}
+.ro-cast.full{box-shadow:0 0 14px #7dff5c}.ro-cast.gone{opacity:0}
+#clsRoot.compact .ro-cast{width:184px;height:19px;margin-left:-92px}

@@ -203,3 +203,9 @@ test('a spell that takes shape first: every form belongs to a spell, can be let 
     for (const end of ['launch', 'toss', 'drop']) { runs = 0; const h = F.formHold(id, p, { strike, style: H.vfxStyleOf(c) }); await h[end](q); assert.ok(h.off && h.gone, `${id} ${end}`); } }
   const gl = fs.readFileSync(fileURLToPath(new URL('src/classic/fx/gl.js', client)), 'utf8'), block = gl.slice(gl.indexOf('const PALETTES = {'), gl.indexOf('const PI =')); assert.equal(+gl.match(/uniform vec3 u_pal\[(\d+)\]/)[1], 3 * block.match(/\w+: \['#/g).length);
 });
+
+test('the cast bar belongs to Ragnarok spells that are not instant', async () => {
+  const { CAST } = await import(new URL('src/classic/stage/cast.js', client));
+  for (const [id, s] of Object.entries(CAST)) assert.ok(D.CARDS[id] && D.CARDS[id].type === 'spell' && s > 0 && !/^(jjk|sk|sl|rz)_/.test(id), id);
+  for (const id of ['th_sonic_b', 'ar_arr_show', 'sw_magnum', 'mc_mammon', 'sig_lex_aeterna']) assert.ok(!CAST[id], id);
+});

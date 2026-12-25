@@ -193,6 +193,14 @@ for (const [name, foe, x, want] of [['a fighter runs over', 'neu_executioner', {
     const n0 = (S.fxStats && S.fxStats.back) || 0, y0 = S.ptOfRef(Q.ref(b)).y; E.attack(g, 0, Q.ref(a), Q.ref(b)); afterAction(); const t0 = performance.now(); await w(80); while (st.pendingFx && performance.now() - t0 < 12000) await w(20); await w(300); const p = S.ptOfRef(Q.ref(b)); return { back: ((S.fxStats && S.fxStats.back) || 0) - n0, off: p ? Math.round(Math.abs(p.y - y0)) : 0, stuck: !!st.pendingFx, hp: a.hp }; }, [foe, x]);
   check(`shot from afar: ${name}`, r.back === want && r.off < 3 && !r.stuck && r.hp === (want ? 6 : 9), r); }
 
+// 13h. Ragnarok's cast bar: a spell with a cast time fills it before it goes, an instant one has none, and it never stays behind
+await start();
+for (const [id, side, want] of [['mg_storm_g', 0, true], ['mg_jupitel', 1, true], ['sig_backstab', 0, false], ['jjk_blue', 0, false]]) {
+  const r = await page.evaluate(async ([id, side]) => { const { g, E, S, st, afterAction, render } = __T, w = (ms) => new Promise((f) => setTimeout(f, ms)); Q.clear(); g.active = side; Q.put(side, 'neu_ghoul', { hp: 20, maxHp: 20 }); const v = Q.put(1 - side, 'neu_ghoul', { hp: 20, maxHp: 20 }); g.players[side].hand = [{ uid: g.uid++, id }]; g.players[side].mana = 10; render(); await w(300); st.snap = S.snapshot(g); g.events.length = 0;
+    const spec = E.needsTarget(g, side, 0); E.playCard(g, side, 0, spec ? Q.ref(v) : null); afterAction(); const t0 = performance.now(); let bar = 0, full = false, early = false, inside = true; await w(30); while (st.pendingFx && performance.now() - t0 < 15000) { const b = document.querySelector('.ro-cast'); if (b) { bar++; const q = b.getBoundingClientRect(); inside = inside && q.top >= 0 && q.bottom <= innerHeight && q.width > 60; if (b.classList.contains('full')) full = true; } if (!full && document.querySelector('#fx .float.dmg')) early = true; await w(15); }
+    await w(260); const left = document.querySelectorAll('.ro-cast').length; g.active = 0; return { bar: bar > 0, full, early, inside, left }; }, [id, side]);
+  check(`cast bar: ${id}`, r.bar === want && r.full === want && (!want || !r.early) && r.inside && r.left === 0, r); }
+
 // 14. a slow line that loses the first request of every picture: the VS screen waits, and the board opens complete
 { const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }), p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); await p.goto(URL); await p.waitForSelector('#bDuel');
   await p.click('#bDuel'); await p.waitForTimeout(600); await p.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await p.waitForTimeout(200);
