@@ -286,6 +286,10 @@ button{font-family:inherit;cursor:pointer}
 @keyframes bannerIn{0%{opacity:0;transform:scale(1.32)}16%{opacity:1;transform:scale(1)}82%{opacity:1}100%{opacity:0}}
 #toast{position:absolute;left:800px;top:390px;transform:translate(-50%,-50%);padding:10px 22px;border-radius:12px;background:#0a0e16eb;border:1.5px solid #e8c47677;font:600 18px system-ui,'Noto Sans Thai',sans-serif;color:#fff;opacity:0;transition:opacity .18s;pointer-events:none;z-index:310;white-space:nowrap;box-shadow:0 8px 24px #000c}
 #toast.on{opacity:1}
+#deny{position:absolute;transform:translate(-50%,-50%);padding:6px 16px;border-radius:10px;background:#1b0d0ceb;border:1.5px solid #ff9c6a90;font:700 19px/1.25 system-ui,'Noto Sans Thai',sans-serif;color:#ffe9dc;white-space:nowrap;pointer-events:none;z-index:320;animation:denyIn 1.3s ease both}#clsRoot.compact #deny{font-size:30px;padding:9px 22px}
+@keyframes denyIn{0%{opacity:0;translate:0 8px}10%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:0 -6px}}
+/* asked for while the last action still plays: it waits its turn */
+.minion.queued,.power.queued,#endTurn.queued,#weapon-0.queued{animation:queuedPulse .5s ease-in-out infinite alternate}@keyframes queuedPulse{to{filter:brightness(1.35) drop-shadow(0 0 9px #ffe08a)}}
 #reveal{position:absolute;left:1386px;top:114px;width:174px;height:244px;z-index:250;pointer-events:none;opacity:0}
 #reveal .card{left:0;top:0;transform:scale(1.24);transform-origin:top left;cursor:default}
 #reveal.show{animation:revealIn 1.55s ease forwards}

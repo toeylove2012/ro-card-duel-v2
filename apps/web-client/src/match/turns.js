@@ -1,6 +1,7 @@
 // Whose turn it is: runs the engine's events through the animation queue, plays the enemy and AUTO turns, owns the turn timer.
 import { sleep } from './shared.js';
 import { GAME_RULES } from '@engine/rules.js';
+import { clockState, clockStep, newClock } from './clock.js';
 
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 
@@ -8,14 +9,17 @@ export function mountTurns(M) {
   const { g, st, S, E, cards } = M;
   const render = () => M.render();
   // The engine resolves instantly; the board is re-rendered by the animation queue so every hit, death and trap can be
-  // seen in order. Input is locked while the queue plays (the turn timer is not).
+  // seen in order. While the queue plays the turn clock is held; one more action may be asked for, it is done as soon as the board is still (input.js).
   function afterAction() {
     const evs = [...g.events]; g.events.length = 0; M.save(); if (M.hints) M.hints.sync(evs);
     if (!evs.length) { render(); return st.fx; }
     if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
-    st.pendingFx++; S.animating = true; S.queueEvents(evs); // drawn cards / Health totals wait for their own animation
+    st.pendingFx++; hold(); S.animating = true; S.queueEvents(evs); // drawn cards / Health totals wait for their own animation
     st.fx = st.fx.then(() => (st.gone ? null : S.playEvents(g, evs, st.snap, render))).catch((e) => console.error('animation', e))
-      .then(() => { st.pendingFx--; S.dropEvents(evs); if (!st.gone) render(); });
+      .then(async () => {
+        const breath = S.acted && (st.auto || g.active === 1); S.acted = false; if (breath && !st.gone) await sleep(170 / S.getSpeed()); // only between the enemy's (or AUTO's) actions: yours is over when its last blow has been seen
+        st.pendingFx--; S.dropEvents(evs); if (st.gone) return; render(); if (!st.pendingFx) { hold(); M.input.flush(); }
+      });
     return st.fx;
   }
   // A choice only the human can answer: wait for it (the engine opens it on the player's own turn, this is a safety net)
@@ -23,12 +27,12 @@ export function mountTurns(M) {
   async function playEnemyTurn() {
     let guard = 80;
     while (!g.over && g.active === 1 && guard-- > 0 && !st.gone) {
-      await st.fx; await humanChoice(); await sleep((st.auto ? 260 : 420) / S.getSpeed());
+      await st.fx; await humanChoice(); await sleep((st.auto ? 260 : 270) / S.getSpeed());
       if (st.gone) return;
       const acted = E.aiStep(g, 1); afterAction();
       if (!acted) break;
     }
-    if (!g.over && g.active === 1 && !st.gone) { await st.fx; await humanChoice(); await sleep(200); if (st.gone) return; E.endTurn(g); afterAction(); }
+    if (!g.over && g.active === 1 && !st.gone) { await st.fx; await humanChoice(); await sleep(130); if (st.gone) return; E.endTurn(g); afterAction(); }
   }
   // An unexpected error must never leave the board locked: drop the open choice and hand the turn over
   function recover(e, side) {
@@ -73,18 +77,20 @@ export function mountTurns(M) {
     c.textContent = `\u23F1 ${st.left}`; c.classList.toggle('low', st.left <= 10);
   }
   // Turn timer (GAME_RULES.TURN_SECONDS). It keeps running during Discover / Predict / job choices, the Forge and the
-  // Graveyard; when it runs out, open choices are made for the player and the turn ends.
+  // Graveyard; it is held only while an action plays (clock.js). When it runs out, open choices are made for the player and the turn ends.
+  const clock = newClock();
+  function hold() { if (clockState({ g, st }) !== 'off') S.fuse(st.left - clock.part / 1000, st.pendingFx > 0); } // the rope stops and goes on at once, not at the next second
   function startTimer() {
-    clearInterval(window.__roTimer);
+    clearInterval(window.__roTimer); clock.at = performance.now();
     window.__roTimer = setInterval(() => {
       if (st.gone || g.over) { clearInterval(window.__roTimer); return; }
-      if (!st.timer || g.active !== 0 || st.busy || st.mull || st.intro) return; // solo play is untimed unless the player switches the timer on
-      st.left--; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left); showTime();
+      const n = clockStep(clock, performance.now(), clockState({ g, st })); if (!n) return; // solo play is untimed unless the player switches the timer on
+      st.left -= n; const t = S.$('#timerPill'); if (t) t.innerHTML = '&#9201; ' + st.left; S.fuse(st.left); showTime();
       if (st.left > 0) return;
       M.input.cancel(); resolveOpenChoices();
       if (g.over) return;
       endPlayerTurn();
-    }, 1000);
+    }, 200);
   }
   return { afterAction, enemyTurn, goOn, autoLoop, endPlayerTurn, startTimer, showTime };
 }

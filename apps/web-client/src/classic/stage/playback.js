@@ -127,7 +127,7 @@ export function mountPlayback(X) {
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d); // (signature cards carry no id of their own: added above)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
-        if (e.side === 1 && d) { await telegraph(); await showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
+        if (e.side === 1 && d) { await telegraph(); await showReveal(d); await pace(390); } // what the AI just played (a hidden trap stays '?')
         const off = evs.slice(i + 1, groupEnd(i)).some((x) => x.type === 'deflect'); // aimed at a minion that throws it back: no film, no effect of its own
         const filmed = !hidden && !off && !!d && canFilm({ id: e.id }) && (d.type === 'spell' || filmFits(e.id, evs.slice(i + 1, groupEnd(i)).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.amt))); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
         if (d && !hidden && !filmed && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
@@ -176,7 +176,7 @@ export function mountPlayback(X) {
         }
       } else if (e.type === 'power') {
         const pw = E.heroPower(g, e.side); act(pw); sigId = 'power:' + g.players[e.side].heroId; castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
-        if (e.side === 1 && pw) { await showReveal(Object.assign({}, pw, { type: 'power' })); await pace(700); }
+        if (e.side === 1 && pw) { await showReveal(Object.assign({}, pw, { type: 'power' })); await pace(455); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
         if (pp) VFX.buffAura(pp, false);
@@ -449,13 +449,13 @@ export function mountPlayback(X) {
       }
     }
     await releaseHold(); // never leave survivors pinned after the queue
-    if (acted) await pace(260); // breathing room so each action can be read
+    S.acted = acted; // turns.js leaves a breath between the enemy's actions
   }
 
   // the enemy is seen picking a card before it is shown
   async function telegraph() {
     const row = [...document.querySelectorAll('#enemyHand .back')]; if (!row.length) return; const b = row[Math.floor(Math.random() * row.length)];
-    b.animate([{ translate: '0 0', filter: 'none' }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.45 }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.8 }, { translate: '0 0', filter: 'none' }], { duration: 300 / X.V.SPEED, easing: 'ease-out' }); if (sfx.hover) sfx.hover(); await pace(240);
+    b.animate([{ translate: '0 0', filter: 'none' }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.45 }, { translate: '0 26px', filter: 'brightness(1.35) drop-shadow(0 0 10px #ff4030)', offset: 0.8 }, { translate: '0 0', filter: 'none' }], { duration: 300 / X.V.SPEED, easing: 'ease-out' }); if (sfx.hover) sfx.hover(); await pace(155);
   }
   // ---------- location cutscene / trap reveal ----------
   const sx = sfx;

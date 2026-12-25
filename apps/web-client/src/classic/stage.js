@@ -483,6 +483,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[0];
     return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m) || E.titanReady(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
+  let queuedSel = ''; // who has been told to act next, while the last action still plays (match/input.js)
+  function markQueued(sel) { if (queuedSel) stage.querySelectorAll('.queued').forEach((e) => e.classList.remove('queued')); queuedSel = sel || ''; const e = queuedSel && $(queuedSel); if (e) e.classList.add('queued'); }
   V.lastG = null; V.lastSt = null; V.lastActive = false; let modeInit = false;
   let lastTurnSide = null;
   function render(g, st) {
@@ -497,6 +499,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (!S.holdEnv) renderEnv(g);
     for (const o of [0, 1]) { renderHero(g, st, o, active); renderWeapon(g, st, o, active); renderQuest(g, o); renderRes(g, o); renderPower(g, st, o, active); renderBoard(g, st, o, active); renderMana(g, o); renderDeck(g, o); }
     applyHold(); if (!S.animating) X.syncDomain(g); if (!techAsked && (E.isJjk(g, 0) || E.isJjk(g, 1))) needTechniques(); if (E.isShadowMonarch(g, 0) || E.isShadowMonarch(g, 1)) X.needShadow();
+    if (queuedSel) { const e = $(queuedSel); if (e) e.classList.add('queued'); }
     V.lastActive = active; renderHand(g, st, active); renderEnemyHand(g); renderLog(g);
     for (const o of [0, 1]) $('#grave-' + o).innerHTML = `&#9760; ${g.players[o].graveyard.length}`;
     const et = $('#endTurn'); et.disabled = !active; { const mine = g.active === 0 || g.over; setHTML(et, `<span class="et-in"><span class="et-face f">${g.over ? U('GAME OVER', 'จบเกม') : U('END TURN', 'จบเทิร์น')}</span><span class="et-face b">${U('ENEMY TURN', 'เทิร์นศัตรู')}</span></span>`); et.classList.toggle('foe', !mine); et.classList.toggle('wait', mine && !active); }
@@ -527,7 +530,15 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
   // a heavy number hits the board: 5+ thuds, 8+ cracks it
   function numberSlam(p, w) { VFX.numberSlam && VFX.numberSlam({ x: p.x, y: p.y + 26 }, w); if (w === 3) { triggerShake(12); sfx.cue && sfx.cue('slam', { rate: 0.85, vol: 0.9, gap: 0.12 }); } else sfx.cue && sfx.cue('thud', { rate: 1.1, vol: 0.55, gap: 0.12 }); }
-  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); await pace(1100); b.className = ''; }
+  async function banner(text, cls) { const b = $('#banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show ' + (cls || ''); clearTimeout(banner._t); banner._t = setTimeout(() => { b.className = ''; }, 1150); await pace(480); } // it fades while the next thing already begins
+  // what was asked for cannot be done: the thing itself shakes, the reason stands above it for a moment, and what is in the way lights up
+  function refuse(el, text, point = '') {
+    sfx.error && sfx.error(); if (el && el.animate) el.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '6px 0' }, { translate: '-4px 0' }, { translate: '2px 0' }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' });
+    const old = $('#deny'); if (old) old.remove(); const d = document.createElement('div'), p = el ? centerOf(el) : { x: 800, y: 450 }, h = el ? el.getBoundingClientRect().height / V.SCALE : 0; d.id = 'deny'; d.setAttribute('role', 'status'); d.textContent = text;
+    d.style.left = Math.max(170, Math.min(1430, p.x)) + 'px'; d.style.top = Math.max(60, p.y - h / 2 - 26) + 'px'; $('#fx').appendChild(d); setTimeout(() => d.remove(), 1300);
+    const glow = (e, n) => { if (e && e.animate) e.animate([{ filter: 'none' }, { filter: 'brightness(1.7) drop-shadow(0 0 12px #ffe08a)', offset: 0.3 }, { filter: 'none' }], { duration: 420, iterations: n }); };
+    if (point === 'mana') { glow($('#mana-0'), 2); glow($('#hudMana'), 2); } if (point === 'taunt') stage.querySelectorAll('#board-1 .minion.taunt').forEach((e) => glow(e, 2));
+  }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {
     const d = cards[id]; if (!d) return; const r = $('#reveal');
@@ -717,5 +728,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- teardown ----------
   function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n) => fuse(n), waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

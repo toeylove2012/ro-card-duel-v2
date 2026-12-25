@@ -51,6 +51,11 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - Game constants live in `packages/game-engine/src/rules.js` (`GAME_RULES`). `TURN_SECONDS` is defined there and only there; `apps/web-client` must import it from `@engine/rules.js`, never hard-code it.
 - Card, hero, quest and asset data live in `packages/shared-data`.
 
+## 2bc. Hands (`match/input.js`, `match/why.js`)
+- One action ahead: while the board still plays (`st.pendingFx`) the player may choose, drag and aim; the last thing asked for waits (`soon`, a pulse on it) and is done by `flush()` when the board is still. A choice window, a turn change and the end of the match close the door (`locked`).
+- A "no" is never silent: `S.refuse(el, text, point)` shakes the thing, says why (EN + TH from `why.js`) and lights up the Mana or the Taunt minions. A new rule that forbids something needs its reason in `why.js`.
+- Pace: a player's action ends with its last blow; the breath between actions is only the enemy's and AUTO's (`S.acted` in turns.js). `banner()` stops waiting after 480 ms and fades over what follows.
+
 ## 4. Before every push
 
 Both commands must pass with 0 errors:
@@ -73,7 +78,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Every menu screen uses `ui/metaKit.js` (`topbar`, `toast`, `modal`, export / import modals), the icons of `ui/icons.js` (no emoji) and `ui/metaTheme.css` (obsidian + gold over `assets/ui/bg_*.webp`, class `meta-stage bg-…`). No `alert()`. Add `entering(box, sel)` so the fade plays when a screen opens, not on every redraw.
 
 ## 2k. Board gimmicks
-- The turn timer (`TURN_SECONDS`) is opt-in in solo play: the clock button or the phone menu, saved in `localStorage ro_turn_timer_v1`, off by default; PvP always runs it. When it runs, the rules of section 1 still hold (no pause for Graveyard, Forge or Discover). The rope is `stage/rope.js`.
+- The turn timer (`TURN_SECONDS`) is opt-in in solo play: the clock button or the phone menu, saved in `localStorage ro_turn_timer_v1`, off by default; PvP always runs it. When it runs, the rules of section 1 still hold (no pause for Graveyard, Forge or Discover). The rope is `stage/rope.js`. The clock is held (rope glowing, not burning) only while an action plays (`st.pendingFx`): `match/clock.js`, tested in `input.test.mjs`.
 - Opening: `stage/intro.js` (VS slam, coin, about 3 s, any click skips). While `st.intro` is true no modal opens and no timer runs, so tests wait for `#mullOk`.
 - `stage/boardToys.js`, `stage/cardTilt.js` and `ui/dustFx.js` are decoration only: they never touch the engine, never sit over a playable area and stop moving with reduced motion. Hover tilt uses skew + rotate, never `perspective()` (it blurs the enlarged card).
 

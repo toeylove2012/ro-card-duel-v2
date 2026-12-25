@@ -1,0 +1,34 @@
+// What the player's hands meet: the turn clock and the reasons for a "no".
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as E from '../src/engine.js';
+import { clockState, clockStep, newClock } from '../../../apps/web-client/src/match/clock.js';
+import { REASONS, whyCard, whyMinion, whyPower, whyTarget } from '../../../apps/web-client/src/match/why.js';
+
+const load = (n) => JSON.parse(fs.readFileSync(new URL(`../../shared-data/src/${n}.json`, import.meta.url)));
+const cards = load('cards'), heroes = load('heroes'), quests = load('quests');
+const game = () => { const g = E.createGame({ cards: cards.CARD_DB || cards.CARDS || cards, heroes: heroes.HEROES, quests: quests.QUESTS, kafra: quests.KAFRA_POOLS, hero0: 'swordsman', hero1: 'thief', seed: 7 }); g.active = 0; g.pending = null; for (const p of g.players) { p.board = []; p.hand = []; p.secrets = []; p.mana = p.maxMana = 10; } g.events.length = 0; return g; };
+const put = (g, side, id, x = {}) => { const c = g.cards[id], m = { uid: g.uid++, id, side, name: c.name, atk: c.atk, hp: c.hp, maxHp: c.hp, attacks: 1, sick: false, ...x }; g.players[side].board.push(m); return m; };
+const give = (g, id) => { g.players[0].hand.push({ uid: g.uid++, id }); return g.players[0].hand.length - 1; };
+
+test('the turn clock is held while an action plays, and runs behind the Graveyard, the Forge and Discover', () => {
+  const g = { over: false, active: 0, pending: null }, st = { timer: true, pendingFx: 0 };
+  assert.equal(clockState({ g, st }), 'run'); st.pendingFx = 1; assert.equal(clockState({ g, st }), 'held'); st.pendingFx = 0;
+  for (const open of [{ grave: 'me' }, { forge: {} }]) assert.equal(clockState({ g, st: { ...st, ...open } }), 'run'); assert.equal(clockState({ g: { ...g, pending: { side: 0, kind: 'discover' } }, st }), 'run');
+  for (const off of [{ timer: false }, { busy: true }, { mull: {} }, { intro: true }]) assert.equal(clockState({ g, st: { ...st, ...off } }), 'off');
+  const c = newClock(); let s = 0; for (let t = 200; t <= 3000; t += 200) s += clockStep(c, t, 'run'); assert.equal(s, 3);
+  for (let t = 3200; t <= 9000; t += 200) s += clockStep(c, t, 'held'); assert.equal(s, 3, 'held: nothing burns');
+  for (let t = 9200; t <= 10000; t += 200) s += clockStep(c, t, 'run'); assert.equal(s, 4); assert.equal(clockStep(c, 90000, 'run'), 1, 'a tab that slept loses one second, not eighty');
+});
+
+test('every refusal has a reason in both languages, and what can be done has none', () => {
+  for (const [k, r] of Object.entries(REASONS)) { assert.ok(['mana', 'self', 'taunt'].includes(r[0]) && r[1] && /[\u0E00-\u0E7F]/.test(r[2]), k); }
+  const g = game(), i = give(g, 'neu_ghoul'); assert.equal(whyCard(E, g, i), null); g.players[0].mana = 0; assert.equal(whyCard(E, g, i), REASONS.mana); g.players[0].mana = 10;
+  for (let k = 0; k < 7; k++) put(g, 0, 'neu_ghoul'); assert.equal(whyCard(E, g, i), REASONS.full);
+  const b = game(), a = put(b, 0, 'neu_ghoul'), foe = put(b, 1, 'neu_ghoul'), wall = put(b, 1, 'neu_golem', { taunt: true }), ref = (m) => ({ side: m.side, kind: 'minion', uid: m.uid }); assert.equal(whyMinion(E, b, a), null);
+  for (const [x, r] of [[{ frozen: true }, 'frozen'], [{ sick: true }, 'fresh'], [{ attacks: 0 }, 'done'], [{ atk: 0 }, 'weak']]) assert.equal(whyMinion(E, b, { ...a, ...x }), REASONS[r], r);
+  const mode = { type: 'attack', from: ref(a), targets: E.minionTargets(b, a) }; assert.equal(whyTarget(E, b, mode, ref(foe)), REASONS.taunt); assert.equal(whyTarget(E, b, mode, { side: 1, kind: 'hero' }), REASONS.taunt);
+  wall.taunt = false; foe.stealth = true; assert.equal(whyTarget(E, b, { ...mode, targets: E.minionTargets(b, a) }, ref(foe)), REASONS.stealth);
+  assert.equal(whyPower(E, b), null); b.players[0].powerUsed = true; assert.equal(whyPower(E, b), REASONS.used);
+});

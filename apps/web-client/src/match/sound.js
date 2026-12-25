@@ -213,6 +213,7 @@ export const SFX = {
   cast(style) { const own = actor && spellOf(actor.id); if (own ? playRecipe(own, { gap: 0.7 }) : (GUN() || style === 'bullet') && playRecipe('gun_ready', { gap: 0.7 })) return; const n = CAST[style]; if (!n || !rec(n, { gap: 0.7 })) SYNTH.cast(style); }, // the wind-up of a spell (it is called twice for one card: heard once)
   charge(hit = 0.6) { enteringUntil = Date.now() + hit * 1000 + 300; playRecipe(entry(), { part: 'lead', hitIn: hit }); if (!rec('epic_rise', { rate: 0.6 / hit, jitter: 0 })) SYNTH.charge(); }, // swells until a Legendary lands, `hit` seconds from now
   toy(k, x) { if (k === 'pop' ? !rec('pop', { rate: 0.95 + 0.06 * (x || 1), gap: 0.03 }) : k !== 'crystal' || !rec('ping')) SYNTH.toy(k, x); },
+  error: () => voice((a, t) => { thump(a, t, 0.13, 118, 0.13); thump(a, t + 0.09, 0.1, 96, 0.13); }), // that cannot be done
   quest: or('quest_done', SYNTH.quest, { jitter: 0 }),
   crit() { if (Date.now() - heavyAt < 400) return; rec(SFX.blade() ? 'cut_ring' : 'thud', { vol: 0.5, gap: 0.2 }); }, // under the big number
   // t: seconds until contact, pow: its damage, fatal: it kills the Hero
