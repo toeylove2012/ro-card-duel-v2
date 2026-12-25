@@ -9,6 +9,8 @@ const KW_EN = {
   charge: ['Charge', 'Can attack immediately on the turn played.'], battlecry: ['Arrival', 'Triggers when played from your hand.'],
   deathrattle: ['Last Breath', 'Triggers when this minion dies.'], quest: ['RO Job Quest', 'Play to track your class trial and evolve mid-game!'],
   cleave: ['Cleave', 'Also damages minions adjacent to the target when attacking.'], thorns: ['Thorns', 'Whoever attacks this minion takes X more damage.'], block: ['Block', 'The first attack against this minion each turn deals X less damage.'],
+  dodge: ['Dodge', 'Avoids the first attack against it (once).'], parry: ['Parry', 'The first attack against it does no harm, and the attacker takes that damage instead (once).'],
+  deflect: ['Deflect', 'Cancels the first enemy Spell or Hero Power aimed at it (once).'],
   poison: ['Poisonous', 'Destroys any minion it deals damage to.'], stealth: ['Stealth', 'Cannot be targeted by enemies until it attacks.'],
   windfury: ['Windfury', 'Can attack TWICE each turn.'], combo: ['Combo', 'Triggers a stronger bonus if you played another card earlier this turn.'],
   spellDmg: ['Spell Damage', 'Increases the damage of all your Spells.'], spellGrow: ['Spell Growth', 'Gains +1/+1 every time you cast a Spell.'],
@@ -28,7 +30,7 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   coins: ['Coins', 'Gunslinger ammo. They stay between turns (max 10) and pay for stronger effects.'],
   immune: ['Immune', 'Takes no damage.'],
   reborn: ['Reborn', 'The first time it dies, it returns with 1 Health.'],
-  elusive: ['Elusive', 'Cannot be targeted by Spells or Hero Powers (attacks still can).'],
+  elusive: ['Elusive', 'Cannot be targeted by Spells or Hero Powers, not even yours (attacks still can).'],
   overload: ['Overload', 'Overload (X): X of your Mana is locked next turn.'],
   outcast: ['Outcast', 'Bonus if it is the left- or right-most card in your hand.'],
   overheal: ['Overheal', 'Triggers when it is healed past its full Health.'],
@@ -49,7 +51,7 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
   coins: ['Coins', 'กระสุนของกันสลิงเกอร์ เก็บข้ามเทิร์นได้ (สูงสุด 10) ใช้จ่ายเพื่อให้เอฟเฟกต์แรงขึ้น'],
   immune: ['อมตะ (Immune)', 'ไม่รับดาเมจ'],
   reborn: ['คืนชีพ (Reborn)', 'ตายครั้งแรกจะฟื้นกลับมาทันทีด้วย HP เหลือ 1'],
-  elusive: ['หลบหลีก (Elusive)', 'ตกเป็นเป้าเวทมนตร์และ Hero Power ไม่ได้ (ตีธรรมดาได้)'],
+  elusive: ['ล็อกไม่ติด (Elusive)', 'เวทและสกิลฮีโร่ล็อกเป้าใส่ไม่ได้ รวมของเราเอง (ตีธรรมดาได้)'],
   overload: ['โอเวอร์โหลด (Overload)', 'เทิร์นหน้าจะมีมานาถูกล็อกตามจำนวนในวงเล็บ'],
   outcast: ['ขอบมือ (Outcast)', 'ได้โบนัสถ้าใบนี้ถืออยู่ซ้ายสุดหรือขวาสุดในมือ'],
   overheal: ['ฮีลเกิน (Overheal)', 'ทำงานเมื่อมินเนี่ยนนี้ได้รับฮีลเกิน Max HP'],
@@ -67,7 +69,7 @@ export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struc
 // canonical keyword detection: never from translated text
 export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
   ['Freeze', 'freeze'], ['Frozen', 'frozen'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
-  ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave(?!\\.| this)', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Thorns', 'thorns'], ['Block', 'block'],
+  ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave(?!\\.| this)', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Thorns', 'thorns'], ['Block', 'block'], ['Dodge', 'dodge'], ['Parry', 'parry'], ['Deflect', 'deflect'],
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],
   ['Reborn', 'reborn'], ['Elusive', 'elusive'], ['Overload', 'overload'], ['Outcast', 'outcast'], ['Overheal', 'overheal'],
   ['Memory', 'memory'], ['Predict', 'predict'], ['Contract', 'contract'],
@@ -89,4 +91,4 @@ export function cardKeywords(d) {
   if (out.has('freeze')) out.delete('frozen'); // Freeze already says what Frozen means
   return [...out];
 }
-const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];
+const KW_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'dodge', 'parry', 'deflect', 'poison', 'stealth', 'windfury', 'combo', 'spellDmg', 'spellGrow', 'frozen', 'battlecry', 'deathrattle'];

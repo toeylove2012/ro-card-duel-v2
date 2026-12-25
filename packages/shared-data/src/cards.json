@@ -1700,8 +1700,8 @@
     "atk": 5,
     "hp": 5,
     "cleave": true,
-    "shield": true,
-    "text": "<b>Cleave</b>. <b>Divine Shield</b>.",
+    "parry": true,
+    "text": "<b>Cleave</b>. <b>Parry</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "warlord",
@@ -1890,7 +1890,8 @@
     "atk": 3,
     "hp": 4,
     "spellDmg": 1,
-    "text": "<b>Spell Damage +1</b>",
+    "deflect": true,
+    "text": "<b>Spell Damage +1</b>. <b>Deflect</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "book",
@@ -2044,7 +2045,7 @@
     "cost": 1,
     "atk": 2,
     "hp": 2,
-    "text": "<b>Rush</b>. <b>Elusive</b>.",
+    "text": "<b>Rush</b>. <b>Dodge</b>.",
     "cardClass": "thief",
     "art": {
       "icon": "sprite",
@@ -2052,7 +2053,7 @@
       "c2": "#260c42"
     },
     "tribe": "Demon",
-    "elusive": true,
+    "dodge": true,
     "rush": true,
     "textTH": "<b>จู่โจม</b> <b>หลบหลีก</b>"
   },
@@ -2965,12 +2966,12 @@
     "cost": 6,
     "atk": 4,
     "hp": 5,
-    "shield": true,
+    "deflect": true,
     "battlecry": {
       "kind": "resurrect",
       "n": 1
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> <b>Resurrect</b> a minion.",
+    "text": "<b>Deflect</b>. <b>Arrival:</b> <b>Resurrect</b> a minion.",
     "cardClass": "acolyte",
     "art": {
       "icon": "crown",
@@ -3865,8 +3866,8 @@
     "atk": 3,
     "hp": 4,
     "taunt": true,
-    "shield": true,
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "dodge": true,
+    "text": "<b>Taunt</b>. <b>Dodge</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sunshield",
@@ -3950,7 +3951,7 @@
     },
     "tribe": "Demon",
     "elusive": true,
-    "textTH": "<b>หลบหลีก</b> <b>โล่ศักดิ์สิทธิ์</b>"
+    "textTH": "<b>ล็อกไม่ติด</b> <b>โล่ศักดิ์สิทธิ์</b>"
   },
   "nj_shurik": {
     "id": "nj_shurik",
@@ -4044,13 +4045,13 @@
     "cost": 2,
     "atk": 2,
     "hp": 2,
-    "stealth": true,
+    "dodge": true,
     "deathrattle": {
       "kind": "summon",
       "token": "tok_shadow_clone",
       "n": 2
     },
-    "text": "<b>Stealth</b>. <b>Last Breath:</b> Summon two 1/1 Clones.",
+    "text": "<b>Dodge</b>. <b>Last Breath:</b> Summon two 1/1 Clones.",
     "cardClass": "ninja",
     "art": {
       "icon": "dagger",
@@ -5876,8 +5877,8 @@
     "cost": 5,
     "rarity": "epic",
     "cardClass": "returner",
-    "text": "<b>Rush</b>. <b>Memory (2)</b>: Gain <b>Windfury</b> this turn.",
-    "textTH": "<b>จู่โจม</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
+    "text": "<b>Rush</b>. <b>Parry</b>. <b>Memory (2)</b>: Gain <b>Windfury</b> this turn.",
+    "textTH": "<b>จู่โจม</b> <b>ปัดสวน</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
     "art": {
       "icon": "sword",
       "c1": "#e0e8ff",
@@ -5886,6 +5887,7 @@
     "atk": 5,
     "hp": 4,
     "rush": true,
+    "parry": true,
     "tribe": "Demi-Human",
     "memory": 2,
     "battlecry": {
@@ -6218,8 +6220,8 @@
     "cost": 8,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Divine Shield</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Dragon Sword Reid</b>.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>จู่โจม</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
+    "text": "<b>Parry</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Dragon Sword Reid</b>.",
+    "textTH": "<b>ปัดสวน</b> <b>จู่โจม</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
     "art": {
       "icon": "sword",
       "c1": "#fff0c0",
@@ -6227,7 +6229,7 @@
     },
     "atk": 8,
     "hp": 7,
-    "shield": true,
+    "parry": true,
     "rush": true,
     "tribe": "Demi-Human",
     "rzSpentReq": 4,
@@ -6703,8 +6705,8 @@
     "cost": 7,
     "rarity": "legend",
     "cardClass": "limitless",
-    "text": "<b>Divine Shield</b>. <b>Spell Damage +2</b>. <b>Arrival:</b> Add Blue and Red to your hand.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>พลังเวท +2</b> <b>ลงสนาม:</b> เพิ่ม Blue และ Red ขึ้นมือ",
+    "text": "<b>Deflect</b>. <b>Spell Damage +2</b>. <b>Arrival:</b> Add Blue and Red to your hand.",
+    "textTH": "<b>ปัดสกิล</b> <b>พลังเวท +2</b> <b>ลงสนาม:</b> เพิ่ม Blue และ Red ขึ้นมือ",
     "art": {
       "icon": "sun",
       "c1": "#fff2c0",
@@ -6712,7 +6714,7 @@
     },
     "atk": 6,
     "hp": 7,
-    "shield": true,
+    "deflect": true,
     "spellDmg": 2,
     "battlecry": {
       "kind": "jjk",

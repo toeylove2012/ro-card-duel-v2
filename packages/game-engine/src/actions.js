@@ -49,8 +49,8 @@ function playCardInner(g, side, idx, target, pos) {
   const prevUp = g.rzUp, prevEyes = g.eyesUp; g.rzUp = memUp; g.eyesUp = jjkPay(g, side, c, before);
   try {
     const ok = playResolve(g, side, p, inst, c, useTarget, combo, pos);
-    if (outer && !g.over) { runEffect(g, c.outcast, side, useTarget, null, combo, c.type === 'spell', undefined, c.elem); resolveDeaths(g); resolveQuests(g); }
-    return ok;
+    if (outer && !g.over && ok !== 'deflected') { runEffect(g, c.outcast, side, useTarget, null, combo, c.type === 'spell', undefined, c.elem); resolveDeaths(g); resolveQuests(g); }
+    return !!ok;
   } finally { g.rzUp = prevUp; g.eyesUp = prevEyes; }
 }
 function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
@@ -84,11 +84,16 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   } else {
     trackQuest(g, side, 'play_spell');
     if (isDamageSpell(c)) { triggerSecrets(g, foe(side), 'enemy_damage_spell', { target: R(side) }); if (g.over) return true; }
-    runEffect(g, c.effect, side, useTarget, null, combo, true, undefined, c.elem);
-    onSpellCast(g, side);
+    const off = deflects(g, side, useTarget, c.name); if (!off) runEffect(g, c.effect, side, useTarget, null, combo, true, undefined, c.elem);
+    onSpellCast(g, side); if (off) { resolveDeaths(g); resolveQuests(g); return 'deflected'; }
   }
   resolveDeaths(g); resolveQuests(g);
   return true;
+}
+// Deflect: the first enemy Spell or Hero Power AIMED at this minion does nothing at all (it still counts as cast, and its Mana is spent)
+function deflects(g, side, ref, name) {
+  const f = ref && ref.kind === 'minion' && ref.side !== side ? findMinion(g, ref.uid) : null; if (!f || !f.m.deflect) return false;
+  f.m.deflect = false; note(g, `${f.m.name} deflects ${name}.`); emit(g, 'deflect', { uid: f.m.uid, side: f.side }); return true;
 }
 function onSpellCast(g, side) {
   const p = g.players[side];
@@ -112,7 +117,7 @@ export function usePower(g, side, target) {
   emit(g, 'power', { side, target: pw.target ? target : null });
   // cosmetic: a Golden Hero's Hero Power summons golden tokens (makeMinion reads g.goldCtx)
   const prevGold = g.goldCtx; g.goldCtx = !!p.goldenHero;
-  try { withSource(g, pw.name, () => runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell)); } finally { g.goldCtx = prevGold; }
+  try { if (!(pw.target && deflects(g, side, target, pw.name))) withSource(g, pw.name, () => runEffect(g, pw.effect, side, pw.target ? target : null, R(side), combo, !!pw.effect.isSpell)); } finally { g.goldCtx = prevGold; }
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
@@ -174,13 +179,13 @@ function attackInner(g, side, attackerRef, target) {
   else {
     const tf = findMinion(g, target.uid);
     if (tf) {
-      const dm = tf.m, atkA = a.atk, atkB = dm.atk;
+      const dm = tf.m, atkA = a.atk, parried = parries(dm), atkB = parried ? atkA : dm.atk; // Parry: the attacker takes its own blow instead of the usual answer
       dealDamage(g, target, atkA, side, { strike: true, poison: a.poison, freeze: a.freezeAttacker, elem: ae, lifesteal: a.lifesteal, pierce });
       if (a.cleave) {
         const eb = g.players[tf.side].board;
         [eb[tf.idx - 1], eb[tf.idx + 1]].forEach((adj) => { if (adj && adj.hp > 0 && !adj.isLocation) dealDamage(g, MR(adj), atkA, side, { poison: a.poison, elem: ae }); });
       }
-      if (atkB > 0) dealDamage(g, MR(a), atkB, foe(side), { poison: dm.poison, freeze: dm.freezeAttacker, elem: elementOf(g.cards[dm.id]) });
+      if (atkB > 0) dealDamage(g, MR(a), atkB, foe(side), parried ? {} : { poison: dm.poison, freeze: dm.freezeAttacker, elem: elementOf(g.cards[dm.id]) });
       if (dm.thorns > 0 && a.hp > 0) { emit(g, 'thorns', { uid: dm.uid, side: dm.side, by: dm.thorns }); dealDamage(g, MR(a), dm.thorns, foe(side), {}); }
       slAfterCombat(g, a, dm); afterMinionAttack(g, side, a, target);
     }
@@ -189,6 +194,7 @@ function attackInner(g, side, attackerRef, target) {
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
+const parries = (m) => m.parry && !m.dodge; // Dodge goes first
 function heroAttack(g, side, target) {
   if (!canHeroAttack(g, side)) return false;
   if (!attackTargets(g, side).some((r) => sameRef(r, target))) return false;
@@ -205,7 +211,7 @@ function heroAttack(g, side, target) {
   if (target.kind === 'hero') dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
-    if (tf) { const atkB = tf.m.atk, thorns = tf.m.thorns; dealDamage(g, target, blow, side, { strike: true, elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); if (thorns > 0 && !w.immuneAttack && p.hp > 0) { emit(g, 'thorns', { uid: tf.m.uid, side: tf.side, by: thorns }); dealDamage(g, R(side), thorns, foe(side), {}); } } // Immune while attacking (Dragon Sword Reid)
+    if (tf) { const parried = parries(tf.m), atkB = parried ? blow : tf.m.atk, thorns = tf.m.thorns; dealDamage(g, target, blow, side, { strike: true, elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), parried ? {} : { elem: elementOf(g.cards[tf.m.id]) }); if (thorns > 0 && !w.immuneAttack && p.hp > 0) { emit(g, 'thorns', { uid: tf.m.uid, side: tf.side, by: thorns }); dealDamage(g, R(side), thorns, foe(side), {}); } } // Immune while attacking (Dragon Sword Reid)
   }
   afterHeroAttack(g, side, w.id); slAfterHeroAttack(g, side, w.id, target);
   }, { line, from: R(side), to: target });

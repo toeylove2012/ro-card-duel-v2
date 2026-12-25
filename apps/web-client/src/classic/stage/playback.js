@@ -77,6 +77,13 @@ export function mountPlayback(X) {
     };
     const mote = (p, pal) => (VFX.mote ? VFX.mote(p, pal) : VFX.summonPop(p, '#ffe08a')); // a resource lights up in its pill
     const gpu = () => VFX.stats().gpu, sizeOf = (n) => Math.min(1.5, 0.72 + n * 0.08); // sounds come with the GPU effects; size of an impact from its damage
+    const clang = (p, pal) => { VFX.parryHit && VFX.parryHit(p, pal); if (sfx.cue) sfx.cue('cut_parry', { gap: 0.1 }, ['armor_hit']); impactFrame(p, 85); VFX.hitstop && VFX.hitstop(110, 0.06); };
+    function guardFx(gd, el, p, from) { // Dodge: a step aside and back, the blow cuts the air; Parry: steel on steel
+      const ref = { kind: 'minion', uid: gd.uid, side: gd.side }, away = from && from.x > p.x ? -1 : 1, at = { x: p.x, y: p.y - 84 };
+      if (gd.type === 'parry') { clang(p, 'gold'); VFX.camera && VFX.camera(p, 1.4); floatText(ref, U('PARRY!', 'ปัดสวน!'), 'info tag', at); return; }
+      if (sfx.cue) sfx.cue('swish', { rate: 1.15, gap: 0.1 }); floatText(ref, U('DODGE!', 'หลบ!'), 'info tag', at);
+      if (el) el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${away * 74}px) rotate(${away * 9}deg) scale(.96)`, opacity: 0.55, offset: 0.28, easing: 'ease-out' }, { transform: `translateX(${away * 74}px) rotate(${away * 9}deg) scale(.96)`, opacity: 0.8, offset: 0.62 }, { transform: 'none', opacity: 1 }], { duration: 560 / V.SPEED, easing: 'cubic-bezier(.1,.9,.3,1)' });
+    }
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
     let extraPt = null; // a unit a sweep must also pass through although it takes no damage of its own
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
@@ -86,7 +93,7 @@ export function mountPlayback(X) {
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i]; V.doing = [e.type, e.id && cards[e.id] ? cards[e.id].name : '']; // read by the FPS meter
       if (outer && e.dr !== outer.uid) { ({ castStyle, hitSrc, hitMode, hitLast, aoeSides, strike } = outer); outer = null; }
-      if (!['dmg', 'poison'].includes(e.type)) swing = null;
+      if (!['dmg', 'poison', 'block', 'thorns', 'dodge', 'parry'].includes(e.type)) swing = null;
       if (arrival && e === arrival.first) { // a Legendary minion's Arrival: it has landed, now its film; then everyone is hit at once
         const { d, uid, side } = arrival, hits = evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.ref); arrival = null;
         const show = playFilm({ film: FILM_OF[d.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: d, from: { kind: 'minion', side, uid }, targets: hits.map((ref) => ({ ref })), title: d.name, sub: '' });
@@ -100,7 +107,8 @@ export function mountPlayback(X) {
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d); // (signature cards carry no id of their own: added above)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
         if (e.side === 1 && d) { await telegraph(); await showReveal(d); await pace(600); } // what the AI just played (a hidden trap stays '?')
-        const filmed = !hidden && !!d && canFilm({ id: e.id }) && (d.type === 'spell' || filmFits(e.id, evs.slice(i + 1, groupEnd(i)).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.amt))); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
+        const off = evs.slice(i + 1, groupEnd(i)).some((x) => x.type === 'deflect'); // aimed at a minion that throws it back: no film, no effect of its own
+        const filmed = !hidden && !off && !!d && canFilm({ id: e.id }) && (d.type === 'spell' || filmFits(e.id, evs.slice(i + 1, groupEnd(i)).filter((x) => x.type === 'dmg' && x.dr === undefined).map((x) => x.amt))); // the last techniques of Gojo and Sukuna: the film is the cut-in, the wind-up and the blow
         if (d && !hidden && !filmed && H.rarityOf(d) === 'legend' && ['minion', 'spell'].includes(d.type)) await cutIn({ img: cardArtImg(d), id: e.id, name: d.name, color: (d.type === 'minion' ? { gold: '#ffd35a', blood: '#ff7fa8' }[V.entryFor(d.id).pal] || STYLE_COL[V.entryFor(d.id).pal] : STYLE_COL[styleOf(d)]) || '#ffd35a', legend: true, foe: e.side === 1, sub: e.side === 1 ? U('ENEMY LEGENDARY', 'การ์ดตำนานศัตรู') : U('LEGENDARY', 'การ์ดตำนาน') });
         refresh(); (d && d.isSecret && sfx.secretArm ? sfx.secretArm : d && d.type === 'weapon' && sfx.equip ? sfx.equip : sfx.play)(); if (d && !hidden && d.type === 'minion') sfx.voice && sfx.voice(d.id, 'play');
         if (d && d.type === 'location') await playLocationCutscene(e.id);
@@ -122,7 +130,8 @@ export function mountPlayback(X) {
           const k = groupEnd(i), grp = evs.slice(i + 1, k);
           const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d);
           if (hasDmg && strike && strike[1] === 'worldSlash') { hitMode = 'aoe'; aoeSides = [1 - e.side]; extraPt = e.target ? ptOfRef(e.target) || snap[e.target.uid] || null : null; } // one line through the minion it destroys and the Hero
-          if (!hasDmg) {
+          if (off) { const tp = e.target && ptOfRef(e.target); if (tp) await VFX.castProjectile(heroPt(e.side), tp, castStyle || style, 0.9, H.strikeOf(d)); }
+          else if (!hasDmg) {
             // a spell with no damage still lands visibly, in its own colour: Freeze / Silence / Poison show their own
             // burst on their status events; heals glow green; everything else (buffs, draws, summons) is a gold aura
             const tp = (e.target && ptOfRef(e.target)) || heroPt(e.side);
@@ -146,7 +155,7 @@ export function mountPlayback(X) {
         if (pp) VFX.buffAura(pp, false);
         if (pp && e.target) { // aimed Hero Power: a styled bolt from the button to its target
           const tp = ptOfRef(e.target); let st = 'arcane'; try { st = H.vfxStyleOf(pw) || 'arcane'; } catch {}
-          if (tp) { await VFX.castProjectile(pp, tp, st, 1, H.strikeOf({ id: sigId }) || H.strikeOf(pw)); VFX.signature(sigId, [tp]); }
+          if (tp) { await VFX.castProjectile(pp, tp, st, 1, H.strikeOf({ id: sigId }) || H.strikeOf(pw)); if (!(evs[i + 1] && evs[i + 1].type === 'deflect')) VFX.signature(sigId, [tp]); }
         } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
@@ -169,13 +178,13 @@ export function mountPlayback(X) {
         cur = pushHistory({ owner: e.from.side, kind: e.from.kind === 'hero' ? 'weapon' : 'attack', img: aId ? artOfId(aId) : portraitOf(g.players[e.from.side].heroId), card: aId && cards[aId] ? cards[aId] : null, tgt: tgtOf(g, e.to, snap), title: aName, detail: `${U('Attacked', 'โจมตี')} <b>${refLabel(g, e.to, snap)}</b>` });
         { const am = e.from.kind === 'minion' ? (E.findMinion(g, e.from.uid) || {}).m : null, wp = e.from.kind === 'hero' ? g.players[e.from.side].weapon : null;
           lsOn = !!((am && am.lifesteal) || (wp && (wp.lifesteal || (cards[wp.id] && cards[wp.id].lifesteal)))); lsFrom = null; }
-        const blow = evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'dmg' && x.dr === undefined && sameRef(x.ref, e.to)), pow = blow ? blow.amt : 2; // how heavy the blow is
+        const blow = evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'dmg' && x.dr === undefined && sameRef(x.ref, e.to)), pow = blow ? blow.amt : 2, guard = evs.slice(i + 1, groupEnd(i)).find((x) => (x.type === 'dodge' || x.type === 'parry') && x.uid === e.to.uid); // how heavy the blow is; whether it is dodged or parried
         const wId = aId || (snap.weapons && snap.weapons[e.from.side]) || null, aim = aEl && tEl ? H.aimOf(wId) : null; // a gun, a bow or a spell: it is shot, not carried over
         act((wId && cards[wId]) || null, true, aim && aim[0]); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
         if (aim) {
           if (blow && blow === fatal) X.openFinish(fatal.ref.side);
           const at = centerOf(aEl), to = centerOf(tEl); await takeAim(aEl, to); await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null);
-          if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
+          if (guard) guardFx(guard, tEl, to, at); else if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
           castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0], el: aim[0], shot: aim }; continue;
         }
         if (blow && blow === fatal) X.openFinish(fatal.ref.side);
@@ -183,7 +192,8 @@ export function mountPlayback(X) {
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
         const edge = way ? way === 'cut' : !!(sfx.blade && sfx.blade()); // only a blade leaves cut lines; everything else leaves the mark of what it is (melee in fx/moves.js)
-        if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
+        if (tp && guard) guardFx(guard, tEl, tp, home);
+        else if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
         if (!gpu()) sfx.hit();
         if (lg) await pace(pow >= 6 ? 105 : 65); // hit-stop: hold the frame of impact so the blow has weight
         lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
@@ -306,6 +316,10 @@ export function mountPlayback(X) {
         for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o, how);
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) { VFX.shieldBreak(p); X.crackFrame(p, 'gold'); } } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+      } else if (e.type === 'dodge' || e.type === 'parry') { // shown at the moment of contact (guardFx, in 'attack')
+        refresh(); await pace(e.type === 'parry' ? 300 : 340);
+      } else if (e.type === 'deflect') { // the spell flies off the board
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) { clang(p, 'arcane'); floatText(ref, U('DEFLECT!', 'ปัดสกิล!'), 'info tag', { x: p.x, y: p.y - 84 }); const gone = VFX.castProjectile(p, { x: p.x < 800 ? 1900 : -300, y: p.y + (e.side ? -260 : 160) }, castStyle || 'arcane', 0.8); if (gone && gone.catch) gone.catch(() => {}); } refresh(); await pace(520);
       } else if (e.type === 'thorns') { // why the attacker is hurt a second time
         const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) floatText(ref, U(`Thorns ${e.by}`, `หนาม ${e.by}`), 'info tag', { x: p.x, y: p.y + 92 }); await pace(140);
       } else if (e.type === 'block') { // Block X: a blue plate takes part of the blow; the damage number that follows is what is left

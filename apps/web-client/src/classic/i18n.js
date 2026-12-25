@@ -8,7 +8,7 @@ const LOGR = [
   [/^(.+)'s hand is full — (.+) burned\.$/, 'มือของ $1 เต็ม — $2 ถูกเผาทิ้ง'], [/^(.+) arms a Secret Trap!$/, '$1 วางกับดักลับ!'],
   [/^(.+) plays (.+?)( \(targeted\))?( \(COMBO!\))?\.$/, (m, a, b, t, c) => `${a} เล่น ${b}${t ? ' (เลือกเป้า)' : ''}${c ? ' (คอมโบ!)' : ''}`], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],
   [/^(.+) strikes (.+) with (.+?)( \([^()]*\))?!$/, '$1 ฟัน $2 ด้วย $3$4!'], [/^(.+) shatters!$/, '$1 แตกสลาย!'], [/^(.+) activates (.+) \((\d+) left\)\.$/, '$1 เปิดใช้ $2 (เหลือ $3)'],
-  [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! (.+?)'s (.+) springs!$/, 'กับดักทำงาน! $2 ของ $1'],
+  [/^(.+) is out of cards! Fatigue deals (\d+) damage\.$/, '$1 การ์ดหมดเด็ค! โดนดาเมจเหนื่อยล้า $2'], [/^(.+) is out of cards! Infinity stops the Fatigue damage\.$/, '$1 การ์ดหมดเด็ค! มุเก็นกันดาเมจเหนื่อยล้าไว้'], [/^The board is full\.$/, 'สนามเต็มแล้ว'], [/^TRAP ACTIVATED! (.+?)'s (.+) springs!$/, 'กับดักทำงาน! $2 ของ $1'],
   [/^QUEST COMPLETE! (.+) receives the (.+) Job Card\.$/, 'เควสต์สำเร็จ! $1 ได้รับการ์ดอาชีพ $2'],
   [/^NEW QUEST: (.+) \((.+)\)\.$/, (m, a, b) => `เควสต์ใหม่: ${a} (${thCardText(b)})`],
   [/^JOB CHANGE! (.+) evolved to (.+)! Hero Power upgraded to (.+)\.$/, 'เปลี่ยนอาชีพ! $1 วิวัฒน์เป็น $2! สกิลฮีโร่อัพเกรดเป็น $3'],
@@ -19,7 +19,7 @@ const LOGR = [
   [/^Malevolent Shrine cuts again \((\d+) left\)\.$/, 'อารามคำสาปฟันซ้ำ (เหลืออีก $1 ครั้ง)'],
   [/^(.+) adapts: \+(\d+)\/\+(\d+) and Divine Shield\.$/, '$1 ปรับตัว: รับ +$2/+$3 และโล่ศักดิ์สิทธิ์'], [/^(.+) copies a spell\.$/, '$1 ก๊อปปี้เวท 1 ใบ'], [/^(.+) copies (.+)\.$/, '$1 ก๊อปปี้ $2'], [/^(.+) is transfigured\.$/, '$1 ถูกแปลงร่าง'],
   [/^(.+) gains (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ได้รับความทรงจำ $2 ($3/$4)'], [/^(.+) spends (\d+) Memory \((\d+)\/(\d+)\)\.$/, '$1 ใช้ความทรงจำ $2 ($3/$4)'],
-  [/^(.+) predicts the top (\d+) cards?\.$/, '$1 มองอนาคตการ์ด $2 ใบบนสุด'], [/^(.+) remembers: draws the chosen card and takes 1 damage\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือกและรับดาเมจ 1'], [/^(.+) remembers: draws the chosen card\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือก'],
+  [/^(.+) deflects (.+)\.$/, '$1 ปัด $2 ทิ้ง'], [/^(.+) predicts the top (\d+) cards?\.$/, '$1 มองอนาคตการ์ด $2 ใบบนสุด'], [/^(.+) remembers: draws the chosen card and takes 1 damage\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือกและรับดาเมจ 1'], [/^(.+) remembers: draws the chosen card\.$/, '$1 ย้อนความทรงจำ: จั่วใบที่เลือก'],
   [/^(.+) gives (\d+) card\(s\) in hand \+(\d+)\/\+(\d+)\.$/, '$1 เพิ่ม +$3/+$4 ให้การ์ดบนมือ $2 ใบ'],
   [/^(.+) reveals (.+) in (.+)'s hand\.$/, '$1 เปิดเผย $2 บนมือของ $3'], [/^(.+) is erased from the timeline\.$/, '$1 ถูกลบออกจากเส้นเวลา'], [/^(.+) equips (.+)!$/, '$1 สวม $2!']
 ];

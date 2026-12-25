@@ -162,6 +162,13 @@ await start(); for (const [name, want, o] of [['a hit of 8', 1, { atk: 8 }], ['a
     return { signs, seen: [...seen].join(), hp: w.hp, me: m.hp, spent: !!document.querySelector('#board-1 .mi-block.spent') }; });
   check('Block 2 and Thorns 1 are shown when they work', r.signs === '2,1' && r.seen === 'Block −2,Thorns 1' && r.hp === 28 && r.me === 15 && r.spent, r); }
 
+// 13d. Dodge, Parry and Deflect: each says what happened, its sign is gone afterwards, and Parry's answer lands on the attacker
+for (const [k, says, me] of [['dodge', 'DODGE!', 20], ['parry', 'PARRY!', 16], ['deflect', 'DEFLECT!', 20]]) { const r = await page.evaluate(async (k) => { const T = __T, g = T.g, S = T.S; g.active = 0; T.st.busy = false; g.players[0].board = []; g.players[1].board = []; g.players[1].secrets = []; g.players[0].mana = g.players[0].maxMana = 10; const w = Q.put(1, 'neu_medusa', { atk: 0, hp: 20, [k]: true }), m = Q.put(0, 'neu_ghoul', { atk: 4, hp: 20 });
+    document.querySelectorAll('#fx .float').forEach((e) => e.remove()); T.render(); T.st.snap = S.snapshot(g); g.events.length = 0; const sign = !!document.querySelector(`#board-1 .mi-${k}`), seen = new Set(); if (k === 'deflect') Q.play('mg_cold_bolt', Q.ref(w)); else { T.E.attack(g, 0, Q.ref(m), Q.ref(w)); T.afterAction(); }
+    const t0 = performance.now(); await new Promise((r) => setTimeout(r, 100)); while (T.st.pendingFx && performance.now() - t0 < 12000) { document.querySelectorAll('#fx .float.tag').forEach((e) => seen.add(e.textContent)); await new Promise((r) => setTimeout(r, 30)); } await new Promise((r) => setTimeout(r, 300));
+    return { sign, seen: [...seen].join(), hp: w.hp, me: m.hp, gone: !document.querySelector(`#board-1 .mi-${k}`) && !document.querySelector('.impact-frame') }; }, k);
+  check(`${k}: shown on the board, once`, r.sign && r.seen === says && r.hp === 20 && r.me === me && r.gone, r); }
+
 // 14. a slow line that loses the first request of every picture: the VS screen waits, and the board opens complete
 { const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }), p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); await p.goto(URL); await p.waitForSelector('#bDuel');
   await p.click('#bDuel'); await p.waitForTimeout(600); await p.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await p.waitForTimeout(200);

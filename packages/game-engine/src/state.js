@@ -98,7 +98,7 @@ export function makeMinion(g, id, side) {
     durability: loc ? d.durability || 3 : 0, cooldown: 0,
     atk: loc ? 0 : d.atk, hp: loc ? d.durability || 3 : d.hp, maxHp: loc ? d.durability || 3 : d.hp,
     taunt: !!d.taunt, shield: !!d.shield, charge: !!d.charge, rush: !!d.rush, lifesteal: !!d.lifesteal,
-    cleave: !!d.cleave, thorns: d.thorns || 0, block: d.block || 0, blockTurn: 0, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
+    cleave: !!d.cleave, thorns: d.thorns || 0, block: d.block || 0, blockTurn: 0, dodge: !!d.dodge, parry: !!d.parry, deflect: !!d.deflect, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
     spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker, reborn: !!d.reborn, elusive: !!d.elusive, overheal: d.overheal || null,
     frozen: false, frozenTurn: 0, attackedTurn: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
     ...(d.titan ? { titan: true, titanUsed: 0, titanTurn: -1 } : {}), // three skills, one per turn; titanUsed = bits of the skills already used

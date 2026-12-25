@@ -91,7 +91,7 @@ test('Gojo: the minions do what they say', () => {
   foe = put(g, 1, { hp: 20 }); full(g); cast(g, 'jjk_nanami', M(foe)); assert.equal(foe.hp, 15); full(g); cast(g, 'jjk_nanami', M(foe)); assert.equal(foe.hp, 12);
   g = game(); foe = put(g, 1, { atk: 1, hp: 7, maxHp: 7 }); cast(g, 'jjk_todo', M(foe)); assert.deepEqual([foe.atk, foe.hp, foe.maxHp], [7, 1, 1]); assert.deepEqual([g.players[0].board[0].atk, g.players[0].board[0].hp], [6, 7]);
   g = game(); foe = put(g, 1, { taunt: true }); cast(g, 'jjk_inumaki', M(foe)); assert.deepEqual([foe.frozen, foe.taunt, g.players[0].hp], [true, false, 29]); E.endTurn(g); assert.equal(foe.taunt, false); E.endTurn(g); assert.equal(foe.taunt, true);
-  g = game(); cast(g, 'jjk_gojo_awakened'); assert.deepEqual(g.players[0].hand.map((c) => c.id), ['jjk_blue', 'jjk_red']); assert.equal(g.players[0].board[0].shield, true); assert.equal(E.spellBonus(g, 0), 2);
+  g = game(); cast(g, 'jjk_gojo_awakened'); assert.deepEqual(g.players[0].hand.map((c) => c.id), ['jjk_blue', 'jjk_red']); assert.equal(g.players[0].board[0].deflect, true); assert.equal(E.spellBonus(g, 0), 2);
   g = game(); cast(g, 'jjk_yuta'); const c = g.players[0].hand[0]; assert.equal(CARDS[c.id].cardClass, 'curseking'); assert.equal(CARDS[c.id].type, 'spell'); assert.equal(costOf(g, 0, c.id) - E.effectiveCost(g, 0, c), Math.min(2, CARDS[c.id].cost));
   g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: 'limitless', hero1: 'boss_eddga', seed: 3 }); g.players[0].hand = []; full(g); cast(g, 'jjk_yuta'); assert.equal(CARDS[g.players[0].hand[0].id].type, 'spell', 'an MVP boss has no class: its deck is copied from');
 });

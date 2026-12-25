@@ -204,7 +204,7 @@ test('Finishers: Emilia, True Plan, Satella + Return by Death, Reinhard at 3 vs 
   g4.players[0].hp = 12; g4.players[0].mana = 10; E.playCard(g4, 0, g4.players[0].hand.indexOf(rbd), null); assert.equal(g4.players[0].hp, 30);
   // Reinhard
   const g5 = setup(); g5.players[0].totalMemorySpent = 3; play(g5, 'rz_reinhard'); assert.equal(g5.players[0].weapon, null);
-  const r5 = g5.players[0].board[0]; assert.ok(r5.shield && r5.rush);
+  const r5 = g5.players[0].board[0]; assert.ok(r5.parry && r5.rush);
   const g6 = setup(); g6.players[0].totalMemorySpent = 4; play(g6, 'rz_reinhard'); assert.equal(g6.players[0].weapon.id, 'rz_wpn_reid');
   assert.deepEqual([g6.players[0].weapon.atk, g6.players[0].weapon.durability], [5, 2]);
   const big = put(g6, 1, 'rz_satella'); E.attack(g6, 0, hero(0), ref(big)); assert.equal(g6.players[0].hp, 30, 'Immune while attacking'); assert.equal(big.hp, 2);

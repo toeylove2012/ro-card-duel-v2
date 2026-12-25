@@ -12,6 +12,10 @@ import { MAX_BOARD, elementOf, emit, note, tally, withSource, pick, foe, R, MR, 
 function heroElem(g, side) { return g.heroes[g.players[side].heroId].elem || null; }
 export function dealDamage(g, ref, amt, srcSide, opts = {}) {
   if (amt <= 0) return 0;
+  if (opts.strike && ref.kind === 'minion') { // Dodge / Parry: the whole blow misses, once; Parry's answer is given by the attack itself (actions.js)
+    const f = findMinion(g, ref.uid), k = f && (f.m.dodge ? 'dodge' : f.m.parry ? 'parry' : null);
+    if (k) { f.m[k] = false; emit(g, k, { uid: ref.uid, side: f.side }); tally(g, ref, 0); return 0; }
+  }
   let weak = false, adv = null; // adv: why the hit is bigger { ae beats te, damage before the bonus }
   const ae = opts.elem || null;
   if (ae && ELEMENT_ADVANTAGE[ae]) {
@@ -64,7 +68,7 @@ export function silenceMinion(g, ref) {
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
   if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
-  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
+  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, dodge: false, parry: false, deflect: false, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
   if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
 }

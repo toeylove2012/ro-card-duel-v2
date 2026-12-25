@@ -205,8 +205,29 @@ test('Thorns X: hurts a minion and a Hero with a weapon that attack it, after th
   arm(); assert.ok(E.attack(g, 0, { kind: 'hero', side: 0 }, ref(bush))); assert.equal(g.players[0].hp, 25); arm({ immuneAttack: true }); E.attack(g, 0, { kind: 'hero', side: 0 }, ref(bush)); assert.equal(g.players[0].hp, 30);
   const weak = put(g, 0, { atk: 1, hp: 2 }); g.events.length = 0; swing(g, weak, ref(bush)); assert.ok(!g.events.some((e) => e.type === 'thorns'));
 });
-test('the cards with Block and Thorns print what they do, and keyword names match in both languages', async () => {
+test('Dodge and Parry: the first attack misses, once; Parry gives the attacker its own blow instead of the usual answer; spells go through', () => {
+  const g = setup(), d = put(g, 1, { atk: 2, hp: 9, dodge: true }), m = [put(g, 0, { atk: 4, hp: 9, poison: true }), put(g, 0, { atk: 4, hp: 9 })];
+  dealDamage(g, ref(d), 1, 0, {}); assert.ok(d.dodge && d.hp === 8); swing(g, m[0], ref(d)); assert.deepEqual([d.hp, d.dodge, m[0].hp], [8, false, 7]); swing(g, m[1], ref(d)); assert.equal(d.hp, 4);
+  const p = put(g, 1, { atk: 1, hp: 9, parry: true, thorns: 1, shield: true }), big = put(g, 0, { atk: 5, hp: 9 }), next = put(g, 0, { atk: 2, hp: 9 });
+  const seen = E.previewAction(g, 0, { type: 'attack', from: ref(big), target: ref(p) }).hp; assert.deepEqual(seen.map((x) => [x.ref.uid, x.hp]), [[big.uid, 3]]); // told before the blow: 5 back and 1 of Thorns
+  swing(g, big, ref(p)); assert.deepEqual([p.hp, p.parry, p.shield, big.hp], [9, false, true, 3]); swing(g, next, ref(p)); assert.deepEqual([p.shield, next.hp], [false, 7]);
+  const q = put(g, 1, { atk: 0, hp: 9, parry: true, dodge: true }); Object.assign(g.players[0], { weapon: { name: 'Blade', id: 'wpn_claymore', atk: 3, durability: 4 }, heroAttacks: 2, hp: 30, armor: 0 });
+  E.attack(g, 0, hero(0), ref(q)); assert.deepEqual([q.dodge, q.parry, g.players[0].hp], [false, true, 30]); E.attack(g, 0, hero(0), ref(q)); assert.deepEqual([q.parry, q.hp, g.players[0].hp], [false, 9, 27]);
+  const own = put(g, 0, { atk: 2, hp: 9, parry: true }), foe = put(g, 1, { atk: 3, hp: 9 }); swing(g, own, ref(foe)); assert.ok(own.parry && own.hp === 6); // striking first is not being attacked
+  silenceMinion(g, ref(own)); assert.ok(!own.parry && !own.dodge && !own.deflect);
+});
+test('Deflect: cancels the first enemy Spell or Hero Power aimed at it; not a friendly one, not one that hits everybody, not an Arrival', () => {
+  const g = setup({ me: 'magician' }), m = put(g, 1, { atk: 1, hp: 20, deflect: true }), mine = put(g, 0, { atk: 1, hp: 20, deflect: true });
+  play(g, 'mg_fire_ball'); assert.ok(m.deflect && m.hp < 20); const hp = m.hp, mana = g.players[0].mana; g.events.length = 0;
+  assert.ok(play(g, 'mg_cold_bolt', ref(m)) === true); assert.deepEqual([m.hp, m.deflect, m.frozen], [hp, false, false]); assert.ok(types(g).includes('deflect') && g.players[0].mana < mana);
+  g.players[0].mana = 10; play(g, 'mg_cold_bolt', ref(m)); assert.ok(m.hp < hp && m.frozen);
+  m.deflect = true; const h2 = m.hp; g.players[0].mana = 10; assert.ok(E.usePower(g, 0, ref(m))); assert.deepEqual([m.hp, m.deflect, g.players[0].powerUsed], [h2, false, true]);
+  g.players[0].mana = 10; play(g, 'sw_provoke', ref(mine)); assert.ok(mine.deflect && mine.atk === 3);
+  m.deflect = true; g.players[0].mana = 10; play(g, 'rz_puck', ref(m)); assert.ok(m.deflect);
+});
+test('the cards with the guard keywords print what they do, and keyword names match in both languages', async () => {
   const { thCardText, setLangRaw } = await import(new URL('../../../apps/web-client/src/classic/i18n_data.js', import.meta.url)); setLangRaw('th');
   for (const [id, d] of Object.entries(CARDS)) for (const [k, en, th] of [['block', 'Block', 'บล็อก'], ['thorns', 'Thorns', 'หนาม']]) { const n = d[k] || (k === 'thorns' && d.effect && d.effect.grantThorns); assert.equal(!!n, new RegExp(`<b>${en} \\d`).test(d.text || ''), id); if (n) { assert.ok(d.text.includes(`<b>${en} ${n}</b>`), id); const t = d.textTH || thCardText(d.text); assert.ok(t.includes(`<b>${th} ${n}</b>`), `${id}: ${t}`); } }
-  setLangRaw('en');   assert.ok(!Object.values(CARDS).some((d) => /<b>Counter \d/.test(d.text || '')));
+  setLangRaw('en');   for (const [id, d] of Object.entries(CARDS)) if (d.type === 'minion') for (const [k, en] of [['dodge', 'Dodge'], ['parry', 'Parry'], ['deflect', 'Deflect'], ['elusive', 'Elusive']]) assert.equal(!!d[k], (d.text || '').includes(`<b>${en}</b>`), `${id} ${k}`);
+  assert.ok(!Object.values(CARDS).some((d) => /<b>Counter \d/.test(d.text || '')));
 });

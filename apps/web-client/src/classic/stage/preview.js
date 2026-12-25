@@ -12,7 +12,7 @@ export function mountPreview(X) {
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
-  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
+  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'dodge', 'parry', 'deflect', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
   // one extractor for hand + board: printed keywords, then the minion's current state on top
   function minionKeywords(m, d) {
     const out = new Set(m.silenced ? [] : cardKeywords(d));
