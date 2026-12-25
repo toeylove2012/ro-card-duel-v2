@@ -56,6 +56,10 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - A "no" is never silent: `S.refuse(el, text, point)` shakes the thing, says why (EN + TH from `why.js`) and lights up the Mana or the Taunt minions. A new rule that forbids something needs its reason in `why.js`.
 - Pace: a player's action ends with its last blow; the breath between actions is only the enemy's and AUTO's (`S.acted` in turns.js). `banner()` stops waiting after 480 ms and fades over what follows.
 
+- Dragging: `S.playLine` ('on' / 'in' / 'back') shows the line at `PLAY_Y` that a card without a target has to cross. The click that ends a drag is ignored until the next press (`st.noClick`), no timers.
+- Touch: a tap on an enemy minion opens its preview at once (unless a target is being chosen), holding anything does after 290 ms.
+- Sound off silences the music too (`hush` in sound.js): it stops where it is and goes on from there. No sound may have a `null` stand-in.
+
 ## 2bd. Blows on the picture (`stage/impact.js`, `stage/numbers.js`)
 - One director: `X.strikeFrame(p, amt)` (6-7 light, 8+ heavy), `impactFrame` (a named beat), `crackFrame` (armour, Divine Shield, the lethal blow). Within 180 ms only a higher tier may follow. Never call two for one blow.
 - No CSS `filter` on `#stage` or `#shaker` (tested): `#plate` (sheets that blend with the board, `display:contents` so that they can; a phone gets the dark one alone) and `#veil` (long scenes) do it with opacity.

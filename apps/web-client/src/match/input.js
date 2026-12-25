@@ -10,6 +10,7 @@ const EMOTES = ['Greetings, adventurer!', 'Well played!', 'Thanks!', 'Oops...', 
 const EMOTES_AI = ['Hmph.', 'Nice try!', '/swt', 'Good game!'];
 
 const isSpell = (g, i) => g.cards[g.players[0].hand[i].id].type === 'spell'; // an Elusive minion is no target for it
+const PLAY_Y = 640; // stage units: a card let go above this line is played
 export function mountInput(M) {
   const { g, st, S, E, cards, opts } = M;
   const render = () => M.render(), afterAction = () => M.afterAction();
@@ -90,8 +91,10 @@ export function mountInput(M) {
   // one finger at a time: while a card / attack is being dragged, other fingers neither move nor drop it, nor start a second drag
   let held = null; const other = (ev) => held !== null && held !== ev.pointerId && !ev.isPrimary;
   let lastPtr = 'mouse'; S.root.addEventListener('pointerdown', (ev) => { lastPtr = ev.pointerType || 'mouse'; }, true);
+  // the click that ends a drag is not a click: it is forgotten at the next press, however late the browser sends it
+  S.root.addEventListener('pointerdown', () => { st.noClick = false; }, true);
   S.root.addEventListener('click', (ev) => {
-    if (st.noClick || (S.noClickUntil || 0) > Date.now()) return;
+    if ((st.noClick && ev.isTrusted && ev.detail) || (S.noClickUntil || 0) > Date.now()) return;
     const t = ev.target, c = (s) => t.closest(s);
     let el;
     // Hearthstone hand: a click on the docked hand opens it; any click outside the open hand folds it back
@@ -172,7 +175,7 @@ export function mountInput(M) {
     const ref = refUnder(cx, cy), ok = !!(ref && isT(ref));
     S.arrow.valid(ok);
     const key = ok ? `${m.type}|${ref.kind}${ref.side}${ref.uid || ''}` : '';
-    if (key === aimKey) return; aimKey = key;
+    if (key === aimKey) return; aimKey = key; if (ok) SFX.lock();
     const pv = ok ? E.previewAction(g, 0, modeAction(m, ref)) : { dies: [], weak: [] };
     S.lethal(pv.dies); S.elemBadges(pv.adv, m.type === 'attack' ? m.from : null); S.hpPreview(pv.hp);
   }
@@ -194,7 +197,7 @@ export function mountInput(M) {
     // Mouse on a desktop layout keeps click-to-select and drag-to-play.
     const touchUI = ev.pointerType !== 'mouse' || !!(S.isCompact && S.isCompact());
     const canAct = !locked();
-    let idx = +cardEl.dataset.hand; const x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
+    let idx = +cardEl.dataset.hand; const x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false, crossed = false;
     if (touchUI && !S.handOpen()) {
       const upD = (e) => { if (e.pointerId !== ev.pointerId) return; window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
       window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
@@ -225,7 +228,7 @@ export function mountInput(M) {
       if (!canAct) return;
       if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
       if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
-      if (!moved) { moved = true; cancel(); S.setHandOpen(false); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
+      if (!moved) { moved = true; cancel(); S.setHandOpen(false); SFX.pick(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
         if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
       }
       const p = stageXY(e.clientX, e.clientY);
@@ -237,6 +240,8 @@ export function mountInput(M) {
       if (aiming) { aim(e.clientX, e.clientY); return; }
       const of = canForge && inForge(p);
       if (of !== overForge) { overForge = of; if (fdz) fdz.classList.toggle('hot', of); S.$('#board-0').classList.toggle('dropzone', !of); }
+      // the line it has to cross: past it the card is played, back over it it goes home
+      const over = p.y <= PLAY_Y && !of; if (!tgts.length || !E.canPlay(g, 0, idx)) { S.playLine(E.canPlay(g, 0, idx) && !of ? (over ? 'in' : crossed ? 'back' : 'on') : ''); if (over) crossed = true; ghost.classList.toggle('back', crossed && !over && !of); }
       ghost.style.transform = `translate3d(${p.x - 69}px,${p.y - 97}px,0) scale(${of ? 0.7 : 1.15}) rotate(${of ? -10 : -3}deg)`;
     };
     const up = (e) => {
@@ -248,14 +253,14 @@ export function mountInput(M) {
         if (!moved) { if (e.type === 'pointerup') S.peekAt(x0, y0); return; } // a tap only peeks (the peek stays until you tap elsewhere)
       } else if (peeking) S.peekOff();
       if (!moved) return;
-      ghost && ghost.remove(); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
-      st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+      ghost && ghost.remove(); S.playLine(''); cardEl.style.opacity = ''; S.$('#board-0').classList.remove('dropzone'); forgeOff();
+      st.noClick = true;
       if (aiming) { st.aimHold = false; const ref = refUnder(e.clientX, e.clientY); if (e.type !== 'pointercancel' && st.mode && ref && isT(ref)) return onBoard(ref); if (e.type !== 'pointercancel' && st.mode && ref) refuse(elRef(ref), whyTarget(E, g, st.mode, ref)); cancel(); return render(); }
       if (e.type === 'pointercancel') return render();
       if (peekMode && e.clientY - y0 > -PICKUP) return render(); // let go back down by the hand: cancelled
       const p = stageXY(e.clientX, e.clientY);
       if (canForge && inForge(p)) { cancel(); M.forge.openForge(inst); return; } // open the RO Forge window
-      if (p.y > 640) return render();
+      if (p.y > PLAY_Y) return render();
       S.dropAt = { x: p.x, y: p.y, t: performance.now() };
       const under = refUnder(e.clientX, e.clientY);
       onHand(idx);
@@ -294,7 +299,7 @@ export function mountInput(M) {
       st.cancelledAim = false;
       if (!moved) return; // a plain tap/click
       st.aimHold = false; st.powerHold = false; S.$('#board-0').classList.remove('dropzone');
-      st.noClick = true; setTimeout(() => { st.noClick = false; }, 60);
+      st.noClick = true;
       if (e.type === 'pointercancel') { cancel(); return render(); }
       if (kind === 'power' && !pw.target) {
         const p = stageXY(e.clientX, e.clientY);

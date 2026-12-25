@@ -210,3 +210,23 @@ test('the cast bar belongs to Ragnarok spells that are not instant', async () =>
   for (const [id, s] of Object.entries(CAST)) assert.ok(D.CARDS[id] && D.CARDS[id].type === 'spell' && s > 0 && !/^(jjk|sk|sl|rz)_/.test(id), id);
   for (const id of ['th_sonic_b', 'ar_arr_show', 'sw_magnum', 'mc_mammon', 'sig_lex_aeterna']) assert.ok(!CAST[id], id);
 });
+
+test('Sound off silences the music too, at once, and it goes on from the same place; the built-in tune is written ahead into the audio clock', async () => {
+  const notes = [], played = [], param = (v = 1) => ({ value: v, log: [], setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime(x) { this.log.push(x); this.value = x; } });
+  const node = (x = {}) => Object.assign({ connect: (n) => n, disconnect() {}, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }, x);
+  class AC { constructor() { this.currentTime = 10; this.state = 'running'; this.destination = node(); this.sampleRate = 44100; } createGain() { return node(); } createDynamicsCompressor() { return node(); } createWaveShaper() { return node(); } createBiquadFilter() { return node(); } createMediaElementSource() { return node(); }
+    createOscillator() { return node({ start: (t) => notes.push(t), stop() {} }); } }
+  const keep = { AudioContext: globalThis.AudioContext, Audio: globalThis.Audio, document: globalThis.document }; globalThis.AudioContext = AC; globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  globalThis.Audio = class { constructor() { this.paused = true; this.currentTime = 0; this.readyState = 4; played.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } removeAttribute() {} load() {} };
+  try {
+    const S = await import(new URL('src/match/sound.js', client)), ac = S.audioCtx(), music = S.out(ac).music.gain; if (S.isMuted()) S.toggleMuted();
+    S.setTheme(['archer', 'thief'], (u) => u, [1, 1]); assert.equal(S.bgmPlay(true), true); const song = played[0]; assert.equal(song.paused, false); song.currentTime = 33;
+    S.toggleMuted(); assert.equal(song.paused, true, 'the song stops'); assert.equal(music.value, 0); S.toggleMuted(); assert.equal(song.paused, false); assert.equal(song.currentTime, 33, 'it goes on where it was'); assert.equal(music.value, 1); S.bgmPlay(false);
+    S.setTheme([]); assert.equal(S.bgmPlay(true), true); assert.ok(notes.length >= 2 && Math.min(...notes) >= 10.04 && Math.max(...notes) > 10.4, 'ahead of the clock'); S.toggleMuted(); const n = notes.length; ac.currentTime = 14; await new Promise((r) => setTimeout(r, 450)); assert.equal(notes.length, n, 'silent while muted');
+    S.toggleMuted(); assert.ok(notes.length > n && notes.at(-1) >= 14); S.bgmPlay(false);
+    S.toggleMuted(); assert.equal(S.bgmPlay(true), false, 'muted: nothing is streamed'); const m = notes.length; assert.equal(S.bgmNow(), null); S.toggleMuted(); assert.ok(notes.length > m, 'Sound on: the music the match asked for begins'); S.bgmPlay(false);
+  } finally { Object.assign(globalThis, keep); }
+});
+test('no sound the game asks for is silent while the recordings load', () => {
+  const s = fs.readFileSync(new URL('src/match/sound.js', client), 'utf8'); assert.doesNotMatch(s, /or\('[a-z_]+', null/); for (const k of ['error', 'pick', 'lock']) assert.match(s, new RegExp(`\\b${k}: \\(`)); assert.doesNotMatch(s, /setInterval/);
+});

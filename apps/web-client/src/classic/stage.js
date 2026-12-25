@@ -545,6 +545,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const glow = (e, n) => { if (e && e.animate) e.animate([{ filter: 'none' }, { filter: 'brightness(1.7) drop-shadow(0 0 12px #ffe08a)', offset: 0.3 }, { filter: 'none' }], { duration: 420, iterations: n }); };
     if (point === 'mana') { glow($('#mana-0'), 2); glow($('#hudMana'), 2); } if (point === 'taunt') stage.querySelectorAll('#board-1 .minion.taunt').forEach((e) => glow(e, 2));
   }
+  // state: '' hidden · on: carry it over the line · in: let go and it is played · back: let go and it returns to the hand
+  function playLine(state) { const e = $('#playLine'); if (e.className === state) return; e.className = state; e.firstChild.textContent = state === 'in' ? U('Release to play', 'ปล่อยเพื่อเล่น') : state === 'back' ? U('Release to put back', 'ปล่อยเพื่อเก็บคืน') : ''; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
   function reveal(id) {
     const d = cards[id]; if (!d) return; const r = $('#reveal');
@@ -721,5 +723,5 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- teardown ----------
   function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
-  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, floatText, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
+  return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, floatText, playLine, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

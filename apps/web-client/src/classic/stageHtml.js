@@ -78,6 +78,7 @@ export const STAGE_INNER = `  <div id="shaker">
   <div id="veil" aria-hidden="true"></div>
   <div id="fx"></div>
   <div id="drawLayer"></div>
+  <div id="playLine" aria-hidden="true"><b></b></div>
   <div id="dragLayer"></div>
   <div id="preview"></div>
   <div id="deckTip"></div>

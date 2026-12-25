@@ -2335,3 +2335,17 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .minion>.elem-pip{top:-14px}#clsRoot.compact .minion .m-icons:not(.n2){bottom:-5px}
 #clsRoot.compact .minion .badge,#clsRoot.compact .minion .m-bleed{scale:1.1}#clsRoot.compact .board:has(>.minion:nth-child(6)) .minion :is(.badge,.m-bleed){scale:1}
 #clsRoot.compact .board:has(>.minion:nth-child(6)) .minion .badge.atk{left:3px}#clsRoot.compact .board:has(>.minion:nth-child(6)) .minion :is(.badge.hp,.m-bleed){right:3px}
+/* ---------- a card in the hand of the player: the line it has to cross ---------- */
+#playLine{position:absolute;left:300px;right:300px;top:632px;height:16px;z-index:390;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(closest-side,#ffe9a8cc,#ffcf5a44 55%,transparent);display:flex;justify-content:center}
+#playLine.on{opacity:.55}#playLine.in{opacity:1;background:radial-gradient(closest-side,#d6ffd0,#5dff6a55 55%,transparent)}#playLine.back{opacity:.8;background:radial-gradient(closest-side,#ffd0c0cc,#ff8a5a44 55%,transparent)}
+#playLine b{position:absolute;top:20px;padding:3px 14px;border-radius:9px;background:#0b0f18d9;border:1px solid #e8c47666;font:700 17px/1.3 system-ui,'Noto Sans Thai',sans-serif;color:#fff2cf;white-space:nowrap}#playLine b:empty{display:none}#clsRoot.compact #playLine b{font-size:28px}
+#dragGhost.back{opacity:.6!important}
+/* ---------- the table's own fittings in the metal of the painted minion kit: a lit upper edge, a dark lower one, a groove ---------- */
+#clsRoot{--rim:linear-gradient(180deg,#fff3c4 0%,#e9c069 18%,#a87427 52%,#6b4414 78%,#d9a94f 100%)}
+.hero:not(.golden-hero):not(.tier-2):not(.tier-3):not(.targetable):not(.weapon-ready):not(.enraged) .hero-frame{border-color:#f0cf82 #b98634 #7a5019 #b98634;box-shadow:0 0 0 1.5px #1d1106,0 0 0 4.5px #8d6021,0 0 0 5.5px #f1cf85aa,0 0 0 7px #1d1106,0 12px 24px #000d,inset 0 3px 5px #0009}
+.hero-frame::after{box-shadow:inset 0 0 18px #0007,inset 0 2px 0 #fff3,inset 0 -3px 6px #0008}
+.hero-name{border:0;height:26px;line-height:26px;padding:0 12px;border-radius:7px;background:linear-gradient(180deg,#4a321a,#2a1a0a 55%,#1a0f05) padding-box,var(--rim) border-box;border:2px solid transparent;box-shadow:0 0 0 1px #160c04,0 4px 8px #000b,inset 0 1px 0 #ffe9b440,inset 0 -2px 3px #0008;color:#fff0c9;text-shadow:0 1px 2px #000}
+.power:not(.golden-power):not(.usable):not(.selected):not(.holding) .pw-face{border-color:#dcbd83 #9d7a43 #5e4320 #9d7a43;box-shadow:0 0 0 1.5px #1b1006,0 0 0 3.5px #6d4d22,0 0 0 4.5px #e2c07e88,0 6px 14px #000d,inset 0 0 16px #000a,inset 0 2px 3px #0009}
+.power.usable:not(.golden-power) .pw-face{border-color:#d4ffcb #55dc5a #1d7a29 #55dc5a}
+#mana-0{border-radius:14px;border:2px solid transparent;background:linear-gradient(180deg,#1b3552,#0d1c2e 55%,#081321) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #0a0f16,0 8px 18px #000b,inset 0 1px 0 #a9dcff44,inset 0 -3px 6px #0009}
+#mana-0 .gem.full polygon{fill:#46b6ff;stroke:#f1fbff}#mana-0 .gem.full{filter:drop-shadow(0 1px 0 #06213c) drop-shadow(0 0 4px #3ba6ff77)}#mana-0 .gem.empty{opacity:.8}

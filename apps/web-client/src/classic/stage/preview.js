@@ -202,16 +202,16 @@ export function mountPreview(X) {
   });
   stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hidePreview(); }); // a lifted finger also 'leaves'
   stage.addEventListener('pointerdown', (e) => {
-    hidePreview(); clearTimeout(pvTouchT);
+    const was = V.pvEl; hidePreview(); clearTimeout(pvTouchT);
     if (e.pointerType === 'mouse') return;
     const el = e.target.closest(PV_SEL); if (!el) return;
     const x0 = e.clientX, y0 = e.clientY;
-    let shown = false;
+    let shown = false, moved = false; const enemy = el.matches('#board-1 .minion') && !(V.lastSt && V.lastSt.mode); // a tap on an enemy is a question, unless you are choosing a target
     const stop = () => { clearTimeout(pvTouchT); window.removeEventListener('pointermove', mv); };
-    const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) stop(); };
+    const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 14) { moved = true; stop(); } };
     window.addEventListener('pointermove', mv);
-    window.addEventListener('pointerup', () => { stop(); if (shown) { S.noClickUntil = Date.now() + 350; if (!V.COMPACT_ON) setTimeout(hidePreview, 1400); } }, { once: true }); // phones: stays until the next tap
-    pvTouchT = setTimeout(() => { shown = true; showPreview(el); }, 450); // long-press on touch = inspect, not play
+    window.addEventListener('pointerup', () => { stop(); if (!shown && !moved && enemy && was !== el && el.isConnected && !(V.lastSt && V.lastSt.mode)) { showPreview(el); if (!V.COMPACT_ON) setTimeout(() => { if (V.pvEl === el) hidePreview(); }, 3200); return; } if (shown) { S.noClickUntil = Date.now() + 350; if (!V.COMPACT_ON) setTimeout(hidePreview, 1400); } }, { once: true }); // phones: stays until the next tap
+    pvTouchT = setTimeout(() => { shown = true; showPreview(el); }, 290); // long-press on touch = inspect, not play
   });
 
   return { cardBox, sideCards, previewContent, hidePreview };

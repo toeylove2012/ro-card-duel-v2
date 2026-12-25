@@ -14,34 +14,42 @@ export function out(ac) {
   // the limiter needs 2 ms to react, and a layered blow is over the top before that: a soft clipper rounds those peaks off (straight up to 0.8, never past 1)
   const pre = ac.createGain(), clip = ac.createWaveShaper(), N = 2049, c = new Float32Array(N); pre.gain.value = 0.5; // the curve covers -2 .. 2
   for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); c[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); }
-  clip.curve = c; n.connect(pre); pre.connect(clip); clip.connect(ac.destination); n.music = pre; OUT.set(ac, n); return n; // music joins behind the limiter: a loud song must not press the blows down, nor they the song
+  clip.curve = c; n.connect(pre); pre.connect(clip); clip.connect(ac.destination); n.music = ac.createGain(); n.music.gain.value = MUTED ? 0 : 1; n.music.connect(pre); OUT.set(ac, n); return n; // music joins behind the limiter: a loud song must not press the blows down, nor they the song
 }
 export const primeAudio = () => loadSamples(audioCtx()); // starts loading the recorded sounds (match, pack opening)
 const flag = (key) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 const keep = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch {} };
 let MUTED = flag('ro_duel_mute_v2'), BGM_ON = flag('ro_duel_bgm_v2');
 export const isMuted = () => MUTED;
-export function toggleMuted() { MUTED = !MUTED; keep('ro_duel_mute_v2', MUTED); return MUTED; }
+export function toggleMuted() { MUTED = !MUTED; keep('ro_duel_mute_v2', MUTED); hush(); return MUTED; }
+// Sound off = nothing is heard, the music included; it waits where it is and goes on from there
+function hush() {
+  if (AC && OUT.has(AC)) { const g = out(AC).music.gain; g.cancelScheduledValues(AC.currentTime); g.setTargetAtTime(MUTED ? 0 : 1, AC.currentTime, 0.015); }
+  if (BGM && BGM.theme) BGM.theme.hold(MUTED); else if (BGM) { clearTimeout(BGM.t); if (!MUTED) BGM.play(); } else if (WANT && !MUTED) bgmPlay(true);
+}
 export const isBgmOn = () => BGM_ON;
 export function toggleBgm() { BGM_ON = !BGM_ON; keep('ro_duel_bgm_v2', BGM_ON); bgmPlay(BGM_ON); return BGM_ON; }
 
 // Procedural fantasy BGM (WebAudio): slow pad + arpeggio loop.
-let BGM = null, THEME = null;
+let BGM = null, THEME = null, WANT = false; // WANT: a match asked for music (it may be muted right now)
 // before bgmPlay; [] = none. heroIds: the 1st jobs of both, jobs: which job each has now (1, 2, 3)
 export const setTheme = (heroIds, url, jobs = []) => { const t = themeOf(heroIds), side = heroIds.findIndex((id) => t && themeOf([id]) === t); THEME = t && { ...partOf(t, jobs[side] || 1), url: url(t.src), song: t, side, job: jobs[side] || 1 }; };
 export const themeJob = (side, job) => { if (!THEME || !THEME.jobs || side !== THEME.side || job === THEME.job) return; THEME = { ...THEME, ...partOf(THEME.song, job), job }; if (BGM && BGM.theme) BGM.theme.turn(THEME); }; // a job change
 export const bgmNow = () => BGM && BGM.theme;
+const BEAT = 0.45, AHEAD = 0.7; // seconds
 export function bgmPlay(on) {
-  if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); listenSounds(null); BGM = null; } else if (BGM) { clearInterval(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
-  if (BGM) return true;
+  WANT = !!on;
+  if (!on) { if (BGM && BGM.theme) { BGM.theme.stop(); listenSounds(null); BGM = null; } else if (BGM) { clearTimeout(BGM.t); BGM.g.gain.linearRampToValueAtTime(0, BGM.ac.currentTime + 0.4); const b = BGM; setTimeout(() => { try { b.g.disconnect(); } catch {} }, 600); BGM = null; } return false; }
+  if (BGM) return true; if (MUTED) return false; // nothing is streamed that nobody hears; hush() starts it
   try {
     const ac = audioCtx(); if (!ac) return false; if (THEME) { BGM = { ac, theme: playTheme(THEME, ac, out(ac).music, THEME.url, THEME.job > 1) }; listenSounds(BGM.theme.duck); return true; }
-    const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac));
+    const g = ac.createGain(); g.gain.value = 0.05; g.connect(out(ac).music);
     const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
-    let step = 0;
-    const note = (f, d, type, vol) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0.0001, ac.currentTime); e.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(e); e.connect(g); o.start(); o.stop(ac.currentTime + d + 0.05); };
-    const tick = () => { const ch = chords[Math.floor(step / 8) % 4], i = step % 8; if (i === 0) ch.forEach((f) => note(f / 2, 3.6, 'sine', 0.6)); note(ch[[0, 1, 2, 1, 2, 1, 0, 1][i]] * 2, 0.9, 'triangle', 0.35); step++; };
-    tick(); BGM = { ac, g, t: setInterval(tick, 450) };
+    let step = 0, at = 0;
+    const note = (t, f, d, type, vol) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(vol, t + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(e); e.connect(g); o.start(t); o.stop(t + d + 0.05); };
+    const beat = (t) => { const ch = chords[Math.floor(step / 8) % 4], i = step % 8; if (i === 0) ch.forEach((f) => note(t, f / 2, 3.6, 'sine', 0.6)); note(t, ch[[0, 1, 2, 1, 2, 1, 0, 1][i]] * 2, 0.9, 'triangle', 0.35); step++; };
+    // written into the audio clock a little ahead of time: a busy frame cannot make it stumble
+    const me = BGM = { ac, g, t: 0, play() { at = Math.max(at, ac.currentTime + 0.05); const look = () => { if (BGM !== me || MUTED) return; if (at < ac.currentTime) at = ac.currentTime + 0.05; while (at < ac.currentTime + AHEAD) { beat(at); at += BEAT; } me.t = setTimeout(look, 200); }; look(); } }; me.play();
     return true;
   } catch { return false; }
 }
@@ -176,6 +184,10 @@ const SYNTH = {
   lose: () => voice((a, t) => { thump(a, t, 0.36, 74, 1.1); noise(a, t, 1.4, { f: 700, to: 90, vol: 0.2 }); [[311.1, 0.15], [261.6, 0.5], [207.7, 0.85], [130.8, 1.2]].forEach(([f, d]) => { partial(a, t + d, f, 1.1, 0.06, 'triangle'); partial(a, t + d, f / 2, 1.2, 0.05, 'sine'); }); for (let i = 0; i < 6; i++) noise(a, t + 0.2 + i * 0.07, 0.08, { f: 2200 + Math.random() * 2500, vol: 0.06, type: 'bandpass', q: 3 }); }), turn: () => tone(520, 0.1, 'sine', 0.04), pop: () => tone(900, 0.08, 'square', 0.03),
   ultInhale: () => { tone(140, 0.6, 'sine', 0.06, 340); [293.7, 440, 587.3].forEach((f, i) => setTimeout(() => tone(f, 1.2, 'triangle', 0.03), 350 + i * 70)); }, ultBoom: () => { tone(132, 0.9, 'sine', 0.12, -96); tone(66, 1.0, 'triangle', 0.1, -32); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.8, 'triangle', 0.04), 40 + i * 45)); }, trapTrigger: () => { tone(190, 0.12, 'sawtooth', 0.07, 480); tone(1180, 0.4, 'triangle', 0.06); },
   refine: (ok) => refineSfx(ok),
+  // light stand-ins, so that nothing is silent while the recordings are still on their way
+  slide: () => voice((a, t) => noise(a, t, 0.17, { f: 1100, to: 3600, vol: 0.055, type: 'bandpass', attack: 0.05 })), brush: () => voice((a, t) => noise(a, t, 0.05, { f: 3200, vol: 0.022, type: 'bandpass', q: 1.4 })), knock: () => voice((a, t) => { thump(a, t, 0.16, 170, 0.12); noise(a, t, 0.05, { f: 1500, vol: 0.06, type: 'bandpass' }); }),
+  shieldUp: () => voice((a, t) => chime(a, t, [880, 1319, 1760], 0.022, 0.05, 0.6)), plate: () => voice((a, t) => { steel(a, t, 620, 0.04, 0.35); thump(a, t, 0.08, 160, 0.12); }), clank: () => voice((a, t) => { steel(a, t, 880, 0.05, 0.28); noise(a, t, 0.05, { f: 3000, vol: 0.1, type: 'bandpass' }); }), rip: () => voice((a, t) => { for (let i = 0; i < 7; i++) noise(a, t + i * 0.035, 0.05, { f: 2400 + i * 260, vol: 0.09, type: 'bandpass', q: 1.2 }); }),
+  pick: () => voice((a, t) => noise(a, t, 0.13, { f: 700, to: 2600, vol: 0.045, type: 'bandpass', attack: 0.04 })), lock: () => voice((a, t) => { partial(a, t, 1250, 0.05, 0.03, 'triangle'); partial(a, t + 0.03, 1870, 0.05, 0.022, 'triangle'); }),
   coin: () => tone(1200, 0.1, 'square', 0.04), fire: () => tone(220, 0.25, 'sawtooth', 0.05, 200), ice: () => tone(1000, 0.2, 'triangle', 0.05, -500), lightning: () => tone(300, 0.15, 'square', 0.05, 600), silence: () => tone(200, 0.2, 'sine', 0.04, -100), quest: () => tone(784, 0.2, 'triangle', 0.05, 200)
 };
 
@@ -241,12 +253,12 @@ export const SFX = {
     if (theme) rec(theme, { vol: Math.min(1.2, 0.6 + 0.4 * k) }); if (!hitBy(k)) SYNTH.blow(k);
   },
   land(k = 1) { if (!(k >= 2 ? playRecipe(entry(), { part: 'hit' }) || rec('legendary_slam') : rec('minion_slam', { vol: Math.min(1.25, 0.6 + 0.35 * k), rate: 1.12 - 0.1 * k }))) SYNTH.land(k); },
-  hit: or('hit_light', SYNTH.hit), die: or('minion_die', SYNTH.die, { gap: 0.09 }), play: or('card_play', SYNTH.play), draw: or('card_draw', null), hover: or('card_hover', null, { gap: 0.07, jitter: 0.1 }), shuffle: or('card_shuffle', SYNTH.play, { gap: 0.1 }),
+  hit: or('hit_light', SYNTH.hit), die: or('minion_die', SYNTH.die, { gap: 0.09 }), play: or('card_play', SYNTH.play), draw: or('card_draw', SYNTH.slide), hover: or('card_hover', SYNTH.brush, { gap: 0.07, jitter: 0.1 }), shuffle: or('card_shuffle', SYNTH.play, { gap: 0.1 }),
   mend: or('heal', SYNTH.mend, { gap: 0.12 }), heal: or('heal', SYNTH.heal, { gap: 0.12 }), buff: or('buff', SYNTH.buff, { gap: 0.12 }), silence: () => { if (!playRecipe('curse', { gap: 0.12 }) && !rec('silence', { gap: 0.09 })) SYNTH.silence(); }, freeze: or('freeze', () => SYNTH.impact('ice', 0.8), { gap: 0.09 }),
-  shatter: () => { if (playRecipe('shatter')) return; if (!rec('shield_break')) SYNTH.shatter(); rec('glass', { gap: 0.15 }); }, weaponBreak: () => { if (!rec('weapon_break')) SYNTH.shatter(); rec('glass', { vol: 0.7, rate: 0.85 }); }, equip: () => { if (GUN() ? playRecipe('mech_lock') || playRecipe('gun_ready') : SFX.blade() && playRecipe('weapon_ready')) return; if (!rec('weapon_equip')) SYNTH.play(); if (SFX.blade()) rec('cut_sheath', { delay: 0.06 }); }, shieldUp: or('shield_up', null, { gap: 0.2 }), armorGain: or('armor_gain', null, { gap: 0.2 }), armorHit: or('armor_hit', null),
-  coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', null), secretArm: or('secret_arm', SYNTH.play), trapTrigger: () => { if (!playRecipe('secret') && !rec('secret_trigger')) SYNTH.trapTrigger(); },
+  shatter: () => { if (playRecipe('shatter')) return; if (!rec('shield_break')) SYNTH.shatter(); rec('glass', { gap: 0.15 }); }, weaponBreak: () => { if (!rec('weapon_break')) SYNTH.shatter(); rec('glass', { vol: 0.7, rate: 0.85 }); }, equip: () => { if (GUN() ? playRecipe('mech_lock') || playRecipe('gun_ready') : SFX.blade() && playRecipe('weapon_ready')) return; if (!rec('weapon_equip')) SYNTH.play(); if (SFX.blade()) rec('cut_sheath', { delay: 0.06 }); }, shieldUp: or('shield_up', SYNTH.shieldUp, { gap: 0.2 }), armorGain: or('armor_gain', SYNTH.plate, { gap: 0.2 }), armorHit: or('armor_hit', SYNTH.clank),
+  coin: or('coin', SYNTH.coin, { gap: 0.09 }), turn: (mine) => { if (!mine || !rec('mana_tick', { jitter: 0 })) SYNTH.turn(); }, endTurn: or('end_turn', SYNTH.knock), secretArm: or('secret_arm', SYNTH.play), trapTrigger: () => { if (!playRecipe('secret') && !rec('secret_trigger')) SYNTH.trapTrigger(); },
   cutin: (legend) => { if (!legend || !rec('legendary_fanfare', { jitter: 0 })) SYNTH.cutin(); }, win: () => { if (!rec('victory_fanfare', { jitter: 0 })) SYNTH.win(); rec('victory_harp', { delay: 1.85, jitter: 0 }); }, lose: or('defeat_stinger', SYNTH.lose, { jitter: 0 }),
-  packRip: or('pack_rip', null), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); if (!rec('slam', { jitter: 0 })) rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', null, { jitter: 0, gap: 0.3 }),
+  packRip: or('pack_rip', SYNTH.rip), powerFlip: () => { if (!rec('weapon_equip', { vol: 0.35, rate: 1.5 })) SYNTH.play(); }, vsSlam: () => { SYNTH.vsSlam(); if (!rec('slam', { jitter: 0 })) rec('legendary_slam', { vol: 0.9 }); }, page: or('card_draw', SYNTH.play, { gap: 0.05 }), fanfare: or('legendary_fanfare', SYNTH.cutin, { jitter: 0, gap: 0.3 }),
   filmCut: (i) => { SYNTH.filmCut(i); if (!rec(['cut_quick', 'cut_snap', 'cut_heavy', 'cut_ring'][i % 4], { gap: 0.03 })) rec('sword', { vol: 0.8, rate: 0.9 + (i % 4) * 0.09, gap: 0.03 }); }, filmSheath: () => { SYNTH.filmSheath(); rec('cut_sheath', { vol: 0.8, rate: 0.9 }); }, filmBlast: () => { SYNTH.filmBlast(); if (playRecipe('furnace')) return; if (!rec('boom', { rate: 0.95 })) rec('legendary_slam', { rate: 0.8, vol: 0.9 }); rec('fire', { rate: 0.7, vol: 1.1, delay: 0.05 }); },
   // voice lines, when the manifest lists one: id = hero or card id, hook = play | attack | death | emote
   voice(id, hook) { const ac = acx(); if (ac && id) speak(ac, out(ac), id, hook, (on) => { if (BGM && BGM.theme) BGM.theme.voice(on); else if (BGM) { const g = BGM.g.gain; g.cancelScheduledValues(ac.currentTime); g.linearRampToValueAtTime(on ? 0.014 : 0.05, ac.currentTime + 0.25); } }); }

@@ -29,7 +29,7 @@ export function playTheme(song, ac, dest, url, cold = false) {
   [g, ...room, dip, talk, dest].reduce((a, b) => (a.connect(b), b));
   const make = () => { const el = new Audio(); el.preload = 'auto'; el.src = url; const v = ac.createGain(); ac.createMediaElementSource(el).connect(v); v.connect(g); return { el, v }; };
   let a = make(), b = null, timer = 0, gone = false, turning = 0; if (cold && t.enter) a.el.currentTime = t.enter;
-  const start = (p) => { const r = p.el.play(); if (r && r.catch) r.catch(() => {}); };
+  let held = false; const start = (p) => { if (held) return; const r = p.el.play(); if (r && r.catch) r.catch(() => {}); };
   const swap = (fade = FADE) => { const old = a, now = ac.currentTime; a = b; b = old; a.v.gain.cancelScheduledValues(now); if (fade > FADE) { a.v.gain.setValueAtTime(0.0001, now); a.v.gain.linearRampToValueAtTime(1, now + fade * 0.6); } else a.v.gain.setValueAtTime(1, now); start(a); b.v.gain.setValueAtTime(1, now); b.v.gain.linearRampToValueAtTime(0, now + fade); setTimeout(() => { if (gone) return; b.el.pause(); b.el.currentTime = t.from; }, fade * 1000 + 40); };
   // the next job: the other player gets ready at the new part, then they cross over a third of a second, on the beat
   const turn = (part) => {
@@ -44,9 +44,9 @@ export function playTheme(song, ac, dest, url, cold = false) {
     if (b && left <= 0.012) swap(); else if (left < -1) a.el.currentTime = t.from;
     timer = setTimeout(watch, Math.max(8, Math.min(200, left * 1000)));
   };
-  const wake = () => { if (!gone && !document.hidden && a.el.paused) start(a); }; // the browser may refuse the first play() before a tap
+  const wake = () => { if (!gone && !held && !document.hidden && a.el.paused) start(a); }; // the browser may refuse the first play() before a tap
   const hide = () => { if (document.hidden) a.el.pause(); else wake(); }; // no music from a page nobody looks at
   document.addEventListener('visibilitychange', hide); document.addEventListener('pointerdown', wake, true);
   start(a); watch();
-  return { duck, turn, voice: (on) => { talk.gain.cancelScheduledValues(ac.currentTime); talk.gain.setTargetAtTime(on ? 0.4 : 1, ac.currentTime, 0.1); }, stop() { if (gone) return; gone = true; clearTimeout(timer); document.removeEventListener('visibilitychange', hide); document.removeEventListener('pointerdown', wake, true); const now = ac.currentTime; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.4); setTimeout(() => { for (const p of [a, b]) if (p) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); } g.disconnect(); talk.disconnect(); }, 600); }, get at() { return a.el.currentTime; }, get playing() { return !a.el.paused; }, seek: (s) => { a.el.currentTime = s; } };
+  return { duck, turn, hold(on) { if (gone || held === on) return; held = on; if (on) { a.el.pause(); if (b) b.el.pause(); } else wake(); }, voice: (on) => { talk.gain.cancelScheduledValues(ac.currentTime); talk.gain.setTargetAtTime(on ? 0.4 : 1, ac.currentTime, 0.1); }, stop() { if (gone) return; gone = true; clearTimeout(timer); document.removeEventListener('visibilitychange', hide); document.removeEventListener('pointerdown', wake, true); const now = ac.currentTime; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.4); setTimeout(() => { for (const p of [a, b]) if (p) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); } g.disconnect(); talk.disconnect(); }, 600); }, get at() { return a.el.currentTime; }, get playing() { return !a.el.paused; }, seek: (s) => { a.el.currentTime = s; } };
 }
