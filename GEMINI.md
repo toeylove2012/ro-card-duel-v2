@@ -67,6 +67,9 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - `lungeBack(el, lg, thrown, heft)`: `V.heftOf(id, atk)` makes a giant slow and heavy, a small one quick.
 - A number has ONE canvas, also when it breaks (`pieces`). `stackStep` keeps numbers on one unit apart. Restart a CSS animation with `X.again(el, cls)`, never `void el.offsetWidth`.
 
+## 2be. Glass (`stage/glass.js`)
+- Drawn by code on small canvases in `#glassLayer`, over the effects and under the numbers: `pane` (Deflect), `orb` ('on' / 'hit' / 'off': the shell of Infinity, its picture at rest is `--inf-shell`), `tear` (World Slash: pieces of the real board picture lift along the cut and close again, always slanted like the cut in the film). `shards(n)` = broken glass, `web(rays, rings)` = cracks out of one point. The reference clips gave the idea and the timing only.
+
 ## 4. Before every push
 
 Both commands must pass with 0 errors:
@@ -301,7 +304,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - **Block X** (`m.block`, `m.blockTurn`): the first ATTACK against the minion each turn deals X less, before Divine Shield. Only damage with `opts.strike` counts (a swing of a minion or a Hero); spells, Cleave's neighbours and the answer to its own attack do not. Piercing does not ignore it. **Thorns X** (`m.thorns`, before v2.0.119 called Counter): whoever attacks it takes X more, also a Hero with a weapon (not one that is Immune while attacking). Both are certain, never a chance: the preview and the lethal skull must stay right.
 - Freeze (แช่แข็ง) is what a card does, Frozen (ถูกแช่แข็ง) is the state. A card that prints both explains only Freeze.
 - **Dodge** (หลบหลีก, `m.dodge`): the first attack misses. **Parry** (ปัดสวน, `m.parry`): the same, and the attacker takes its own blow INSTEAD of the usual answer (Thorns still adds). Only `opts.strike` damage; Dodge goes before Parry, both before Block and Divine Shield, and nothing brings them back. Parry is the strongest: Epic or better, few cards. **Deflect** (ปัดสกิล, `m.deflect`): the first enemy Spell or Hero Power AIMED at the minion does nothing at all (`deflects` in actions.js); friendly ones, sweeps, random hits and Arrivals pass. **Elusive** is ล็อกไม่ติด in Thai (หลบหลีก is Dodge now).
-- On screen: `guardFx` / `clang` in playback.js, at the moment of contact. A film of a spell is not played when the spell is deflected.
+- On screen: Parry = `guardFx` / `clang` in playback.js (gold, steel on steel, the body swings), at the moment of contact. Deflect = a pane of glass in front of the minion (`X.glass.pane`): the spell flies to the pane, never to the minion, and glances off along it. A film of a spell is not played when the spell is deflected.
 - The user wants balance measured once, after more keywords and cards are in: `pnpm sim:decks` is out of date until then.
 
 ## 2aw. A trap is sprung where it happens (`classic/stage/trap.js`, `classic/fx/traps.js`)

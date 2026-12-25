@@ -78,6 +78,8 @@ export function mountPlayback(X) {
     };
     const mote = (p, pal) => (VFX.mote ? VFX.mote(p, pal) : VFX.summonPop(p, '#ffe08a')); // a resource lights up in its pill
     const gpu = () => VFX.stats().gpu, sizeOf = (n) => Math.min(1.5, 0.72 + n * 0.08); // sounds come with the GPU effects; size of an impact from its damage
+    let castAim = null; // what the spell now being cast was aimed at
+    const worldTear = (e, refs) => { const a = ptOfRef(refs[0]), b = e.target && (ptOfRef(e.target) || snap[e.target.uid]); if (!a) return; const q = b && Math.hypot(b.x - a.x, b.y - a.y) > 40 ? b : { x: a.x + 170, y: a.y + 170 }; const w = Math.atan2(Math.abs(q.y - a.y), q.x - a.x), lean = Math.abs(Math.cos(w)) > 0.55 ? w : (Math.cos(w) < -0.1 ? Math.PI - 0.66 : 0.66); /* always slanted, by itself like the cut in the film */ X.glass.tear({ x: (a.x + q.x) / 2, y: (a.y + q.y) / 2 }, lean); S.fxStats = { ...(S.fxStats || { aoe: 0, proj: 0 }), tear: ((S.fxStats || {}).tear || 0) + 1 }; };
     const clang = (p, pal) => { VFX.parryHit && VFX.parryHit(p, pal); if (sfx.cue) sfx.cue('cut_parry', { gap: 0.1 }, ['armor_hit']); impactFrame(p, 85); VFX.hitstop && VFX.hitstop(110, 0.06); };
     function guardFx(gd, el, p, from) { // Dodge: a step aside and back, the blow cuts the air; Parry: steel on steel
       const ref = { kind: 'minion', uid: gd.uid, side: gd.side }, away = from && from.x > p.x ? -1 : 1, at = { x: p.x, y: p.y - 84 };
@@ -90,6 +92,7 @@ export function mountPlayback(X) {
     let fallen = new Set(); // they fell in a Death Duel (stage/duel.js): no second death
     const dieOf = (uid) => { if (!fallen.has(uid)) return killCorpse(uid, snap[uid]); const c = corpses.get(uid); if (c) { c.remove(); corpses.delete(uid); } return Promise.resolve(); };
     let going = null; // it is on its way home: nobody falls apart before it has arrived
+    let guardPane = null; // the glass that waits for the spell it will turn away (stage/glass.js)
     let form = null, late = false; // the spell that has taken shape (stage/cast.js); its number waits a moment for the blow
     let swing = null; // { ref, at }: the attacker and its own slot. The blows of one attack (both fighters, Cleave) land in the same instant
     let arrival = null; // { d, uid, side, first }: a minion whose film waits for it to land
@@ -109,7 +112,7 @@ export function mountPlayback(X) {
       if (e.type === 'play') {
         // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
-        const d = hidden ? HIDDEN_SECRET : cards[e.id] && !cards[e.id].id ? { ...cards[e.id], id: e.id } : cards[e.id]; castSide = e.side; castCard = d; acted = true; hitMode = 'single'; aoeSides = null;
+        const d = hidden ? HIDDEN_SECRET : cards[e.id] && !cards[e.id].id ? { ...cards[e.id], id: e.id } : cards[e.id]; castSide = e.side; castCard = d; castAim = e.target || null; acted = true; hitMode = 'single'; aoeSides = null;
         lsOn = !!(d && !hidden && d.lifesteal); lsFrom = null;
         const isSpell = d && d.type === 'spell'; act(hidden ? null : d); // (signature cards carry no id of their own: added above)
         castStyle = isSpell && !d.isSecret ? H.vfxStyleOf(d) : null;
@@ -128,7 +131,7 @@ export function mountPlayback(X) {
           if (filmed) {
             const has = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d), foe = 1 - e.side, hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg').map((x) => x.ref) : [], lane = stage.getBoundingClientRect();
             const show = playFilm({ film: FILM_OF[e.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: { ...d, id: e.id }, hero: portraitOf(filmHero(FILM_OF[e.id])), from: { kind: 'hero', side: e.side }, targets: hits.map((ref) => ({ ref })), at: { x: lane.left + lane.width / 2, y: lane.top + lane.height * (foe ? 0.36 : 0.56) }, title: d.name, sub: cardTextOf(d).replace(/<[^>]+>/g, '') });
-            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst && e.id !== 'th_sonic_b') { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
+            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (e.id === 'sk_world_slash') worldTear(e, hits); if (show.burst && e.id !== 'th_sonic_b') { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
           }
           const mine = evs.slice(i + 1, groupEnd(i)), hits = mine.some((x) => x.type === 'dmg' && x.dr === undefined), formed = !DOMAINS[d.id] && (hits || !!e.target || X.castTimed(d.id)); form = null; // a spell that only draws or gives has nothing to throw
           V.casts = V.casts && V.casts.turn === g.turn && V.casts.side === e.side ? { ...V.casts, n: V.casts.n + 1 } : { turn: g.turn, side: e.side, n: 1 }; const brisk = V.casts.n >= 3 ? 0.6 : 1; // from the third spell of a turn on everybody knows how it goes
@@ -143,7 +146,7 @@ export function mountPlayback(X) {
           const k = groupEnd(i), grp = evs.slice(i + 1, k);
           const hasDmg = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d);
           if (hasDmg && strike && strike[1] === 'worldSlash') { hitMode = 'aoe'; aoeSides = [1 - e.side]; extraPt = e.target ? ptOfRef(e.target) || snap[e.target.uid] || null : null; } // one line through the minion it destroys and the Hero
-          if (off) { const tp = e.target && ptOfRef(e.target); if (tp && form) await form.toss(tp, 0.9); else if (tp) await VFX.castProjectile(heroPt(e.side), tp, castStyle || style, 0.9, H.strikeOf(d)); }
+          if (off) { let tp = e.target && ptOfRef(e.target); if (tp) { guardPane = X.glass.pane(tp, heroPt(e.side)); tp = guardPane.at; } if (tp && form) await form.toss(tp, 0.9); else if (tp) await VFX.castProjectile(heroPt(e.side), tp, castStyle || style, 0.9, H.strikeOf(d)); }
           else if (!hasDmg) {
             // a spell with no damage still lands visibly, in its own colour: Freeze / Silence / Poison show their own
             // burst on their status events; heals glow green; everything else (buffs, draws, summons) is a gold aura
@@ -168,7 +171,8 @@ export function mountPlayback(X) {
         if (pp) VFX.buffAura(pp, false);
         if (pp && e.target) { // aimed Hero Power: a styled bolt from the button to its target
           const tp = ptOfRef(e.target); let st = 'arcane'; try { st = H.vfxStyleOf(pw) || 'arcane'; } catch {}
-          if (tp) { await VFX.castProjectile(pp, tp, st, 1, H.strikeOf({ id: sigId }) || H.strikeOf(pw)); if (!(evs[i + 1] && evs[i + 1].type === 'deflect')) VFX.signature(sigId, [tp]); }
+          const away = tp && evs[i + 1] && evs[i + 1].type === 'deflect'; if (away) guardPane = X.glass.pane(tp, pp);
+          if (tp) { await VFX.castProjectile(pp, away ? guardPane.at : tp, st, 1, H.strikeOf({ id: sigId }) || H.strikeOf(pw)); if (!(evs[i + 1] && evs[i + 1].type === 'deflect')) VFX.signature(sigId, [tp]); }
         } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
         cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
@@ -227,7 +231,7 @@ export function mountPlayback(X) {
           if (form && !form.gone) await form.launch(tp, 1); form = null; if (hitMode === 'aoe') await pace(430); /* the last pieces of the film fall out of the way */ X.rattle(e.ref); await VFX.castProjectile(from, tp, castStyle, Math.max(0.9, sizeOf(e.amt)), strike); hitMode = 'aoe'; aoeSides = null; S.fxStats.sonic = (S.fxStats.sonic || 0) + 1;
         }
         if (spellHit && form && !form.own && !form.gone && (hitMode !== 'aoe' || aoeSides)) { const row = hitMode === 'aoe' ? $('#board-' + e.ref.side) : null; await form.launch((row && centerOf(row)) || tp || from); } // it draws back and bursts, then the strike below
-        if (rushed) { /* the dash was the blow */ } else if (spellHit && hitMode === 'aoe') { if (aoeSides) { late = !!form; const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
+        if (rushed) { /* the dash was the blow */ } else if (spellHit && hitMode === 'aoe') { if (aoeSides) { late = !!form; const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; if (strike[1] === 'worldSlash') worldTear({ target: castAim }, [e.ref]); impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { if (form && form.own && !form.gone) await form.launch(tp, 1, evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr).map((x) => ptOfRef(x.ref))); if (form && form.shot) await form.shot(shots++, tp); else { const shot = VFX.castProjectile(from, tp, castStyle, 0.62, strike), first = shots++ === 0; if (gpu()) await Promise.race([shot, pace(first ? 430 : 125)]); /* the first one may gather itself (a drawn bow, a circle): its number waits for contact */ else { await pace(140); VFX.hitSpark(tp, castStyle); } } }
         else if (spellHit && tp && form && form.own && !form.gone) { await form.launch(tp, Math.max(0.9, sizeOf(e.amt))); late = true; }
         else if (spellHit && tp) { late = !!form; await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (strike && strike[1] === 'roAsura' && e.amt >= 6) { impactFrame(tp, 110); VFX.hitstop && VFX.hitstop(75, 0.08); } if (!gpu()) VFX.hitSpark(tp, castStyle); }
@@ -301,9 +305,9 @@ export function mountPlayback(X) {
         const [en, th, col] = { castBlue: ['Blue', 'Blue', 'ice'], castRed: ['Red', 'Red', 'red'], castDismantle: ['Dismantle', 'Dismantle', 'red'], castCleave: ['Cleave', 'Cleave', 'red'] }[e.key], m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side);
         mote(p, col); floatText({ kind: 'mark', side: e.side }, U(`${en} marked`, `บันทึก ${th}`), 'info', p); await pace(220);
       } else if (e.type === 'infinity') {
-        const p = heroPt(e.side), r = { kind: 'hero', side: e.side }; refresh(); if (e.on) { VFX.infinity ? VFX.infinity(p, true) : VFX.buffAura(p, false); await pace(320); } else { VFX.infinity ? VFX.infinity(p, false) : VFX.shieldBreak(p); flashRef(r); floatText(r, e.torn ? U('Infinity torn!', 'มุเก็นแตก!') : U('INFINITY', 'มุเก็น!'), 'info', p); await pace(420); }
+        const p = heroPt(e.side), r = { kind: 'hero', side: e.side }; refresh(); if (e.on) { sfx.shieldUp && sfx.shieldUp(); sfx.cue && sfx.cue('cut_spark', { vol: 0.6, gap: 0.15 }); X.glass.orb(p, 'on', { side: e.side }); await pace(430); } else { X.glass.orb(p, 'off', { side: e.side, torn: !!e.torn }); sfx.shatter && sfx.shatter(); VFX.hitstop && VFX.hitstop(60, 0.08); VFX.camera && VFX.camera(p, 1.2); if (e.torn) flashRef(r); floatText(r, e.torn ? U('Infinity torn!', 'มุเก็นแตก!') : U('INFINITY', 'มุเก็น!'), 'info', p); await pace(420); }
       } else if (e.type === 'guard') {
-        const p = heroPt(e.side); sfx.cue && sfx.cue('cut_parry'); VFX.infinity ? VFX.infinity(p, true) : VFX.buffAura(p, false); floatText({ kind: 'hero', side: e.side }, U('Prevents 3', 'กัน 3'), 'info', p); await pace(260);
+        const p = heroPt(e.side); sfx.cue && sfx.cue('cut_parry'); X.glass.orb(p, 'hit', { side: e.side }); floatText({ kind: 'hero', side: e.side }, U('Prevents 3', 'กัน 3'), 'info', p); await pace(260);
       } else if (e.type === 'adapt') {
         const r = { kind: 'minion', side: e.side, uid: e.uid }, p = ptOfRef(r); refresh(); if (p) { VFX.wheel ? VFX.wheel(p) : VFX.buffAura(p, false); floatText(r, `+${e.n}/+${e.n}`, 'buff', p); await pace(420); }
       } else if (e.type === 'manalock') {
@@ -345,7 +349,10 @@ export function mountPlayback(X) {
       } else if (e.type === 'dodge' || e.type === 'parry') { // shown at the moment of contact (guardFx, in 'attack')
         refresh(); await pace(e.type === 'parry' ? 300 : 340);
       } else if (e.type === 'deflect') { // the spell flies off the board
-        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) { clang(p, 'arcane'); floatText(ref, U('DEFLECT!', 'ปัดสกิล!'), 'info tag', { x: p.x, y: p.y - 84 }); const gone = VFX.castProjectile(p, { x: p.x < 800 ? 1900 : -300, y: p.y + (e.side ? -260 : 160) }, castStyle || 'arcane', 0.8); if (gone && gone.catch) gone.catch(() => {}); } refresh(); await pace(520);
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) { // the pane takes it, cracks, and the light glances off along the glass: nothing touches the minion
+          const g2 = guardPane || X.glass.pane(p, heroPt(1 - e.side)), way = p.x < 800 ? 1 : -1, s = g2.u.x * way >= 0 ? 1 : -1; guardPane = null; g2.hit(); sfx.cue && sfx.cue('glass', { vol: 0.9, rate: 1.25, jitter: 0 }, ['shatter']); sfx.cue && sfx.cue('cut_spark', { vol: 0.7, gap: 0.05 }); VFX.hitstop && VFX.hitstop(70, 0.06); VFX.camera && VFX.camera(g2.at, 0.9);
+          floatText(ref, U('DEFLECT!', 'ปัดสกิล!'), 'info tag', { x: p.x, y: p.y + (e.side ? -84 : 96) }); const el = elOfRef(ref); if (el) el.animate([{ transform: 'none' }, { transform: `translate(${-g2.n.x * 9}px,${-g2.n.y * 9}px) scale(.98)`, offset: 0.25 }, { transform: 'none' }], { duration: 340 / V.SPEED, easing: 'ease-out' });
+          const gone = VFX.castProjectile(g2.at, { x: g2.at.x + g2.u.x * s * 1300 + g2.n.x * 420, y: g2.at.y + g2.u.y * s * 1300 + g2.n.y * 420 }, castStyle || (e.style || 'arcane'), 0.8); if (gone && gone.catch) gone.catch(() => {}); } refresh(); await pace(520);
       } else if (e.type === 'thorns') { // why the attacker is hurt a second time
         const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) floatText(ref, U(`Thorns ${e.by}`, `หนาม ${e.by}`), 'info tag', { x: p.x, y: p.y + 92 }); await pace(140);
       } else if (e.type === 'block') { // Block X: a blue plate takes part of the blow; the damage number that follows is what is left

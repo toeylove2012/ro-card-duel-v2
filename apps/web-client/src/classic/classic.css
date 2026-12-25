@@ -363,6 +363,7 @@ button{font-family:inherit;cursor:pointer}
 #plate:is(.grey,.ink)>:is(.pl-grey,.pl-dark){opacity:1}#plate.neg>.pl-neg{opacity:1}#plate.neg>.pl-dark{opacity:0}
 #clsRoot.compact .pl-grey{display:none}#clsRoot.compact .pl-neg{mix-blend-mode:normal}#clsRoot.compact #plate.neg>.pl-neg{opacity:.55}
 /* the same for the long scenes: a Territory's film and the ink films darken the table with a sheet */
+#glassLayer{position:absolute;inset:0;z-index:196;pointer-events:none}
 #veil{position:absolute;inset:0;z-index:150;pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
 .opp-bar{flex-wrap:nowrap;white-space:nowrap}
 .opp-bar select{max-width:210px}
@@ -2151,7 +2152,7 @@ button{font-family:inherit;cursor:pointer}
 .jr-mark.dis.on,.jr-mark.cle.on{background:radial-gradient(circle at 40% 35%,#ffe0dc,#e8344c 60%,#6c0a1a);border-color:#ffd6d2;color:#fff;box-shadow:0 0 7px #ff4a62}
 .jr-duo.up{background:linear-gradient(90deg,#5b3cff,#d04bff);box-shadow:0 0 12px #b45cff}.jr-duo.cut.up{background:linear-gradient(90deg,#ff5a1f,#ffb02e);box-shadow:0 0 12px #ff8a2e}
 .jr-tag{font:800 12px/1 system-ui,sans-serif;font-style:normal;padding:3px 7px;border-radius:99px;background:#ffffff1f;white-space:nowrap}.jr-tag.inf{background:#1c86b8;font-size:15px;padding:1px 8px 2px;box-shadow:0 0 8px #6fe0ff}.jr-tag.vow{background:#a02a1c}.jr-tag.shr{background:#8a1024;box-shadow:0 0 8px #ff3a55}.jr-sd{white-space:nowrap}
-.inf-bubble{position:absolute;left:50%;top:50%;width:178px;height:196px;margin:-98px 0 0 -89px;border-radius:50%;border:2px solid #aef1ff;background:radial-gradient(closest-side,#7fe6ff00 62%,#7fe6ff3d 88%,#7fe6ff00);box-shadow:0 0 18px #6fe0ffb0,inset 0 0 22px #6fe0ff70;pointer-events:none;z-index:1;animation:infPulse 2.6s ease-in-out infinite}
+.inf-bubble{position:absolute;left:50%;top:50%;width:178px;height:196px;margin:-98px 0 0 -89px;border-radius:50%;background:var(--inf-shell) center/190px 208px no-repeat;box-shadow:0 0 16px #6fe0ff80;pointer-events:none;z-index:1;animation:infPulse 2.6s ease-in-out infinite}
 @keyframes infPulse{50%{opacity:.55;scale:1.03}}
 #hand .card.jjk-on{box-shadow:0 0 0 2px #e6b8ff,0 0 18px 6px #b05cffb0,0 8px 18px #000c}#hand .card.jjk-on.playable{box-shadow:0 0 0 2px #5eff68,0 0 0 4px #e6b8ff,0 0 20px 7px #b05cffc0,0 8px 18px #000c}
 #hand .card.jjk-on.cur{box-shadow:0 0 0 2px #ffc08a,0 0 18px 6px #ff6a1fb0,0 8px 18px #000c}#hand .card.jjk-on.cur.playable{box-shadow:0 0 0 2px #5eff68,0 0 0 4px #ffc08a,0 0 20px 7px #ff6a1fc0,0 8px 18px #000c}

@@ -26,6 +26,7 @@ import { windUp } from './stage/wind.js';
 import { mountSpectacle } from './stage/spectacle.js';
 import { mountTrap } from './stage/trap.js';
 import { mountImpact } from './stage/impact.js';
+import { mountGlass } from './stage/glass.js';
 import { mountFinish } from './stage/finish.js';
 import { mountBoardToys } from './stage/boardToys.js';
 import { mountWreck } from './stage/wreck.js';
@@ -245,7 +246,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
     const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
-    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${P.infinityShield ? '<i class="inf-bubble" aria-hidden="true"></i>' : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${P.infinityShield ? (X.glass.dress(), '<i class="inf-bubble" aria-hidden="true"></i>') : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
     windPhase(el);
   }
   function renderWeapon(g, st, o, active) {
@@ -710,7 +711,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
-  Object.assign(X, { calm, oldFace }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); Object.assign(X, mountSpectacle(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
+  Object.assign(X, { calm, oldFace }); Object.assign(X, mountImpact(X)); Object.assign(X, mountGlass(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); Object.assign(X, mountSpectacle(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);

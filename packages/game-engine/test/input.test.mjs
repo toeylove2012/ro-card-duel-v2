@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { clockState, clockStep, newClock } from '../../../apps/web-client/src/match/clock.js';
 import { pieceAt, sizeOfNumber, stackStep } from '../../../apps/web-client/src/classic/stage/numbers.js';
+import { shards, tearAt, TEAR, web } from '../../../apps/web-client/src/classic/stage/glass.js';
 import { REASONS, whyCard, whyMinion, whyPower, whyTarget } from '../../../apps/web-client/src/match/why.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../../shared-data/src/${n}.json`, import.meta.url)));
@@ -42,4 +43,11 @@ test('numbers on one unit: each stands above the last by at least 46, more after
 test('the board itself never carries a CSS filter (a phone repaints all of it)', () => {
   const css = fs.readFileSync(new URL('../../../apps/web-client/src/classic/classic.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const s of m[1].split(',')) if (/(^|\s|>)#(stage|shaker)(\.[\w-]+|:[\w-]+)*\s*$/.test(s)) assert.ok(!/(^|[;\s])(backdrop-)?filter\s*:|transition:[^;]*filter/.test(m[2]), s.trim());
+});
+
+test('glass: the pieces of a disc cover all of it once, and the World Slash tear closes again', () => {
+  const area = (P) => Math.abs(P.reduce((s, v, i) => { const w = P[(i + 1) % P.length]; return s + v[0] * w[1] - w[0] * v[1]; }, 0)) / 2, sum = (l) => l.reduce((s, c) => s + area(c.poly), 0); let n = 3; const rnd = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+  const whole = 20 * Math.sin((Math.PI * 2) / 40); for (const k of [12, 34, 38]) { const l = shards(k, rnd); assert.equal(l.length, k); assert.ok(Math.abs(sum(l) - whole) < 1e-6, String(sum(l))); }
+  const w = web(11, [0.2, 0.5, 1], rnd); assert.equal(w.length, 33); assert.ok(sum(w) > 2.4 && sum(w) < Math.PI);
+  assert.equal(tearAt(0.05).open, 0); assert.ok(tearAt(0.4).open > 0.9); assert.ok(tearAt(0.9).open === 0 && tearAt(0.9).line > 0.8); assert.ok(tearAt(TEAR).line < 0.01);
 });
