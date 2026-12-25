@@ -442,23 +442,15 @@ button{font-family:inherit;cursor:pointer}
 .secret-arc{position:absolute;left:50%;top:0;width:0;height:0;pointer-events:none;z-index:36}
 .secret-orb{position:absolute;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',Georgia,'Noto Sans Thai',serif;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px rgba(255,255,255,.85);border:2px solid #2b1d0c;box-shadow:0 0 0 2px rgba(255,236,160,.92),0 0 14px rgba(255,215,90,.75),0 3px 8px rgba(0,0,0,.9),inset 0 2px 4px rgba(255,255,255,.8);pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);transition:transform .16s ease,filter .16s ease;animation:secretPulse 2s ease-in-out infinite}
 .secret-orb.enemy-orb{box-shadow:0 0 0 2.5px rgba(255,140,210,.95),0 0 20px rgba(255,60,150,.85),0 4px 12px rgba(0,0,0,.9),inset 0 2px 6px rgba(255,255,255,.8)}
-/* === DRAMATIC CENTER-SCREEN TRAP ACTIVATION REVEAL === */
-#trapReveal{position:absolute;inset:0;z-index:165;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(8,6,18,.52),rgba(4,4,12,.86) 80%);transition:opacity .22s ease}
+/* === A TRAP IS SPRUNG (stage/trap.js): its card beside the one it caught; only the edges of the screen go dark. Positions are screen px === */
+#trapReveal{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,50%),transparent var(--tr,160px),rgba(6,3,12,.62) calc(var(--tr,160px)*3.4));transition:opacity .16s ease}
 #trapReveal.on{opacity:1}
-.tr-banner{padding:8px 26px;border-radius:999px;font:900 18px/1.1 Georgia,'Noto Sans Thai',serif;letter-spacing:2.4px;text-transform:uppercase;color:#fff;border:2px solid #ff7aa8;background:linear-gradient(180deg,rgba(130,18,52,.92),rgba(58,8,24,.96));box-shadow:0 0 32px rgba(255,70,130,.75),0 8px 24px #000;transform:scale(.75) translateY(-10px);transition:transform .34s cubic-bezier(.18,1.35,.32,1)}
-#trapReveal.is-player .tr-banner{border-color:#7ef5a8;background:linear-gradient(180deg,rgba(14,96,52,.92),rgba(8,44,24,.96));box-shadow:0 0 32px rgba(70,240,140,.72),0 8px 24px #000}
-#trapReveal.on .tr-banner{transform:scale(1) translateY(0)}
-.tr-stage{position:relative;perspective:1100px;display:flex;align-items:center;justify-content:center}
-.tr-ring{position:absolute;width:270px;height:270px;border-radius:50%;border:3px solid rgba(255,110,165,.85);box-shadow:0 0 42px rgba(255,70,140,.75),inset 0 0 28px rgba(255,70,140,.5);opacity:0;transform:scale(.35)}
-#trapReveal.is-player .tr-ring{border-color:rgba(110,255,175,.85);box-shadow:0 0 42px rgba(60,240,140,.72),inset 0 0 28px rgba(60,240,140,.45)}
-#trapReveal.on .tr-ring{animation:trRingPop .85s cubic-bezier(.16,1,.3,1) forwards}
-@keyframes trRingPop{0%{opacity:1;transform:scale(.35)}70%{opacity:.7;transform:scale(1.38)}100%{opacity:0;transform:scale(1.65)}}
-.tr-card-wrap{position:relative;transform-style:preserve-3d;transform:scale(.48) rotateY(180deg);transition:transform .52s cubic-bezier(.18,1.22,.32,1)}
-#trapReveal.on .tr-card-wrap{transform:scale(1.32) rotateY(0deg)}
-.tr-card-wrap .card{pointer-events:none;box-shadow:0 0 44px rgba(255,90,150,.7),0 18px 46px rgba(0,0,0,.92)}
-#trapReveal.is-player .tr-card-wrap .card{box-shadow:0 0 44px rgba(80,240,150,.7),0 18px 46px rgba(0,0,0,.92)}
-.tr-sub{font:700 14px system-ui,'Noto Sans Thai',sans-serif;color:#f8e8ff;text-shadow:0 2px 8px #000;background:rgba(12,10,22,.78);padding:6px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.18);opacity:0;transform:translateY(8px);transition:opacity .3s ease .22s,transform .3s ease .22s}
-#trapReveal.on .tr-sub{opacity:1;transform:translateY(0)}
+.tr-banner{position:absolute;padding:0;font:900 22px/1 'RO Card',Georgia,'Noto Sans Thai',serif;letter-spacing:1px;white-space:nowrap;color:#ffd9e2;text-shadow:0 0 4px #3a0412,0 2px 3px #000,0 0 14px #ff2e5c;transform:translateX(-50%) scale(1.7);opacity:0;transition:transform .2s cubic-bezier(.2,1.5,.4,1) .1s,opacity .1s .1s}
+#trapReveal.is-player .tr-banner{color:#fff3cd;text-shadow:0 0 4px #3a2402,0 2px 3px #000,0 0 14px #ffb52e}
+#trapReveal.on .tr-banner{transform:translateX(-50%) scale(1);opacity:1}
+.tr-card-wrap{position:absolute;transform:perspective(900px) rotateY(180deg) scale(.6);transition:transform .3s cubic-bezier(.18,1.3,.32,1);backface-visibility:hidden;filter:drop-shadow(0 0 16px #ff3a66) drop-shadow(0 12px 18px #000)}
+#trapReveal.is-player .tr-card-wrap{filter:drop-shadow(0 0 16px #ffc23a) drop-shadow(0 12px 18px #000)}
+#trapReveal.on .tr-card-wrap{transform:none}.tr-card-wrap .card{pointer-events:none;transform-origin:0 0;margin:0}
 .secret-orb:hover{transform:translate(-50%,-50%) scale(1.22);filter:brightness(1.2);z-index:20}
 .secret-orb.c-emerald{background:radial-gradient(circle at 35% 30%,#8eff9e,#1fb848 58%,#0b5a22 100%);box-shadow:0 0 0 2px rgba(130,255,155,.85),0 0 12px rgba(50,235,100,.65),0 3px 8px rgba(0,0,0,.85),inset 0 2px 5px rgba(255,255,255,.7)}
 .secret-orb.c-gold{background:radial-gradient(circle at 35% 30%,#fff6a8,#f0b828 58%,#7a4e05 100%);box-shadow:0 0 0 2px rgba(255,236,140,.9),0 0 12px rgba(255,205,60,.7),0 3px 8px rgba(0,0,0,.85),inset 0 2px 5px rgba(255,255,255,.75)}
@@ -1406,10 +1398,7 @@ button{font-family:inherit;cursor:pointer}
 #stage.finishing::before,#stage.finishing::after{content:"";position:absolute;left:-30%;right:-30%;height:64px;background:#000;z-index:60;pointer-events:none;animation:finishBar .5s cubic-bezier(.2,.8,.2,1) both}
 #stage.finishing::before{top:0;--from:-100%}#stage.finishing::after{bottom:0;--from:100%}
 @keyframes finishBar{from{transform:translateY(var(--from))}to{transform:none}}
-#stage.slowmo #shaker{filter:saturate(.45) brightness(.78);transition:filter .25s}
 #reveal{left:250px;top:190px}
-#trapReveal{align-items:flex-start;padding-left:330px}
-#trapReveal .tr-banner small{display:block;font-size:12px;letter-spacing:1.5px;opacity:.85;margin-top:2px}
 #topbar #speedBtn{min-width:44px}
 #topbar #speedBtn.fast{color:#0b1a0b;background:linear-gradient(180deg,#a7f3a0,#3fbf55);border-color:#d9ffd2}
 
@@ -1898,11 +1887,10 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---- full-screen layers are viewport-level siblings of #stage (edge to edge on 21:9 phones and 16:9 desktops).
    The layer itself covers 100vw x 100dvh; its content keeps the stage design size via zoom: var(--sc). ---- */
-#clsRoot > #trapReveal,#clsRoot > #locCutscene,#clsRoot > .overlay,#clsRoot > #clsModal > .overlay{position:fixed;inset:0;width:100vw;height:100dvh;box-sizing:border-box}
+#clsRoot > #locCutscene,#clsRoot > .overlay,#clsRoot > #clsModal > .overlay{position:fixed;inset:0;width:100vw;height:100dvh;box-sizing:border-box}
 #clsRoot > #locCutscene{z-index:10}
-#clsRoot > #trapReveal{z-index:11;padding-left:calc(var(--stage-left,0px) + 330px * var(--sc,1))}
 #clsRoot > .overlay,#clsRoot > #clsModal > .overlay{z-index:12}
-#clsRoot > .overlay > *,#clsRoot > #clsModal > .overlay > *,#clsRoot > #trapReveal > *{zoom:var(--sc,1)}
+#clsRoot > .overlay > *,#clsRoot > #clsModal > .overlay > *{zoom:var(--sc,1)}
 #clsRoot > #locCutscene > .lc-sigil,#clsRoot > #locCutscene > .lc-wave,#clsRoot > #locCutscene > .lc-typo,#clsRoot > #locCutscene > .lc-skip{zoom:var(--sc,1)}
 #clsRoot > #locCutscene > .lc-cutin{height:calc(330px * var(--sc,1))}
 #clsRoot > #locCutscene .lc-cutin-bg{inset:calc(-44px * var(--sc,1))}

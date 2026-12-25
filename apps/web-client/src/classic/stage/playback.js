@@ -26,7 +26,7 @@ export function mountPlayback(X) {
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); stage.classList.remove('slowmo'); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other
@@ -371,13 +371,11 @@ export function mountPlayback(X) {
         }
       } else if (e.type === 'secret') {
         acted = true; const d = cards[e.id]; lsOn = false; act(d);
-        stage.classList.add('slowmo'); VFX.secretPop(heroPt(e.side));
         cur = pushHistory({ owner: e.side, kind: 'secret_trigger', img: artOfId(e.id), card: d || null, title: `${U('Trap', 'กับดัก')}: ${d ? d.name : '?'}`, detail: d ? cardTextOf(d).replace(/<[^>]+>/g, '') : '' });
-        await showTrapReveal(e.side, e.id);
-        stage.classList.remove('slowmo');
-        // the trap's own damage flies from its owner's hero (it ends at the next action, or at the next damage source)
-        castCard = d || null; castSide = e.side; castStyle = null; hitSrc = null;
-        if (d) classifyHits(i, styleOf(d, 'shadow'), () => heroPt(e.side), [...STOP_ACT, 'secret', 'summon', 'deathrattle']);
+        // the trap goes off where it was sprung; its damage is already there when the numbers come, all of them at once
+        const stop = [...STOP_ACT, 'secret', 'summon', 'deathrattle']; let k = i + 1; while (k < evs.length && !stop.includes(evs[k].type)) k++;
+        const hits = evs.slice(i + 1, k).filter((x) => x.type === 'dmg').map((x) => ptOfRef(x.ref)).filter(Boolean), r = await X.playTrap(e, hits);
+        castCard = d || null; castSide = e.side; castStyle = null; hitSrc = null; hitMode = 'single'; hitLast = -1; aoeSides = null; swing = r ? { ref: { kind: 'trap' }, at: r.at, edge: false, style: r.style } : null;
       } else if (e.type === 'questdone') {
         refresh(); sfx.quest && sfx.quest(); const d = cards[e.id];
         pushHistory({ owner: e.side, kind: 'power', img: d ? cardArtImg(d) : portraitOf(g.players[e.side].heroId), card: d || null, title: U('Quest complete!', 'เควสต์สำเร็จ!'), detail: d ? `${U('Job Card', 'การ์ดอาชีพ')}: <b>${d.name}</b>` : '' });
@@ -426,15 +424,5 @@ export function mountPlayback(X) {
     await sleep(skipped ? 420 : 1240);
     el.removeEventListener('click', onSkip); el.className = ''; if (envLayer) envLayer.classList.remove('field-shifting'); stage.classList.remove('ult-zoom', 'ult-settle');
   }
-  async function showTrapReveal(side, id) {
-    const el = $('#trapReveal'), d = cards[id]; if (!el || !d) return;
-    const mine = side === 0;
-    $('#trBanner').innerHTML = (mine ? '&#10022; ' : '&#9888; ') + U('TRAP TRIGGERED!', 'กับดักทำงาน!') + `<small>${mine ? U('YOUR TRAP', 'กับดักของคุณ') : U('ENEMY TRAP', 'กับดักศัตรู')}</small>`;
-    $('#trCardWrap').innerHTML = `<div class="card is-spell cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { syncArt: true })}</div>`;
-    $('#trSub').textContent = cardTextOf(d).replace(/<[^>]+>/g, '');
-    el.className = mine ? 'is-player' : ''; void el.offsetWidth; el.className = (mine ? 'is-player ' : '') + 'on'; sx.trapTrigger && sx.trapTrigger();
-    await pace(1200); el.className = mine ? 'is-player' : ''; await pace(200); $('#trCardWrap').innerHTML = '';
-  }
-
   return { playEvents, playLocationCutscene };
 }

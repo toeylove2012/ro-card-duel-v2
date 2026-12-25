@@ -180,3 +180,10 @@ test('breakable scenery: what breaks, when the crew comes, and that a new blow d
 test('a keyword sign carries its own size: pages without classic.css (My Collection) showed it as wide as its box', async () => {
   const { signImg } = await import(new URL('../../../apps/web-client/src/classic/symbols.js', import.meta.url)); for (const k of ['taunt', 'domain']) assert.match(signImg(k), /width="24" height="24"/, k);
 });
+test('every Secret Trap goes off in its own manner, and the event says who set it off and what it was going for', async () => {
+  const { createTraps } = await import(new URL('src/classic/fx/traps.js', client)), { MARK } = await import(new URL('src/classic/stage/trap.js', client)), t = createTraps({});
+  for (const [id, d] of Object.entries(D.CARDS)) if (d.isSecret) assert.ok(t.trapKnown(id) && MARK[id], id);
+  const g = E.createGame({ cards: D.CARDS, heroes: D.HEROES, quests: D.QUESTS, kafra: D.KAFRA_POOLS, hero0: 'archer', hero1: 'archer', seed: 3 }), m = { uid: g.uid++, id: 'neu_ghoul', side: 0, name: 'Ghoul', atk: 2, hp: 9, maxHp: 9, attacks: 1, sick: false };
+  g.active = 0; g.players[0].board = [m]; g.players[1].secrets = [{ uid: g.uid++, id: 'ar_landmine' }]; g.events.length = 0; E.attack(g, 0, { side: 0, kind: 'minion', uid: m.uid }, { side: 1, kind: 'hero' });
+  const e = g.events.find((x) => x.type === 'secret'); assert.deepEqual([e.on, e.target.uid, e.to], ['hero_attacked', m.uid, { side: 1, kind: 'hero' }]);
+});

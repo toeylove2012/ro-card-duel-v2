@@ -82,12 +82,8 @@ export const STAGE_INNER = `  <div id="shaker">
   <div id="banner"></div>
   <div id="toast"></div>
   <div id="trapReveal">
-    <div id="trBanner" class="tr-banner">&#9888; ENEMY TRAP ACTIVATED!</div>
-    <div class="tr-stage">
-      <div class="tr-ring"></div>
-      <div id="trCardWrap" class="tr-card-wrap"></div>
-    </div>
-    <div id="trSub" class="tr-sub"></div>
+    <div id="trBanner" class="tr-banner"></div>
+    <div id="trCardWrap" class="tr-card-wrap"></div>
   </div>
   <div id="locCutscene">
     <div class="lc-veil"></div>

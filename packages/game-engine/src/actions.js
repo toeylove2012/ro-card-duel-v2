@@ -20,7 +20,7 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
     D.secrets.splice(i, 1);
     const d = g.cards[sec.id];
     note(g, `TRAP ACTIVATED! ${D.name}'s ${d.name} springs!`);
-    emit(g, 'secret', { side: defSide, id: sec.id });
+    emit(g, 'secret', { side: defSide, id: sec.id, on: kind, target: ctx.target || null, ...(ctx.to && { to: ctx.to }) }); // who set it off, and what it was going for: the UI shows the trap there
     { const prevGold = g.goldCtx; g.goldCtx = !!sec.golden; try { withSource(g, d.name, () => runEffect(g, d.secret.effect, defSide, ctx.target || null, null, false, true)); } finally { g.goldCtx = prevGold; } }
     resolveDeaths(g);
   }
@@ -170,7 +170,7 @@ function attackInner(g, side, attackerRef, target) {
   trackQuest(g, side, 'attack'); trackQuest(g, side, 'attack_or_buff');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${a.name} attacks ${refName(g, target)}.`); const line = g.logSeq;
-  triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a) });
+  triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: MR(a), to: target });
   if (g.over || a.hp <= 0 || a.frozen) { resolveDeaths(g); resolveQuests(g); return true; } // the trap stopped it; the attack still counted for quests
   emit(g, 'attack', { from: attackerRef, to: target }); // after traps, so the UI shows the trap before the swing
   const ae = elementOf(g.cards[a.id]), pierce = !!g.cards[a.id].pierceAttack && !a.silenced;
@@ -203,7 +203,7 @@ function heroAttack(g, side, target) {
   trackQuest(g, side, 'attack');
   if (target.kind === 'hero' && target.side !== side) trackQuest(g, side, 'face_or_kill');
   note(g, `${p.name} strikes ${refName(g, target)} with ${w.name}!`); const line = g.logSeq;
-  triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: R(side) });
+  triggerSecrets(g, foe(side), target.kind === 'hero' ? 'hero_attacked' : 'enemy_attack', { target: R(side), to: target });
   if (g.over || p.frozen || p.hp <= 0) { resolveDeaths(g); resolveQuests(g); return true; }
   emit(g, 'attack', { from: R(side), to: target });
   withSource(g, w.name, () => {

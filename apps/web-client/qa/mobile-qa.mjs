@@ -206,11 +206,11 @@ async function uxChecks(page, vp) {
     T.g.events.push({ type: 'play', side: 0, id: 'rz_crusch', target: { side: 1, kind: 'minion', uid: u } }, { type: 'summon', uid: m.uid }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 3 }); T.afterAction(); }, e1);
   await page.waitForFunction(() => !document.querySelector('#ultFilm'), null, { timeout: 20000 }).catch(() => fail(vp, 'film', 'the film of Crusch never ended'));
   if (await page.evaluate(() => [...document.querySelectorAll('.minion')].some((e) => e.style.opacity === '0'))) fail(vp, 'film', 'the minion Crusch lifted did not come back');
-  // Secret trigger damage -> projectile from the trap owner's hero
+  // a trap goes off where it was sprung (stage/trap.js); an Arrival's damage still flies
   await timed((u) => { const T = window.__T; T.g.events.push({ type: 'secret', side: 0, id: 'gs_mine_tr' }, { type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 1 }); T.afterAction(); }, e2);
   const fx1 = await page.evaluate(() => Object.assign({ aoe: 0, proj: 0 }, window.__T.S.fxStats));
   if (fx1.aoe - fx0.aoe < 1) fail(vp, 'minion fx', 'Rem hitting all enemy minions showed no AoE sweep');
-  if (fx1.proj - fx0.proj < 2) fail(vp, 'minion fx', `Battlecry / Secret damage fired ${fx1.proj - fx0.proj} projectile(s), expected 2`);
+  if (fx1.proj - fx0.proj < 1) fail(vp, 'minion fx', 'Battlecry damage fired no projectile'); if ((fx1.trap || 0) - (fx0.trap || 0) < 1) fail(vp, 'minion fx', 'the trap did not go off');
   // draw: ~940ms per card at 1x
   const drawMs = await timed(() => { const T = window.__T, P = T.g.players[0]; const c = { uid: T.g.uid++, id: 'rz_tok_wisp' }; P.hand.push(c); T.g.events.push({ type: 'draw', side: 0, id: c.id, uid: c.uid }); T.afterAction(); });
   if (drawMs > 1350) fail(vp, 'draw', `one draw took ${drawMs}ms (target ~940ms)`);
