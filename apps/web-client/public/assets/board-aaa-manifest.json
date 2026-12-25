@@ -19,19 +19,19 @@
   ],
   "state_overlays": [
     {
-      "file": "public/assets/ui/state/ice.webp",
+      "file": "public/assets/ui/state/frozen.webp",
       "size": "288x336"
     },
     {
-      "file": "public/assets/ui/state/silence.webp",
+      "file": "public/assets/ui/state/silenced.webp",
       "size": "288x336"
     },
     {
-      "file": "public/assets/ui/state/smoke_stealth.webp",
+      "file": "public/assets/ui/state/stealth.webp",
       "size": "288x336"
     },
     {
-      "file": "public/assets/ui/state/smoke_elusive.webp",
+      "file": "public/assets/ui/state/elusive.webp",
       "size": "288x336"
     },
     {

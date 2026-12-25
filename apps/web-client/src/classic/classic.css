@@ -2246,7 +2246,7 @@ button{font-family:inherit;cursor:pointer}
 /* Bleed: blood runs from the Health drop and drips (stage/bloodDrip.js); same box, place and scale as .minion .badge.hp */
 .m-bleed{position:absolute;right:-4px;bottom:0;width:36px;height:38px;z-index:3;pointer-events:none;transform-origin:100% 100%}.m-bleed svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #clsRoot.compact .minion .m-bleed{scale:1.1}
-#board-1:not(.striking):has(.m-bleed){z-index:6} /* the drops of the upper row fall in front of the lower one */
+#board-1:not(.striking){z-index:6} /* the charms, numbers and blood at the foot of the upper row stand in front of the lower one (a Taunt shield hid them) */
 .m-bleed~.badge.hp>svg{filter:drop-shadow(0 0 3px #ff2a2a) drop-shadow(0 0 5px #ff1a1ab0)}.m-bleed~.badge.hp.damaged>svg path:first-child{filter:brightness(.85) saturate(1.15)}
 .bl-drop{animation:blDrip 2.4s cubic-bezier(.6,0,.9,.5) infinite;opacity:0}.bl-drop.d1{animation-delay:-1.3s}
 .m-bleed.soon .bl-drop{animation-duration:1.1s}.m-bleed.soon .bl-drop.d1{animation-delay:-.6s}
@@ -2322,5 +2322,7 @@ button{font-family:inherit;cursor:pointer}
 .minion>.e-fire{background-image:var(--mf-fire)}.minion>.e-water{background-image:var(--mf-water)}.minion>.e-wind{background-image:var(--mf-wind)}.minion>.e-holy{background-image:var(--mf-holy)}.minion>.e-shadow{background-image:var(--mf-shadow)}
 .minion .refine-badge{left:50%;top:auto;bottom:-13px;right:auto;transform:translateX(-50%);z-index:8}.minion:has(.m-icons) .refine-badge{bottom:auto;top:16px;left:2px;transform:none}
 /* phones: a crowded row leaves every number clear of its neighbour's */
-#clsRoot.compact .minion .badge,#clsRoot.compact .minion .m-bleed{scale:1}
+#clsRoot.compact .minion{scale:var(--mz,1.32)}#clsRoot.compact #board-1{top:269px}#clsRoot.compact #board-0{top:491px} /* both rows fit between the two Heroes, frame, shield, element and charms included */
+#clsRoot.compact .minion>.elem-pip{top:-14px}#clsRoot.compact .minion .m-icons{bottom:-5px}
+#clsRoot.compact .minion .badge,#clsRoot.compact .minion .m-bleed{scale:1.1}#clsRoot.compact .board:has(>.minion:nth-child(6)) .minion :is(.badge,.m-bleed){scale:1}
 #clsRoot.compact .board:has(>.minion:nth-child(6)) .minion .badge.atk{left:3px}#clsRoot.compact .board:has(>.minion:nth-child(6)) .minion :is(.badge.hp,.m-bleed){right:3px}
