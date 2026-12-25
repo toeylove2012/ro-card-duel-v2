@@ -183,5 +183,5 @@ export function mountCompactHud(X) {
   window.addEventListener('resize', onHandMode);
   function destroyHud() { window.removeEventListener('resize', onHandMode); window.removeEventListener('resize', applyCompact); offHudLang(); modalObs.disconnect(); }
 
-  return { setLogSheet, layoutCompactHand, peekAt, peekOff, destroyHud };
+  return { setLogSheet, layoutCompactHand, peekAt, peekOff, peeked: () => peekIdx, destroyHud };
 }

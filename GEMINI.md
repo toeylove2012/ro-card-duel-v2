@@ -210,7 +210,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2ai. The last blow (Finish)
 - `classic/finishers.js` decides HOW a Hero falls from how the card strikes: `BY_WAY` (melee), `BY_STRIKE` (motion), `BY_STYLE` (element) lead to one of 13 falls. A new way / motion needs an entry; a test checks it. So every card has a finish without a film per card.
-- `classic/fx/finish.js` draws them (`gl.finishPortrait`: convex pieces of the portrait with `act`, `tone`, `eat`). Portraits break, burn or fly: never blood. `classic/stage/finish.js` does the slow motion and the close-up (board and effect canvases scale together around the Hero, so positions stay true) and always puts speed, lens and listener back (`closeFinish` in the `finally` of `playEvents`). About 2.5 s; a tap hurries it; reduced motion skips the slow part.
+- `classic/fx/finish.js` draws them (`gl.finishPortrait`: convex pieces of the portrait with `act`, `tone`, `eat`). Portraits break, burn or fly: never blood. `classic/stage/finish.js` does the slow motion and the close-up (board and effect canvases scale together around the Hero, so positions stay true) and always puts speed, lens and listener back (`closeFinish` in the `finally` of `playEvents`). About 3 s; a tap hurries it; reduced motion skips the slow part.
+- The slowest moment is AT the blow, not before it: `landed()` holds for `HOLD` ms with every running animation of the stage at a fifth of its speed (`crawl`), the lens goes from 1.26 to 1.62 and slides towards the middle, film bars (`#finBars`, screen px) close in, one deep note. The numbers layer `#fx` scales with the board. A new thing the finish turns on must be turned off in `closeFinish`; QA test 13 looks for leftovers.
 
 ## 2aj. Pictures of a match
 - `match/loadout.js`: `matchLoadout()` lists only what this match can show (hands, both decks, then tokens and Job Cards), `runLoadout()` loads it in that order. The VS screen stays until board, Heroes, frames, hands and decks are in (decks: at most 5 s more; 14 s in all). AUTO and a continued match get a plain cover, only when it is needed.
@@ -272,3 +273,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - The board is scaled to about 0.4 on a phone, so a window inside it must never keep the board's scale (`zoom: var(--sc)`): give it real px in the block "phones: windows are laid out in real px" at the end of `classic.css`. Letters at least 12 px, things to press at least 44 px. `mobile-qa.mjs` measures the Weapon Forge, the job choice and the graveyard; add a new window there.
 - `signImg` (keyword signs) writes width and height into the picture: `classic.css` is only loaded in a match.
 - Desktop Combat Log: a 48 px button on top of the History rail; the log unrolls downwards under it. The button never moves or changes its size.
+
+## 2at. The impact frame (`classic/stage/impact.js`)
+- `X.crackFrame(p, kind)`: a third of a second of negative, then black and white, with cracks drawn by code. `heavy` = a hit of 8 or more, `steel` = Hero Armor of 3 or more broken to 0, `gold` = a Divine Shield. About 3 per match: keep it rare, or it stops meaning anything.
+- At most one per 900 ms (a sweep that breaks four shields shows one; flashes stay under 3 a second), none during a close-up (films, the finish has its own), none with reduced motion.
+
+## 2au. Dragging from the hand
+- The card on show (Peek) is the card that is played: when the finger has slid to a neighbour before it pulls up, `input.js` takes over that card (`S.peeked()`). A mobile QA check plays it by touch.

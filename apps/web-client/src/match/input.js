@@ -162,14 +162,14 @@ export function mountInput(M) {
 
   // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
   S.root.addEventListener('pointerdown', (ev) => {
-    const cardEl = ev.target.closest('#hand .card[data-hand]') || (ev.target.id === 'hand' && !S.handOpen() && S.$('#hand .card[data-hand]')); if (!cardEl || ev.button > 0 || other(ev)) return; // the whole docked fan is one big button, gaps included
+    let cardEl = ev.target.closest('#hand .card[data-hand]') || (ev.target.id === 'hand' && !S.handOpen() && S.$('#hand .card[data-hand]')); if (!cardEl || ev.button > 0 || other(ev)) return; // the whole docked fan is one big button, gaps included
     // Touch (or the phone layout) is a strict Hearthstone-mobile state machine — taps never play a card:
     //  docked hand: a tap only opens it · expanded hand: tap / double tap / hold / slide = Peek only ·
     //  a card is picked up only by a clear upward drag (PICKUP px); released back near the hand = cancelled.
     // Mouse on a desktop layout keeps click-to-select and drag-to-play.
     const touchUI = ev.pointerType !== 'mouse' || !!(S.isCompact && S.isCompact());
     const canAct = !(g.active !== 0 || st.busy || st.pendingFx || g.over || g.pending || st.mull);
-    const idx = +cardEl.dataset.hand, x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
+    let idx = +cardEl.dataset.hand; const x0 = ev.clientX, y0 = ev.clientY; let ghost = null, moved = false, overForge = false, aiming = false;
     if (touchUI && !S.handOpen()) {
       const upD = (e) => { if (e.pointerId !== ev.pointerId) return; window.removeEventListener('pointerup', upD); window.removeEventListener('pointercancel', upD); S.noHandClickUntil = Date.now() + 450; if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) < 24) S.setHandOpen(true); };
       window.addEventListener('pointerup', upD); window.addEventListener('pointercancel', upD);
@@ -181,8 +181,10 @@ export function mountInput(M) {
     held = ev.pointerId;
     let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
     // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
-    const inst = g.players[0].hand[idx], canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
-    const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null, tgts = spec ? E.validTargets(g, 0, spec, isSpell(g, idx)) : [];
+    let inst, canForge, tgts;
+    const take = () => { inst = g.players[0].hand[idx]; canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
+      const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null; tgts = spec ? E.validTargets(g, 0, spec, isSpell(g, idx)) : []; };
+    take();
     const fdz = S.$('#forgeDropZone');
     const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
     const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
@@ -192,6 +194,7 @@ export function mountInput(M) {
         const dx = e.clientX - x0, dy = e.clientY - y0;
         // picked up once the finger has gone 48px up (any direction towards the board) or left the hand upwards
         if (!(canAct && (dy <= -PICKUP || e.clientY < handTop - 12))) { /* sideways (dy above -48) stays a Peek slide */ if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdT); peeking = S.peekAt(e.clientX, Math.max(e.clientY, y0)) || peeking; } return; }
+        const seen = S.peeked(), el = seen >= 0 && seen !== idx && S.$(`#hand .card[data-hand="${seen}"]`); if (el) { cardEl = el; idx = seen; take(); } // the finger slid to a neighbour: the card on show is the one that is played
         clearTimeout(holdT); S.peekOff(); peeking = false; // upward: becomes a normal drag-to-play
       }
       if (!canAct) return;

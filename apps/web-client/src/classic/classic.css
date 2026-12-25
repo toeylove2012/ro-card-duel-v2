@@ -2278,3 +2278,9 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .rf-btn{min-height:50px;padding:0 6px;font-size:16px}
 @media (min-aspect-ratio:1/1){#clsRoot.compact .rf-box{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,.86fr) minmax(0,1fr)}#clsRoot.compact .rf-titlebar{grid-column:1/-1}#clsRoot.compact .rf-stage{height:auto;border-bottom:0;border-right:2px solid #6d83a8;box-sizing:border-box}#clsRoot.compact .rf-footer{justify-content:space-between}}
 @media (max-aspect-ratio:1/1){#clsRoot.compact .rf-box{height:auto}#clsRoot.compact .rf-stage{height:260px}#clsRoot.compact .branch-panel .mrow{flex-direction:column}}
+
+/* ---- the impact frame (stage/impact.js) and the film bars of the last blow (stage/finish.js) ---- */
+#shaker.impact-ink{filter:grayscale(1) contrast(2.1) brightness(.62)}#shaker.impact-ink.impact-neg{filter:invert(1) grayscale(1) contrast(1.7)}
+.crack-fx{position:absolute;width:0;height:0;pointer-events:none;z-index:2}.crack-fx svg{position:absolute;left:-500px;top:-500px;overflow:visible}
+#finBars{position:fixed;inset:0;z-index:11;pointer-events:none}#finBars i{position:absolute;left:0;right:0;height:10dvh;background:#000;transform:scaleY(0);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#finBars i:first-child{top:0;transform-origin:50% 0}#finBars i:last-child{bottom:0;transform-origin:50% 100%}#finBars.on i{transform:none;animation:finBar .32s cubic-bezier(.2,.8,.2,1)}@keyframes finBar{from{transform:scaleY(0)}}

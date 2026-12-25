@@ -378,6 +378,13 @@ for (const vp of VIEWPORTS) {
     await page.evaluate(() => { const b = document.querySelector('#clsModal [data-disc], #clsModal [data-pred]'); if (b) b.click(); }); await page.waitForTimeout(900); // let a drawn card finish flying in
     if (await page.evaluate(() => document.getElementById('hand').classList.contains('expanded'))) { await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.45)); await page.waitForTimeout(400); }
     await handCheck('docked', 0.135);
+    // land on one card, slide to its neighbour (Peek shows that one), pull up: the card on show is the card that is played
+    { const at = await page.evaluate(() => { const T = window.__T; if (!T) return null; const g = T.g; g.active = 0; T.st.busy = false; T.st.mode = null; Object.assign(g.players[0], { mana: 10, maxMana: 10, board: [] }); g.players[0].hand = ['neu_hornet', 'neu_desert_wolf', 'neu_ghoul', 'neu_injustice', 'neu_loli_ruri', 'neu_chimera'].map((id) => ({ uid: g.uid++, id })); T.render(); T.S.setHandOpen(true); return true; });
+      if (at) { await page.waitForTimeout(700); const pos = await page.evaluate(() => [...document.querySelectorAll('#hand .card[data-hand]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left + 14, Math.min(r.top + r.height * 0.4, innerHeight - 10)]; })), [a, b] = [pos[1], pos[3]];
+        await touch('touchStart', [a]); await page.waitForTimeout(260); for (let k = 1; k <= 6; k++) { await touch('touchMove', [[a[0] + ((b[0] - a[0]) * k) / 6, a[1]]]); await page.waitForTimeout(30); } await page.waitForTimeout(200); const shown = await page.evaluate(() => __T.S.peeked());
+        for (let k = 1; k <= 8; k++) { await touch('touchMove', [[b[0] + ((vp.width / 2 - b[0]) * k) / 8, a[1] - ((a[1] - vp.height * 0.5) * k) / 8]]); await page.waitForTimeout(30); } await touch('touchEnd', []); await page.waitForTimeout(1500);
+        const got = await page.evaluate(() => __T.g.players[0].board.map((m) => m.id)[0]); if (shown !== 3 || got !== 'neu_injustice') fail(vp, 'touch', `slid from card 1 to card 3 and pulled up: Peek showed ${shown}, played ${got}`); else console.log(`  ${vp.width}x${vp.height} touch: the card on show is the card that is played`);
+        await page.waitForFunction(() => !__T.st.pendingFx, null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => __T.S.setHandOpen(false)); await page.waitForTimeout(400); } }
     // long-press a minion on the board: the inspect card is big (>= 55% of the screen) and fully on screen
     { const m = await boxOf(page, '#board-0 .minion, #board-1 .minion');
       if (m) { await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);

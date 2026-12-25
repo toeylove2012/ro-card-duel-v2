@@ -1,4 +1,5 @@
 // Replays the engine events of an action as a paced animation queue. The engine is already done; refresh() re-renders in step.
+import { HEAVY, PLATE } from './impact.js';
 import * as H from '../helpers.js';
 import { RO_LOCATION_LORE } from '../lore.js';
 import { isTH } from '../i18n.js';
@@ -209,6 +210,7 @@ export function mountPlayback(X) {
         const cut = spellHit ? !!(strike && strike[1] === 'slash') : !!(swing && swing.edge && !own);
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6) { impactFrame(tp, 85, cut); VFX.camera && VFX.camera(tp, 1); }
         if (!gpu() || !(spellHit || swing)) sfx.hit(); floatText(e.ref, `${e.amt}`, (e.weak ? 'weak' : '') + (cut ? ' cut' : ''), tp, e.amt, { look: lookOf((spellHit ? castStyle : swing && swing.style) || 'physical', cut), cut });
+        if (tp && e !== fatal) { if (e.ref.kind === 'hero' && e.armor0 >= PLATE && e.armor === 0) X.crackFrame(tp, 'steel'); else if (e.amt >= HEAVY) X.crackFrame(tp, 'heavy'); }
         X.wreck && X.wreck.blow(e.amt, spellHit && hitMode === 'aoe', (spellHit ? castStyle : swing && swing.style) || 'physical'); // the scenery feels it too
         if (e.weak && !burst) floatText(e.ref, weakTxt, 'why', tp); // one WEAK! label: the burst already says it
         if (tp && e.ref.kind === 'minion' && (snap[e.ref.uid] || {}).id === 'sl_iron') VFX.signature('sl_iron', [tp]);
@@ -303,7 +305,7 @@ export function mountPlayback(X) {
         refresh();
         for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o, how);
       } else if (e.type === 'pop') {
-        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) VFX.shieldBreak(p); } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+        const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) { VFX.shieldBreak(p); X.crackFrame(p, 'gold'); } } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'overheal') {
         const r = { side: e.side, kind: 'minion', uid: e.uid }, p = ptOfRef(r); if (p) { floatText(r, U('Overheal', 'ฮีลเกิน'), 'heal', p); await pace(160); }
       } else if (e.type === 'heal') {
