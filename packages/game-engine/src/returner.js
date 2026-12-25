@@ -2,7 +2,7 @@
 import { dealDamage, heal, silenceMinion, enterBoard, summonN, sweepDeaths } from './combat.js';
 import { UNSUPPORTED } from './effects.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, setFrozen, grantWindfury } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, setFrozen, grantWindfury, byItself } from './state.js';
 import { draw } from './turns.js';
 
 // ---------- Returner (RE:ZERO class, Balanced Draft 2.1) ----------
@@ -33,7 +33,7 @@ export function spendMemory(g, side, x) {
   // Beatrice: the first time you spend Memory each turn -> restore 3 Health to your hero and gain +1/+1 (each Beatrice once per turn)
   for (const m of p.board) {
     if (m.hp <= 0 || m.silenced || !(g.cards[m.id] || {}).rzBeatrice || m.beaTurn === g.turn) continue;
-    m.beaTurn = g.turn; withSource(g, m.name, () => heal(g, R(side), 3, side)); m.atk += 1; m.hp += 1; m.maxHp += 1;
+    m.beaTurn = g.turn; withSource(g, m.name, () => heal(g, R(side), 3, side)); byItself(g, m, () => { m.atk += 1; m.hp += 1; m.maxHp += 1; });
   }
   return true;
 }

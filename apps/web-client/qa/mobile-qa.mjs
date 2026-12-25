@@ -385,13 +385,14 @@ for (const vp of VIEWPORTS) {
         for (let k = 1; k <= 8; k++) { await touch('touchMove', [[b[0] + ((vp.width / 2 - b[0]) * k) / 8, a[1] - ((a[1] - vp.height * 0.5) * k) / 8]]); await page.waitForTimeout(30); } await touch('touchEnd', []); await page.waitForTimeout(1500);
         const got = await page.evaluate(() => __T.g.players[0].board.map((m) => m.id)[0]); if (shown !== 3 || got !== 'neu_injustice') fail(vp, 'touch', `slid from card 1 to card 3 and pulled up: Peek showed ${shown}, played ${got}`); else console.log(`  ${vp.width}x${vp.height} touch: the card on show is the card that is played`);
         await page.waitForFunction(() => !__T.st.pendingFx, null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => __T.S.setHandOpen(false)); await page.waitForTimeout(400); } }
-    // long-press a minion on the board: the inspect card is big (>= 55% of the screen) and fully on screen
+    // long-press a minion on the board: the inspect card is big (>= 40% of the screen even above its longest list) and fully on screen
     { const m = await boxOf(page, '#board-0 .minion, #board-1 .minion');
-      if (m) { await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);
-        const pb = await page.evaluate(() => { const b = document.getElementById('pvBig'), c = b && b.querySelector('.card'); if (!c || !b.classList.contains('on')) return null; const r = c.getBoundingClientRect(), q = b.getBoundingClientRect(); return { h: r.height, in: q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight }; });
-        if (!pb || pb.h < vp.height * 0.55 || !pb.in) fail(vp, 'touch', `long-press inspect of a minion: ${JSON.stringify(pb)}`);
+      if (m) { await page.evaluate(() => { for (const p of __T.g.players) for (const q of p.board) if (!q.isLocation) { q.ench = ['Blessing', 'Enchant Deadly Poison', 'Doppelganger', '*hand', 'Medusa', 'Gloria', 'Ghoul', 'Blessing'].map((n) => ({ n, a: 1, h: 1, kw: [], c: 1 })); q.frozen = true; } }); // the longest list there can be
+        await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);
+        const pb = await page.evaluate(() => { const b = document.getElementById('pvBig'), c = b && b.querySelector('.card'); if (!c || !b.classList.contains('on')) return null; const r = c.getBoundingClientRect(), q = b.getBoundingClientRect(); return { h: r.height, rows: b.querySelectorAll('.pv-ench .en').length, under: (() => { const e = b.querySelector('.pv-ench'), t = b.querySelector('.pb-tips'); if (!e) return false; const v = e.getBoundingClientRect(); return v.top >= r.bottom - 2 && (!t || t.getBoundingClientRect().left >= r.right - 2); })(), in: q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight }; });
+        if (!pb || pb.h < vp.height * 0.4 || !pb.in || pb.rows !== 4 || !pb.under) fail(vp, 'touch', `long-press inspect of a minion: ${JSON.stringify(pb)}`);
         if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_inspect.png` });
-        await page.touchscreen.tap(Math.round(vp.width / 2), 8); await page.waitForTimeout(300); } }
+        await page.evaluate(() => { for (const p of __T.g.players) for (const q of p.board) { q.ench = []; q.frozen = false; } }); await page.touchscreen.tap(Math.round(vp.width / 2), 8); await page.waitForTimeout(300); } }
     // damaged Heroes and minions keep a visible white Health number (it used to go red-on-red); needs the harness hook
     { const r = await page.evaluate(() => {
         const T = window.__T; if (!T) return 'skip';

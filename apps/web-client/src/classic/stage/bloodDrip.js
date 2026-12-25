@@ -1,0 +1,5 @@
+// Bleed on the board: two runs of blood hang below the Health drop and drip; the drop itself glows red. Box: 36 x 38, the same as .badge.
+// It drips faster when the wound is about to open (.soon). How much and when stands in the list under the minion's card (preview.js).
+const RUNS = 'M7.5 30C10 34 11.6 36 12 40L12.3 47C12.4 49 10.6 50.4 10.6 52.8A3.7 3.7 0 0 0 18 52.8C18 50.4 16.2 49 16.3 47L16.6 41.5C16.8 38.6 21 38.4 21.6 40.6C21.9 41.8 20.9 42.6 20.9 44.1A2.7 2.7 0 0 0 26.3 44.1C26.3 42.4 25.2 41.6 25.4 40C25.8 36.6 28 34 29.5 30Z';
+const DROP = 'M0-5C2-1.6 3 .2 3 1.9A3 3 0 0 1-3 1.9C-3 .2-2-1.6 0-5Z';
+export const BLOOD_DRIP = `<svg viewBox="0 0 36 38" aria-hidden="true"><g transform="translate(23.6 45)"><path class="bl-drop d1" d="${DROP}" fill="#b01018" stroke="#2a0204" stroke-width="1"/></g><g transform="translate(14.3 53)"><path class="bl-drop" d="${DROP}" fill="#b01018" stroke="#2a0204" stroke-width="1"/></g><path d="${RUNS}" fill="#b01018" stroke="#2a0204" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 51.4q.4 1.4-.3 2.6M24.7 43.2q.3 1-.2 1.8M15 41.5l-.2 4" stroke="#ffb3a8" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>`;

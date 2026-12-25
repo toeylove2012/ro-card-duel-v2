@@ -3,7 +3,7 @@ import { setLangRaw, isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from './i18n_da
 import { trMsg as trMsgBase } from './i18n_data.js';
 export { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH };
 const LOGR = [
-  [/^↳ /, '↳ '],
+  [/^↳ Bleed: /, '↳ เลือดออก: '], [/^↳ /, '↳ '],
   [/^The duel begins! (.+) vs (.+)\.$/, 'การดวลเริ่มต้น! $1 พบ $2'], [/^Your turn · Turn (\d+)$/, 'ตาของคุณ · เทิร์น $1'], [/^(.+)'s turn$/, 'เทิร์นของ $1'],
   [/^(.+)'s hand is full — (.+) burned\.$/, 'มือของ $1 เต็ม — $2 ถูกเผาทิ้ง'], [/^(.+) arms a Secret Trap!$/, '$1 วางกับดักลับ!'],
   [/^(.+) plays (.+?)( \(targeted\))?( \(COMBO!\))?\.$/, (m, a, b, t, c) => `${a} เล่น ${b}${t ? ' (เลือกเป้า)' : ''}${c ? ' (คอมโบ!)' : ''}`], [/^(.+) attacks (.+)\.$/, '$1 โจมตี $2'], [/^(.+) uses (.+)\.$/, '$1 ใช้ $2'], [/^(.+) mulligans (\d+) card\(s\)\.$/, '$1 เปลี่ยนการ์ด $2 ใบ'],

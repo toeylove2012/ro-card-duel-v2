@@ -10,10 +10,17 @@ import { endTurn } from './turns.js';
 
 // ---------- AI (scoring ported from the classic) ----------
 const blockOf = (g, m) => (m.block > 0 && m.blockTurn !== g.turn ? m.block : 0); // Block that still stands this turn
+const bleedLoss = (m) => (m.bleed > 0 ? Math.min(m.hp, m.bleed * m.bleedLeft) * 0.8 : 0); // Health it is going to lose
 const guarded = (m) => m.shield || m.dodge || m.parry; // the next attack does it no harm
 const AI = {
-  value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.reborn ? 2 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0); }
+  value(m) { return m.atk * 1.5 + m.hp + (m.taunt ? 1 : 0) + (m.shield ? 2 : 0) + (m.poison ? 2.5 : 0) + (m.reborn ? 2 : 0) + (m.windfury ? 2 : 0) + (m.spellDmg || 0) * 1.8 + (m.cleave ? 2 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0) - bleedLoss(m); }
 };
+// a Death Duel fought on paper: what the board is worth afterwards, for the one who starts it
+function duelGain(d, m) {
+  const n = d.battlecry.steal || 1; let x = d.atk + n, a = d.hp + n, y = Math.max(0, m.atk - n), b = m.hp - n, sh = m.shield, i = 12; if (m.poison && b > 0 && y > 0) a = Math.min(a, 1);
+  while (i-- && a > 0 && b > 0 && (x > 0 || y > 0)) { if (sh) sh = false; else b -= x; a -= y; }
+  return (b <= 0 ? AI.value(m) + 2 : 0) - (a <= 0 ? d.atk * 1.5 + d.hp : 0) + (a > 0 ? a - d.hp : 0) * 0.8;
+}
 // a Titan's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
 function titanStep(g, side) {
   for (const m of g.players[side].board) {
@@ -156,7 +163,8 @@ function classicChoose(g, side) {
       else if (d.type === 'minion') {
         let score = 12 + d.cost * 9 + (d.atk + d.hp) * 0.5, target = null; const bc = d.battlecry;
         if (bc && bc.target) {
-          if (bc.kind === 'damage') { const t = damageTarget(bc.amount, true, false); target = t.ref; score += t.bonus; }
+          if (bc.kind === 'damage') { const t = damageTarget(bc.amount + (bc.bleed || 0), true, false); target = t.ref; score += t.bonus; }
+          else if (bc.kind === 'deathDuel') { let top = null; for (const r of validTargets(g, side, bc.target)) { const v = duelGain(d, hasMin(r.uid).m); if (!top || v > top.v) top = { v, r }; } if (top) { target = top.r; score += top.v * 1.5; } }
           else if (bc.kind === 'buff') { target = buffTarget(); if (target) score += 4; }
         }
         const spec = targetSpec(d, g, side);
@@ -308,7 +316,7 @@ export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5
 function rzMinionValue(m, own) {
   if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
   if (m.hp <= 0) return 0;
-  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0);
+  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0) - bleedLoss(m);
   if (m.titan && m.titanUsed !== 7) v += [0, 1, 2].reduce((s, k) => s + (m.titanUsed & (1 << k) ? 0 : k === 2 ? 7 : 2.5), 0); // skills still to come
   if (m.frozen) v *= own ? 0.85 : 0.7;
   return v;

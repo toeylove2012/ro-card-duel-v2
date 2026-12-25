@@ -26,7 +26,7 @@ export function mountPlayback(X) {
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other
@@ -86,6 +86,8 @@ export function mountPlayback(X) {
     }
     const artOfId = (id) => (cards[id] ? cardArtImg(cards[id]) : portraitOf(g.players[0].heroId));
     let extraPt = null; // a unit a sweep must also pass through although it takes no damage of its own
+    let fallen = new Set(); // they fell in a Death Duel (stage/duel.js): no second death
+    const dieOf = (uid) => { if (!fallen.has(uid)) return killCorpse(uid, snap[uid]); const c = corpses.get(uid); if (c) { c.remove(); corpses.delete(uid); } return Promise.resolve(); };
     let going = null; // it is on its way home: nobody falls apart before it has arrived
     let answer = null; // someone shot a minion and stays far away: who will answer it, once, before its damage shows
     async function hitBack(amt) { // a shooter shoots back; everyone else runs over, strikes and goes home, so that the damage has a reason
@@ -375,12 +377,22 @@ export function mountPlayback(X) {
         }
         if (legend) { S.fxStats = S.fxStats || { aoe: 0, proj: 0 }; S.fxStats.legend = (S.fxStats.legend || 0) + 1; await pace(arrive); impactFrame(legend, 100); await pace(430); }
         else await pace(arrive + (played ? 220 : 180));
+      } else if (e.type === 'duel') { // everything up to its end is one scene; without it (reduced motion, no GPU) the blows are shown like any others
+        const z = evs.findIndex((x, j) => j > i && x.type === 'duelend'); X.idOf = (uid) => (snap[uid] || {}).id || ((E.findMinion(g, uid) || {}).m || {}).id; const done = z > 0 ? await X.playDuel(evs.slice(i, z + 1), shown) : null;
+        if (done) { for (const x of evs.slice(i, z)) if (x.type === 'dmg' && cur) { cur.dmg = (cur.dmg || 0) + x.amt; if (cur.tgt && sameRef(cur.tgt.ref, x.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + x.amt; } if (cur) renderHistory(); fallen = done; castStyle = null; hitSrc = null; windup = null; i = z; refresh(); }
+      } else if (e.type === 'bleed') {
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p && VFX.bleedOn) VFX.bleedOn(p); if (p) floatText(ref, U(`Bleed ${e.x}`, `เลือดออก ${e.x}`), 'info tag', { x: p.x, y: p.y + 92 }); X.pendingBleed.delete(e.uid); refresh(); await pace(240);
+      } else if (e.type === 'bleedhit') { // the wound opens: its damage follows
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p && VFX.bleedBurst) VFX.bleedBurst(p, e.x); if (p) floatText(ref, U('Bleed', 'เลือดออก'), 'info tag', { x: p.x, y: p.y + 92 }); await pace(150);
+        castStyle = null; hitSrc = null; swing = p ? { ref: { kind: 'bleed' }, at: { x: p.x, y: p.y - 60 }, edge: true, style: 'red' } : null;
+      } else if (e.type === 'bleedstop') {
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) floatText(ref, U('Bleed stopped', 'เลือดหยุดไหล'), 'heal', { x: p.x, y: p.y + 92 }); refresh();
       } else if (e.type === 'die') {
         const id = (snap[e.uid] || {}).id; if (cur && id && cards[id]) { (cur.kills = cur.kills || []).push(cards[id].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === e.uid) cur.tgtKilled = true; renderHistory(); }
         // several deaths in one resolution dissolve together; the survivors glide once, after the last one
         refresh(); // if a 'dmg' refresh already dropped it, the survivors have been pinned since then
-        const dying = [killCorpse(e.uid, snap[e.uid])];
-        while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(killCorpse(n.uid, snap[n.uid])); }
+        const dying = [dieOf(e.uid)];
+        while (evs[i + 1] && evs[i + 1].type === 'die') { const n = evs[++i]; const nid = (snap[n.uid] || {}).id; if (cur && nid && cards[nid]) { (cur.kills = cur.kills || []).push(cards[nid].name); if (cur.tgt && cur.tgt.ref.kind === 'minion' && cur.tgt.ref.uid === n.uid) cur.tgtKilled = true; renderHistory(); } dying.push(dieOf(n.uid)); }
         await Promise.all(dying); // survivors hold still until the last piece and the last smoke are gone...
         // ...then glide together once. A Last Breath that summons fills the gap instead: the row stays put until it lands
         const next = evs.slice(i + 1).find((x) => x.type !== 'deathrattle');

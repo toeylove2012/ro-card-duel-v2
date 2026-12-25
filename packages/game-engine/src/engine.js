@@ -12,7 +12,7 @@ export { GAME_RULES } from './rules.js';
 export { UNSUPPORTED, runEffect } from './effects.js';
 export { elementOf, jobCardId, buildJobCards, sameRef, heroPower, findMinion, spellBonus } from './state.js';
 export { createGame, draw, nextFatigue, startTurn, endTurn, mulligan } from './turns.js';
-export { dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
+export { bleedMinion, BLEED, dealDamage, heal, silenceMinion, resolveDeaths, summonN } from './combat.js';
 export { trackQuest } from './quests.js';
 export { SOULS_MAX, isShadowMonarch, enemyDied, slReady } from './sl.js';
 export { DOMAIN_CARD, domainTax } from './domain.js';

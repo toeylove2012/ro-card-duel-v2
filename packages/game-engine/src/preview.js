@@ -20,7 +20,7 @@ function fill(c, p) {
 }
 const copyMe = (p) => fill({ ...p }, p), copyFoe = (p) => fill({ ...p }, p);
 export function previewCopy(g, side, seed) {
-  const c = { ...g }; c.players = [copyMe(g.players[0]), copyFoe(g.players[1])]; c.log = []; c.events = []; c.pending = g.pending && { ...g.pending }; c.pendingQ = g.pendingQ.map((x) => ({ ...x }));
+  const c = { ...g }; c.players = [copyMe(g.players[0]), copyFoe(g.players[1])]; c.log = []; c.events = []; c.noEnch = true; c.pending = g.pending && { ...g.pending }; c.pendingQ = g.pendingQ.map((x) => ({ ...x }));
   c.rng = createSeededRng(seed);
   c.players[foe(side)].secrets = []; // never leak hidden enemy traps through a preview
   // nor the order of either deck: only a card the player put on top with Predict is known
@@ -88,7 +88,7 @@ const SPELL_NUMBERS = {
   damageAndMulti: (e) => [e.amount, e.hitAmt || e.amount], freezeEnemy: (e) => (e.all && e.amount ? [e.amount] : []), randomMulti: (e) => [e.hits], tetraVortex: (e) => [e.hits || 4], unlimit: (e) => [e.hitAmt || 1],
   asuraStrike: (e) => [e.base || 4], acidDemo: (e) => [e.base || 3], shatterArmor: (e) => [e.amount || 3], divestWeapon: (e) => [e.fallbackDmg || 3],
   spendZenyDmg: (e) => [e.base], spendZenyAoE: (e) => [e.base], spendCoinsAoE: (e) => [e.base], spendCoinsDmg: (e) => [e.base, e.base + e.bonus], spendCoinsMulti: (e) => [e.minHits],
-  jjk: (e) => ({ black_flash: [2, 4], blue: [3, 1], red: [4, 2], flash_domain: [2], purple: [6, 10], dismantle: [2], cleave: [4, 6], amp: [2], fuga: [5, 9], world_slash: [6] })[e.key] || [],
+  jjk: (e) => ({ black_flash: [2, 4], blue: [3, 1], red: [4, 2], flash_domain: [2], purple: [6, 10], dismantle: [2], cleave: [3, 6], amp: [2], fuga: [5, 9], world_slash: [6] })[e.key] || [],
   sl: (e) => ({ vital: [3, 4], mutilate: [2], ruler: [3], domain: [3] })[e.key] || [],
   rz: (e) => ({ el_minya: [3, 5], shamac: [2] })[e.key] || []
 };

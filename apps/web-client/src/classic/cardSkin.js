@@ -17,7 +17,7 @@ function setup(asset) {
   if (ready || typeof document === 'undefined') return; ready = true;
   if (typeof FontFace !== 'undefined') new FontFace('RO Card', `url(${url(asset, '/assets/fonts/bitter-card.woff')})`, { weight: '100 900', display: 'swap' }).load().then((f) => document.fonts.add(f)).catch(() => {});
   const v = (n) => `url('${url(asset, `/assets/frames/${n}.webp`)}')`, st = document.createElement('style'); st.id = 'roFrames';
-  st.textContent = `:root{--f2-mana:${v('badge_mana')};--f2-atk:${v('badge_atk')};--f2-hp:${v('badge_hp')};--f2-dur:${v('badge_dur')}}`; document.head.appendChild(st);
+  st.textContent = `:root{--f2-mana:${v('badge_mana')};--f2-atk:${v('badge_atk')};--f2-hp:${v('badge_hp')};--f2-dur:${v('badge_dur')};--mf-hp:${v('mf_hp')};--mf-atk:${v('mf_atk')};${['fire', 'water', 'wind', 'holy', 'shadow'].map((e) => `--mf-${e}:${v('mf_el_' + e)}`).join(';')}}`; document.head.appendChild(st);
   const s = document.createElement('div'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; s.setAttribute('aria-hidden', 'true');
   s.innerHTML = '<svg width="0" height="0"><path id="roNameArc2" d="M16,120.6 Q69,107.8 122,120.6" fill="none"/></svg>'; document.body.appendChild(s);
 }

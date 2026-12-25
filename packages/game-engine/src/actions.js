@@ -6,7 +6,7 @@ import { powerBlocked, slAfterCombat, slAfterHeroAttack, weaponBonus, weaponSwin
 import { effectiveCost, plainCost, targetSpec, validTargets, attackTargets, canPlay } from './queries.js';
 import { trackQuest, resolveQuests, giveJobCard, finishJobChange } from './quests.js';
 import { memoryActive, spendMemory, applyPredict } from './returner.js';
-import { MAX_HAND, elementOf, emit, note, refName, withSource, pick, foe, mk, R, MR, sameRef, heroPower, makeMinion, findMinion } from './state.js';
+import { MAX_HAND, elementOf, emit, note, refName, withSource, pick, foe, mk, R, MR, sameRef, heroPower, makeMinion, findMinion, enchSeen, byItself } from './state.js';
 
 // ---------- secrets ----------
 function triggerSecrets(g, defSide, kind, ctx = {}) {
@@ -76,7 +76,7 @@ function playResolve(g, side, p, inst, c, useTarget, combo, pos) {
   } else if (c.type === 'minion') {
     trackQuest(g, side, 'play_minion'); if (c.shield) trackQuest(g, side, 'play_shield');
     const m = makeMinion(g, inst.id, side);
-    if (inst.atkBuff || inst.hpBuff) { m.atk = Math.max(0, m.atk + (inst.atkBuff || 0)); m.maxHp = m.hp = Math.max(1, m.hp + (inst.hpBuff || 0)); } // buffed while in hand
+    if (inst.atkBuff || inst.hpBuff) { m.atk = Math.max(0, m.atk + (inst.atkBuff || 0)); m.maxHp = m.hp = Math.max(1, m.hp + (inst.hpBuff || 0)); m.ench = [{ n: '*hand', a: inst.atkBuff || 0, h: inst.hpBuff || 0, kw: [], c: 1 }]; enchSeen(m); } // buffed while in hand
     enterBoard(g, side, m, pos);
     if (c.battlecry) runEffect(g, c.battlecry, side, useTarget, MR(m), combo, false, undefined, c.elem);
     resolveDeaths(g);
@@ -99,7 +99,7 @@ function onSpellCast(g, side) {
   const p = g.players[side];
   for (const m of p.board) {
     if (m.hp <= 0) continue;
-    if (m.spellGrow) { m.atk++; m.hp++; m.maxHp++; }
+    if (m.spellGrow) byItself(g, m, () => { m.atk++; m.hp++; m.maxHp++; });
     if (m.spellShuriken) { const t = pick(g, [...g.players[foe(side)].board.filter((x) => x.hp > 0 && !x.isLocation).map(MR), R(foe(side))]); if (t) withSource(g, m.name, () => dealDamage(g, t, 2, side, {})); }
   }
 }

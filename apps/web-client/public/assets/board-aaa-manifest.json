@@ -1,0 +1,148 @@
+{
+  "board_frames": [
+    {
+      "file": "public/assets/ui/board/minion_frame_normal.webp",
+      "size": "288x360"
+    },
+    {
+      "file": "public/assets/ui/board/minion_frame_golden.webp",
+      "size": "288x360"
+    },
+    {
+      "file": "public/assets/ui/board/minion_frame_legendary.webp",
+      "size": "288x360"
+    },
+    {
+      "file": "public/assets/ui/board/location_frame.webp",
+      "size": "288x360"
+    }
+  ],
+  "state_overlays": [
+    {
+      "file": "public/assets/ui/state/ice.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/silence.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/smoke_stealth.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/smoke_elusive.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/taunt.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/shield.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/reborn.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/windfury.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/bleed.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/burn.webp",
+      "size": "288x336"
+    },
+    {
+      "file": "public/assets/ui/state/poison.webp",
+      "size": "288x336"
+    }
+  ],
+  "charms": [
+    {
+      "key": "poison",
+      "file": "public/assets/ui/charms/poison.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "deathrattle",
+      "file": "public/assets/ui/charms/deathrattle.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "lifesteal",
+      "file": "public/assets/ui/charms/lifesteal.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "cleave",
+      "file": "public/assets/ui/charms/cleave.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "dodge",
+      "file": "public/assets/ui/charms/dodge.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "parry",
+      "file": "public/assets/ui/charms/parry.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "deflect",
+      "file": "public/assets/ui/charms/deflect.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "block",
+      "file": "public/assets/ui/charms/block.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "thorns",
+      "file": "public/assets/ui/charms/thorns.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "frostTouch",
+      "file": "public/assets/ui/charms/frostTouch.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "piercing",
+      "file": "public/assets/ui/charms/piercing.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "spellDmg",
+      "file": "public/assets/ui/charms/spellDmg.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "spellGrow",
+      "file": "public/assets/ui/charms/spellGrow.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "overheal",
+      "file": "public/assets/ui/charms/overheal.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "passive",
+      "file": "public/assets/ui/charms/passive.webp",
+      "size": "128x128"
+    },
+    {
+      "key": "bleed",
+      "file": "public/assets/ui/charms/bleed.webp",
+      "size": "128x128"
+    }
+  ]
+}

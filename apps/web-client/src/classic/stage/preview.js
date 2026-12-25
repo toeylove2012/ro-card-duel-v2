@@ -1,14 +1,14 @@
 // Hover / long-press preview: enlarged card, related cards, keyword help, live minion status.
-import { charmsOf } from '../symbols.js';
+import { charmsOf, signImg } from '../symbols.js';
 import * as H from '../helpers.js';
-import { isTH, thCardText, TRIBE_TH, ELEM_LABEL_TH } from '../i18n.js';
-import { cardKeywords, kwTip } from '../keywords.js';
+import { isTH, thCardText } from '../i18n.js';
+import { cardKeywords, kwOf, kwTip } from '../keywords.js';
 import { keepWords, liveText } from '../cardText.js';
 import { U } from './common.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPreview(X) {
-  const { E, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, handFace, stage, stagePt, V } = X;
+  const { E, cardArtImg, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, handFace, stage, stagePt, V } = X;
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
@@ -20,7 +20,7 @@ export function mountPreview(X) {
     for (const k of charmsOf(m, d)) out.add(k); if (out.has('piercing')) { out.delete('piercing'); out.add('pierce'); } // every sign it wears is explained
     if (m.freezeAttacker) out.add('freeze');
     if (m.dr) out.add('deathrattle'); else if (m.silenced || m.drSilenced) out.delete('deathrattle');
-    if (m.frozen) out.add('frozen');
+    if (m.frozen) out.add('frozen'); if (m.bleed > 0) out.add('bleed'); else if (!m.silenced && out.has('bleed') && !/Bleed/.test(d.text || '')) out.delete('bleed');
     return [...out].filter((k) => !['quest', 'hero', 'secret'].includes(k));
   }
   const cardBox = (d, o = {}, extraCls = '') => `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${extraCls}">${cardInner(d, o)}</div>`;
@@ -41,20 +41,36 @@ export function mountPreview(X) {
     }
     return out.slice(0, 3);
   }
-  const elemTip = (d) => { const el = d && E.elementOf(d); const m = el && H.ELEM_META[el]; return m ? `<div><b>${isTH() ? 'ธาตุ' + (ELEM_LABEL_TH[el] || m.label) : m.label + ' element'}</b></div>` : ''; };
   const previewContent = (g, el) => { const r = rawContent(g, el); if (r && r.tips) r.tips = keepWords(r.tips); return r; };
   // a Titan's skills, on the board with what is spent, in hand as a list
   const titanTips = (d, m) => (d.titan && !(m && m.silenced) ? kwTip('titan') + d.titan.map((s, k) => { const used = m && m.titanUsed & (1 << k); return `<div${used ? ' class="kw-struck"' : ''}><b>${s.last ? '◆ ' : '◇ '}${s.name}</b>${used ? ` (${U('used', 'ใช้แล้ว')})` : ''}: ${isTH() ? s.textTH : s.text}${s.last ? ` <small>${U('Opens after the other two.', 'ใช้ได้หลังใช้อีก 2 สกิลครบ')}</small>` : ''}</div>`; }).join('') : '');
+  // What it carries, as Hearthstone lists enchantments: below the card, one row for each thing that was done to it, in the order it came
+  // (engine: m.ench), with the picture and name of the card it came from; what will wear off or hurt it stands after them.
+  let byName = null; const cardNamed = (n) => { if (!byName) { byName = new Map(); for (const id in cards) if (!byName.has(cards[id].name)) byName.set(cards[id].name, { ...cards[id], id }); } return byName.get(n) || byName.get(n.replace(/^\+\d+ /, '')) || null; };
+  const signed = (n) => (n >= 0 ? `+${n}` : `−${-n}`), ENCH_MAX = 6;
+  function enchHTML(m, st) {
+    const row = (pic, name, text, bad, x = 1) => `<div class="en${bad ? ' bad' : ''}">${pic}<b>${name}${x > 1 ? `<span class="en-x">×${x}</span>` : ''}</b><span>${text}</span></div>`, sign = (k) => `<span class="en-pic">${signImg(k)}</span>`, out = [];
+    for (const e of m.ench || []) {
+      const kw = e.kw.filter((k) => m[k]).map((k) => (kwOf(k) || [k])[0].replace(/ \(.*\)$/, '') + (['thorns', 'block', 'spellDmg'].includes(k) ? ` ${m[k]}` : '')), stats = e.a || e.h ? `${signed(e.a)}/${signed(e.h)}` : ''; if (!stats && !kw.length) continue;
+      const c = cardNamed(e.n), hand = e.n === '*hand'; out.push(row(c ? `<img class="en-pic" src="${cardArtImg(c)}" alt="" draggable="false">` : `<span class="en-pic">${hand ? '✋' : '✦'}</span>`, hand ? U('Buffed in hand', 'บัฟตอนอยู่ในมือ') : e.n, [stats, ...kw].filter(Boolean).join(' · '), (e.a < 0 || e.h < 0) && !(e.a > 0 || e.h > 0), e.c));
+    }
+    const more = out.length - (V.COMPACT_ON ? 3 : ENCH_MAX); if (more > 0) out.splice(0, more, `<span class="en-more">${U(`+${more} earlier`, `ก่อนหน้านี้อีก ${more}`)}</span>`);
+    if (m.silenced) out.push(row(sign('silence'), U('Silenced', 'โดนใบ้'), U('Text, buffs and keywords are gone', 'ข้อความ บัฟ และคีย์เวิร์ดหายหมด'), true));
+    if (m.frozen) out.push(row(sign('freeze'), U('Frozen', 'ถูกแช่แข็ง'), U('Skips its next attack', 'โจมตีครั้งถัดไปไม่ได้'), true));
+    if (m.bleed > 0) out.push(row(sign('bleed'), U(`Bleed ${m.bleed}`, `เลือดออก ${m.bleed}`), m.bleedIn === 1 ? U(`${m.bleed} damage at the end of this turn`, `โดน ${m.bleed} ดาเมจตอนจบเทิร์นนี้`) + (m.bleedLeft > 1 ? U(', then once more', ' แล้วอีก 1 ครั้ง') : '') : U(`${m.bleed} damage at the end of the next turn`, `โดน ${m.bleed} ดาเมจตอนจบเทิร์นหน้า`) + (m.bleedLeft > 1 ? U(', then once more', ' แล้วอีก 1 ครั้ง') : ''), true));
+    if (st.length) out.push(`<div class="en-st">${st.join(' · ')}</div>`);
+    return out.length ? `<div class="pv-ench">${out.join('')}</div>` : '';
+  }
   function rawContent(g, el) {
     const handEl = el.closest('#hand .card[data-hand]'), minEl = el.closest('.minion'), pwEl = el.closest('.power'), qEl = el.closest('.quest-badge'), lgEl = el.closest('.log-card');
-    if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: titanTips(d) + elemTip(d) + cardKeywords(d).filter((k) => k !== 'titan').map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
+    if (lgEl) { const d = cards[lgEl.dataset.card]; return d ? { d, main: cardBox(d), tips: titanTips(d) + cardKeywords(d).filter((k) => k !== 'titan').map((k) => kwTip(k)).join('') } : null; } // a card name in the combat log
     if (handEl) {
       const inst = g.players[0].hand[+handEl.dataset.hand]; if (!inst) return null; const d = cards[inst.id];
       const kws = cardKeywords(d).filter((k) => k !== 'titan'); if (d.type === 'weapon') kws.push('weapon', 'forge');
       const cost = E.effectiveCost(g, 0, inst);
       const a = inst.atkBuff || 0, h = inst.hpBuff || 0, buff = d.type === 'minion' && (a || h) ? `<div class="pv-chips"><span class="chip ${a < 0 || h < 0 ? 'bad' : 'good'}">${U('Buffed in hand', 'บัฟบนมือ')} ${a < 0 ? '' : '+'}${a}/${h < 0 ? '' : '+'}${h}</span></div>` : '';
       const face = handFace(g, inst, d, cost), up = (face.nums || []).filter((x) => x.now !== x.base), sd = E.spellBonus(g, 0), sdTip = up.length && sd ? `<div><b>${U('Spell Damage', 'พลังเวท')} +${sd}</b> ${U('is already in the green numbers.', 'รวมอยู่ในตัวเลขสีเขียวแล้ว')}</div>` : '';
-      return { d, main: cardBox(d, face), tips: buff + sdTip + titanTips(d) + elemTip(d) + kws.map((k) => kwTip(k)).join('') };
+      return { d, main: cardBox(d, face), tips: buff + sdTip + titanTips(d) + kws.map((k) => kwTip(k)).join('') };
     }
     if (minEl) {
       const f = E.findMinion(g, +minEl.dataset.uid); if (!f) return null; const m = f.m, d = cards[m.id];
@@ -63,32 +79,18 @@ export function mountPreview(X) {
         return { d, main: cardBox(d, { durability: m.durability }), tips: `<div><b>${U('Durability', 'ความทนทาน')} ${m.durability}</b> · ${stx}</div>` + kwTip('location') };
       }
       const st = [];
-      if (m.atk !== d.atk) st.push(`${U('Attack', 'พลังโจมตี')} <b>${m.atk}</b> (${U('base', 'ฐาน')} ${d.atk}, ${m.atk > d.atk ? '+' : ''}${m.atk - d.atk})`);
-      if (m.maxHp !== d.hp) st.push(`${U('Max Health', 'พลังชีวิตสูงสุด')} <b>${m.maxHp}</b> (${U('base', 'ฐาน')} ${d.hp}, ${m.maxHp > d.hp ? '+' : ''}${m.maxHp - d.hp})`);
       if (m.hp < m.maxHp) st.push(`${U('Damaged', 'บาดเจ็บ')}: <b>${Math.max(0, m.hp)}/${m.maxHp}</b>`);
       if (m.refine > 0) st.push(`${U('Refine', 'ตีบวก')} <b>+${m.refine}</b>`);
-      if (m.sick && !m.charge && !m.rush && m.side === 0) st.push(U('Summoning sickness: can attack next turn', 'เพิ่งลงสนาม: โจมตีได้เทิร์นหน้า'));
-      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Rush: can attack enemy minions this turn', 'จู่โจม: โจมตีมินเนี่ยนศัตรูได้ทันทีในเทิร์นนี้'));
-      if (m.side === 0 && g.active === 0 && m.attacks > 0 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
-      const tr = H.tribeOf(d);
-      const info = `<div><b>${H.rarityLabel(H.rarityOf(d))}</b>${tr ? ' · ' + (isTH() ? (TRIBE_TH[tr] || tr) : tr) : ''}</div>`;
-      // buff / debuff chips (both sides)
-      const chips = [];
-      const da = m.atk - d.atk, dh = m.maxHp - d.hp;
-      if (da || dh) chips.push(`<span class="chip ${da < 0 || dh < 0 ? 'bad' : 'good'}">${da >= 0 ? '+' : ''}${da}/${dh >= 0 ? '+' : ''}${dh}</span>`);
-      if (m.silenced) chips.push(`<span class="chip bad">${U('Silenced', 'โดนใบ้')}</span>`);
-      if (m.frozen) chips.push(`<span class="chip bad">${U('Frozen', 'ถูกแช่แข็ง')}</span>`);
-      if (m.shield) chips.push(`<span class="chip good">${U('Divine Shield', 'โล่ศักดิ์สิทธิ์')}</span>`);
-      if (m.stealth) chips.push(`<span class="chip good">${U('Stealth', 'พรางตัว')}</span>`);
-      if (m.hp < m.maxHp) chips.push(`<span class="chip bad">${U('Damaged', 'บาดเจ็บ')} ${Math.max(0, m.hp)}/${m.maxHp}</span>`);
-      const strip = chips.length ? `<div class="pv-chips">${chips.join('')}</div>` : '';
+      if (m.sick && !m.charge && !m.rush && m.side === 0) st.push(U('Can attack next turn', 'โจมตีได้เทิร์นหน้า'));
+      else if (m.sick && m.rush && !m.charge && m.side === 0) st.push(U('Minions only this turn', 'เทิร์นนี้ตีได้แค่มินเนี่ยน'));
+      if (m.side === 0 && g.active === 0 && m.attacks > 1 && !m.sick) st.push(U(`Attacks left: ${m.attacks}`, `โจมตีได้อีก ${m.attacks} ครั้ง`));
       const live = minionKeywords(m, d);
-      let kwHtml = live.filter((k) => k !== 'titan').map((k) => kwTip(k)).join('');
+      let kwHtml = live.filter((k) => k !== 'titan' && k !== 'frozen').map((k) => kwTip(k)).join(''); // Frozen and Silenced stand in the list (enchHTML)
       if (m.silenced) { // show what Silence removed (anything printed that is not live any more)
         const lost = cardKeywords(d).filter((k) => !['quest', 'hero', 'secret'].includes(k) && !live.includes(k));
-        kwHtml = kwTip('silence') + kwHtml + `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? (d.textTH || thCardText(d.text || '')) : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
+        kwHtml += `<div class="kw-struck-text"><b>${U('Removed', 'ถูกลบ')}:</b> <s>${isTH() ? (d.textTH || thCardText(d.text || '')) : (d.text || '')}</s></div>` + lost.map((k) => kwTip(k, true)).join('');
       }
-      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), tips: strip + (st.length ? `<div class="pv-status">${st.join('<br>')}</div>` : '') + titanTips(d, m) + info + elemTip(d) + kwHtml };
+      return { d, main: cardBox(d, { atk: m.atk, hp: Math.max(0, m.hp) }), ench: enchHTML(m, st), tips: titanTips(d, m) + kwHtml }; // below the card: this minion; right of it: only what the words mean
     }
     if (pwEl) {
       const o = pwEl.id === 'power-1' ? 1 : 0, P = g.players[o], pw = E.heroPower(g, o);
@@ -128,7 +130,7 @@ export function mountPreview(X) {
     if (V.COMPACT_ON) return showBigPreview(el, c, side);
     const pv = $('#preview');
     pv.className = 'pv2' + (isHand ? ' pv-hand' : '');
-    pv.innerHTML = (isHand ? '' : `<div class="pv-main">${c.main}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
+    pv.innerHTML = (isHand ? '' : `<div class="pv-col"><div class="pv-main">${c.main}</div>${c.ench || ''}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
     pv.style.transform = ''; pv.classList.add('on');
     let k1 = 1; // shrink factor when the group has to fit a small free area
     const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
@@ -153,8 +155,10 @@ export function mountPreview(X) {
       if (x < 12) { x = Math.max(12, Math.min(1588 - W, R.cx - W / 2)); }
       y = R.cy - Hh / 2;
       if (el.closest('.minion')) { // stays between the two heroes: never over a Hero, a Hero Power or a mana bar
-        const put = (px) => { let t = y, b = { l: px, r: px + W }; for (const q of blockers('#hero-1,#power-1,#mana-1')) if (hits({ ...b, t, b: t + Hh }, q)) t = q.b + 8; for (const q of blockers('#hero-0,#power-0,#mana-0')) if (hits({ ...b, t, b: t + Hh }, q)) t = q.t - 8 - Hh; return { px, t, bad: blockers('#hero-1,#power-1,#mana-1').some((q) => hits({ ...b, t, b: t + Hh }, q)) }; };
-        const opt = [x, R.l - GAP - W, R.r + GAP].filter((px) => px >= 12 && px + W <= 1588).map(put), best = opt.find((o) => !o.bad) || opt[0]; if (best) { x = best.px; y = best.t; }
+        const put = (px, w, h) => { let t = R.cy - h / 2, b = { l: px, r: px + w }; for (const q of blockers('#hero-1,#power-1,#mana-1')) if (hits({ ...b, t, b: t + h }, q)) t = q.b + 8; for (const q of blockers('#hero-0,#power-0,#mana-0')) if (hits({ ...b, t, b: t + h }, q)) t = q.t - 8 - h; return { px, t, bad: blockers('#hero-1,#power-1,#mana-1').some((q) => hits({ ...b, t, b: t + h }, q)) }; };
+        const at = (k) => [x, R.l - GAP - W * k, R.r + GAP].filter((px) => px >= 12 && px + W * k <= 1588).map((px) => put(px, W * k, Hh * k)), first = at(1); let best = first.find((o) => !o.bad);
+        for (const k of [0.93, 0.86, 0.79]) if (!best) { best = at(k).find((o) => !o.bad); if (best) k1 = k; } // a card with a list below it: a little smaller rather than over a Hero
+        best = best || first[0]; if (best) { x = best.px; y = best.t; }
       }
     }
     if (k1 < 1) { pv.style.transformOrigin = '0 0'; pv.style.transform = `scale(${k1.toFixed(3)})`; }
@@ -174,11 +178,15 @@ export function mountPreview(X) {
   // phones: the stage is scaled to ~0.45, so an inspected minion / Hero Power / quest is drawn in real screen px —
   // the card at ~60% of the screen height, its reward/token cards smaller beside it, readable keyword notes
   function showBigPreview(el, c, side) {
-    const b = $('#pvBig'), vw = window.innerWidth, vh = window.innerHeight, k = (0.6 * vh) / CARD_H, ks = k * 0.62;
-    b.innerHTML = `<div class="pb-card" style="--pk:${k.toFixed(3)};width:${(CARD_W * k).toFixed(0)}px;height:${(CARD_H * k).toFixed(0)}px">${c.main}</div>` +
-      side.map((x) => `<div class="pb-card pb-side" style="--pk:${ks.toFixed(3)};width:${(CARD_W * ks).toFixed(0)}px;height:${(CARD_H * ks).toFixed(0)}px"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') +
-      (c.tips ? `<div class="pb-tips">${c.tips}</div>` : '');
-    b.classList.add('on');
+    const b = $('#pvBig'), vw = window.innerWidth, vh = window.innerHeight, room = vh - 16; b.classList.add('on');
+    for (const f of [0.6, 0.54, 0.48, 0.42]) { // the card gives way to a long list below it
+      const k = (f * vh) / CARD_H, ks = k * 0.62;
+      b.innerHTML = `<div class="pb-col"><div class="pb-card" style="--pk:${k.toFixed(3)};width:${(CARD_W * k).toFixed(0)}px;height:${(CARD_H * k).toFixed(0)}px">${c.main}</div>${c.ench || ''}</div>` +
+        side.map((x) => `<div class="pb-card pb-side" style="--pk:${ks.toFixed(3)};width:${(CARD_W * ks).toFixed(0)}px;height:${(CARD_H * ks).toFixed(0)}px"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pb-tips">${c.tips}</div>` : '');
+      if (b.querySelector('.pb-col').offsetHeight <= room) break;
+    }
+    const fit = (box, h, drop) => { if (box && h() > room) { box.classList.add('full'); for (const e of drop) { if (h() <= room) break; e.remove(); } } }; // tighter first, then without the last notes / the oldest rows
+    const en = b.querySelector('.pv-ench'), tp = b.querySelector('.pb-tips'); fit(en, () => b.querySelector('.pb-col').offsetHeight, en ? [...en.children] : []); fit(tp, () => tp.offsetHeight, tp ? [...tp.children].slice(1).reverse() : []);
     const W = b.offsetWidth, Hh = b.offsetHeight, r = el.getBoundingClientRect(), GAP = 12;
     let x = r.right + GAP; if (x + W > vw - 8) x = r.left - GAP - W; if (x < 8) x = Math.max(8, Math.min(vw - W - 8, r.left + r.width / 2 - W / 2));
     b.style.left = x + 'px'; b.style.top = Math.max(8, Math.min(vh - Hh - 8, r.top + r.height / 2 - Hh / 2)) + 'px';

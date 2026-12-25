@@ -7,7 +7,7 @@ import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { meleeFlight } from './melee.js';
 import { damageNumber } from './stage/numbers.js';
-import { charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
+import { BOARD_ART, charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
@@ -20,6 +20,8 @@ import { mountCorpses } from './stage/corpses.js';
 import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
 import { mountCast } from './stage/cast.js';
+import { mountDuel } from './stage/duel.js';
+import { BLOOD_DRIP } from './stage/bloodDrip.js';
 import { mountTrap } from './stage/trap.js';
 import { mountImpact } from './stage/impact.js';
 import { mountFinish } from './stage/finish.js';
@@ -80,7 +82,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     // trim its outer props and 19.5:9 - 21:9 phones show it edge to edge with no vertical crop and no side bars
     V.SCALE = Math.min(W / 1600, Hh / 900); V.LEFT = (W - 1600 * V.SCALE) / 2; V.TOP = (Hh - 900 * V.SCALE) / 2;
     stage.style.transform = `scale(${V.SCALE})`; stage.style.left = V.LEFT + 'px'; stage.style.top = V.TOP + 'px';
-    for (const [k, f] of Object.entries(STATE_ART)) rootEl.style.setProperty('--art-' + k, `url("${asset('/assets/ui/state/' + f)}")`);
+    for (const [k, f] of Object.entries(STATE_ART)) rootEl.style.setProperty('--art-' + k, `url("${asset('/assets/ui/state/' + f)}")`); for (const [k, f] of Object.entries(BOARD_ART)) rootEl.style.setProperty('--bf-' + k, `url("${asset('/assets/ui/board/' + f)}")`);
     rootEl.style.setProperty('--sc', String(V.SCALE)); rootEl.style.setProperty('--stage-left', V.LEFT + 'px'); // viewport overlays scale their content with this
     rootEl.style.setProperty('--inv', String(1 / V.SCALE)); // stage units per screen px (phone badges are designed in screen px)
     // phones: stats stay readable — minion / weapon badges >= 30px, hero Health >= 36px on screen (used by compact CSS)
@@ -161,8 +163,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- card / minion inner ----------
   const cardInner = CM.cardInner;
-  // Windfury: translucent white / grey wind swirling around the frame (three wisps turning at their own speed)
-  const WIND = (cls = '') => `<div class="m-wind${cls}" title="${U('Windfury', 'ตีเบิ้ล')}"><i></i><i></i><i></i></div>`;
+  // Windfury: a ring of wind turning around the frame
+  const WIND = (cls = '') => `<div class="m-wind${cls}" title="${U('Windfury', 'ตีเบิ้ล')}"><i></i></div>`;
   // one clock for all wind, smoke and ribbons: a re-rendered minion goes on from the same angle instead of starting over
   const windPhase = (el) => { for (const w of el.querySelectorAll('.m-wind,.m-stealth,.m-elusive,.m-silence,.zzz')) if (!w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000).toFixed(2)}s`); };
   function minionInner(g, m) {
@@ -179,6 +181,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       (m.elusive && !m.silenced ? `<div class="m-elusive${calm('elusive')}"></div>` : '') + (m.reborn && !m.silenced ? `<div class="m-reborn${calm('reborn')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND((m.shield ? ' over-shield' : '') + calm('windfury')) : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen"></div>` : '') + (m.stealth ? `<div class="m-stealth${calm('stealth')}"></div>` : '') +
       (m.silenced ? '<div class="m-silence"></div>' : '') +
       (show.length ? `<div class="m-icons n${show.length}">${show.map((k) => `<i class="mi mi-${k}${k === 'block' && m.blockTurn === g.turn ? ' spent' : ''}">${signImg(k)}${k === 'block' || k === 'thorns' ? `<b class="mi-n">${m[k]}</b>` : ''}</i>`).join('')}${more ? `<b class="mi-more">+${more}</b>` : ''}</div>` : '') +
+      (m.bleed > 0 && !pendingBleed.has(m.uid) ? `<div class="m-bleed${m.bleedIn === 1 ? ' soon' : ''}">${BLOOD_DRIP}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz"><i>z</i><i>z</i><i>z</i></div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, hpOf(m)), hpOf(m) < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }
@@ -186,13 +189,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- what the board may already show ----------
   // The engine has resolved the whole action; until an event has been played, the board keeps showing the state before it:
   // drawn cards and summoned minions stay hidden, Health / Armor keep their value from before the first unplayed hit.
-  const pendingDraws = new Set(), pendingSummons = new Set(), pendingFreeze = new Set(), hpQueue = [], jobQueue = [], queued = new WeakSet();
+  const pendingDraws = new Set(), pendingSummons = new Set(), pendingFreeze = new Set(), pendingBleed = new Set(), hpQueue = [], jobQueue = [], queued = new WeakSet();
   S.queueEvents = (evs) => { // called as soon as events exist, before any other render can run
     if (queued.has(evs)) return; queued.add(evs);
     for (const e of evs) {
       if (e.type === 'draw' && e.side === 0 && e.uid != null) pendingDraws.add(String(e.uid));
       else if (e.type === 'summon') pendingSummons.add(e.uid);
       else if (e.type === 'freeze' && e.ref && e.ref.kind === 'minion' && !$(`.minion[data-uid="${e.ref.uid}"] .m-frozen`)) pendingFreeze.add(e.ref.uid); // no ice on it before the ice arrives
+      else if (e.type === 'bleed' && !$(`.minion[data-uid="${e.uid}"] .m-bleed`)) pendingBleed.add(e.uid); // no blood before the cut
       else if ((e.type === 'dmg' || e.type === 'heal') && e.hp0 !== undefined) hpQueue.push(e);
       else if (e.type === 'jobchange' && e.from) jobQueue.push(e); // the new face belongs to the cut-in
     }
@@ -202,7 +206,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   S.dropEvents = (evs) => { // this chain is over (or failed): nothing of it may stay hidden
     for (const e of evs) {
       if (e.type === 'draw' && e.uid != null) { pendingDraws.delete(String(e.uid)); const el = $(`#hand .card[data-uid="${e.uid}"]`); if (el) el.style.visibility = ''; }
-      else if (e.type === 'summon') pendingSummons.delete(e.uid); else if (e.type === 'freeze' && e.ref) pendingFreeze.delete(e.ref.uid); else shown(e);
+      else if (e.type === 'summon') pendingSummons.delete(e.uid); else if (e.type === 'freeze' && e.ref) pendingFreeze.delete(e.ref.uid); else if (e.type === 'bleed') pendingBleed.delete(e.uid); else shown(e);
     }
   };
   function shownHp(ref, hp, armor = 0) {
@@ -314,7 +318,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
         if (o === 0 && active && !st.mode && m.durability > 0 && m.cooldown === 0) cls.push('loc-ready'); else if (m.cooldown > 0) cls.push('loc-cd');
         if (st.mode && st.mode.type === 'loc' && st.mode.uid === m.uid) cls.push('selected');
       } else {
-        if (m.taunt) cls.push('taunt'); if (m.stealth) cls.push('stealth');
+        if (H.rarityOf(cards[m.id]) === 'legend') cls.push('is-legend'); if (m.taunt) cls.push('taunt'); if (m.stealth) cls.push('stealth');
         if (cards[m.id].titan) cls.push('titan'); if (E.titanBound(m)) cls.push('titan-bound'); if (o === 0 && active && !st.mode && E.titanReady(g, m)) cls.push('titan-ready');
         if (o === 0 && active && !st.mode && E.minionCanAttack(g, m)) cls.push(m.sick && m.rush && !m.charge ? 'rush-ready' : 'ready');
         if (st.mode && st.mode.type === 'attack' && st.mode.from.uid === m.uid) cls.push('selected');
@@ -673,14 +677,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
-  Object.assign(X, { calm }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
+  Object.assign(X, { calm }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);

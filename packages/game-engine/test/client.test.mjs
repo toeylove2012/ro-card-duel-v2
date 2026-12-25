@@ -87,7 +87,7 @@ const arena = (cls, seed, id) => {
 test('every card that deals damage when it is played has a motion of its own, never the plain bolt of its element', () => {
   const bare = [];
   for (const [id, d] of Object.entries(D.CARDS)) {
-    if (['quest', 'hero', 'weapon', 'location'].includes(d.type) || d.isSecret || H.strikeOf({ ...d, id })) continue;
+    if (['quest', 'hero', 'weapon', 'location'].includes(d.type) || d.isSecret || H.strikeOf({ ...d, id }) || (d.battlecry && d.battlecry.kind === 'deathDuel')) continue; // a Death Duel is a scene of its own (stage/duel.js)
     const cls = D.HEROES[d.cardClass] ? d.cardClass : 'swordsman'; let hurts = false;
     for (let seed = 1; seed < 4 && !hurts; seed++) { const g0 = arena(cls, seed, id), spec = E.needsTarget(g0, 0, 0); for (const t of spec ? E.validTargets(g0, 0, spec, true) : [null]) { const g = arena(cls, seed, id); if (E.playCard(g, 0, 0, t) === false) continue; if (!g.events.some((e) => e.type === 'cast') && g.events.some((e) => e.type === 'dmg' && e.ref.side === 1)) { hurts = true; break; } } }
     if (hurts) bare.push(id);
@@ -122,7 +122,7 @@ test('every sign a minion wears has a drawing and a definition in both languages
   const S = await import(new URL('src/classic/symbols.js', client)), KW = await import(new URL('src/classic/keywords.js', client)), worn = new Set();
   for (const [id, d] of Object.entries(D.CARDS)) if (d.type === 'minion') { const m = { silenced: false, dr: d.deathrattle, ...d }, c = S.charmsOf(m, d); c.forEach((k) => worn.add(k)); assert.deepEqual(S.charmsOf({ ...m, silenced: true }, d), [], id);
     for (const [f, k] of Object.entries({ deathrattle: 'deathrattle', lifesteal: 'lifesteal', poison: 'poison', cleave: 'cleave', thorns: 'thorns', block: 'block', dodge: 'dodge', parry: 'parry', deflect: 'deflect', spellDmg: 'spellDmg', spellGrow: 'spellGrow', overheal: 'overheal', freezeAttacker: 'frostTouch', pierceAttack: 'piercing', endTurn: 'passive', afterAttack: 'passive', adapt: 'passive' })) if (d[f]) assert.ok(c.includes(k), `${id}: ${f}`); }
-  for (const k of [...worn, 'taunt', 'shield', 'reborn', 'stealth', 'elusive', 'windfury', 'freeze', 'frozen']) { const key = k === 'piercing' ? 'pierce' : k; assert.ok(S.SIGNS[k].startsWith('data:image/svg+xml,'), k); for (const th of [false, true]) assert.equal((KW.kwOf(key, th) || []).length, 2, `${k} ${th}`); assert.ok(KW.kwTip(key).includes('kw-sign'), k); }
+  for (const k of [...worn, 'taunt', 'shield', 'reborn', 'stealth', 'elusive', 'windfury', 'freeze', 'frozen']) { const key = k === 'piercing' ? 'pierce' : k; if (S.CHARMS.includes(k)) assert.ok(fs.existsSync(new URL('public/' + S.SIGNS[k].replace(/^\.\//, ''), client)), k); else assert.ok(S.SIGNS[k].startsWith('data:image/svg+xml,'), k); for (const th of [false, true]) assert.equal((KW.kwOf(key, th) || []).length, 2, `${k} ${th}`); assert.ok(KW.kwTip(key).includes('kw-sign'), k); }
   const full = { dr: {}, lifesteal: true, poison: true, cleave: true, thorns: 2, windfury: true, shield: true, reborn: true }, row = S.charmRow(full, {}); assert.deepEqual([row.show, row.more], [['poison', 'deathrattle'], 3]); assert.equal(S.mainAura(full), 'shield'); assert.equal(S.mainAura({ ...full, frozen: true }), 'frozen'); // never more than two charms and one full aura
 });
 
@@ -156,9 +156,10 @@ test('the board opens when both decks are in; a slow or dead line cannot hold it
   let late = false; const slow = runLoadout({ must: ['a'], deck: [], rest: [] }, () => new Promise(() => {}), { soft: 5, hard: 14, wait }); slow.ready.then(() => { late = true; }); timers.find(([ms], i) => ms === 14 && i > 0 && timers[i][1])[1](); await tick(); timers.filter(([ms]) => ms === 14).at(-1)[1](); await tick(); await tick(); assert.equal(late, true);
 });
 test('states over a portrait: every picture exists, is loaded with the match, and has a sign for its definition', async () => {
-  const { STATE_ART, SIGNS } = await import(new URL('src/classic/symbols.js', client)), css = fs.readFileSync(new URL('src/classic/classic.css', client), 'utf8'), match = fs.readFileSync(new URL('src/match/match.js', client), 'utf8');
+  const { BOARD_ART, STATE_ART, SIGNS } = await import(new URL('src/classic/symbols.js', client)), css = fs.readFileSync(new URL('src/classic/classic.css', client), 'utf8'), match = fs.readFileSync(new URL('src/match/match.js', client), 'utf8');
   for (const [k, f] of Object.entries(STATE_ART)) { assert.ok(fs.existsSync(new URL('public/assets/ui/state/' + f, client)), f); assert.ok(css.includes(`var(--art-${k})`), k); }
-  assert.match(match, /Object\.values\(STATE_ART\)/);
+  assert.match(match, /Object\.values\(STATE_ART\)/); assert.match(match, /Object\.values\(BOARD_ART\)/); assert.match(match, /CHARMS\.map/);
+  for (const [k, f] of Object.entries(BOARD_ART)) { assert.ok(fs.existsSync(new URL('public/assets/ui/board/' + f, client)), f); assert.ok(css.includes(`var(--bf-${k})`), k); }
   for (const k of ['freeze', 'stealth', 'elusive', 'silence']) assert.ok(SIGNS[k], k);
 });
 test('damage numbers: every style has a material, weight follows the amount, and a number always goes away', async () => {

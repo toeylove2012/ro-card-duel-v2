@@ -14,7 +14,7 @@ import { SFX, isMuted, isBgmOn, bgmPlay, setTheme, primeAudio } from './sound.js
 import { holdMatch, loadOne, preloadImages, releaseMatch } from './images.js';
 import { matchLoadout, runLoadout } from './loadout.js';
 import { skinImages } from '../classic/cardSkin.js';
-import { STATE_ART } from '../classic/symbols.js';
+import { BOARD_ART, CHARMS, SIGNS, STATE_ART } from '../classic/symbols.js';
 import { mountModals } from './modals.js';
 import { mountForge } from './forge.js';
 import { mountInput } from './input.js';
@@ -53,7 +53,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const board = pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qaBoard }), arts = (l) => l.map((c) => artOf(cards[c.id] || {})), [me, foe] = g.players;
   const picOf = (id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }, once = (l) => [...new Set(l.filter(Boolean))]; // a Job Card shows its class portrait
   const ids = (l) => l.map((c) => c.id), plan = matchLoadout({ decks: [ids(me.deck).reverse(), ids(foe.deck).reverse()], hands: [ids(me.hand), ids(foe.hand)], cards, quests: g.quests, jobCardId: E.jobCardId });
-  const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback.webp'), ...skinImages(asset), ...Object.values(STATE_ART).map((f) => asset('/assets/ui/state/' + f)), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
+  const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback.webp'), ...skinImages(asset), ...Object.values(STATE_ART).map((f) => asset('/assets/ui/state/' + f)), ...Object.values(BOARD_ART).map((f) => asset('/assets/ui/board/' + f)), ...CHARMS.map((k) => SIGNS[k]), ...['atk', 'hp', 'el_fire', 'el_water', 'el_wind', 'el_holy', 'el_shadow'].map((n) => asset(`/assets/frames/mf_${n}.webp`)), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
   const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once([...plan.made.map(picOf), ...(board === 'prontera' ? ['toy_lantern_broken', 'wreck_fountain', 'crew_poring', 'crew_hammer'].map((n) => asset(`/assets/toys/${n}.webp`)) : []), ...([me, foe].some((p) => p.heroId === 'shadowmonarch') ? ['atlas', 'arise', 'monarchs_domain'].map((n) => asset(`/assets/vfx/vfx_sl_${n}.webp`)) : [])]).filter((u) => !must.includes(u) && !deckPics.includes(u));
   holdMatch([...must, ...deckPics, ...rest]); const loading = runLoadout({ must, deck: deckPics, rest }, (u) => loadOne(u));
   loading.ready.then(() => { st.mullReady = true; if (!st.gone) render(); });

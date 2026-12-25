@@ -1,12 +1,12 @@
 // Match setup and turn flow: create a game, mulligan, draw, start / end turn, Freeze thaw.
-import { dealDamage, resolveDeaths } from './combat.js';
+import { dealDamage, resolveDeaths, tickBleed } from './combat.js';
 import { jjkTurnStart, jjkTurnEnd } from './jjk.js';
 import { slTurnEnd, weaponSwings } from './sl.js';
 import { resolveQuests } from './quests.js';
 import { isReturner, returnerTurnStart } from './returner.js';
 import { createSeededRng } from './rng.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_MANA, MAX_HAND, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
+import { MAX_MANA, MAX_HAND, credit, emit, buildJobCards, note, withSource, shuffle, foe, mk, R, makePlayer } from './state.js';
 
 // spells a random "spell of another class" may be
 export const spellPool = (cards) => Object.keys(cards).filter((id) => { const c = cards[id]; return c.type === 'spell' && !c.token && !c.isSecret && c.effect && !/^(nv_|mc_|gs_|rz_|jjk_|sk_|sl_)/.test(id); });
@@ -57,6 +57,7 @@ export function startTurn(g, side) {
   draw(g, side);
   resolveDeaths(g);
   resolveQuests(g); // a quest finished during the opponent's turn asks for its job path now
+  credit(g, null); // what wore off with the turn
 }
 // Hearthstone thaw: at the end of its owner's turn, a character that missed its attack because of Freeze thaws.
 // One that was Frozen this very turn after it had already attacked stays Frozen through its owner's next turn.
@@ -68,7 +69,8 @@ function thawSide(g, side) {
 export function endTurn(g) {
   if (g.over || g.pending) return;
   if (jjkTurnEnd(g, g.active)) return; // "at the end of your turn"
-  slTurnEnd(g); thawSide(g, g.active);
+  slTurnEnd(g); tickBleed(g); if (g.over) return;
+  thawSide(g, g.active);
   g.players[g.active].spellDiscount = 0;
   if (isReturner(g, g.active)) g.players[g.active].minionDiedSinceLastTurn = false; // window: opponent's turn + this turn
   startTurn(g, foe(g.active));

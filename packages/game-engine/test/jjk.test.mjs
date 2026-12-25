@@ -116,9 +116,9 @@ test('Sukuna: Fuga hits all enemies for 5, and for 9 once Dismantle AND Cleave w
   }
   const g = suk(); E.usePower(g, 0, H(1)); assert.equal(g.players[0].castDismantle, false, 'the Hero Power is not the spell');
 });
-test('Sukuna: Dismantle picks two different enemies; Cleave hits a damaged one for 6', () => {
+test('Sukuna: Dismantle picks two different enemies; Cleave hits for 3 and Bleed 1, a damaged one for 6', () => {
   for (let s = 1; s < 12; s++) { const g = suk(s), a = put(g, 1), b = put(g, 1); cast(g, 'sk_dismantle'); assert.deepEqual([20 - a.hp, 20 - b.hp, 30 - g.players[1].hp].sort(), [0, 2, 2]); }
-  const g = suk(), a = put(g, 1); cast(g, 'sk_cleave', M(a)); assert.equal(a.hp, 16); cast(g, 'sk_cleave', M(a)); assert.equal(a.hp, 10);
+  const g = suk(), a = put(g, 1); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [17, 1]); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [11, 1]);
 });
 test('Sukuna: Mahoraga gains +2/+2 and Divine Shield each time it survives damage, and not once silenced', () => {
   const g = suk(), m = body(g, 0, 'sk_mahoraga'); E.dealDamage(g, M(m), 3, 1, {}); assert.deepEqual([m.atk, m.hp, m.maxHp, m.shield], [8, 7, 10, true]);
@@ -176,7 +176,7 @@ test('AI self-play: 40 Gojo vs Sukuna matches finish, keep every limit, and both
   assert.ok(wins[0] >= 8 && wins[1] >= 8, `wins ${wins}`); assert.ok(seen.size >= 34, `the AI only ever played ${seen.size} different cards`); assert.equal(E.UNSUPPORTED.size, 0, [...E.UNSUPPORTED].join());
 });
 test('the classic AI can play a Gojo or Sukuna card another class got hold of', () => {
-  const g = game('swordsman', 'magician'); g.human1 = false; g.active = 1; const foe = put(g, 0, { hp: 4, maxHp: 4, atk: 6 }); g.players[1].hand = [{ uid: g.uid++, id: 'sk_cleave' }]; assert.ok(E.aiStep(g, 1)); assert.ok(foe.hp <= 0 || !g.players[0].board.includes(foe));
+  const g = game('swordsman', 'magician'); g.human1 = false; g.active = 1; const foe = put(g, 0, { hp: 3, maxHp: 3, atk: 6 }); g.players[1].hand = [{ uid: g.uid++, id: 'sk_cleave' }]; assert.ok(E.aiStep(g, 1)); assert.ok(foe.hp <= 0 || !g.players[0].board.includes(foe));
 });
 
 test('painted RO skills: every card that uses one exists, every choreography has its picture', async () => {

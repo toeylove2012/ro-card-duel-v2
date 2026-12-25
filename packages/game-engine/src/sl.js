@@ -5,7 +5,7 @@
 import { dealDamage, enterBoard, heal, lowerAtk, summonN, sweepDeaths } from './combat.js';
 import { UNSUPPORTED } from './effects.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_BOARD, MAX_HAND, emit, note, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, grantWindfury } from './state.js';
+import { MAX_BOARD, MAX_HAND, emit, note, pick, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, grantWindfury, byItself } from './state.js';
 
 export const SOULS_MAX = GAME_RULES.SHADOW_SOULS_MAX, SOULS_IGRIS = 3;
 const INFANTRY = 'tok_sl_shadow_infantry', KNIGHT = 'tok_sl_shadow_knight', MAGE = 'tok_sl_shadow_mage';
@@ -26,7 +26,7 @@ export function slOnDeath(g, side) { const o = foe(side); g.players[o].enemyDied
 export function slAfterHit(g, m) { const n = (g.cards[m.id] || {}).armorOnHit; if (n && !m.silenced) g.players[m.side].armor += n; }
 // Beru: whoever falls to it in combat, on either side's turn, feeds it. a and b have just struck each other
 export function slAfterCombat(g, a, b) {
-  for (const [m, prey] of [[a, b], [b, a]]) { const n = (g.cards[m.id] || {}).feast; if (!n || m.silenced || m.hp <= 0 || prey.hp > 0) continue; m.atk += n; m.hp += n; m.maxHp += n; note(g, `${m.name} feeds: +${n}/+${n}.`); emit(g, 'feast', { uid: m.uid, side: m.side, n }); heal(g, R(m.side), 3, m.side); }
+  for (const [m, prey] of [[a, b], [b, a]]) { const n = (g.cards[m.id] || {}).feast; if (!n || m.silenced || m.hp <= 0 || prey.hp > 0) continue; byItself(g, m, () => { m.atk += n; m.hp += n; m.maxHp += n; }); note(g, `${m.name} feeds: +${n}/+${n}.`); emit(g, 'feast', { uid: m.uid, side: m.side, n }); heal(g, R(m.side), 3, m.side); }
 }
 export const weaponSwings = (w) => (w ? (w.windfury ? 2 : 1) : 0); // a Windfury weapon strikes twice
 export function weaponBonus(g, w, target) { // Knight Killer: more against a shield wall

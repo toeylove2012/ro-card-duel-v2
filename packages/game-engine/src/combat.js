@@ -6,7 +6,7 @@ import { slAfterHit, slOnDeath } from './sl.js';
 import { trackQuest } from './quests.js';
 import { recordFriendlyDeath } from './returner.js';
 import { GAME_RULES, ELEMENT_ADVANTAGE } from './rules.js';
-import { MAX_BOARD, elementOf, emit, note, tally, withSource, pick, foe, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen } from './state.js';
+import { MAX_BOARD, enchSeen, elementOf, emit, note, tally, withSource, pick, foe, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen } from './state.js';
 
 // ---------- damage / heal ----------
 function heroElem(g, side) { return g.heroes[g.players[side].heroId].elem || null; }
@@ -53,9 +53,28 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
   if (dealt > 0 && srcSide !== null && srcSide !== undefined && targetSide !== srcSide) trackQuest(g, srcSide, 'damage_dealt', dealt);
   return dealt;
 }
+// ---------- Bleed X ----------
+// A wound that opens late and hits hard: every second end of turn (whoever's turn it is) the minion takes X damage, twice; then it has closed.
+// Bleeding again adds to X and leaves the clock alone. Healing or Silence stops it. Divine Shield takes the hit like any other.
+export const BLEED = { every: 2, times: 2 };
+export function bleedMinion(g, ref, x) {
+  const f = ref && ref.kind === 'minion' && findMinion(g, ref.uid); if (!f || !(x > 0) || f.m.hp <= 0 || f.m.isLocation) return;
+  const m = f.m; if (!(m.bleed > 0)) { m.bleed = 0; m.bleedIn = BLEED.every; m.bleedLeft = BLEED.times; } m.bleed += x; emit(g, 'bleed', { uid: m.uid, side: f.side, x: m.bleed });
+}
+export function stopBleed(g, m, healed = false) { if (!(m.bleed > 0)) return; m.bleed = m.bleedIn = m.bleedLeft = 0; if (healed) emit(g, 'bleedstop', { uid: m.uid, side: m.side }); }
+export function tickBleed(g) {
+  for (const s of [g.active, foe(g.active)]) for (const m of [...g.players[s].board]) {
+    if (!(m.bleed > 0) || m.hp <= 0) continue; if (--m.bleedIn > 0) continue;
+    const x = m.bleed; emit(g, 'bleedhit', { uid: m.uid, side: s, x, last: m.bleedLeft <= 1 });
+    if (--m.bleedLeft > 0) m.bleedIn = BLEED.every; else stopBleed(g, m);
+    withSource(g, 'Bleed', () => dealDamage(g, MR(m), x, null, {}));
+  }
+  resolveDeaths(g);
+}
 export function heal(g, ref, amt, srcSide = null) {
   let ent, ts;
   if (ref.kind === 'hero') { ent = g.players[ref.side]; ts = ref.side; } else { const f = findMinion(g, ref.uid); if (!f) return 0; ent = f.m; ts = f.side; }
+  if (ref.kind === 'minion' && amt > 0) stopBleed(g, ent, true);
   const gain = Math.max(0, Math.min(amt, ent.maxHp - ent.hp)), over = amt > gain;
   const hp0 = ent.hp; ent.hp += gain; emit(g, 'heal', { ref, amt: gain, hp0, hp: ent.hp }); if (gain) tally(g, ref, gain);
   if (srcSide !== null && ts === srcSide) trackQuest(g, srcSide, 'heal_or_buff', 1);
@@ -66,11 +85,11 @@ export function silenceMinion(g, ref) {
   const f = findMinion(g, ref.uid); if (!f) return;
   const m = f.m, d = g.cards[m.id];
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
-  m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false;
+  m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false; stopBleed(g, m);
   if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
   Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, dodge: false, parry: false, deflect: false, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
   if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
-  m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp);
+  m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp); m.ench = []; enchSeen(m);
 }
 // every minion that enters the board goes through here, so the UI always gets its 'summon' event
 export function enterBoard(g, side, m, at) {

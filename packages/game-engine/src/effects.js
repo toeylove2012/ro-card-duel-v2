@@ -1,14 +1,15 @@
 // Card effects: one handler per effect kind.
-import { dealDamage, heal, silenceMinion, enterBoard, summonN, lowerAtk, sweepDeaths } from './combat.js';
+import { bleedMinion, dealDamage, heal, silenceMinion, enterBoard, summonN, lowerAtk, sweepDeaths } from './combat.js';
 import { validTargets } from './queries.js';
 import { trackQuest } from './quests.js';
 import { predict, runReturner } from './returner.js';
 import { runJjk, JJK_POWERS } from './jjk.js';
 import { runSl, SL_POWERS, weaponSwings } from './sl.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, elementOf, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
 import { draw } from './turns.js';
 
 export const UNSUPPORTED = new Set();
+export const DUEL_ROUNDS = 12; // two that cannot kill each other part after this many rounds
 // the buff stays on this copy of the card: it is added when the card is played and lost if the card leaves the hand another way
 function buffHandCard(c, type, atk, hp) {
   if (type === 'weapon') { c.bonusAtk = (c.bonusAtk || 0) + atk; c.bonusDur = (c.bonusDur || 0) + hp; } // the same fields the Weapon Forge uses
@@ -134,11 +135,23 @@ const EFFECTS = {
   cicadaShed({ g, e, side, p }) { if (e.armor) p.armor += e.armor; enterBoard(g, side, makeMinion(g, 'tok_cicada_clone', side)); if (e.draw) draw(g, side); },
   damage({ g, e, side, target, isCombo, p, sd, hit }) {
     if (!target) return;
-    let amt = e.amount + sd; if (isCombo && e.comboBonus) amt += e.comboBonus;
-    hit(target, amt);
+    let amt = (target.kind === 'hero' && e.heroAmount ? e.heroAmount : e.amount) + sd; if (isCombo && e.comboBonus) amt += e.comboBonus;
+    hit(target, amt); if (e.bleed) bleedMinion(g, target, e.bleed);
     if (e.freeze) freezeRef(g, target);
     if (e.silence && target.kind === 'minion') silenceMinion(g, target);
     addMods(g, e, side, p);
+  },
+  // Death Duel: this minion takes `steal` Attack and Health from an enemy minion for good, then the two trade blows until one falls. Nobody
+  // else can step in: no Taunt, no neighbours, no Dodge or Parry (nobody is caught off guard); Divine Shield, Poisonous and elements count.
+  deathDuel({ g, e, side, target, source }) {
+    const a = source && findMinion(g, source.uid), b = target && target.kind === 'minion' && findMinion(g, target.uid); if (!a || !b || a.m.hp <= 0 || b.m.hp <= 0) return;
+    const A = a.m, B = b.m, n = e.steal || 1; emit(g, 'duel', { a: MR(A), b: MR(B), steal: n, was: [[A.atk, A.hp], [B.atk, B.hp]] });
+    B.atk = Math.max(0, B.atk - n); B.hp -= n; B.maxHp = Math.max(1, B.maxHp - n); A.atk += n; A.hp += n; A.maxHp += n;
+    for (let i = 0; i < DUEL_ROUNDS && A.hp > 0 && B.hp > 0 && (A.atk > 0 || B.atk > 0); i++) {
+      const x = A.atk, y = B.atk, blow = (from, to, amt, s) => { if (amt > 0) dealDamage(g, MR(to), amt, s, { poison: from.poison, elem: elementOf(g.cards[from.id]), lifesteal: from.lifesteal }); };
+      emit(g, 'duelround', { n: i }); blow(A, B, x, side); blow(B, A, y, foe(side)); if (!x && !y) break;
+    }
+    emit(g, 'duelend', { a: MR(A), b: MR(B), aLives: A.hp > 0, bLives: B.hp > 0 });
   },
   damageAndHeal({ g, e, side, target, sd, hit }) {
     if (!target) return;

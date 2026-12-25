@@ -11,6 +11,7 @@ const KW_EN = {
   cleave: ['Cleave', 'Also damages minions adjacent to the target when attacking.'], thorns: ['Thorns', 'Whoever attacks this minion takes X more damage.'], block: ['Block', 'The first attack against this minion each turn deals X less damage.'],
   dodge: ['Dodge', 'Avoids the first attack against it (once).'], parry: ['Parry', 'The first attack against it does no harm, and the attacker takes that damage instead (once).'],
   deflect: ['Deflect', 'Cancels the first enemy Spell or Hero Power aimed at it (once).'],
+  bleed: ['Bleed', 'Takes X damage every 2 turns, twice. Healing stops it.'],
   poison: ['Poisonous', 'Destroys any minion it deals damage to.'], stealth: ['Stealth', 'Cannot be targeted by enemies until it attacks.'],
   windfury: ['Windfury', 'Can attack TWICE each turn.'], combo: ['Combo', 'Triggers a stronger bonus if you played another card earlier this turn.'],
   spellDmg: ['Spell Damage', 'Increases the damage of all your Spells.'], spellGrow: ['Spell Growth', 'Gains +1/+1 every time you cast a Spell.'],
@@ -67,7 +68,7 @@ const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแ�
 export const kwOf = (k, th = isTH()) => (th ? KW_TH_EXTRA[k] || TH_KEYWORDS[k] || KW_EN[k] : KW_EN[k]); // [name, definition]
 export const kwTip = (k, struck) => { const p = kwOf(k); return p ? `<div${struck ? ' class="kw-struck"' : ''}>${signImg(k)}<b>${p[0]}</b>: ${p[1]}</div>` : ''; };
 // canonical keyword detection: never from translated text
-export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Lifesteal', 'lifesteal'],
+export const TEXT_KW = [['Taunt', 'taunt'], ['Divine Shield', 'shield'], ['Charge', 'charge'], ['Rush', 'rush'], ['Stealth', 'stealth'], ['Poisonous', 'poison'], ['Bleed', 'bleed'], ['Lifesteal', 'lifesteal'],
   ['Freeze', 'freeze'], ['Frozen', 'frozen'], ['Windfury', 'windfury'], ['Last Breath', 'deathrattle'], ['Arrival', 'battlecry'], ['Discover', 'discover'], ['Secret Trap', 'secret'],
   ['Silence', 'silence'], ['Combo', 'combo'], ['Cleave(?!\\.| this)', 'cleave'], ['RO Quest', 'quest'], ['Spell Damage', 'spellDmg'], ['Thorns', 'thorns'], ['Block', 'block'], ['Dodge', 'dodge'], ['Parry', 'parry'], ['Deflect', 'deflect'],
   ['Titan', 'titan'], ['Freezes', 'freeze'], ['Zeny', 'zeny'], ['Coins?', 'coins'], ['Immune', 'immune'],

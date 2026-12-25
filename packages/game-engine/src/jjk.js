@@ -3,11 +3,11 @@
 //   Sukuna: Cursed Fingers (0-5), Dismantle + Cleave cast this match -> Fuga hits for 9, Binding Vow
 //   Both: a Domain (domain.js), by their 9-Mana card or, once per match, by a Hero Power that awakens after five spells
 // Two damage options of combat.js belong here: `pierce` goes through Armor and Divine Shield, `pierceInfinity` also through Infinity.
-import { dealDamage, heal, silenceMinion, summonN, resolveDeaths } from './combat.js';
+import { dealDamage, heal, silenceMinion, summonN, resolveDeaths, bleedMinion } from './combat.js';
 import { domainHit, domainTurnEnd, domainTurnStart, openDomain, shrineCut, shrineDamage } from './domain.js';
 import { UNSUPPORTED, runEffect } from './effects.js';
 import { GAME_RULES } from './rules.js';
-import { MAX_HAND, emit, note, withSource, pick, shuffle, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, spellBonus } from './state.js';
+import { MAX_HAND, emit, note, withSource, pick, shuffle, foe, mk, R, MR, makeMinion, findMinion, liveMinions, enemyCands, setFrozen, freezeRef, spellBonus, byItself } from './state.js';
 import { draw } from './turns.js';
 
 export const SIX_EYES_MAX = GAME_RULES.SIX_EYES_MAX, FINGERS_MAX = GAME_RULES.CURSED_FINGERS_MAX;
@@ -69,7 +69,7 @@ export function jjkTurnEnd(g, side) {
 // Mahoraga: whatever does not kill it is learned. Called by dealDamage right after the hit.
 export function adaptAfterHit(g, m) {
   const n = (g.cards[m.id] || {}).adapt; if (!n || m.silenced || m.hp <= 0) return;
-  m.atk += n; m.hp += n; m.maxHp += n; m.shield = true; note(g, `${m.name} adapts: +${n}/+${n} and Divine Shield.`); emit(g, 'adapt', { uid: m.uid, side: m.side, n });
+  byItself(g, m, () => { m.atk += n; m.hp += n; m.maxHp += n; m.shield = true; }); note(g, `${m.name} adapts: +${n}/+${n} and Divine Shield.`); emit(g, 'adapt', { uid: m.uid, side: m.side, n });
 }
 // a minion's own rider after it attacked a minion (Yuji's second impact comes even if he fell)
 export function afterMinionAttack(g, side, a, target) {
@@ -119,7 +119,7 @@ const JJK_EFFECTS = {
   finger_bearer({ g, side }) { gainFingers(g, side, 1); },
   vow({ g, side, p }) { dealDamage(g, R(side), 3, null, {}); p.bindingVowDiscount = 3; emit(g, 'vow', { side }); },
   dismantle({ g, side, sd, hit }) { shuffle(g, enemyCands(g, side)).slice(0, 2).forEach((r) => hit(r, 2 + sd)); mark(g, side, 'castDismantle'); },
-  cleave({ g, side, target, tm, sd, hit }) { if (tm) hit(target, (tm.m.hp < tm.m.maxHp ? 6 : 4) + sd); mark(g, side, 'castCleave'); },
+  cleave({ g, side, target, tm, sd, hit }) { if (tm && tm.m.hp < tm.m.maxHp) hit(target, 6 + sd); else if (tm) { hit(target, 3 + sd); bleedMinion(g, target, 1); } mark(g, side, 'castCleave'); },
   amp({ g, side, target, tm, o, sd, hit }) {
     if (tm) { silenceMinion(g, target); tm.m.shield = false; }
     if (o.infinityShield) { o.infinityShield = false; emit(g, 'infinity', { side: foe(side), on: false, torn: true }); }

@@ -174,7 +174,7 @@ export function thCardText(raw){
     [/<b>Freeze<\/b>/gi, '<b>แช่แข็ง</b>'],
     [/<b>Silence<\/b>/gi, '<b>ใบ้</b>'],
     [/<b>Resurrect<\/b>/gi, '<b>ชุบชีวิต</b>'],
-    [/<b>Thorns\s*(\d+)<\/b>/gi, '<b>หนาม $1</b>'], [/<b>Block\s*(\d+)<\/b>/gi, '<b>บล็อก $1</b>'], [/<b>Dodge<\/b>/g, '<b>หลบหลีก</b>'], [/<b>Parry<\/b>/g, '<b>ปัดสวน</b>'], [/<b>Deflect<\/b>/g, '<b>ปัดสกิล</b>'],
+    [/<b>Thorns\s*(\d+)<\/b>/gi, '<b>หนาม $1</b>'], [/<b>Block\s*(\d+)<\/b>/gi, '<b>บล็อก $1</b>'], [/<b>Bleed\s*(\d+)<\/b>/gi, '<b>เลือดออก $1</b>'], [/<b>Dodge<\/b>/g, '<b>หลบหลีก</b>'], [/<b>Parry<\/b>/g, '<b>ปัดสวน</b>'], [/<b>Deflect<\/b>/g, '<b>ปัดสกิล</b>'],
     [/<b>Frozen<\/b>/g, '<b>ถูกแช่แข็ง</b>'],
     [/<b>Spell Damage \+(\d+)<\/b>/gi, '<b>พลังเวท +$1</b>'],
     // 8. Final clean element words & glue words (ONLY elemental nouns — NEVER verbs!)
@@ -277,6 +277,7 @@ export const TH_KEYWORDS = {
   parry:['ปัดสวน (Parry)','โดนโจมตีครั้งแรกไม่เสียเลือด แล้วคนตีโดนดาเมจนั้นแทน (ครั้งเดียว)'],
   deflect:['ปัดสกิล (Deflect)','ศัตรูใช้เวทหรือสกิลฮีโร่ใส่ตัวนี้ครั้งแรก ปัดทิ้ง (ครั้งเดียว)'],
   block:['บล็อก (Block)','โดนโจมตีครั้งแรกของแต่ละเทิร์น ลดดาเมจ X'],
+  bleed:['เลือดออก (Bleed)','โดน X ดาเมจทุก 2 เทิร์น รวม 2 ครั้ง ฮีลแล้วหาย'],
   poison:['พิษร้ายแรง (Poisonous)','ทำดาเมจใส่มินเนี่ยนตัวไหน ตายทันที'],
   stealth:['พรางตัว (Stealth)','ตกเป็นเป้าไม่ได้จนกว่าจะโจมตี'],
   windfury:['ตีเบิ้ล (Windfury)','โจมตีได้ 2 ครั้งต่อเทิร์น'],

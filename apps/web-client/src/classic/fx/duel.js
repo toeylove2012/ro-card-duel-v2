@@ -1,0 +1,20 @@
+// Two new pictures: a Death Duel (a ring of souls closes round two fighters, stage/duel.js) and Bleed (a wound that opens late).
+import { K } from './gl.js';
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), io = (u) => u * u * (3 - 2 * u);
+export function createDuel({ add, run, after, times, sfx, base, shake, camera, glow, light, sparks, stars, dust, chunks, flame, smoke, slash, ring }) {
+  return {
+    // the ring lies on the ground: souls burn on its edge until it is told to break
+    duelRing(c, rx = 420, ry = 150, clear = () => false) { // clear(x, y): nothing may burn there (in front of a fighter)
+      const h = { on: true, r: 0 }, q = add(K.sigil, c.x, c.y, { w: 2, pal: 'frost', life: 60, q: 8, add: 0.5, squash: ry / rx, vrot: 0.35, env: [0, 1], alpha: 0.5, layer: 0 }); light(c.x, c.y, 1000, 'frost', 2.6, 0.24); sfx('cue', 'dark_portal', { rate: 0.7 });
+      run(0.42, (u) => { h.r = io(u); if (q) q.w = rx * 1.12 * h.r; });
+      (function burn() { if (!h.on) return; run(0.5, () => { if (!h.on) return; times(3, () => { const a = rnd(0, TAU), x = c.x + Math.cos(a) * rx * h.r, y = c.y + Math.sin(a) * ry * h.r; if (clear(x, y)) return; const far = y < c.y; flame(x, y, rnd(22, 40) * (far ? 0.72 : 1), { pal: Math.random() < 0.86 ? 'frost' : 'ice', vy: rnd(-190, -80), life: rnd(0.35, 0.6), alpha: far ? 0.75 : 1 }); }); if (Math.random() < 0.18) { const a = rnd(0, TAU); add(K.glow, c.x + Math.cos(a) * rx, c.y + Math.sin(a) * ry, { w: 13, pal: 'frost', vx: rnd(-40, 40), vy: rnd(-170, -90), life: 1, add: 0.9, grow: 0.3, layer: 3 }); } }).then(burn); })();
+      h.break = () => { if (!h.on) return; h.on = false; if (q) q.life = 0; sfx('impact', 'ice', 1.2); times(30, (i, n) => { const a = (i / n) * TAU; add(K.shard, c.x + Math.cos(a) * rx, c.y + Math.sin(a) * ry, { w: rnd(7, 13), h: rnd(18, 40), rot: rnd(0, TAU), vx: Math.cos(a) * rnd(160, 460), vy: Math.sin(a) * 200 - rnd(60, 260), grav: 700, vrot: rnd(-9, 9), pal: 'frost', life: rnd(0.4, 0.8), layer: 3 }); }); ring(c.x, c.y, rx * 1.5, 'frost', 0.5, { squash: ry / rx }); shake(7); };
+      return h;
+    },
+    // strength leaves one and goes into the other: a string of lights that bows over the ring
+    soulDrain(a, b, T = 0.42) { sfx('cue', 'pop', { rate: 0.6, vol: 0.6 }); glow(a.x, a.y, 130, 'frost', 0.3); return Promise.all(Array.from({ length: 9 }, (_, i) => after((i / 9) * T * 0.55, () => { const bend = rnd(-90, -20), q = add(K.glow, a.x, a.y, { w: rnd(16, 26), pal: i % 3 ? 'frost' : 'physical', life: T * 0.5 + 0.03, add: 0.95, layer: 3 }), sx = a.x + rnd(-30, 30), sy = a.y + rnd(-40, 40); return run(T * 0.5, (u) => { const e = u * u * 0.6 + u * 0.4; if (q) { q.x = sx + (b.x - sx) * e; q.y = sy + (b.y - sy) * e + Math.sin(e * Math.PI) * bend; add(K.glow, q.x, q.y, { w: 9, pal: 'frost', life: 0.2, add: 0.8, grow: 0.3 }); } }); }))).then(() => { glow(b.x, b.y, 150, 'frost', 0.24); stars(b.x, b.y, 10, 'frost', { r: 46, speed: 180 }); }); },
+    // Bleed: the cut itself; then, every second turn, the wound opens
+    bleedOn(p) { sfx('cue', 'cut_quick', { rate: 0.9, vol: 0.7 }); slash(p.x, p.y, 130, 'red', -0.7, { life: 0.26, layer: 3 }); times(12, () => add(K.bubble, p.x + rnd(-22, 22), p.y + rnd(-16, 16), { w: rnd(3, 7), pal: 'red', vx: rnd(-150, 150), vy: rnd(-220, -40), grav: 780, life: rnd(0.35, 0.6), layer: 3, add: 0 })); },
+    bleedBurst(p, x = 1) { const k = Math.min(1.5, 0.8 + x * 0.12); sfx('cue', 'cut_quick', { rate: 0.6, vol: 0.9 }); sfx('blow', 0.8 * k); glow(p.x, p.y, 110 * k, 'red', 0.16); slash(p.x, p.y, 190 * k, 'red', 0.75, { life: 0.3, layer: 3 }); slash(p.x, p.y, 170 * k, 'red', -0.75, { life: 0.3, layer: 3 }); times(26 * k, () => { const a = rnd(-Math.PI, 0), v = rnd(120, 430) * k; add(K.bubble, p.x, p.y, { w: rnd(3, 10), pal: 'red', vx: Math.cos(a) * v, vy: Math.sin(a) * v, grav: 900, life: rnd(0.4, 0.75), layer: 3, add: 0 }); }); times(4, () => smoke(p.x + rnd(-24, 24), p.y + rnd(-20, 20), rnd(24, 38), { pal: 'blood', alpha: 0.4, life: 0.5 })); shake(3 * k); }
+  };
+}

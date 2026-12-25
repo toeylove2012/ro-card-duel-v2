@@ -42,8 +42,27 @@ export function note(g, msg) { flushHits(g); write(g, msg); }
 // "Marin attacks Poring (-3, takes -1).", everything else gets a line of its own: "↳ Magnum Break: Poring -2, your hero +1".
 export function refName(g, r) { if (r.kind === 'hero') return r.side === 0 ? 'your hero' : 'the enemy hero'; const f = findMinion(g, r.uid); return f ? f.m.name : 'a minion'; }
 export function withSource(g, name, fn, attack = null) { // attack: { line: logSeq of its line, from, to }
-  flushHits(g); const prev = g.src; g.src = { name, hits: [], ...attack, ...(attack && { toName: refName(g, attack.to) }) };
-  try { return fn(); } finally { flushHits(g); g.src = prev; }
+  flushHits(g); const prev = g.src; credit(g, prev ? prev.name : null); g.src = { name, hits: [], ...attack, ...(attack && { toName: refName(g, attack.to) }) };
+  try { return fn(); } finally { flushHits(g); credit(g, name); g.src = prev; }
+}
+// ---------- what a minion carries (shown under its card, as Hearthstone lists enchantments) ----------
+// m.ench: [{ n: name of what gave it ('*hand' = buffed while in hand), a, h: Attack / Health, kw: keywords gained, c: how many times }], in the order it came.
+// Nobody writes it by hand: withSource() already knows whose effect is running, so whatever changed on a minion since the last look belongs to it.
+// Rows are replaced, never changed in place (copies of the game share them); the AI's copies do not keep the list (g.noEnch).
+const ENCH_ON = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'poison', 'stealth', 'windfury', 'reborn', 'elusive', 'dodge', 'parry', 'deflect'], ENCH_N = ['thorns', 'block', 'spellDmg'];
+const looks = (o, atk, hp) => [atk, hp, ...ENCH_ON.map((k) => (o[k] ? 1 : 0)), ...ENCH_N.map((k) => o[k] || 0)];
+export const enchSeen = (m) => { m.seen = looks(m, m.atk, m.maxHp); };
+// what a minion does to itself while somebody else's effect runs (Mahoraga adapts, Beru feeds, Spell Growth...)
+export function byItself(g, m, fn) { credit(g, g.src ? g.src.name : null); fn(); credit(g, m.name); }
+export function credit(g, name) {
+  if (g.noEnch) return;
+  for (const p of g.players) if (p) for (const m of p.board) {
+    if (m.isLocation) continue; const d = g.cards[m.id]; if (!d) continue; const was = m.seen || looks(d, d.atk, d.hp), now = looks(m, m.atk, m.maxHp); if (m.seen && was.every((x, i) => x === now[i])) continue;
+    m.seen = now; const a = now[0] - was[0], h = now[1] - was[1], kw = [...ENCH_ON, ...ENCH_N].filter((k, i) => now[i + 2] > was[i + 2]); if (!a && !h && !kw.length) continue;
+    const list = m.ench || []; if (name === null || name === undefined) { const j = list.findIndex((e) => e.a === -a && e.h === -h && !e.kw.length && !kw.length); if (j >= 0) { m.ench = list.filter((_, i) => i !== j); continue; } } // something wore off
+    const n = name || m.name, i = list.findIndex((e) => e.n === n), old = list[i], row = old ? { n, a: old.a + a, h: old.h + h, kw: [...new Set([...old.kw, ...kw])], c: old.c + 1 } : { n, a, h, kw, c: 1 };
+    const next = old ? list.map((e, k) => (k === i ? row : e)) : [...list, row]; m.ench = next.filter((e) => e.a || e.h || e.kw.length);
+  }
 }
 export function tally(g, ref, n, armor = 0) { // n: -damage, +healing, 0 = blocked
   const s = g.src; if (s && s.name === null) return;
@@ -100,7 +119,7 @@ export function makeMinion(g, id, side) {
     taunt: !!d.taunt, shield: !!d.shield, charge: !!d.charge, rush: !!d.rush, lifesteal: !!d.lifesteal,
     cleave: !!d.cleave, thorns: d.thorns || 0, block: d.block || 0, blockTurn: 0, dodge: !!d.dodge, parry: !!d.parry, deflect: !!d.deflect, poison: !!d.poison, stealth: !!d.stealth, windfury: !!d.windfury,
     spellDmg: d.spellDmg || 0, spellGrow: !!d.spellGrow, spellShuriken: !!d.spellShuriken, freezeAttacker: !!d.freezeAttacker, reborn: !!d.reborn, elusive: !!d.elusive, overheal: d.overheal || null,
-    frozen: false, frozenTurn: 0, attackedTurn: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
+    frozen: false, frozenTurn: 0, attackedTurn: 0, bleed: 0, bleedIn: 0, bleedLeft: 0, silenced: false, dr: d.deathrattle || null, sick: !loc, attacks: loc ? 0 : d.windfury ? 2 : 1, refine: d.refine || 0,
     ...(d.titan ? { titan: true, titanUsed: 0, titanTurn: -1 } : {}), // three skills, one per turn; titanUsed = bits of the skills already used
     golden: !!g.goldCtx // cosmetic: set while a golden card (or golden minion's Last Breath) resolves
   };

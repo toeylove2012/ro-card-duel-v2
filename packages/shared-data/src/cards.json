@@ -5308,15 +5308,18 @@
     "hp": 5,
     "tribe": "Demon",
     "rarity": "legend",
-    "rush": true,
-    "windfury": true,
     "mvpDrop": true,
     "mvpBossKey": "boss_doppel",
     "mvpFloor": "60F",
     "artKey": "art_boss_doppel",
     "elem": "shadow",
-    "text": "<b>Rush</b>. <b>Windfury</b>.",
-    "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b>"
+    "text": "<b>Arrival:</b> Steal 1/1 from an enemy minion, then fight it to the death.",
+    "textTH": "<b>ลงสนาม:</b> ขโมย 1/1 จากมินเนี่ยนศัตรู แล้วดวลกันจนตายไปข้าง",
+    "battlecry": {
+      "kind": "deathDuel",
+      "steal": 1,
+      "target": "enemyMinion"
+    }
   },
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
@@ -6912,8 +6915,8 @@
     "cost": 3,
     "rarity": "rare",
     "cardClass": "curseking",
-    "text": "Deal 4 damage to an enemy minion, or 6 if it is damaged. Marks Cleave.",
-    "textTH": "ดาเมจ 4 ใส่มินเนี่ยนศัตรู ถ้าบาดเจ็บอยู่ ดาเมจ 6 แทน (บันทึก Cleave)",
+    "text": "Deal 3 damage to an enemy minion and <b>Bleed 1</b>. If it is damaged, deal 6 instead. Marks Cleave.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูและ <b>เลือดออก 1</b> ถ้าบาดเจ็บอยู่ ดาเมจ 6 แทน (บันทึก Cleave)",
     "art": {
       "icon": "blade",
       "c1": "#ff9a90",
@@ -8137,11 +8140,13 @@
     "rarity": "epic",
     "tribe": "Demi-Human",
     "artKey": "card_jjk_choso",
-    "text": "<b>Arrival:</b> Deal 3 damage to an enemy.",
-    "textTH": "<b>ลงสนาม:</b> ดาเมจ 3 ใส่ศัตรู 1 ตัว",
+    "text": "<b>Arrival:</b> Deal 3 damage to the enemy Hero, or 1 to a minion and <b>Bleed 2</b>.",
+    "textTH": "<b>ลงสนาม:</b> ดาเมจ 3 ใส่ฮีโร่ศัตรู หรือดาเมจ 1 ใส่มินเนี่ยนและ <b>เลือดออก 2</b>",
     "battlecry": {
       "kind": "damage",
-      "amount": 3,
+      "amount": 1,
+      "heroAmount": 3,
+      "bleed": 2,
       "target": "enemy"
     },
     "art": {
