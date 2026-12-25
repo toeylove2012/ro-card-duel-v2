@@ -26,7 +26,7 @@ export function mountPlayback(X) {
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.settleRows(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other

@@ -170,7 +170,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function minionInner(g, m) {
     const d = cards[m.id];
     if (m.isLocation) {
-      const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>`;
+      const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : m.side === 0 ? `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>` : ''; // the enemy's is not yours to use
       return tag + `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) + H.badge('dur', Math.max(0, m.durability), m.durability < (d.durability || 3) ? 'damaged' : '');
     }
     const { show, more } = charmRow(m, d), main = mainAura(m), calm = (k) => (k === main ? '' : ' calm'); // the tokens on its lower edge; what it IS changes the whole frame (symbols.js)
@@ -531,8 +531,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   const LUNGE_END_SCALE = 1.16;
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
-  const striking = new Map(); // row -> attackers in the air
-  function raiseRow(el, up) { const row = up ? (el._row = el.closest && el.closest('.board')) : el._row; if (!row) return; if (!up) el._row = null; const n = Math.max(0, (striking.get(row) || 0) + (up ? 1 : -1)); striking.set(row, n); row.classList.toggle('striking', n > 0); }
+  const striking = new Map(); // row -> who is in the air. One minion may be raised twice (it strikes and is answered at once): it comes down when both are over
+  function raiseRow(el, up) {
+    if (!el) return; if (up) { el._up = (el._up || 0) + 1; if (el._up > 1) return; el._row = el.closest && el.closest('.board'); } else { if (!el._up || --el._up) return; }
+    const row = el._row; if (!row) return; const s = striking.get(row) || new Set(); striking.set(row, s); if (up) s.add(el); else { s.delete(el); el._row = null; } row.classList.toggle('striking', s.size > 0);
+  }
+  // when a chain is over everybody is down again, whatever interrupted a flight
+  function settleRows() { setTimeout(() => { if (S.animating) return; for (const [row, s] of striking) { for (const el of s) { el._up = 0; el._row = null; } s.clear(); row.classList.remove('striking'); } }, 700 / V.SPEED); }
   // kind: the way this attacker fights (melee.js): a swing, a thrust, a leap, a bite... it lifts off, gathers, holds for a breath, then strikes in a few frames
   async function lunge(aEl, tEl, power = 2, fatal = false, kind = null) {
     if (!aEl || !tEl || !aEl.animate) return null;
@@ -677,7 +682,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);

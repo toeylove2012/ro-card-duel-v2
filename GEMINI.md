@@ -319,4 +319,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - State rings `assets/ui/state` (288 x 336). Taunt stands behind the frame so golden and Legendary stay visible; wind, smoke and mist turn. `mainAura` + `.calm` as before. `burn`, `poison`, `bleed` are loaded and have a class (`.m-ring`), no rule shows them yet: Bleed is the blood below the Health drop.
 - Charms `assets/ui/charms` (128 x 128), one file per name in CHARMS, also next to the definitions. Auras keep a small SVG for theirs. `tools/make_state_art.py` made the old ice / smoke / silence: do not run it over the kit.
 - **Never replace a picture or sound under its old name**: the service worker keeps it for everybody who has played before (new CSS + old smoke = a grey square on the board). New name, then `node tools/media_lock.mjs`; a test compares.
-- Attack disc, Health drop and element stones: `assets/frames/mf_*.webp`.
+- Attack disc, Health drop and element stones: `assets/frames/mf_*.webp`. The five stones are the same on cards, minions and Heroes (Wind is green, Shadow purple).
+- `raiseRow` counts per minion (one may strike and answer at once) and `settleRows` puts every row down when a chain is over.
+- Bots on screen find what single checks miss: start matches with `auto: true`, and whenever nothing moves compare every number, state and row with the engine.
