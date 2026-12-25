@@ -200,7 +200,7 @@ const CSS = `
 .ins-obtain{padding:8px 10px;border-radius:8px;background:rgba(122,84,38,.14);border:1.5px solid rgba(122,84,38,.4);font:600 14px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#2a1606}
 .ins-obtain b{color:#6e1606}.ins-obtain.mvp{background:rgba(255,170,40,.2);border-color:#c98a1a}
 .ins-rule{margin-top:10px;font:500 12px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#6a4a26}
-.ins-text:empty{display:none}.ins-kw{margin:8px 0 10px;display:grid;gap:4px;font:500 12.5px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#4a2a14}.ins-kw b{color:#6e1606}.ins-parch dl{border-top:1px dashed #a07a46;padding-top:8px}
+.ins-text:empty{display:none}.ins-kw .kw-sign{width:22px;height:22px;vertical-align:-6px;margin:0 6px 0 0}.ins-kw{margin:8px 0 10px;display:grid;gap:4px;font:500 12.5px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#4a2a14}.ins-kw b{color:#6e1606}.ins-parch dl{border-top:1px dashed #a07a46;padding-top:8px}
 .ins-text{margin:0 0 8px;font:500 13px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:#3a2410}
 .ins-text b{color:#6e1606}
 @media (max-aspect-ratio:5/4){.ins-main{flex-direction:column;overflow:auto;max-height:100vh;padding:60px 0 20px}.ins-parch{width:min(92vw,440px);max-height:none}}

@@ -176,3 +176,7 @@ test('breakable scenery: what breaks, when the crew comes, and that a new blow d
   assert.equal(s.turn(), null); assert.equal(s.turn(), 'lantern'); assert.equal(s.turn(), null, 'one job at a time'); s.flee(); assert.ok(s.broken('lantern')); assert.ok(s.turn()); s.mended(); assert.ok(s.turn()); s.mended(); assert.ok(!s.broken('lantern') && !s.broken('fountain')); assert.equal(s.turn(), null);
   for (const f of ['toy_lantern_broken', 'wreck_fountain', 'crew_poring', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
 });
+
+test('a keyword sign carries its own size: pages without classic.css (My Collection) showed it as wide as its box', async () => {
+  const { signImg } = await import(new URL('../../../apps/web-client/src/classic/symbols.js', import.meta.url)); for (const k of ['taunt', 'domain']) assert.match(signImg(k), /width="24" height="24"/, k);
+});

@@ -40,11 +40,12 @@ const EXTRA_CSS = `
 #clsModal .mull-panel .card.mc:hover{transform:none}
 @media (hover:hover){#clsModal .mull-panel .card.mc:hover{transform:translateY(-5px)}}
 #clsModal .panel{max-width:1280px;max-height:840px;overflow:auto}
-#clsModal .pickb{display:inline-block;width:230px;margin:8px;padding:14px;border-radius:14px;border:2px solid #d9b46a;background:linear-gradient(#3c2a16,#1b1208);color:#f3e1b6;cursor:pointer;text-align:left;font-size:14px}
+#clsModal .pickb{display:flex;align-items:center;gap:18px;width:400px;padding:16px 18px;border-radius:14px;border:2px solid #d9b46a;background:linear-gradient(#3c2a16,#1b1208);color:#f3e1b6;cursor:pointer;text-align:left}
+#clsModal .pickb img{width:128px;height:128px;flex:none;border-radius:50%;object-fit:cover;border:3px solid #d9b46a}#clsModal .pickb b{display:block;font:800 27px/1.15 Georgia,'Noto Sans Thai',serif;color:#ffe49c}#clsModal .pickb small{display:block;margin-top:6px;font:600 16px/1.35 system-ui,'Noto Sans Thai',sans-serif}
 #clsModal .pickb:hover{filter:brightness(1.2)}
 #clsModal .forge{display:flex;gap:14px;justify-content:center;margin:12px 0}
 #clsModal .forge .tipbox{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:10px;padding:10px 14px;min-width:230px;text-align:left;font-size:14px}
-#clsModal .grave{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#clsModal .grave{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:22px 8px 14px}
 #timerPill{margin-left:6px}
 #clsModal .modal-timer{min-height:26px;margin:4px 0 2px;text-align:center;font:700 20px Georgia,'Noto Sans Thai',serif;color:#ffe6a8}
 #clsModal .modal-timer.low{color:#ff7a5a}

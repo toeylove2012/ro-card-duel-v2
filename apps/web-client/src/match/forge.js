@@ -54,9 +54,9 @@ export function mountForge(M) {
     oN.classList.toggle('active', !f.enriched); oE.classList.toggle('active', !!f.enriched);
     const cost = f.enriched ? 2 : 1, eqCost = inHand ? E.effectiveCost(g, 0, inst) : d.cost;
     const fb = $('#rfForgeBtn'), eb = $('#rfEquipBtn');
-    fb.innerHTML = maxed ? '&#11088; MAX +10' : `&#128296; ${L('Refine', 'ตีบวก')} +${prof.next} (&#128311; ${cost})`;
+    fb.innerHTML = maxed ? '&#11088; MAX +10' : `&#128296; ${L('Refine', 'ตีบวก')} +${prof.next} (<i class="rf-gem"></i>${cost})`;
     fb.disabled = f.busy || maxed || !inHand || !myTurn || P.mana < cost;   // not enough mana = greyed out & not clickable
-    eb.innerHTML = `&#9876; ${L('Equip', 'สวมใส่')} (&#128311; ${eqCost})`;
+    eb.innerHTML = `&#9876; ${L('Equip', 'สวมใส่')} (<i class="rf-gem"></i>${eqCost})`;
     eb.disabled = f.busy || !inHand || !myTurn || P.mana < eqCost;
   }
   async function forgeRefine() {

@@ -31,7 +31,7 @@ export function mountCombatLog(X) {
   }
   function logLine(g, raw) {
     const text = String(raw).replace(/<[^>]+>/g, '');
-    const hits = /^↳ | attacks | strikes /.test(text), type = /^↳/.test(text) ? 'log-sub' : LOG_TURN.test(text) ? 'turn' : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
+    const hits = /^↳ | attacks | strikes /.test(text), type = /^↳/.test(text) ? 'log-sub' : LOG_TURN.test(text) ? (/^Your/.test(text) ? 'turn' : 'turn foe-turn') : LOG_QUEST.test(text) ? 'quest' : LOG_SYS.test(text) ? 'sys' : '';
     const m = logMatcher(g);
     const body = trMsg(text, g.heroes).replace(m.rx, (_, pre, n) => { const c = m.cls.get(n); return `${pre}<span class="${c}"${c === 'log-card' ? ` data-card="${m.ids.get(n)}"` : ''}>${n}</span>`; })
       .replace(/([ (])([-+]\d+)(?=[,).!]| \[|$)/g, (m, a, n) => (hits ? `${a}<b class="${n[0] === '-' ? 'dm' : 'hl'}">${n}</b>` : m)); // -3 red, +3 green
@@ -39,7 +39,7 @@ export function mountCombatLog(X) {
   }
   function setLogToggleLabel() {
     const open = !$('#logPanel').classList.contains('collapsed');
-    $('#logToggle').innerHTML = (open ? '&#9662; ' : '&#9656; ') + U('Combat Log', 'บันทึกการต่อสู้');
+    const name = U('Combat Log', 'บันทึกการต่อสู้'), b = $('#logToggle'); b.querySelector('span').textContent = name; b.title = name; b.setAttribute('aria-label', name); $('#logHead').textContent = name;
     $('#logToggle').setAttribute('aria-expanded', String(open));
   }
   function renderLog(g) {

@@ -267,3 +267,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - What it does not see: aggro against control of another class. Sample that by hand before calling a deck finished.
 - `limits.test.mjs` caps growth: 3 recommended decks a class, 30 Neutral cards, every card in at least one recommended deck (the list of exceptions may only get shorter). Raise a cap only on purpose.
 - The look-ahead AI shares the cards in the deck between its copies of the match (`preview.js`): never change a card object that is still in the deck, replace it (`{ ...card }`). A test plays matches and checks that thinking changes nothing.
+
+## 2as. Windows on a phone
+- The board is scaled to about 0.4 on a phone, so a window inside it must never keep the board's scale (`zoom: var(--sc)`): give it real px in the block "phones: windows are laid out in real px" at the end of `classic.css`. Letters at least 12 px, things to press at least 44 px. `mobile-qa.mjs` measures the Weapon Forge, the job choice and the graveyard; add a new window there.
+- `signImg` (keyword signs) writes width and height into the picture: `classic.css` is only loaded in a match.
+- Desktop Combat Log: a 48 px button on top of the History rail; the log unrolls downwards under it. The button never moves or changes its size.

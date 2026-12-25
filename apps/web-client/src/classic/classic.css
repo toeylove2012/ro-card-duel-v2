@@ -238,14 +238,17 @@ button{font-family:inherit;cursor:pointer}
 .fs-start-btn.fs-on{border-color:#7cffef;color:#c8fff9;box-shadow:0 0 12px rgba(100,255,240,.4)}
 .icon-btn svg{width:22px;height:22px}
 #turnInfo{padding:6px 14px;border-radius:16px;background:#0a0e16cc;border:1px solid #d9b46a55;font:700 14px Georgia,'Noto Sans Thai',serif;color:#f3e1b6;text-shadow:0 1px 2px #000}
-#logPanel{position:absolute;left:14px;top:140px;width:264px;z-index:30}
-#logPanel.collapsed{width:214px}
-#logToggle{width:100%;height:32px;border-radius:8px;border:2px solid var(--gold2);background:linear-gradient(#3c2a16,#1f150a);color:#f3e1b6;font:700 13px Georgia,'Noto Sans Thai',serif;text-align:left;padding:0 10px;box-shadow:0 4px 10px #000a}
-#log{list-style:none;margin-top:6px;height:372px;overflow-y:auto;background:#0a0e16f5;border:1px solid #d9b46a55;border-radius:8px;padding:6px;font-size:15px;line-height:1.35;color:#fff8e6;backdrop-filter:blur(4px)}
-#logPanel.collapsed #log{display:none}
+/* the Combat Log button is one more tile on top of the History rail and never moves or grows; the log unrolls downwards from under it */
+#logPanel{position:absolute;left:12px;top:122px;width:264px;z-index:30;pointer-events:none}#logPanel>*{pointer-events:auto}
+#logToggle{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:11px;border:2.5px solid #d9b46a;background:linear-gradient(#2c2413,#120d06);color:#ffe2a0;box-shadow:0 4px 12px #000b;cursor:pointer;transition:background .16s,color .16s}
+#logToggle svg{width:27px;height:27px}#logToggle span{display:none}
+#logToggle:hover{background:linear-gradient(#4a3a1c,#22180a)}#logToggle[aria-expanded=true]{background:linear-gradient(#ffe39a,#c9932f);color:#2a1a04}
+#logHead{margin-top:8px;padding:9px 14px 7px;font:800 16px/1.2 Georgia,'Noto Sans Thai',serif;color:#ffe29a;background:linear-gradient(90deg,#1b1710fa,#0d111bfa);border-top:2.5px solid #d9b46a;border-radius:10px 10px 0 0}
+#log{list-style:none;height:356px;overflow-y:auto;background:#0a0e16f5;border-radius:0 0 10px 10px;padding:4px 8px 10px;font-size:15px;line-height:1.38;color:#fff8e6;box-shadow:0 14px 26px #000a;scrollbar-width:thin;scrollbar-color:#8a744a transparent}
+#logPanel:not(.collapsed) :is(#logHead,#log){animation:logUnroll .24s cubic-bezier(.2,.8,.25,1)}@keyframes logUnroll{from{clip-path:inset(0 0 100% 0);translate:0 -10px}to{clip-path:inset(0 0 0 0)}}
+#logPanel.collapsed :is(#log,#logHead){display:none}
 #log{overscroll-behavior:contain;touch-action:pan-y}
-#log li{padding:4px 6px;border-bottom:1px solid #ffffff12;animation:logIn .25s ease}
-@keyframes logIn{from{opacity:0;transform:translateX(-8px)}}
+#log li{padding:4px 6px}
 #log .you{color:#7fd3ff;font-weight:700}
 #log .foe{color:#ff9a7a;font-weight:700}
 #log em{color:#ffe28a;font-style:normal}
@@ -254,7 +257,7 @@ button{font-family:inherit;cursor:pointer}
 #log .log-pw{color:#ffe694}
 #log li.sys{color:#c9d3e4}
 #log li.log-sub{padding-left:18px;color:#dfe6f2;font-size:.94em}#log .dm{color:#ff8b7a;font-weight:800}#log .hl{color:#7dffa0;font-weight:800}
-#log li.turn{color:#f0cb7e;font-weight:700;text-align:center;background:#ffffff0d;border-radius:4px}
+#log li.turn{display:flex;align-items:center;gap:9px;margin:7px 0 2px;color:#8fd0ff;font-weight:800;white-space:nowrap}#log li.turn::before,#log li.turn::after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}#log li.turn.foe-turn{color:#ff9f86}
 #log li.quest{color:#ffe888;font-weight:700;background:#ffb8331c;border-left:3px solid #ffd35a}
 
 /* ---------- VFX & Canvas Layer ---------- */
@@ -1585,8 +1588,8 @@ button{font-family:inherit;cursor:pointer}
 #hudTR .auto-pill-btn{height:44px;padding:0 14px;font-size:13px}
 #hudLog{position:absolute;left:max(6px,env(safe-area-inset-left));top:58px;width:min(270px,42vw);pointer-events:auto}
 #hudLog #logPanel{position:static;width:auto}
-#hudLog #logToggle{height:40px;font-size:13px;width:auto;min-width:150px;padding:0 12px}
-#hudLog #log{height:auto;max-height:calc(100vh - 118px)}
+#hudLog #logToggle{display:inline-flex;align-items:center;gap:8px;height:44px;width:auto;padding:0 14px 0 10px;font:800 14px system-ui,'Noto Sans Thai',sans-serif}#hudLog #logToggle span{display:inline}#hudLog #logHead{display:none}
+#hudLog #log{height:auto;max-height:calc(100dvh - 118px);margin-top:6px;border-radius:10px}
 .hud-grave{position:absolute;right:max(6px,env(safe-area-inset-right));pointer-events:auto}
 #hudGrave1{top:58px}
 #hudGrave0{bottom:56px}
@@ -2249,3 +2252,29 @@ button{font-family:inherit;cursor:pointer}
 .power.awake{animation:domAwake 1.5s ease-in-out infinite}@keyframes domAwake{0%,100%{filter:drop-shadow(0 0 6px #b06bff)}50%{filter:drop-shadow(0 0 20px #d9a6ff) brightness(1.2)}}
 @media (prefers-reduced-motion:reduce){.power.awake{animation:none}}
 .jr-tag.dom{background:#3a2470;box-shadow:inset 0 0 0 1px #a98bff}.jr-tag.dom.full{background:linear-gradient(90deg,#7a3cff,#d04bff);box-shadow:0 0 10px #c07bff}
+
+/* ================= phones: windows are laid out in real px =================
+   The board is scaled to about 0.4 on a phone; a window that shrank with it had 4 px letters and 10 px buttons.
+   Nothing here is smaller than 12 px, nothing to press is lower than 44 px (mobile-qa.mjs measures it). */
+#clsRoot.compact > #clsModal > .overlay > :is(.branch-panel,.grave-panel),#clsRoot.compact > #refineModal > .rf-box{zoom:1;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100dvh - 12px)}
+#clsRoot.compact .branch-panel{width:660px;padding:14px 16px 16px;border-width:2px;border-radius:16px;overflow:auto}
+#clsRoot.compact :is(.branch-panel,.grave-panel) .modal-title{font-size:24px;margin:0 0 4px}#clsRoot.compact .branch-panel .modal-sub{font-size:14px;line-height:1.4;margin:0 0 6px}#clsRoot.compact #clsModal .branch-panel .modal-timer{font-size:14px}
+#clsRoot.compact .branch-panel .mrow{gap:12px;margin:8px 0 0;flex-wrap:nowrap}
+#clsRoot.compact #clsModal .branch-panel .pickb{flex:1 1 0;min-width:0;width:auto;flex-direction:column;gap:8px;padding:12px 10px;text-align:center}
+#clsRoot.compact #clsModal .branch-panel .pickb img{width:min(118px,30dvh);height:min(118px,30dvh)}#clsRoot.compact #clsModal .branch-panel .pickb b{font-size:21px}#clsRoot.compact #clsModal .branch-panel .pickb small{font-size:13.5px;margin-top:3px}
+#clsRoot.compact .grave-panel{display:flex;flex-direction:column;width:720px;padding:12px 14px;border-width:2px;border-radius:16px}
+#clsRoot.compact #clsModal .grave{flex:1 1 auto;min-height:0;gap:20px 18px;padding:17px 14px 12px;overflow-y:auto;overscroll-behavior:contain}#clsRoot.compact #clsModal .grave .card.mc{zoom:1}
+#clsRoot.compact .grave-panel #graveX{align-self:center;flex:none;min-height:44px;min-width:140px;margin:6px 0 0;padding:0 20px;font-size:16px}
+#clsRoot.compact .predict-panel:not(:has(.mrow > :nth-child(4))) .card.mc{zoom:calc(var(--mk,1) * 1.18)}
+#clsRoot:not(.compact) > #refineModal > .rf-box{zoom:calc(var(--sc,1) * 1.3)} /* its letters were 8 px on a laptop */
+.rf-btn .rf-gem{display:inline-block;width:.78em;height:.78em;margin:0 .42em 0 .3em;rotate:45deg;translate:0 .06em;background:linear-gradient(135deg,#d6f3ff,#3aa0ff 60%,#1450c8);border:1.5px solid #fff;border-radius:3px;box-shadow:0 0 0 1.5px #0b2f7a}
+/* Weapon Forge: the furnace on the left, everything to press on the right */
+#clsRoot.compact .rf-box{width:720px;height:340px}
+#clsRoot.compact .rf-titlebar{font-size:16px;padding:2px 4px 2px 14px;min-height:48px;box-sizing:border-box}#clsRoot.compact .rf-titlebar .rf-lv-tag{font-size:13px;padding:3px 10px}#clsRoot.compact .rf-x-btn{width:48px;height:44px;font-size:24px}
+#clsRoot.compact .rf-rate-pill{font-size:16px;padding:3px 14px}#clsRoot.compact .rf-rate-pill .pct{font-size:22px}#clsRoot.compact .rf-mod{font-size:12px}
+#clsRoot.compact .rf-wpn-name{font-size:16px}#clsRoot.compact .rf-wpn-stats{font-size:13px}#clsRoot.compact .rf-anvil-slot{width:92px;height:92px}
+#clsRoot.compact .rf-lv{height:28px;font-size:12px}#clsRoot.compact :is(.rf-safe-badge,.rf-break-chip,.rf-mana-chip){font-size:13px}
+#clsRoot.compact .rf-footer{padding:10px;gap:9px;box-sizing:border-box}#clsRoot.compact .rf-ore-tile{min-height:52px}#clsRoot.compact .rf-ore-name{font-size:14px}#clsRoot.compact .rf-ore-cost{font-size:13px}
+#clsRoot.compact .rf-btn{min-height:50px;padding:0 6px;font-size:16px}
+@media (min-aspect-ratio:1/1){#clsRoot.compact .rf-box{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,.86fr) minmax(0,1fr)}#clsRoot.compact .rf-titlebar{grid-column:1/-1}#clsRoot.compact .rf-stage{height:auto;border-bottom:0;border-right:2px solid #6d83a8;box-sizing:border-box}#clsRoot.compact .rf-footer{justify-content:space-between}}
+@media (max-aspect-ratio:1/1){#clsRoot.compact .rf-box{height:auto}#clsRoot.compact .rf-stage{height:260px}#clsRoot.compact .branch-panel .mrow{flex-direction:column}}

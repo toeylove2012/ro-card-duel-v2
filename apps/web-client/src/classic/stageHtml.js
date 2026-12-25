@@ -60,7 +60,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <div id="castBar-1" class="cast-bar"><div class="cast-label"></div><div class="cast-track"><div class="cast-fill"></div></div></div>
     <div id="castBar-0" class="cast-bar"><div class="cast-label"></div><div class="cast-track"><div class="cast-fill"></div></div></div>
     <div id="emoteWheel"></div>
-    <div id="logPanel"><button id="logToggle">&#9662; Combat Log</button><ol id="log"></ol></div>
+    <div id="logPanel"><button id="logToggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12v13.5a2.5 2.5 0 0 1-5 0V16H4v1.5A2.5 2.5 0 0 0 6.5 20h10M7 4a2.5 2.5 0 0 0-2.5 2.5V16M10 8.5h6M10 12h6"/></svg><span></span></button><div id="logHead"></div><ol id="log"></ol></div>
   </div>
 
   <canvas id="vfxGL" width="1600" height="900" aria-hidden="true"></canvas>

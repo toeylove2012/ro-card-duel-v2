@@ -94,6 +94,9 @@ await page.evaluate(() => { __T.S.fxStats = { aoe: 0, proj: 0 }; Q.clear(); });
 
 // 8. the result is saved at once but shown only after the last hit has landed
 await start();
+{ const box = () => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(); }; return { btn: r('#logToggle'), log: r('#log'), open: !document.getElementById('logPanel').classList.contains('collapsed') }; });
+  const a = await box(); await page.click('#logToggle'); await page.waitForTimeout(400); const b = await box(); await page.click('#logToggle'); await page.waitForTimeout(100); const c = await box();
+  check('the Combat Log unrolls under its button, which never moves or grows', !a.open && b.open && !c.open && a.btn === b.btn && b.btn === c.btn && +b.log.split(',')[3] > 200 && +b.log.split(',')[1] > +b.btn.split(',')[1]); }
 { const r = await page.evaluate(async () => { const { g, E, st, afterAction, render } = __T, games = () => JSON.parse(localStorage.getItem('ro_duel_store_v2')).stats?.games || 0; const n0 = games(); g.players[1].hp = 2; const a = Q.put(0, 'rz_tok_wisp', { atk: 5, hp: 5 }); render();
     E.attack(g, 0, Q.ref(a), Q.hero(1)); afterAction(); const t0 = performance.now(); let modalEarly = false, saved = 0; while (st.pendingFx && performance.now() - t0 < 15000) { if (/Victory|ชนะ/.test(document.querySelector('#clsModal').textContent) || st.presented) modalEarly = true; if (!saved && games() > n0) saved = performance.now() - t0; await new Promise((f) => setTimeout(f, 15)); }
     if (!saved && games() > n0) saved = performance.now() - t0; await new Promise((f) => setTimeout(f, 60)); return { modalEarly, saved: games() - n0, presented: !!st.presented, modal: /Victory/.test(document.querySelector('#clsModal').textContent) }; });

@@ -522,6 +522,19 @@ for (const vp of VIEWPORTS) {
     if (failures.length === errBefore) console.log(`  ${vp.width}x${vp.height} fx: shuffle, burn, enemy draw, shield break, freeze, silence, coin, weapon break, predict, memory ran cleanly`);
   }
   await uxChecks(page, vp);
+  // windows over the board are laid out for the phone, not shrunk with the board: letters >= 12 px, things to press >= 44 px, all of it on screen
+  for (const [name, sel, open, close] of [
+    ['Weapon Forge', '#rfBox', () => { const T = window.__T, g = T.g; const id = Object.keys(g.cards).find((i) => g.cards[i].type === 'weapon'), inst = { uid: g.uid++, id, refine: 6, bonusAtk: 6, bonusDur: 0 }; g.players[0].hand.push(inst); T.st.forge = { inst, enriched: false, busy: false, fx: '' }; T.render(); }, () => { const T = window.__T; T.g.players[0].hand.pop(); T.st.forge = null; T.render(); }],
+    ['job choice', '.branch-panel', () => { const T = window.__T, g = T.g, q = Object.values(g.quests).find((x) => (x.branches || []).length > 1); g.pending = { type: 'branch', side: 0, quest: q.id, choices: q.branches }; T.render(); }, () => { const T = window.__T; T.g.pending = null; T.render(); }],
+    ['graveyard', '.grave-panel', () => { const T = window.__T; window.__gy = T.g.players[0].graveyard; T.g.players[0].graveyard = ['neu_medusa', 'neu_hornet', 'neu_chimera', 'neu_ghoul', 'neu_violy']; T.st.grave = 'you'; T.render(); }, () => { const T = window.__T; T.g.players[0].graveyard = window.__gy; T.st.grave = null; T.render(); }]
+  ]) {
+    await page.evaluate(open); await page.waitForTimeout(350);
+    const bad = await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return ['not open']; const out = [], R = e.getBoundingClientRect(); if (R.left < -1 || R.top < -1 || R.right > innerWidth + 1 || R.bottom > innerHeight + 1) out.push(`off screen ${Math.round(R.width)}x${Math.round(R.height)}`);
+      for (const x of e.querySelectorAll('*')) { if (x.closest('.card,svg')) continue; const r = x.getBoundingClientRect(); if (!r.width || !x.offsetHeight) continue; const k = r.width / x.offsetWidth; if ([...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(x).opacity !== '0' && parseFloat(getComputedStyle(x).fontSize) * (e.currentCSSZoom || 1) < 11.9 && k) out.push(`text ${getComputedStyle(x).fontSize} "${x.textContent.trim().slice(0, 14)}"`); if (x.matches('button,[data-branch]') && Math.min(r.width, r.height) < 43.5) out.push(`button ${Math.round(r.width)}x${Math.round(r.height)} "${x.textContent.trim().slice(0, 14)}"`); }
+      return out; }, sel);
+    if (bad.length) fail(vp, 'window', `${name}: ${bad.slice(0, 4).join('; ')}`); if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_${sel.slice(1)}.png` });
+    await page.evaluate(close); await page.waitForTimeout(120);
+  }
   // ⚙ top-right, no Combat Log button on the board, the text log lives in the ⚙ menu
   { const g = await boxOf(page, '#hudMenuBtn'); if (!g || g.x < vp.width / 2 || g.y > 60) fail(vp, 'match', '⚙ menu button is not top-right');
     if (await page.evaluate(() => { const b = document.getElementById('logToggle'); return !!b && b.getBoundingClientRect().width > 0; })) fail(vp, 'match', 'Combat Log button is still shown on the board'); }

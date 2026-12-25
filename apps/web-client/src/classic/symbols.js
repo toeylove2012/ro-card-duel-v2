@@ -34,7 +34,8 @@ export const SIGNS = {
   freeze: svg('', `<circle cx="32" cy="32" r="28" fill="#1d6fc4" stroke="#06183c" stroke-width="3"/><g fill="none" stroke="#e8fbff" stroke-width="4" ${INK}>${FLAKE}</g>`)
 };
 SIGNS.frozen = SIGNS.freeze; SIGNS.pierce = SIGNS.piercing;
-export const signImg = (k, cls = '') => (SIGNS[k] ? `<img class="kw-sign${cls}" src="${SIGNS[k]}" alt="" draggable="false">` : '');
+// width / height: without them a page that does not load classic.css (My Collection) shows a sign as wide as its box
+export const signImg = (k, cls = '') => (SIGNS[k] ? `<img class="kw-sign${cls}" src="${SIGNS[k]}" width="24" height="24" alt="" draggable="false">` : '');
 
 // Which charms a living minion wears, the most important first. m: the minion on the board, d: its card (what only the card knows).
 export function charmsOf(m, d = {}) {
