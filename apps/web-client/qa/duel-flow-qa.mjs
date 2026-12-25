@@ -94,6 +94,11 @@ await page.evaluate(() => { __T.S.fxStats = { aoe: 0, proj: 0 }; Q.clear(); });
 
 // 8. the result is saved at once but shown only after the last hit has landed
 await start();
+{ const r = await page.evaluate(async () => { const T = __T, g = T.g, P = g.players[0], keep = { weapon: P.weapon, active: g.active, attacked: P.heroAttacks, busy: T.st.busy }; const id = Object.keys(g.cards).find((i) => g.cards[i].type === 'weapon'), c = g.cards[id];
+    g.active = 0; T.st.busy = false; const edge = (s) => getComputedStyle(document.querySelector(s)); const green = (c) => { const [r, gg, b] = c.match(/[\d.]+/g).map(Number); return gg > 200 && r < 140 && b < 170; };
+    P.weapon = { id, name: c.name, atk: 3, durability: 2, refine: 0 }; const seen = []; for (const can of [true, false]) { P.heroAttacks = can ? 1 : 0; T.render(); await new Promise((ok) => setTimeout(ok, 350)); const w = edge('#weapon-0'); seen.push({ can: T.E.canHeroAttack(g, 0), hero: green(edge('#hero-0 .hero-frame').borderTopColor), weapon: green(w.borderTopColor) || /rgba?\((?:[0-9]|[0-9][0-9]), 2[0-9][0-9]/.test(w.boxShadow) }); }
+    P.weapon = keep.weapon; P.heroAttacks = keep.attacked; g.active = keep.active; T.st.busy = keep.busy; T.render(); return seen; });
+  check('a Hero that can attack is green, its weapon never is', r[0].can && r[0].hero && !r[0].weapon && !r[1].can && !r[1].hero && !r[1].weapon); if (process.env.QA_V) console.log(JSON.stringify(r)); }
 { const box = () => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(); }; return { btn: r('#logToggle'), log: r('#log'), open: !document.getElementById('logPanel').classList.contains('collapsed') }; });
   const a = await box(); await page.click('#logToggle'); await page.waitForTimeout(400); const b = await box(); await page.click('#logToggle'); await page.waitForTimeout(100); const c = await box();
   check('the Combat Log unrolls under its button, which never moves or grows', !a.open && b.open && !c.open && a.btn === b.btn && b.btn === c.btn && +b.log.split(',')[3] > 200 && +b.log.split(',')[1] > +b.btn.split(',')[1]); }

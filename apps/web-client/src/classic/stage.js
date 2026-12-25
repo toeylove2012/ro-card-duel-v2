@@ -235,7 +235,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const P = g.players[o], el = $('#weapon-' + o), w = P.weapon;
     if (!w) { el.className = 'weapon-slot'; setHTML(el, ''); return; }
     const cls = ['weapon-slot', 'on'];
-    if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('ready'); else if (g.active !== o) cls.push('sheathed');
+    if (g.active !== o) cls.push('sheathed'); // whether it can strike is shown on the Hero (weapon-ready), not here
     setClass(el, cls.join(' '));
     const d = cards[w.id] || { artKey: 'knight', name: w.name };
     setHTML(el, `${w.refine > 0 ? `<div class="refine-badge${w.refine >= 7 ? ' high' : ''}">+${w.refine}</div>` : ''}<div class="weapon-art"><img src="${cardArtImg(d)}" alt=""></div><div class="wpn-atk">${w.atk}</div><div class="wpn-dur">${w.durability}</div>`);
