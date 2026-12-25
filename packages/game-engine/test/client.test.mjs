@@ -187,3 +187,15 @@ test('every Secret Trap goes off in its own manner, and the event says who set i
   g.active = 0; g.players[0].board = [m]; g.players[1].secrets = [{ uid: g.uid++, id: 'ar_landmine' }]; g.events.length = 0; E.attack(g, 0, { side: 0, kind: 'minion', uid: m.uid }, { side: 1, kind: 'hero' });
   const e = g.events.find((x) => x.type === 'secret'); assert.deepEqual([e.on, e.target.uid, e.to], ['hero_attacked', m.uid, { side: 1, kind: 'hero' }]);
 });
+
+test('a spell that takes shape first: every form belongs to a spell, can be let go or dropped, and every palette reaches the shader', async () => {
+  const { createForms } = await import(new URL('src/classic/fx/forms.js', client)), none = () => null, now = (d, f) => { if (f) f(1, 0.016); return Promise.resolve(); };
+  let runs = 0; const run = (d, f) => (runs++ < 400 ? now(d, f) : new Promise(() => {})), F = createForms({ add: (k, x, y, o) => ({ x, y, ...o }), run, after: (s, f) => Promise.resolve().then(f), safe: (p) => p, sfx: none, base: { stageDim: none }, shake: none, camera: none, glow: none, light: none, sparks: none, stars: none, crystals: none, smoke: none, arc: none, sprite: none, impact: none, iceBurst: none, ok: (p) => !!p });
+  assert.ok(F.formIds().length >= 3);
+  for (const id of F.formIds()) {
+    assert.equal(D.CARDS[id] && D.CARDS[id].type, 'spell', id); assert.ok(F.formNeed(id) > 0 && F.formNeed(id) <= 1.2, id);
+    const p = { x: 800, y: 700 }, q = { x: 800, y: 260 }; runs = 0; const h = F.formHold(id, p); assert.ok(h && h.launch && h.drop && h.age() >= 0, id); await h.launch(q, 1, [q, q, q]); if (h.shot) for (let i = 0; i < 3; i++) await h.shot(i, q); assert.ok(h.gone && h.off, id);
+    runs = 0; const d = F.formHold(id, p); d.drop(); assert.ok(d.off, id);
+  }
+  const gl = fs.readFileSync(fileURLToPath(new URL('src/classic/fx/gl.js', client)), 'utf8'), block = gl.slice(gl.indexOf('const PALETTES = {'), gl.indexOf('const PI =')); assert.equal(+gl.match(/uniform vec3 u_pal\[(\d+)\]/)[1], 3 * block.match(/\w+: \['#/g).length);
+});

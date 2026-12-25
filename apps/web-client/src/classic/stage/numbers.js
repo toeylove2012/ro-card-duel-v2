@@ -45,8 +45,9 @@ export function numberArt(text, look, size, res = 2, doc = document) {
 const SHARDS = ['0 0,42% 0,33% 46%,0 58%', '42% 0,74% 0,66% 38%,33% 46%', '74% 0,100% 0,100% 44%,66% 38%', '0 58%,33% 46%,45% 100%,0 100%', '33% 46%,66% 38%,72% 100%,45% 100%', '66% 38%,100% 44%,100% 100%,72% 100%'], CUT = ['0 0,100% 0,100% 34%,0 66%', '0 66%,100% 34%,100% 100%,0 100%'];
 const poly = (s) => `polygon(${s})`;
 // at: where · opts: { amt, look, cut, speed, res, calm, slam(p, k) } . Returns the element (already playing); it removes itself
-export function damageNumber(parent, at, text, { amt = 1, look = 'stone', cut = false, speed = 1, res = 2, calm = false, slam = null, tilt = null, k = 1 } = {}) { // k: bigger on a phone, where the whole board is small
-  const W = weightOf(amt), size = Math.round(sizeOfNumber(amt) * (W === 3 ? Math.sqrt(k) : k)), art = numberArt(text, look, size, res), T = [1000, 1100, 1250, 1600][W], ms = (x) => x / speed, el = document.createElement('div'), box = document.createElement('div');
+export function damageNumber(parent, at, text, { amt = 1, look = 'stone', cut = false, speed = 1, res = 2, calm = false, slam = null, tilt = null, k = 1, stay = 0 } = {}) { // stay: ms it can be read longer
+  // k: bigger on a phone, where the whole board is small
+  const W = weightOf(amt), size = Math.round(sizeOfNumber(amt) * (W === 3 ? Math.sqrt(k) : k)), art = numberArt(text, look, size, res), T = [1000, 1100, 1250, 1600][W] + stay, ms = (x) => x / speed, el = document.createElement('div'), box = document.createElement('div');
   el.className = `float dmg num-${look} w${W}`; el.setAttribute('aria-label', text); el.style.cssText = `left:${at.x}px;top:${at.y}px;width:${art.w}px;height:${art.h}px;margin:${-art.h / 2}px 0 0 ${-art.w / 2}px`; box.className = 'num'; el.appendChild(box); parent.appendChild(el);
   const layer = (clip) => { const c = document.createElement('canvas'); c.width = art.cv.width; c.height = art.cv.height; c.getContext('2d').drawImage(art.cv, 0, 0); c.style.cssText = `position:absolute;inset:0;width:100%;height:100%${clip ? `;clip-path:${poly(clip)}` : ''}`; box.appendChild(c); return c; };
   const run = (n, kf, t, o = {}) => n.animate(kf, { duration: ms(t), fill: 'both', ...o, ...(o.delay ? { delay: ms(o.delay) } : {}) }), gone = () => { el.remove(); }; setTimeout(gone, ms(T) + 80);
@@ -61,9 +62,9 @@ export function damageNumber(parent, at, text, { amt = 1, look = 'stone', cut = 
     if (slam) setTimeout(() => slam(at, W), ms(D));
   }
   // ---- how it leaves: what it is made of ----
-  const X = T * 0.66, L = T - X, split = cut || look === 'steel';
+  const X = (T - stay) * 0.66 + stay, L = T - X, split = cut || look === 'steel';
   if (split) { // cut in two shortly after it lands, held together for a moment by nothing
-    const D = [300, 260, 420, 460][W], line = document.createElement('i'); line.className = 'num-cut'; line.style.rotate = `${(-Math.atan2(art.h * 0.32, art.w) * 57.3).toFixed(1)}deg`; box.appendChild(line); run(line, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleX(1) scaleY(.1)', opacity: 0 }], 260, { delay: D });
+    const D = [300, 260, 420, 460][W] + stay, line = document.createElement('i'); line.className = 'num-cut'; line.style.rotate = `${(-Math.atan2(art.h * 0.32, art.w) * 57.3).toFixed(1)}deg`; box.appendChild(line); run(line, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleX(1) scaleY(.1)', opacity: 0 }], 260, { delay: D });
     CUT.forEach((p, i) => { const s = i ? 1 : -1, c = layer(p); run(c, [{ transform: 'none', opacity: 1 }, { transform: `translate(${-s * 5}px,${s * 2}px)`, opacity: 1, offset: 0.12, easing: 'ease-out' }, { transform: `translate(${-s * 8}px,${s * 3}px)`, opacity: 1, offset: 0.55, easing: IN }, { transform: `translate(${-s * 30}px,${i ? 62 : 18}px) rotate(${-s * 13}deg)`, opacity: 0 }], T - D - 60, { delay: D + 60 }); }); return el;
   }
   if (look === 'ice' || look === 'stone' || look === 'bullet') { // breaks into pieces that fall

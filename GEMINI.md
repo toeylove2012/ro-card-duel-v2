@@ -291,3 +291,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2aw. A trap is sprung where it happens (`classic/stage/trap.js`, `classic/fx/traps.js`)
 - The one that set it off walks half way (or stands where it just landed), "click", its card turns over beside it, the trap goes off right there and throws it back home; the damage numbers follow, all at once. Never a window over the whole board. Yours is gold, the enemy's red.
 - The engine's `secret` event carries `on`, `target` (who set it off) and `to` (what it was going for). A new trap card needs a line in `BLOW` (how it looks) and in `MARK` (how its damage looks); a test checks both. The one who was caught always ends at home before the next event, so deaths and attacks after it start from the right place.
+
+## 2ax. The tempo of a spell (`classic/fx/forms.js`, `classic/stage/cast.js`)
+- Measured against Hearthstone: the thing exists BEFORE it is let go. While you aim, the card burns up and becomes the spell, which hangs at your Hero (that wait costs nothing); cancel = the card is back. AUTO, the enemy and spells without a target take shape first (`need` seconds), through the same code.
+- On release: a short draw back, slow start, fast arrival. First the blow is seen, the number follows 0.19 s later and stays longer. 6+ mana may take about 2 s to the first hit. A new one = a line in `FORM` (`make` returns `go`, and `shot` for a rain); a test runs every form. Its `h.launch` / `h.drop` must always end the held particles.
+- The board is a table seen from above: whatever falls out of the sky is announced by its shadow (`shade`): a small faint dot that grows, darkens and slides in under the thing until they meet.
+- Every palette counts: a new one in `gl.js` needs `u_pal[3 x palettes]` (tested), otherwise it silently draws in another colour.
+- The aiming arrow: red blocks with the board between them, faint at the caster. A spell is aimed from the Hero, a Battlecry from its card.

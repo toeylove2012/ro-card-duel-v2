@@ -19,6 +19,7 @@ import { mountHistory } from './stage/history.js';
 import { mountCorpses } from './stage/corpses.js';
 import { entryOf, entryFrames } from './stage/entries.js';
 import { mountDrawFx } from './stage/drawFx.js';
+import { mountCast } from './stage/cast.js';
 import { mountTrap } from './stage/trap.js';
 import { mountImpact } from './stage/impact.js';
 import { mountFinish } from './stage/finish.js';
@@ -509,7 +510,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const p = at || ptOfRef(ref); if (!p) return;
     const k = refKey(ref), now = performance.now(), st = floatStack.get(k);
     const n = st && now - st.t < 700 / V.SPEED ? st.n + 1 : 0; floatStack.set(k, { n, t: now });
-    if (amt) { damageNumber($('#fx'), { x: p.x, y: p.y - n * 28 }, text, { amt, look: num ? num.look : 'stone', cut: !!(num && num.cut), speed: V.SPEED, res: Math.min(3, Math.max(1, V.SCALE * (window.devicePixelRatio || 1) * 1.15)), calm: calmMQ.matches, slam: numberSlam, k: V.COMPACT_ON ? 1.4 : 1 }); return; }
+    if (amt) { damageNumber($('#fx'), { x: p.x, y: p.y - n * 28 }, text, { amt, look: num ? num.look : 'stone', cut: !!(num && num.cut), speed: V.SPEED, res: Math.min(3, Math.max(1, V.SCALE * (window.devicePixelRatio || 1) * 1.15)), calm: calmMQ.matches, slam: numberSlam, k: V.COMPACT_ON ? 1.4 : 1, stay: (num && num.stay) || 0 }); return; }
     const life = 1150 / V.SPEED;
     const f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text;
     f.style.left = p.x + 'px'; f.style.top = (p.y - n * 28) + 'px'; f.style.animationDuration = life + 'ms';
@@ -576,13 +577,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- arrow while targeting (stage coords, 1600x900) ----------
   const arrow = {
     set(from, to) {
-      const layer = $('#arrowLayer'), tip = $('#arrowTip'), line = (d) => { for (const id of ['#arrowGlow', '#arrowBody', '#arrowPath']) $(id).setAttribute('d', d); };
+      const layer = $('#arrowLayer'), tip = $('#arrowTip'), line = (d) => { for (const id of ['#arrowRim', '#arrowPath']) $(id).setAttribute('d', d); };
       if (!from || !to) { layer.classList.remove('on'); tip.classList.remove('valid'); line(''); tip.setAttribute('cx', -100); tip.setAttribute('cy', -100); return; }
       if (!layer.classList.contains('on')) { layer.classList.add('on'); X.hidePreview(); } // aiming: nothing may cover the target
       // the shaft bows sideways and upwards, so it stays a curve even straight up, and always ends pointing at the target
-      const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, bend = Math.min(110, len * 0.2) * (dx < -1 ? 1 : -1), c = { x: (from.x + to.x) / 2 - (dy / len) * bend, y: (from.y + to.y) / 2 + (dx / len) * bend };
+      const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, bend = Math.min(64, len * 0.12) * (dx < -1 ? 1 : -1), c = { x: (from.x + to.x) / 2 - (dy / len) * bend, y: (from.y + to.y) / 2 + (dx / len) * bend };
       const ang = Math.atan2(to.y - c.y, to.x - c.x), cut = Math.min(44, len * 0.6); // the shaft stops inside the head
       line(len < 30 ? '' : `M${from.x},${from.y} Q${c.x.toFixed(1)},${c.y.toFixed(1)} ${(to.x - Math.cos(ang) * cut).toFixed(1)},${(to.y - Math.sin(ang) * cut).toFixed(1)}`);
+      const fade = $('#arrowFade'); fade.setAttribute('x1', from.x); fade.setAttribute('y1', from.y); fade.setAttribute('x2', to.x + 0.1); fade.setAttribute('y2', to.y + 0.1); $('#arrowFull').setAttribute('offset', Math.min(0.6, 150 / len).toFixed(3)); // it comes out of the caster: faint there, full further on
       $('#arrowHead').setAttribute('transform', `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(1)}) scale(${V.COMPACT_ON ? 1.25 : 1})`);
       tip.setAttribute('cx', to.x); tip.setAttribute('cy', to.y);
     },
@@ -678,7 +680,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
-  Object.assign(X, { calm }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountFinish(X));
+  Object.assign(X, { calm }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);

@@ -6,7 +6,7 @@
 // Positions are stage units (1600 x 900). If WebGL is missing or the context is lost, ok() is false and callers use the 2D effects.
 const VERT = `
 attribute vec2 a_pos; attribute vec2 a_uv; attribute vec4 a_m; attribute vec3 a_c;
-uniform vec3 u_pal[60];
+uniform vec3 u_pal[63];
 varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
 void main(){
   v_uv = a_uv; v_m = a_m; v_a = a_c.xy; int i = int(a_c.z + 0.5) * 3;
@@ -182,7 +182,7 @@ const PALETTES = {
   heal: ['#f6fff0', '#93ff9c', '#1db457'], poison: ['#f0ffba', '#93e42c', '#2c7a10'], shadow: ['#f6d2ff', '#a044f4', '#2b0a52'], arrow: ['#ffffff', '#dcf8ac', '#4eac38'],
   bullet: ['#fffce4', '#ffb640', '#e8461a'], physical: ['#ffffff', '#ffe3a4', '#da8a38'], arcane: ['#ffffff', '#cb9eff', '#6a34ea'], dust: ['#f3e6c9', '#dbc194', '#a78353'],
   smoke: ['#7d746e', '#443c38', '#191513'], stone: ['#c4beb7', '#77716a', '#332e2a'], blood: ['#ffd6e4', '#ff4f88', '#8c0f3a'], gold: ['#fff9e4', '#ffc84a', '#c26a14'],
-  steel: ['#f4f8ff', '#94a3bd', '#262d40'], frost: ['#ffffff', '#a4e4ff', '#2f6fd6'], wind: ['#eafff0', '#62e3a6', '#0f7f5a'], red: ['#ffe9cf', '#ff4a26', '#8c0d0d']
+  steel: ['#f4f8ff', '#94a3bd', '#262d40'], frost: ['#ffffff', '#a4e4ff', '#2f6fd6'], wind: ['#eafff0', '#62e3a6', '#0f7f5a'], red: ['#ffe9cf', '#ff4a26', '#8c0d0d'], shade: ['#04050a', '#04050a', '#04050a'] // shade: a shadow lying on the board
 };
 const PI = {}; Object.keys(PALETTES).forEach((k, i) => { PI[k] = i; });
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

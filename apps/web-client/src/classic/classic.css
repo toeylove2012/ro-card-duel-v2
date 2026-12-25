@@ -276,13 +276,13 @@ button{font-family:inherit;cursor:pointer}
 @keyframes floatUp{0%{opacity:0;transform:translate3d(-50%,-25%,0) scale(.45)}16%{opacity:1;transform:translate3d(-50%,-52%,0) scale(1.24)}32%{transform:translate3d(-50%,-58%,0) scale(1)}100%{opacity:0;transform:translate3d(-50%,-155%,0) scale(.96)}}
 #arrowLayer{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:150;visibility:hidden;opacity:0;contain:strict}
 #arrowLayer.on{visibility:visible;opacity:1}
-/* Hearthstone's aiming arrow: a dark rim so it reads on any board, a solid red shaft, light bars running to the target, a big head */
-#arrowGlow{fill:none;stroke:#2b0602;stroke-width:28;stroke-linecap:round;opacity:.88}
-#arrowBody{fill:none;stroke:#d8260f;stroke-width:19;stroke-linecap:round}
-#arrowPath{fill:none;stroke:#ffb58a;stroke-width:11;stroke-dasharray:13 17}
-#arrowHead{fill:#ee3216;stroke:#2b0602;stroke-width:5;stroke-linejoin:round}
-#arrowLayer.on #arrowPath{animation:dash .45s linear infinite}
-@keyframes dash{to{stroke-dashoffset:-30}}
+/* the aiming arrow: red blocks running to the target with the board showing between them, faint where they leave the caster, a big clear head */
+#arrowRim,#arrowPath{fill:none;stroke-dasharray:44 22}
+#arrowRim{stroke:#2b0602;stroke-width:26;opacity:.22;transform:translate(3px,5px)}
+#arrowPath{stroke:url(#arrowFade);stroke-width:24}
+#arrowHead{fill:#ee3216;stroke:#5a0d05;stroke-width:3;stroke-linejoin:round}
+#arrowLayer.on :is(#arrowRim,#arrowPath){animation:dash .9s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-66}}
 #arrowTip{fill:none;stroke:none;stroke-width:5}
 #arrowTip.valid{stroke:#6dff6a;stroke-width:7}
 #banner{position:absolute;left:0;right:0;top:338px;height:112px;display:flex;align-items:center;justify-content:center;font:900 56px Georgia,'Noto Sans Thai',serif;letter-spacing:2px;color:#ffeab0;text-shadow:0 0 24px #ff9a2a,0 4px 10px #000;opacity:0;pointer-events:none;z-index:300;background:linear-gradient(90deg,transparent,#090604dc 22%,#090604dc 78%,transparent);border-top:2px solid #ffd35a55;border-bottom:2px solid #ffd35a55}
@@ -2276,3 +2276,5 @@ button{font-family:inherit;cursor:pointer}
 /* ---- Block X / Thorns X on a minion: the sign carries its number; a Block that was used this turn is dull until the next one ---- */
 .m-icons .mi{position:relative}.mi-n{position:absolute;right:-5px;top:-5px;min-width:20px;border-radius:10px;background:#0d1018;border:1.5px solid #dfe8f6;color:#fff;font:900 15px/18px system-ui,sans-serif;text-align:center}.mi.spent{filter:grayscale(1) brightness(.6)}
 .float.info.tag{font-size:32px;color:#e2f1ff;-webkit-text-stroke:0;text-shadow:0 0 4px #04122e,0 2px 3px #04122e,0 0 12px #1d62c8,0 0 3px #04122e}
+/* a spell's card that burns up into the spell (stage/cast.js) */
+.cast-burn{position:absolute;width:0;height:0;z-index:3;pointer-events:none}.cast-burn .card{position:absolute;left:-69px;top:-97px;margin:0}

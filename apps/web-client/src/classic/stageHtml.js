@@ -66,7 +66,8 @@ export const STAGE_INNER = `  <div id="shaker">
   <canvas id="vfxGL" width="1600" height="900" aria-hidden="true"></canvas>
   <canvas id="vfxCanvas" width="1600" height="900"></canvas>
   <svg id="arrowLayer" viewBox="0 0 1600 900">
-    <path id="arrowGlow" d=""/><path id="arrowBody" d=""/><path id="arrowPath" d=""/>
+    <defs><linearGradient id="arrowFade" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d3200f" stop-opacity="0"/><stop id="arrowFull" offset=".3" stop-color="#d3200f"/><stop offset="1" stop-color="#d3200f"/></linearGradient></defs>
+    <path id="arrowRim" d=""/><path id="arrowPath" d=""/>
     <circle id="arrowTip" r="46" cx="-100" cy="-100"/>
     <path id="arrowHead" d="M0 0 L-52 -33 L-42 0 L-52 33 Z"/>
   </svg>

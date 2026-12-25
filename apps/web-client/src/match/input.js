@@ -143,6 +143,7 @@ export function mountInput(M) {
   let aimKey = '';
   function aim(cx, cy) {
     const m = st.mode; if (!m) return;
+    if (m.type === 'play') S.castAim((g.players[0].hand[m.hand] || {}).id, stageXY(cx, cy)); // its card becomes the spell while you choose
     S.arrow.set(modeOrigin(m), stageXY(cx, cy)); hintTargets(m);
     const ref = refUnder(cx, cy), ok = !!(ref && isT(ref));
     S.arrow.valid(ok);
@@ -158,7 +159,7 @@ export function mountInput(M) {
     for (const side of [0, 1]) for (const ref of [{ side, kind: 'hero' }, ...g.players[side].board.map((x) => ({ side, kind: 'minion', uid: x.uid }))]) if (isT(ref) && E.previewAction(g, 0, modeAction(m, ref)).adv.some((a) => a.ref.kind === ref.kind && a.ref.side === ref.side && a.ref.uid === ref.uid)) out.push(ref);
     S.elemHints(out);
   }
-  const clearAim = () => { aimKey = ''; hintMode = null; S.arrow.set(null); S.lethal([]); S.elemBadges([]); S.elemHints([]); S.hpPreview([]); };
+  const clearAim = () => { S.castAimEnd(); aimKey = ''; hintMode = null; S.arrow.set(null); S.lethal([]); S.elemBadges([]); S.elemHints([]); S.hpPreview([]); };
 
   // drag a hand card: onto the board = play, onto a target = cast (arrow), onto the Forge = refine
   S.root.addEventListener('pointerdown', (ev) => {
@@ -206,7 +207,7 @@ export function mountInput(M) {
       const p = stageXY(e.clientX, e.clientY);
       // targeted card dragged above the hand: switch the ghost for the aiming arrow (Hearthstone style)
       if (tgts.length && !overForge) {
-        if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: stageXY(x0, y0) }; st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
+        if (!aiming && p.y < 620 && !st.cancelledAim) { aiming = true; ghost.style.visibility = 'hidden'; st.mode = { type: 'play', hand: idx, targets: tgts, origin: (g.cards[g.players[0].hand[idx].id] || {}).type === 'spell' ? null : stageXY(x0, y0) }; /* a spell is aimed from the Hero, where it waits (stage/cast.js) */ st.aimHold = true; render(); S.$('#board-0').classList.remove('dropzone'); }
         else if (aiming && p.y > 660) { aiming = false; ghost.style.visibility = 'visible'; st.mode = null; st.aimHold = false; clearAim(); render(); S.$('#board-0').classList.add('dropzone'); }
       }
       if (aiming) { aim(e.clientX, e.clientY); return; }
@@ -231,6 +232,7 @@ export function mountInput(M) {
       const p = stageXY(e.clientX, e.clientY);
       if (canForge && inForge(p)) { cancel(); M.forge.openForge(inst); return; } // open the RO Forge window
       if (p.y > 640) return render();
+      S.dropAt = { x: p.x, y: p.y, t: performance.now() };
       const under = refUnder(e.clientX, e.clientY);
       onHand(idx);
       if (st.mode && under && isT(under)) onBoard(under);
