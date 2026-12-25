@@ -10,7 +10,7 @@
         "Armor",
         "Taunt",
         "Cleave",
-        "Counter"
+        "Thorns"
       ],
       "startQuest": "q_knight",
       "deck": {

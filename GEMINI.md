@@ -280,3 +280,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2au. Dragging from the hand
 - The card on show (Peek) is the card that is played: when the finger has slid to a neighbour before it pulls up, `input.js` takes over that card (`S.peeked()`). A mobile QA check plays it by touch.
+
+## 2av. Block, Thorns, Freeze and Frozen
+- **Block X** (`m.block`, `m.blockTurn`): the first ATTACK against the minion each turn deals X less, before Divine Shield. Only damage with `opts.strike` counts (a swing of a minion or a Hero); spells, Cleave's neighbours and the answer to its own attack do not. Piercing does not ignore it. **Thorns X** (`m.thorns`, before v2.0.119 called Counter): whoever attacks it takes X more, also a Hero with a weapon (not one that is Immune while attacking). Both are certain, never a chance: the preview and the lethal skull must stay right.
+- Freeze (แช่แข็ง) is what a card does, Frozen (ถูกแช่แข็ง) is the state. A card that prints both explains only Freeze.
+- Planned, names not final: Dodge (first attack only, does not come back), Parry (the first enemy Spell or Hero Power aimed at it). The user wants balance measured once, after all of these are in: `pnpm sim:decks` is out of date until then.
+

@@ -90,7 +90,7 @@ export function applyPredict(g, side, uids, chosenIdx, hook = {}) {
     case 'gospel': if (chosen) chosen.costMod = (chosen.costMod || 0) - 1; break;
     case 'otto': if (p.memory >= 2 && p.deck.length) draw(g, side); break;
     case 'remember':
-      if (hook.drawInstead && chosen) { draw(g, side); note(g, `${p.name} remembers: draws the chosen card and takes 1 damage.`); withSource(g, null, () => dealDamage(g, R(side), 1, null, {})); }
+      if (hook.drawInstead && chosen) { draw(g, side); withSource(g, null, () => { const hit = dealDamage(g, R(side), 1, null, {}); note(g, `${p.name} remembers: draws the chosen card${hit ? ' and takes 1 damage' : ''}.`); }); }
       break;
     default: break;
   }

@@ -11,7 +11,7 @@ function game(hero0 = 'limitless', hero1 = 'curseking', seed = 7) {
   const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0, hero1, seed, deck0: FILL, deck1: FILL });
   g.human1 = true; for (const p of g.players) { p.hand = []; p.board = []; p.secrets = []; p.quest = null; p.mana = p.maxMana = 10; } g.events = []; return g;
 }
-const put = (g, side, o = {}) => { const m = { uid: g.uid++, id: 'jjk_nanami', side, name: 'Dummy', isLocation: false, atk: 2, hp: 20, maxHp: 20, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: null, silenced: false, ...o }; g.players[side].board.push(m); return m; };
+const put = (g, side, o = {}) => { const m = { uid: g.uid++, id: 'jjk_nanami', side, name: 'Dummy', isLocation: false, atk: 2, hp: 20, maxHp: 20, attacks: 1, sick: false, frozen: false, thorns: 0, spellDmg: 0, dr: null, silenced: false, ...o }; g.players[side].board.push(m); return m; };
 const body = (g, side, id, o = {}) => { E.summonN(g, side, id, 1); const m = g.players[side].board.at(-1); return Object.assign(m, { sick: false, attacks: 1 }, o); };
 const cast = (g, id, target = null, side = g.active) => { const p = g.players[side]; p.hand.push({ uid: g.uid++, id }); const ok = E.playCard(g, side, p.hand.length - 1, target); assert.ok(ok, `${id} was not playable`); };
 const full = (g) => { for (const p of g.players) p.mana = 10; };
@@ -82,7 +82,7 @@ test('Gojo: Falling Blossom Emotion prevents 3 and deals 3 back, against an atta
 test('every spell whose text deals damage to the enemy wakes Falling Blossom Emotion', () => {
   const odd = Object.entries(CARDS).filter(([, c]) => c.type === 'spell' && !c.isSecret && /\b(deal|dmg|damage|fire)\b/i.test(c.text || '') && !E.isDamageSpell(c)).map(([k]) => k);
   // damage only to yourself, Spell Damage buffs, or only through what they summon / cast at random
-  const fine = odd.filter((k) => /yourself|your Hero|Take \d|Spell Damage|random (RO )?spell|if your|Counter|chosen card/i.test(CARDS[k].text)); assert.deepEqual(odd.filter((k) => !fine.includes(k)), []);
+  const fine = odd.filter((k) => /yourself|your Hero|Take \d|Spell Damage|random (RO )?spell|if your|Thorns|chosen card/i.test(CARDS[k].text)); assert.deepEqual(odd.filter((k) => !fine.includes(k)), []);
 });
 test('Gojo: the minions do what they say', () => {
   let g = game(), foe = put(g, 1); const yuji = body(g, 0, 'jjk_yuji'); E.attack(g, 0, M(yuji), M(foe)); assert.equal(foe.hp, 17, 'Yuji: 2, then 1 more');

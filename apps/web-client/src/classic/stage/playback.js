@@ -306,6 +306,10 @@ export function mountPlayback(X) {
         for (const o of e.winner === -1 ? [0, 1] : [e.winner === 0 ? 1 : 0]) await animDefeat(o, how);
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) { VFX.shieldBreak(p); X.crackFrame(p, 'gold'); } } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
+      } else if (e.type === 'thorns') { // why the attacker is hurt a second time
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) floatText(ref, U(`Thorns ${e.by}`, `หนาม ${e.by}`), 'info tag', { x: p.x, y: p.y + 92 }); await pace(140);
+      } else if (e.type === 'block') { // Block X: a blue plate takes part of the blow; the damage number that follows is what is left
+        const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) { VFX.blockHit && VFX.blockHit(p); if (sfx.cue) sfx.cue('cut_parry', { gap: 0.1 }, ['armor_hit']); floatText(ref, U(`Block −${e.by}`, `บล็อก −${e.by}`), 'info tag', { x: p.x, y: p.y - 84 }); } await pace(e.left > 0 ? 120 : 260);
       } else if (e.type === 'overheal') {
         const r = { side: e.side, kind: 'minion', uid: e.uid }, p = ptOfRef(r); if (p) { floatText(r, U('Overheal', 'ฮีลเกิน'), 'heal', p); await pace(160); }
       } else if (e.type === 'heal') {

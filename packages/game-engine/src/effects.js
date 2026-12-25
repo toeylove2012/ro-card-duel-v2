@@ -202,7 +202,7 @@ const EFFECTS = {
     const f = findMinion(g, target.uid); if (!f) return;
     const a = (e.atk || 0) + (isCombo && e.comboAtk ? e.comboAtk : 0), h = (e.hp || 0) + (isCombo && e.comboHp ? e.comboHp : 0), m = f.m;
     m.atk += a; m.hp += h; m.maxHp += h;
-    if (e.grantTaunt) m.taunt = true; if (e.grantShield) m.shield = true; if (e.grantCounter) m.counter = (m.counter || 0) + e.grantCounter;
+    if (e.grantTaunt) m.taunt = true; if (e.grantShield) m.shield = true; if (e.grantThorns) m.thorns = (m.thorns || 0) + e.grantThorns;
     if (e.grantPoison) m.poison = true; if (e.grantSpellDmg) m.spellDmg = (m.spellDmg || 0) + e.grantSpellDmg; if (e.grantStealth) m.stealth = true;
     if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) grantWindfury(m);
     if (e.armor) p.armor += e.armor;

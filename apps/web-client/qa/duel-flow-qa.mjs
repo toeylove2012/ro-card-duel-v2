@@ -19,7 +19,7 @@ const start = async () => {
   await page.evaluate(() => { // helpers + a clean board, your turn, 10 mana
     const T = window.__T, g = T.g; window.Q = {
       clear() { for (const p of g.players) { p.hand = []; p.board = []; p.secrets = []; p.quest = null; p.weapon = null; p.armor = 0; p.hp = p.maxHp = 30; p.mana = p.maxMana = 10; } T.st.left = 60; T.render(); },
-      put(side, id, over = {}) { const d = g.cards[id], m = { uid: g.uid++, id, side, name: d.name, isLocation: false, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: d.deathrattle || null, ...over }; m.maxHp = Math.max(m.maxHp, m.hp); g.players[side].board.push(m); return m; },
+      put(side, id, over = {}) { const d = g.cards[id], m = { uid: g.uid++, id, side, name: d.name, isLocation: false, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 1, sick: false, frozen: false, thorns: 0, spellDmg: 0, dr: d.deathrattle || null, ...over }; m.maxHp = Math.max(m.maxHp, m.hp); g.players[side].board.push(m); return m; },
       play(id, target = null, side = 0) { g.players[side].hand.push({ uid: g.uid++, id }); const ok = T.E.playCard(g, side, g.players[side].hand.length - 1, target); T.afterAction(); return ok; },
       ref: (m) => ({ side: m.side, kind: 'minion', uid: m.uid }), hero: (side) => ({ side, kind: 'hero' }), hpText: (side) => +document.querySelector(`#hero-${side} .badge.hp b`).textContent
     }; window.Q.clear();
@@ -154,6 +154,13 @@ await start(); for (const [name, want, o] of [['a hit of 8', 1, { atk: 8 }], ['a
     await new Promise((r) => setTimeout(r, 300)); const t0 = performance.now(); while (T.st.pendingFx && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 60)); await new Promise((r) => setTimeout(r, 1000));
     return { ok, hp: g.players[1].hp, armor: g.players[1].armor, n: ((S.fxStats && S.fxStats.crack) || 0) - n0, left: !!document.querySelector('.crack-fx,.impact-ink,.impact-neg'), shields: foes.filter((f) => f.shield).length }; }, o);
   check(`impact frame: ${name}`, r.n === want && !r.left && !r.shields, r); }
+
+// 13c. Block X and Thorns X: said on the board when they work, the sign carries the number, a used Block is dull; a frozen minion is explained as Frozen
+{ const r = await page.evaluate(async () => { const T = __T, g = T.g, S = T.S; g.active = 0; g.turn++; T.st.busy = false; g.players[0].board = []; g.players[1].board = []; g.players[1].secrets = []; const w = Q.put(1, 'sw_steel_kn', { hp: 30, block: 2, thorns: 1, frozen: true }), m = Q.put(0, 'neu_ghoul', { atk: 4, hp: 20 });
+    T.render(); T.st.snap = S.snapshot(g); g.events.length = 0; const signs = [...document.querySelectorAll('#board-1 .mi-n')].map((e) => e.textContent).join(), seen = new Set(); T.E.attack(g, 0, Q.ref(m), Q.ref(w)); T.afterAction();
+    const t0 = performance.now(); await new Promise((r) => setTimeout(r, 100)); while (T.st.pendingFx && performance.now() - t0 < 12000) { document.querySelectorAll('#fx .float.tag').forEach((e) => seen.add(e.textContent)); await new Promise((r) => setTimeout(r, 30)); }
+    return { signs, seen: [...seen].join(), hp: w.hp, me: m.hp, spent: !!document.querySelector('#board-1 .mi-block.spent') }; });
+  check('Block 2 and Thorns 1 are shown when they work', r.signs === '2,1' && r.seen === 'Block −2,Thorns 1' && r.hp === 28 && r.me === 15 && r.spent, r); }
 
 // 14. a slow line that loses the first request of every picture: the VS screen waits, and the board opens complete
 { const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }), p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); await p.goto(URL); await p.waitForSelector('#bDuel');

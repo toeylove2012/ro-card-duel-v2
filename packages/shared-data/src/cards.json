@@ -995,10 +995,10 @@
       "atk": 2,
       "hp": 3,
       "grantTaunt": true,
-      "grantCounter": 3,
+      "grantThorns": 3,
       "armor": 3
     },
-    "text": "Give a friendly minion <b>+2/+3</b>, <b>Taunt</b> &amp; <b>Counter 3</b>. Gain <b>3 Armor</b>.",
+    "text": "Give a friendly minion <b>+2/+3</b>, <b>Taunt</b> &amp; <b>Thorns 3</b>. Gain <b>3 Armor</b>.",
     "art": {
       "icon": "sunshield",
       "c1": "#fff0a8",
@@ -1502,9 +1502,9 @@
       "atk": 2,
       "hp": 2,
       "grantTaunt": true,
-      "grantCounter": 2
+      "grantThorns": 2
     },
-    "text": "Give a minion +2/+2, <b>Taunt</b> &amp; <b>Counter 2</b>.",
+    "text": "Give a minion +2/+2, <b>Taunt</b> &amp; <b>Thorns 2</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "tonic",
@@ -1603,9 +1603,9 @@
     "cost": 3,
     "atk": 3,
     "hp": 3,
-    "counter": 2,
+    "thorns": 2,
     "tribe": "Undead",
-    "text": "<b>Counter 2</b>.",
+    "text": "<b>Thorns 2</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "lance",
@@ -1681,11 +1681,8 @@
     "atk": 4,
     "hp": 5,
     "taunt": true,
-    "battlecry": {
-      "kind": "gainArmor",
-      "amount": 3
-    },
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Gain 3 Armor.",
+    "block": 2,
+    "text": "<b>Taunt</b>. <b>Block 2</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "golem",
@@ -3115,11 +3112,8 @@
     "atk": 1,
     "hp": 4,
     "taunt": true,
-    "battlecry": {
-      "kind": "gainArmor",
-      "amount": 2
-    },
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Gain 2 Armor.",
+    "block": 1,
+    "text": "<b>Taunt</b>. <b>Block 1</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "sunshield",
@@ -4492,8 +4486,8 @@
     "atk": 3,
     "hp": 4,
     "taunt": true,
-    "shield": true,
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "block": 2,
+    "text": "<b>Taunt</b>. <b>Block 2</b>.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "sunshield",
@@ -6200,7 +6194,7 @@
     "rarity": "legend",
     "cardClass": "returner",
     "text": "<b>Arrival:</b> All other minions become 1/1 and <b>Frozen</b>. <b>Memory (3)</b>: Add <b>Return by Death</b>.",
-    "textTH": "<b>ลงสนาม:</b> มินเนี่ยนอื่นทุกตัวเหลือ 1/1 และ<b>แช่แข็ง</b> <b>ความทรงจำ (3)</b>: ได้ <b>Return by Death</b>",
+    "textTH": "<b>ลงสนาม:</b> มินเนี่ยนอื่นทุกตัวเหลือ 1/1 และ<b>ถูกแช่แข็ง</b> <b>ความทรงจำ (3)</b>: ได้ <b>Return by Death</b>",
     "art": {
       "icon": "skull",
       "c1": "#c8b0ff",
@@ -8166,10 +8160,10 @@
     "rarity": "common",
     "tribe": "Demi-Human",
     "artKey": "card_jjk_miwa",
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b>",
+    "text": "<b>Taunt</b>. <b>Block 2</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>บล็อก 2</b>",
     "taunt": true,
-    "shield": true,
+    "block": 2,
     "art": {
       "icon": "blade",
       "c1": "#a8d8ff",

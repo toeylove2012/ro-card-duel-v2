@@ -6,7 +6,7 @@ import { CARDS, HEROES } from '../../shared-data/src/index.js';
 import * as E from '../src/index.js';
 const Q = createRequire(import.meta.url)('../../shared-data/src/quests.json');
 const duel = (foe = 'swordsman', seed = 5) => { const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: Q.QUESTS, kafra: Q.KAFRA_POOLS, hero0: 'shadowmonarch', hero1: foe, seed }); g.active = 0; g.turn = 9; Object.assign(g.players[0], { hand: [], mana: 10, maxMana: 10 }); g.players[1].hand = []; g.events.length = 0; return g; };
-const put = (g, side, id, o = {}) => { const d = CARDS[id], m = { uid: g.uid++, id, side, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 1, sick: false, counter: 0, spellDmg: 0, ...['taunt', 'shield', 'rush', 'lifesteal', 'windfury'].reduce((a, k) => ({ ...a, [k]: !!d[k] }), {}), ...o }; g.players[side].board.push(m); return m; };
+const put = (g, side, id, o = {}) => { const d = CARDS[id], m = { uid: g.uid++, id, side, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, attacks: 1, sick: false, thorns: 0, spellDmg: 0, ...['taunt', 'shield', 'rush', 'lifesteal', 'windfury'].reduce((a, k) => ({ ...a, [k]: !!d[k] }), {}), ...o }; g.players[side].board.push(m); return m; };
 const play = (g, id, target = null) => { const p = g.players[0]; p.mana = 10; p.hand.push({ uid: g.uid++, id }); return E.playCard(g, 0, p.hand.length - 1, target); };
 const ref = (m) => ({ kind: 'minion', uid: m.uid, side: m.side }), face = { kind: 'hero', side: 1 }, ids = (g, s = 0) => g.players[s].board.map((m) => m.id.replace('tok_sl_shadow_', ''));
 const kill = (g) => { const m = put(g, 1, 'rz_tok_wisp', { hp: 1 }); const a = put(g, 0, 'rz_tok_wisp', { atk: 1, hp: 9 }); E.attack(g, 0, ref(a), ref(m)); g.players[0].board = []; };

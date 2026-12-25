@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/index.js';
 import { CARDS, HEROES, QUESTS } from '../../shared-data/src/index.js';
 import { newGame } from './fuzz-lib.mjs';
+import { dealDamage, silenceMinion } from '../src/combat.js';
 
 const VANILLA = 'nv_por_bud'; // stats are overridden, only a body is needed
 function setup({ opp = 'swordsman', me = 'swordsman' } = {}) {
@@ -14,7 +15,7 @@ function setup({ opp = 'swordsman', me = 'swordsman' } = {}) {
 const give = (g, side, id) => g.players[side].hand.push({ uid: g.uid++, id }) - 1;
 const play = (g, id, target = null, side = g.active) => E.playCard(g, side, give(g, side, id), target);
 const put = (g, side, over = {}, id = VANILLA) => {
-  const m = { uid: g.uid++, id, side, name: CARDS[id].name, isLocation: false, atk: 1, hp: 1, maxHp: over.hp || 1, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: null, ...over };
+  const m = { uid: g.uid++, id, side, name: CARDS[id].name, isLocation: false, atk: 1, hp: 1, maxHp: over.hp || 1, attacks: 1, sick: false, frozen: false, thorns: 0, spellDmg: 0, dr: null, ...over };
   g.players[side].board.push(m); return m;
 };
 const ref = (m) => ({ side: m.side, kind: 'minion', uid: m.uid }), hero = (side) => ({ side, kind: 'hero' });
@@ -128,7 +129,7 @@ test('a Deathrattle summons where its minion stood, in order, also when neighbou
   const uids = g.players[1].board.map((m) => m.uid); assert.ok(uids[1] < uids[2], 'left to right');
 });
 test('the aim preview explains the element bonus on both sides, and matches the real hit', () => {
-  const by = (el) => Object.keys(CARDS).find((k) => CARDS[k].type === 'minion' && E.elementOf(CARDS[k]) === el && !CARDS[k].counter);
+  const by = (el) => Object.keys(CARDS).find((k) => CARDS[k].type === 'minion' && E.elementOf(CARDS[k]) === el && !CARDS[k].thorns);
   const g = setup(), fire = put(g, 0, { atk: 4, hp: 20 }, by('fire')), wind = put(g, 1, { atk: 3, hp: 20 }, by('wind')), water = put(g, 1, { atk: 3, hp: 20 }, by('water'));
   const look = (t) => E.previewAction(g, 0, { type: 'attack', from: ref(fire), target: ref(t) }).adv;
   assert.deepEqual(look(wind), [{ ref: ref(wind), ae: 'fire', te: 'wind', base: 4, amt: 6 }], 'fire beats wind');
@@ -187,4 +188,25 @@ test('RO jobs: a 2nd job starts the quest of its 3rd job by itself, and every 2n
   assert.ok(E.playCard(g, 0, 0, null)); assert.equal(p.heroId, 'knight'); assert.deepEqual(p.quest, { id: 'q_rune_knight', progress: 0 }); assert.ok(g.events.some((e) => e.type === 'queststart' && e.side === 0));
   p.hand = []; E.trackQuest(g, 0, 'damage_dealt', 50); g.players[1].hp = 30; E.endTurn(g); assert.equal(p.quest, null); const i = p.hand.findIndex((c) => c.id === 'job_rune_knight'); assert.ok(i >= 0);
   g.active = 0; g.pending = null; p.mana = 10; assert.ok(E.playCard(g, 0, i, null)); assert.equal(p.heroId, 'rune_knight'); assert.equal(p.quest, null, 'nothing after the 3rd job');
+});
+
+// ---------- Block X and Thorns X ----------
+test('Block X: the first attack against it each turn deals X less, before Divine Shield; spells and other damage are not attacks', () => {
+  const g = setup(); const wall = put(g, 1, { atk: 0, hp: 20, block: 2 }), hits = [put(g, 0, { atk: 5, hp: 20 }), put(g, 0, { atk: 5, hp: 20 }), put(g, 0, { atk: 5, hp: 20 })];
+  swing(g, hits[0], ref(wall)); assert.equal(wall.hp, 17); swing(g, hits[1], ref(wall)); assert.equal(wall.hp, 12); // only the first one
+  g.turn++; dealDamage(g, ref(wall), 3, 0, {}); assert.equal(wall.hp, 9); swing(g, hits[2], ref(wall)); assert.equal(wall.hp, 6); // damage that is no attack neither is lowered nor uses it up; a new turn brings it back
+  const low = put(g, 1, { atk: 0, hp: 5, block: 2, shield: true }), weak = put(g, 0, { atk: 2, hp: 9, poison: true }), next = put(g, 0, { atk: 2, hp: 9 }); swing(g, weak, ref(low)); assert.ok(low.shield && low.hp === 5); swing(g, next, ref(low)); assert.ok(!low.shield && low.hp === 5); // all of it stopped: Divine Shield stays and Poisonous does nothing
+  const mine = put(g, 0, { atk: 1, hp: 9, block: 2 }), foe = put(g, 1, { atk: 3, hp: 9 }); swing(g, mine, ref(foe)); assert.equal(mine.hp, 6); // striking first is not being attacked
+  silenceMinion(g, ref(wall)); assert.equal(wall.block, 0);
+});
+test('Thorns X: hurts a minion and a Hero with a weapon that attack it, after the normal blow; not a dead attacker, not one that is Immune while attacking', () => {
+  const g = setup(); const bush = put(g, 1, { atk: 2, hp: 30, thorns: 3 }), m = put(g, 0, { atk: 1, hp: 9 }); swing(g, m, ref(bush)); assert.equal(m.hp, 4);
+  const arm = (o = {}) => Object.assign(g.players[0], { weapon: { name: 'Blade', id: 'wpn_claymore', atk: 1, durability: 3, ...o }, heroAttacks: 1, hp: 30, armor: 0, frozen: false });
+  arm(); assert.ok(E.attack(g, 0, { kind: 'hero', side: 0 }, ref(bush))); assert.equal(g.players[0].hp, 25); arm({ immuneAttack: true }); E.attack(g, 0, { kind: 'hero', side: 0 }, ref(bush)); assert.equal(g.players[0].hp, 30);
+  const weak = put(g, 0, { atk: 1, hp: 2 }); g.events.length = 0; swing(g, weak, ref(bush)); assert.ok(!g.events.some((e) => e.type === 'thorns'));
+});
+test('the cards with Block and Thorns print what they do, and keyword names match in both languages', async () => {
+  const { thCardText, setLangRaw } = await import(new URL('../../../apps/web-client/src/classic/i18n_data.js', import.meta.url)); setLangRaw('th');
+  for (const [id, d] of Object.entries(CARDS)) for (const [k, en, th] of [['block', 'Block', 'บล็อก'], ['thorns', 'Thorns', 'หนาม']]) { const n = d[k] || (k === 'thorns' && d.effect && d.effect.grantThorns); assert.equal(!!n, new RegExp(`<b>${en} \\d`).test(d.text || ''), id); if (n) { assert.ok(d.text.includes(`<b>${en} ${n}</b>`), id); const t = d.textTH || thCardText(d.text); assert.ok(t.includes(`<b>${th} ${n}</b>`), `${id}: ${t}`); } }
+  setLangRaw('en');   assert.ok(!Object.values(CARDS).some((d) => /<b>Counter \d/.test(d.text || '')));
 });

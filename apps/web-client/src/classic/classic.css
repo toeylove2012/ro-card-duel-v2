@@ -217,7 +217,7 @@ button{font-family:inherit;cursor:pointer}
 .m-kw-pill.windfury{border-color:#ffbe3b;color:#ffe484}
 .m-kw-pill.spell{border-color:#74c8ff;color:#b8e8ff}
 .m-kw-pill.cleave{border-color:#ff7a54;color:#ffb49a}
-.m-kw-pill.counter{border-color:#c8d4e8;color:#eaf2ff}
+.m-kw-pill.thorns{border-color:#c8d4e8;color:#eaf2ff}
 .m-kw-pill.stealth{border-color:#b880ff;color:#e0c0ff}
 .m-kw-pill.silenced{border-color:#888;color:#ccc;text-decoration:line-through}
 .m-dr{position:absolute;left:44px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:radial-gradient(#4a1c6e,#1e092e);border:2px solid #c690f5;z-index:4;box-shadow:0 2px 6px #000}
@@ -2284,3 +2284,7 @@ button{font-family:inherit;cursor:pointer}
 .crack-fx{position:absolute;width:0;height:0;pointer-events:none;z-index:2}.crack-fx svg{position:absolute;left:-500px;top:-500px;overflow:visible}
 #finBars{position:fixed;inset:0;z-index:11;pointer-events:none}#finBars i{position:absolute;left:0;right:0;height:10dvh;background:#000;transform:scaleY(0);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 #finBars i:first-child{top:0;transform-origin:50% 0}#finBars i:last-child{bottom:0;transform-origin:50% 100%}#finBars.on i{transform:none;animation:finBar .32s cubic-bezier(.2,.8,.2,1)}@keyframes finBar{from{transform:scaleY(0)}}
+
+/* ---- Block X / Thorns X on a minion: the sign carries its number; a Block that was used this turn is dull until the next one ---- */
+.m-icons .mi{position:relative}.mi-n{position:absolute;right:-5px;top:-5px;min-width:20px;border-radius:10px;background:#0d1018;border:1.5px solid #dfe8f6;color:#fff;font:900 15px/18px system-ui,sans-serif;text-align:center}.mi.spent{filter:grayscale(1) brightness(.6)}
+.float.info.tag{font-size:32px;color:#e2f1ff;-webkit-text-stroke:0;text-shadow:0 0 4px #04122e,0 2px 3px #04122e,0 0 12px #1d62c8,0 0 3px #04122e}

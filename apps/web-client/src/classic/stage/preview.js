@@ -12,7 +12,7 @@ export function mountPreview(X) {
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
   // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
-  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'counter', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
+  const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
   // one extractor for hand + board: printed keywords, then the minion's current state on top
   function minionKeywords(m, d) {
     const out = new Set(m.silenced ? [] : cardKeywords(d));
@@ -20,7 +20,7 @@ export function mountPreview(X) {
     for (const k of charmsOf(m, d)) out.add(k); if (out.has('piercing')) { out.delete('piercing'); out.add('pierce'); } // every sign it wears is explained
     if (m.freezeAttacker) out.add('freeze');
     if (m.dr) out.add('deathrattle'); else if (m.silenced || m.drSilenced) out.delete('deathrattle');
-    if (m.frozen) out.add('freeze');
+    if (m.frozen) out.add('frozen');
     return [...out].filter((k) => !['quest', 'hero', 'secret'].includes(k));
   }
   const cardBox = (d, o = {}, extraCls = '') => `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}${H.rarityOf(d) === 'legend' ? ' is-legend' : ''}${extraCls}">${cardInner(d, o)}</div>`;

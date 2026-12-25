@@ -9,7 +9,7 @@ function setup() {
   const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: 'swordsman', hero1: 'archer', seed: 5, deck0: FILL, deck1: FILL });
   for (const p of g.players) { p.hand = []; p.board = []; p.secrets = []; p.quest = null; p.mana = p.maxMana = 10; }
   g.active = 0; g.events = []; g.players[0].hand.push({ uid: g.uid++, id: ID }); assert.ok(E.playCard(g, 0, 0, null));
-  const m = g.players[0].board[0], put = (side, hp) => { const x = { uid: g.uid++, id: 'rz_tok_wisp', side, name: 'Wisp', isLocation: false, atk: 0, hp, maxHp: hp, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: null }; g.players[side].board.push(x); return x; };
+  const m = g.players[0].board[0], put = (side, hp) => { const x = { uid: g.uid++, id: 'rz_tok_wisp', side, name: 'Wisp', isLocation: false, atk: 0, hp, maxHp: hp, attacks: 1, sick: false, frozen: false, thorns: 0, spellDmg: 0, dr: null }; g.players[side].board.push(x); return x; };
   const round = () => { E.endTurn(g); while (g.pending) E.resolvePending(g, 0); E.endTurn(g); g.events = []; };
   return { g, m, put, round, use: (k) => E.useTitan(g, 0, m.uid, k) };
 }

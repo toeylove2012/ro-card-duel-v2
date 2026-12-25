@@ -176,7 +176,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       `<div class="m-body"><img src="${cardArtImg(d)}" alt="" decoding="sync"></div>` + H.elemPipHTML(E.elementOf(d)) +
       (m.elusive && !m.silenced ? `<div class="m-elusive${calm('elusive')}"></div>` : '') + (m.reborn && !m.silenced ? `<div class="m-reborn${calm('reborn')}"></div>` : '') + (m.shield ? '<div class="m-shield"></div>' : '') + (m.windfury && !m.silenced ? WIND((m.shield ? ' over-shield' : '') + calm('windfury')) : '') + (m.frozen && !pendingFreeze.has(m.uid) ? `<div class="m-frozen"></div>` : '') + (m.stealth ? `<div class="m-stealth${calm('stealth')}"></div>` : '') +
       (m.silenced ? '<div class="m-silence"></div>' : '') +
-      (show.length ? `<div class="m-icons n${show.length}">${show.map((k) => `<i class="mi mi-${k}">${signImg(k)}</i>`).join('')}${more ? `<b class="mi-more">+${more}</b>` : ''}</div>` : '') +
+      (show.length ? `<div class="m-icons n${show.length}">${show.map((k) => `<i class="mi mi-${k}${k === 'block' && m.blockTurn === g.turn ? ' spent' : ''}">${signImg(k)}${k === 'block' || k === 'thorns' ? `<b class="mi-n">${m[k]}</b>` : ''}</i>`).join('')}${more ? `<b class="mi-more">+${more}</b>` : ''}</div>` : '') +
       ((m.sick && !m.charge && !m.rush && !m.frozen) ? '<div class="zzz"><i>z</i><i>z</i><i>z</i></div>' : '') +
       H.badge('atk', m.atk, m.atk > d.atk ? 'buffed' : '') + H.badge('hp', Math.max(0, hpOf(m)), hpOf(m) < m.maxHp ? 'damaged' : (m.maxHp > d.hp ? 'buffed' : ''));
   }

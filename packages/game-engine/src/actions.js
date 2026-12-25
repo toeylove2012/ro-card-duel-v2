@@ -175,13 +175,13 @@ function attackInner(g, side, attackerRef, target) {
     const tf = findMinion(g, target.uid);
     if (tf) {
       const dm = tf.m, atkA = a.atk, atkB = dm.atk;
-      dealDamage(g, target, atkA, side, { poison: a.poison, freeze: a.freezeAttacker, elem: ae, lifesteal: a.lifesteal, pierce });
+      dealDamage(g, target, atkA, side, { strike: true, poison: a.poison, freeze: a.freezeAttacker, elem: ae, lifesteal: a.lifesteal, pierce });
       if (a.cleave) {
         const eb = g.players[tf.side].board;
         [eb[tf.idx - 1], eb[tf.idx + 1]].forEach((adj) => { if (adj && adj.hp > 0 && !adj.isLocation) dealDamage(g, MR(adj), atkA, side, { poison: a.poison, elem: ae }); });
       }
       if (atkB > 0) dealDamage(g, MR(a), atkB, foe(side), { poison: dm.poison, freeze: dm.freezeAttacker, elem: elementOf(g.cards[dm.id]) });
-      if (dm.counter > 0 && a.hp > 0) dealDamage(g, MR(a), dm.counter, foe(side), {});
+      if (dm.thorns > 0 && a.hp > 0) { emit(g, 'thorns', { uid: dm.uid, side: dm.side, by: dm.thorns }); dealDamage(g, MR(a), dm.thorns, foe(side), {}); }
       slAfterCombat(g, a, dm); afterMinionAttack(g, side, a, target);
     }
   }
@@ -205,7 +205,7 @@ function heroAttack(g, side, target) {
   if (target.kind === 'hero') dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
-    if (tf) { const atkB = tf.m.atk; dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); } // Immune while attacking (Dragon Sword Reid)
+    if (tf) { const atkB = tf.m.atk, thorns = tf.m.thorns; dealDamage(g, target, blow, side, { strike: true, elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), { elem: elementOf(g.cards[tf.m.id]) }); if (thorns > 0 && !w.immuneAttack && p.hp > 0) { emit(g, 'thorns', { uid: tf.m.uid, side: tf.side, by: thorns }); dealDamage(g, R(side), thorns, foe(side), {}); } } // Immune while attacking (Dragon Sword Reid)
   }
   afterHeroAttack(g, side, w.id); slAfterHeroAttack(g, side, w.id, target);
   }, { line, from: R(side), to: target });

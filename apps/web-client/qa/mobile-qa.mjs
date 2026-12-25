@@ -64,7 +64,7 @@ async function mullReady(page) { await page.waitForSelector('#mullOk', { timeout
 async function uxChecks(page, vp) {
   if (!(await page.evaluate(() => !!(window.__T && window.__T.afterAction && !window.__T.g.over)))) return;
   const errBefore = failures.length;
-  const mk = (side, id) => `(() => { const T = window.__T, g = T.g, d = g.cards['${id}']; const m = { uid: g.uid++, id: '${id}', side: ${side}, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, taunt: !!d.taunt, shield: false, charge: false, rush: !!d.rush, lifesteal: false, cleave: false, counter: 0, poison: false, stealth: false, windfury: false, spellDmg: 0, spellGrow: false, frozen: false, silenced: false, dr: d.deathrattle || null, sick: false, attacks: 1, refine: 0, durability: 0, cooldown: 0 }; g.players[${side}].board.push(m); return m.uid; })()`;
+  const mk = (side, id) => `(() => { const T = window.__T, g = T.g, d = g.cards['${id}']; const m = { uid: g.uid++, id: '${id}', side: ${side}, name: d.name, atk: d.atk, hp: d.hp, maxHp: d.hp, taunt: !!d.taunt, shield: false, charge: false, rush: !!d.rush, lifesteal: false, cleave: false, thorns: 0, poison: false, stealth: false, windfury: false, spellDmg: 0, spellGrow: false, frozen: false, silenced: false, dr: d.deathrattle || null, sick: false, attacks: 1, refine: 0, durability: 0, cooldown: 0 }; g.players[${side}].board.push(m); return m.uid; })()`;
   await page.evaluate(() => { const T = window.__T; for (const p of T.g.players) p.board.length = 0; T.g.players[0].secrets.length = 0; T.render(); });
   const a = await page.evaluate(mk(0, 'rz_felt')), v = await page.evaluate(mk(1, 'rz_tok_wisp')), w = await page.evaluate(mk(1, 'rz_tok_wisp'));
   await page.evaluate(() => window.__T.render()); await page.waitForTimeout(900);

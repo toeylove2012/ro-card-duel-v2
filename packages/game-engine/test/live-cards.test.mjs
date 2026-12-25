@@ -14,7 +14,7 @@ const game = (cards = CARDS, hero0 = 'mage' in HEROES ? 'mage' : Object.keys(HER
   g.active = 0; g.events = []; return g;
 };
 const give = (g, side, id) => { const c = { uid: g.uid++, id }; g.players[side].hand.push(c); return c; };
-const minion = (g, side, o = {}) => { const m = { uid: g.uid++, id: 'rz_tok_wisp', side, name: 'Wisp', isLocation: false, atk: 1, hp: 30, maxHp: 30, attacks: 1, sick: false, frozen: false, counter: 0, spellDmg: 0, dr: null, ...o }; g.players[side].board.push(m); return m; };
+const minion = (g, side, o = {}) => { const m = { uid: g.uid++, id: 'rz_tok_wisp', side, name: 'Wisp', isLocation: false, atk: 1, hp: 30, maxHp: 30, attacks: 1, sick: false, frozen: false, thorns: 0, spellDmg: 0, dr: null, ...o }; g.players[side].board.push(m); return m; };
 
 test('live numbers: what the card says is what the spell deals', () => {
   for (const sd of [0, 3]) for (const [id, amount] of [['mg_light_b', 3], ['mg_fire_ball', 2], ['mg_jupitel', 5]]) {
