@@ -294,7 +294,12 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2ax. The tempo of a spell (`classic/fx/forms.js`, `classic/stage/cast.js`)
 - Measured against Hearthstone: the thing exists BEFORE it is let go. While you aim, the card burns up and becomes the spell, which hangs at your Hero (that wait costs nothing); cancel = the card is back. AUTO, the enemy and spells without a target take shape first (`need` seconds), through the same code.
+- Every damage spell and every aimed spell works this way. `FORM` = spells whose own flight is written there (Cold Bolt, Jupitel, the arrow rains); all others hold a picture by the way they strike (`THING`, by the STRIKE kind; a new kind needs a line, tested), draw back, burst, and their strike takes over. A spell that hurts nobody flies to its target by itself (`toss`). Time to take shape: 0.42 s (up to 3 mana), 0.6 (4-5), 0.85 (6+), 40 % shorter from the third spell of a turn.
 - On release: a short draw back, slow start, fast arrival. First the blow is seen, the number follows 0.19 s later and stays longer. 6+ mana may take about 2 s to the first hit. A new one = a line in `FORM` (`make` returns `go`, and `shot` for a rain); a test runs every form. Its `h.launch` / `h.drop` must always end the held particles.
 - The board is a table seen from above: whatever falls out of the sky is announced by its shadow (`shade`): a small faint dot that grows, darkens and slides in under the thing until they meet.
 - Every palette counts: a new one in `gl.js` needs `u_pal[3 x palettes]` (tested), otherwise it silently draws in another colour.
+- Falling strikes call `base.shadeAt(x, y, width, seconds until contact)`.
 - The aiming arrow: red blocks with the board between them, faint at the caster. A spell is aimed from the Hero, a Battlecry from its card.
+
+## 2ay. Shot from afar, a minion answers (`hitBack` in `classic/stage/playback.js`)
+- A shooter stays where it stands, so its damage needs a reason: after the shot lands, the target runs over, strikes and goes home; a shooter shoots back. Then the damage shows. Once per attack, also when it is dying (it falls apart only after it is home). Parry and Thorns have a picture of their own; no attack = no answer. Rules are unchanged, this is only how it is shown.

@@ -52,7 +52,8 @@ export function createRecipes({ G, base, shake, camera, SFX, centerOf, $ }) {
   const tech = createTechniques({ add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, fissure, blade: (...a) => blade(...a), flame, arc, sprite: (...a) => sprite(...a) });
   const roSkills = createRoSkills({ ready: (c) => G.sprites(c), kit: tech.kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade: (...a) => blade(...a), flame, arc, sprite: (...a) => sprite(...a) });
   const traps = createTraps({ add, after, times, sfx, cue: (n, o) => SFX.cue && SFX.cue(n, o), shake, glow, light, ring, rune, smoke, sparks, stars, dust, chunks, crystals, fissure, flame, slash, blade: (...a) => blade(...a) });
-  const forms = createForms({ add, run, after, safe, sfx, base, shake, camera, glow, light, sparks, stars, crystals, smoke, arc, sprite: (...a) => sprite(...a), impact: (...a) => impact(...a), iceBurst: (...a) => strikes.iceBurst(...a), ok });
+  const forms = createForms({ add, run, after, safe, sfx, base, shake, camera, glow, light, sparks, stars, crystals, smoke, flame, arc, sprite: (...a) => sprite(...a), impact: (...a) => impact(...a), iceBurst: (...a) => strikes.iceBurst(...a), ok });
+  base.shadeAt = forms.shade; // a shadow that grows on the board under whatever is falling (used by the strikes)
   const strikes = createStrikes({ tech, roSkills, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, cross, blade, flame, arc, sprite: (...a) => sprite(...a), fly: (...a) => fly(...a), between: (...a) => between(...a), impact: (...a) => impact(...a) });
 
   // ---------- 1. gather ----------

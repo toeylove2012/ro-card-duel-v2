@@ -31,13 +31,13 @@ export function createRoSkills({ ready, kit, add, run, after, times, safe, sfx, 
     },
     // Meteor Storm / Fire Ball: stones fall one after another along the row
     roMeteor(from, pts, { k }) {
-      const light1 = k < 0.7, n = light1 ? 1 : pts.length === 1 ? 1 : clamp(pts.length, 3, 4), D = light1 ? 0.2 : 0.3, at = (i) => (pts.length === 1 ? pts[0] : n >= pts.length ? pts[i] || { x: pts[0].x + rnd(-60, 60), y: pts[0].y } : pts[Math.round((i * (pts.length - 1)) / (n - 1))]), w = light1 ? 84 : 128;
-      if (!light1) { base.stageDim(0.5, D + 0.9, 0.12, 0.5); sfx('cast', 'fire'); } sfx('throw', 'fire');
-      for (let i = 0; i < n; i++) { const p = at(i), a = { x: p.x + 250, y: p.y - 330 }; after(i * 0.065, () => {
+      const light1 = k < 0.7, n = light1 ? 1 : pts.length === 1 ? 1 : clamp(pts.length, 3, 4), D = light1 ? 0.2 : 0.3, at = (i) => (pts.length === 1 ? pts[0] : n >= pts.length ? pts[i] || { x: pts[0].x + rnd(-60, 60), y: pts[0].y } : pts[Math.round((i * (pts.length - 1)) / (n - 1))]), w = light1 ? 84 : 128, UP = light1 ? 0 : 0.16; /* the shadow is there before the rock */
+      if (!light1) { base.stageDim(0.4, UP + D + 0.6, 0.12, 0.5); sfx('cast', 'fire'); } sfx('throw', 'fire');
+      for (let i = 0; i < n; i++) { const p = at(i), a = { x: p.x + 250, y: p.y - 330 }; if (base.shadeAt) after(i * 0.065, () => base.shadeAt(p.x, p.y + 26, w * 1.7, UP + D)); after(UP + i * 0.065, () => {
         const o = sprite(RO.meteor, a.x, a.y, w * 0.7, { life: D + 0.03, env: [0.1, 0.96], layer: 3 }); fly(o, a, p, D, w * 0.7, w, 0, (x, y) => { flame(x + rnd(4, 26), y - rnd(4, 30), rnd(24, 40), { vx: 90, vy: -120, life: 0.34 }); if (Math.random() < 0.4) smoke(x + 20, y - 26, 30, { alpha: 0.5, life: 0.5 }); });
         after(D, () => { sfx('impact', 'fire', light1 ? 0.8 : 1.15); sprite(RO.magnumBreak, p.x, p.y + 10, light1 ? 74 : 108, { life: 0.5, grow: 1.6, squash: 0.72, env: [0, 0.35], layer: 3 }); glow(p.x, p.y, w, 'fire', 0.18); ring(p.x, p.y + 14, 40, 'fire', 0.36, { squash: 0.55 }); chunks(p.x, p.y + 20, light1 ? 4 : 8, 'stone', { size: 10, speed: 400, up: 280 }); times(light1 ? 3 : 7, () => flame(p.x + rnd(-40, 40), p.y + rnd(0, 34), rnd(30, 52), { vy: rnd(-240, -90), grav: -120 })); base.addDecal(p.x, p.y + 32, 'scorch', w * 0.62); shake(light1 ? 3 : 7); });
       }); }
-      return safe(after(D, () => 0), D);
+      return safe(after(UP + D, () => 0), UP + D);
     },
     // Diamond Dust / Storm Gust: two wheels of ice turn against each other on the ground
     roDiamondDust(from, pts) {

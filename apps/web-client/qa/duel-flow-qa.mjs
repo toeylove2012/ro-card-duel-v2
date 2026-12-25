@@ -186,6 +186,13 @@ await start();
   await grab(); await page.mouse.move(...(await at('#board-1 .minion')), { steps: 4 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(100); await idle(); const three = await look(), hp = await page.evaluate(() => __T.g.players[1].board[0]?.hp);
   check('an aimed spell takes shape at the Hero, a change of mind returns the card', one.held === 'mg_jupitel' && one.arrow && Math.hypot(one.from[0] - hero.x, one.from[1] - hero.y) < 5 && !two.held && !two.arrow && two.hand === 1, { one, two, hero }); check('the spell that took shape hits', hp === 4 && !three.held && three.hand === 0, { hp, three }); }
 
+// 13g. shot from afar, a minion answers: it runs over (or shoots back) before the shooter's damage shows, once, and stands in its place again
+await start();
+for (const [name, foe, x, want] of [['a fighter runs over', 'neu_executioner', {}, 1], ['a shooter shoots back', 'neu_kobold_archer', {}, 1], ['its last blow', 'neu_ghoul', { hp: 1 }, 1], ['no attack, no answer', 'neu_ghoul', { atk: 0 }, 0]]) {
+  const r = await page.evaluate(async ([foe, x]) => { const { g, E, S, st, afterAction, render } = __T, w = (ms) => new Promise((f) => setTimeout(f, ms)); Q.clear(); const a = Q.put(0, 'ar_vulture', { atk: 2, hp: 9, maxHp: 9 }), b = Q.put(1, foe, { atk: 3, hp: 9, maxHp: 9, ...x }); render(); await w(500); st.snap = S.snapshot(g); g.events.length = 0;
+    const n0 = (S.fxStats && S.fxStats.back) || 0, y0 = S.ptOfRef(Q.ref(b)).y; E.attack(g, 0, Q.ref(a), Q.ref(b)); afterAction(); const t0 = performance.now(); await w(80); while (st.pendingFx && performance.now() - t0 < 12000) await w(20); await w(300); const p = S.ptOfRef(Q.ref(b)); return { back: ((S.fxStats && S.fxStats.back) || 0) - n0, off: p ? Math.round(Math.abs(p.y - y0)) : 0, stuck: !!st.pendingFx, hp: a.hp }; }, [foe, x]);
+  check(`shot from afar: ${name}`, r.back === want && r.off < 3 && !r.stuck && r.hp === (want ? 6 : 9), r); }
+
 // 14. a slow line that loses the first request of every picture: the VS screen waits, and the board opens complete
 { const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }), p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('ro_qa_no_tutorial', '1')); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); await p.goto(URL); await p.waitForSelector('#bDuel');
   await p.click('#bDuel'); await p.waitForTimeout(600); await p.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /30\/30/.test(d.textContent))?.click()); await p.waitForTimeout(200);
