@@ -175,5 +175,5 @@ export function createStrikes({ tech, roSkills, add, run, after, times, safe, sf
     { const j = moves.play(kind, from, pts, { pal, k, power }); if (j) return j; } // the way this card strikes: moves.js
     return (tech && tech.play(kind, from, pts, { pal, k, power })) || (roSkills && roSkills.play(kind, from, pts, { pal, k, power })) || null; // painted RO skills: ro.js · the painted techniques of Gojo and Sukuna
   }
-  return { iceStorm, iceBurst, strike, blunt, windCut, charge, melee: moves.melee, pointBlank: moves.pointBlank, loosen: moves.loosen, shadow, kit: tech.kit };
+  return { iceStorm, iceBurst, strike, blunt, windCut, charge, melee: moves.melee, pointBlank: moves.pointBlank, shadow, kit: tech.kit };
 }

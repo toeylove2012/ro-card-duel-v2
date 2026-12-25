@@ -567,23 +567,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const an = track(aEl.animate(fl.frames, { duration: T / V.SPEED, fill: 'forwards' }));
     await an.finished.catch(() => {}); return { an, dx, dy };
   }
-  // a shooter stays where it stands: it rises, takes aim, and is kicked back by its own shot
-  async function takeAim(aEl, tp) {
-    if (!aEl || !aEl.animate) return;
-    const a = centerOf(aEl), l = Math.hypot(tp.x - a.x, tp.y - a.y) || 1, ux = (tp.x - a.x) / l, uy = (tp.y - a.y) / l, tilt = Math.max(-5, Math.min(5, (tp.x - a.x) / 70)); aEl.style.zIndex = '50'; raiseRow(aEl, true);
-    const T = 520 / V.SPEED, an = aEl.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.38, easing: 'linear' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.46, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate3d(${-ux * 20}px,${-uy * 20 - 4}px,0) scale(1.09) rotate(${-tilt * 1.6}deg)`, offset: 0.6, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T });
-    an.finished.catch(() => {}).then(() => { aEl.style.zIndex = ''; raiseRow(aEl, false); }); await sleep(T * 0.46);
-  }
-  // the attacker rebounds from its blow and hangs in the air halfway: room for the answer. lungeBack then starts from there
-  function standOff(aEl, lg) {
-    if (!aEl || !lg) return; const to = { dx: lg.dx * 0.3, dy: lg.dy * 0.3 }, s = LUNGE_END_SCALE, an = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${s})`, easing: 'cubic-bezier(.1,.7,.3,1)' }, { transform: `translate3d(${to.dx}px,${to.dy - 5}px,0) scale(${s})` }], { duration: 170 / V.SPEED, fill: 'forwards' });
-    lg.an.cancel(); Object.assign(lg, { an, dx: to.dx, dy: to.dy - 5 });
-  }
-  // a shooter that was struck: it staggers, levels its weapon at the one before it, and the shot kicks. Resolves at the moment of the shot
-  async function snapShot(el, at) {
-    if (!el || !el.animate) return; const a = centerOf(el), l = Math.hypot(at.x - a.x, at.y - a.y) || 1, x = (at.x - a.x) / l, y = (at.y - a.y) / l, r = (at.x < a.x ? 1 : -1) * 6, T = 520 / V.SPEED;
-    el.animate([{ transform: 'none', easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: `translate(${-x * 24}px,${-y * 24}px) rotate(${r}deg) scale(.95)`, offset: 0.26, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.46 }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.52, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate(${-x * 30}px,${-y * 30}px) rotate(${r * 0.8}deg) scale(1.04)`, offset: 0.66, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T }); await sleep(T * 0.52);
-  }
   // heft 0 .. 1: a light one springs back, a giant takes its time and lands so that the board feels it. thrown: it does not go, it is flung back
   V.heftOf = (id, atk = 0) => { const d = cards[id] || {}; return Math.max(0, Math.min(1, (Math.max(d.cost || 0, atk, d.titan || d.mvpDrop ? 8 : 0) - 1) / 7)); };
   async function lungeBack(aEl, lg, thrown = false, heft = 0.3) {
@@ -718,7 +701,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, snapShot, standOff, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);

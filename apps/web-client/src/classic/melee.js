@@ -21,7 +21,7 @@ export const MELEE_SOUND = { cut: 'sword', thrust: 'lance', smash: 'hammer', cla
 // The flight to the target. (dx, dy) = where it must end; every one ends at scale `end` with no turn, where lungeBack() picks it up.
 // p = weight 1..8. Returns { ms, frames, reach }: reach = how far onto the target it goes (1 = its centre).
 export function meleeFlight(kind, x, y, p, end) {
-  const reach = { thrust: 0.72, charge: 0.86, ghost: 0.96, dive: 0.84, smash: 0.84, bite: 0.82 }[kind] || 0.78, dx = x * reach, dy = y * reach, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bk = 26 + 7 * p, s = dx < 0 ? -1 : 1, tilt = Math.max(-9, Math.min(9, dx / 40));
+  const reach = { thrust: 0.72, charge: 0.86, ghost: 0.96, dive: 0.84, smash: 0.84, bite: 0.82, point: 0.62 }[kind] || 0.78, dx = x * reach, dy = y * reach, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bk = 26 + 7 * p, s = dx < 0 ? -1 : 1, tilt = Math.max(-9, Math.min(9, dx / 40));
   const T = (a, b, sc = 1, r = 0, sx = 1) => `translate3d(${a.toFixed(1)}px,${b.toFixed(1)}px,0) scale(${(sc * sx).toFixed(3)},${(sc / sx).toFixed(3)}) rotate(${r.toFixed(1)}deg)`, f = (t, transform, easing, more) => ({ offset: t, transform, ...(easing ? { easing } : {}), ...more });
   const from = f(0, T(0, 0), 'cubic-bezier(.2,.7,.3,1)'), to = (more) => f(1, T(dx, dy, end), null, more), back = (k, sc, r, t, e) => f(t, T(-ux * bk * k, -uy * bk * k, sc, r), e), IN = 'cubic-bezier(.7,0,1,.6)';
   const at = (t, k, up, sc, r, e, sx) => f(t, T(dx * k, dy * k - up, sc, r, sx), e), ms = 250 + 14 * p;

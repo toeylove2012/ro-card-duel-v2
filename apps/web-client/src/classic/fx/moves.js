@@ -7,8 +7,7 @@ const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v
 const mid = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 
-export function createMoves({ kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade, flame, arc, sprite, fly, between, impact: mark, iceBurst, blunt }) {
-  let loose = false; const impact = (...a) => { if (!loose) mark(...a); }; // loose: the shot is about to be parried, so it neither bites nor stays stuck
+export function createMoves({ kit, add, run, after, times, safe, sfx, base, shake, camera, glow, light, smoke, sparks, stars, dust, chunks, crystals, fissure, blade, flame, arc, sprite, fly, between, impact, iceBurst, blunt }) {
   const { rays, boltRing } = kit, ring = (x, y, w, pal, life, o = {}) => add(K.ring, x, y, { w: w * 0.4, grow: 2.6, q: 0.07, pal, life, add: 0.35, env: [0, 0.4], ...o });
   const reach = (pts, pad, lo, hi) => clamp(Math.max(...pts.map((p) => Math.abs(p.x - mid(pts).x))) + pad, lo, hi);
   const all = (pts, gap, fn) => Promise.all(pts.map((p, i) => (i ? after(i * gap, () => fn(p, i)) : fn(p, i)))); // everyone in the row, a hair apart
@@ -18,7 +17,6 @@ export function createMoves({ kit, add, run, after, times, safe, sfx, base, shak
 
   // a painted thing flies from a to b with its point first (or spinning) and, if it is that kind of thing, stays stuck in the target
   function toss(cell, a, b, D, w, { bend = 0, spin = 0, stick = 0, tail = null, pal = 'physical', step = 16, late = 0 } = {}) {
-    if (loose) stick = 0;
     const end = { x: b.x - Math.cos(ang(a, b)) * w * (stick ? 0.5 : 0.2), y: b.y - Math.sin(ang(a, b)) * w * (stick ? 0.5 : 0.2) }, o = { life: D + stick + 0.05, env: [0, stick ? 0.8 : 1], layer: 3, delay: 0, rot: ang(a, b), pal };
     const q = sprite(cell, a.x, a.y, w, o) || add(K.streak, a.x, a.y, { ...o, w: w * 0.8, h: 7, add: 0.4 }); if (q && late) q.t = 0;
     return fly(a, end, D, bend, (x, y, dir, u, dt, px, py) => { if (q) { q.x = x; q.y = y; if (spin) q.rot += spin * dt; else q.rot = dir; } if (tail) between(px, py, x, y, step, (qx, qy) => tail(qx, qy, dir, u)); }).then(() => { if (!q) return; q.rot = ang(a, b); if (!stick) { q.life = 0; return; } const r = q.rot; run(0.22, (u) => { q.rot = r + Math.sin(u * 34) * 0.10 * (1 - u); }); });
@@ -221,10 +219,11 @@ export function createMoves({ kit, add, run, after, times, safe, sfx, base, shak
   // fired with the muzzle at its chest: no flight to speak of, all of it is the blast
   function pointBlank(kind, a, b, k = 1, pal = 'arcane') {
     const d = ang(a, b), u = (r) => ({ x: a.x + Math.cos(d) * r, y: a.y + Math.sin(d) * r }), m = u(40);
-    if (kind === 'bow') { sfx('throw', 'arrow'); glow(m.x, m.y, 70, 'gold', 0.12); times(7, () => { const s = rnd(-0.5, 0.5); add(K.streak, m.x, m.y, { w: rnd(40, 80), h: 3, rot: d + s, pal: 'gold', vx: Math.cos(d + s) * 520, vy: Math.sin(d + s) * 520, life: 0.16, add: 0.7 }); }); return safe(toss(MV.arrow, u(-14), b, 0.08, 104, { stick: 0.34, step: 22, tail: (x, y, r) => add(K.streak, x, y, { w: 46, h: 8, rot: r, pal: 'gold', life: 0.18, add: 0.7, alpha: 0.7 }) }).then(() => mark(b, 'arrow', k)), 0.1); }
-    if (kind === 'gun') { sfx('throw', 'bullet'); light(m.x, m.y, 260, 'fire', 0.12, 0.4); glow(m.x, m.y, 74, 'bullet', 0.08); for (const [s, w, h] of [[0, 120, 20], [0.36, 72, 11], [-0.36, 72, 11]]) { const q = u(40 + w * 0.4); add(K.streak, m.x + (q.x - m.x) * Math.cos(s) - (q.y - m.y) * Math.sin(s), m.y + (q.x - m.x) * Math.sin(s) + (q.y - m.y) * Math.cos(s), { w, h, rot: d + s, pal: 'fire', life: 0.12, add: 0.9, layer: 3 }); } sparks(m.x, m.y, 20, 'bullet', { angle: d, spread: 0.7, speed: 900 }); smoke(m.x, m.y, 34, { alpha: 0.5 }); camera(b, 0.9); return safe(after(0.04, () => mark(b, 'bullet', k * 1.1)), 0.05); }
+    if (kind === 'bow') { sfx('throw', 'arrow'); glow(m.x, m.y, 70, 'gold', 0.12); times(7, () => { const s = rnd(-0.5, 0.5); add(K.streak, m.x, m.y, { w: rnd(40, 80), h: 3, rot: d + s, pal: 'gold', vx: Math.cos(d + s) * 520, vy: Math.sin(d + s) * 520, life: 0.16, add: 0.7 }); }); return safe(toss(MV.arrow, u(-14), b, 0.08, 104, { stick: 0.34, step: 22, tail: (x, y, r) => add(K.streak, x, y, { w: 46, h: 8, rot: r, pal: 'gold', life: 0.18, add: 0.7, alpha: 0.7 }) }).then(() => impact(b, 'arrow', k)), 0.1); }
+    if (kind === 'gun') { sfx('throw', 'bullet'); light(m.x, m.y, 260, 'fire', 0.12, 0.4); glow(m.x, m.y, 74, 'bullet', 0.08); for (const [s, w, h] of [[0, 120, 20], [0.36, 72, 11], [-0.36, 72, 11]]) { const q = u(40 + w * 0.4); add(K.streak, m.x + (q.x - m.x) * Math.cos(s) - (q.y - m.y) * Math.sin(s), m.y + (q.x - m.x) * Math.sin(s) + (q.y - m.y) * Math.cos(s), { w, h, rot: d + s, pal: 'fire', life: 0.12, add: 0.9, layer: 3 }); } sparks(m.x, m.y, 20, 'bullet', { angle: d, spread: 0.7, speed: 900 }); smoke(m.x, m.y, 34, { alpha: 0.5 }); camera(b, 0.9); return safe(after(0.04, () => impact(b, 'bullet', k * 1.1)), 0.05); }
+    if (kind === 'blade') { sfx('throw', 'physical'); return safe(after(0.03, () => { sparks(b.x, b.y, 12, 'physical', { angle: d, spread: 1.2, speed: 520 }); impact(b, pal, k * 0.8); }), 0.04); }
     // a circle opens in its hand and bursts
-    sfx('throw', pal); glow(m.x, m.y, 120, pal, 0.16); ring(m.x, m.y, 120, pal, 0.3); ring(m.x, m.y, 190, pal, 0.36, { delay: 0.05 }); rays(m.x, m.y, 12, 34, 150, 1, pal, 0.24); camera(b, 0.7); return safe(after(0.05, () => mark(b, pal, k)), 0.06);
+    sfx('throw', pal); glow(m.x, m.y, 120, pal, 0.16); ring(m.x, m.y, 120, pal, 0.3); ring(m.x, m.y, 190, pal, 0.36, { delay: 0.05 }); rays(m.x, m.y, 12, 34, 150, 1, pal, 0.24); camera(b, 0.7); return safe(after(0.05, () => impact(b, pal, k)), 0.06);
   }
-  return { pointBlank, loosen: (v) => { loose = v; }, play: (kind, from, pts, o) => (T[kind] ? T[kind](from, pts, o) : null), melee, kinds: Object.keys(T), meleeKinds: ['cut', ...Object.keys(M)] };
+  return { pointBlank, play: (kind, from, pts, o) => (T[kind] ? T[kind](from, pts, o) : null), melee, kinds: Object.keys(T), meleeKinds: ['cut', ...Object.keys(M)] };
 }
