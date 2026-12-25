@@ -22,6 +22,8 @@ import { mountDrawFx } from './stage/drawFx.js';
 import { mountCast } from './stage/cast.js';
 import { mountDuel } from './stage/duel.js';
 import { BLOOD_DRIP } from './stage/bloodDrip.js';
+import { windUp } from './stage/wind.js';
+import { mountSpectacle } from './stage/spectacle.js';
 import { mountTrap } from './stage/trap.js';
 import { mountImpact } from './stage/impact.js';
 import { mountFinish } from './stage/finish.js';
@@ -163,11 +165,13 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- card / minion inner ----------
   const cardInner = CM.cardInner;
-  // Windfury: a ring of wind turning around the frame
-  const WIND = (cls = '') => `<div class="m-wind${cls}" title="${U('Windfury', 'ตีเบิ้ล')}"><i></i></div>`;
+  // Windfury: streams of wind over the portrait and its frame, drawn by stage/wind.js
+  const WIND = (cls = '') => `<canvas class="m-wind${cls}"></canvas>`;
   // one clock for all wind, smoke and ribbons: a re-rendered minion goes on from the same angle instead of starting over
-  const windPhase = (el) => { for (const w of el.querySelectorAll('.m-wind,.m-stealth,.m-elusive,.m-silence,.zzz')) if (!w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000).toFixed(2)}s`); };
+  const windPhase = (el) => { windUp(); for (const w of el.querySelectorAll('.m-stealth,.m-elusive,.m-silence,.zzz')) if (!w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000 + ((+el.dataset.uid || 0) % 7) * 2.9).toFixed(2)}s`); }; // each minion at a time of its own
+  const oldFace = new Map(); // uid -> the numbers it still shows although the engine has changed them (Satella)
   function minionInner(g, m) {
+    if (oldFace.has(m.uid)) m = { ...m, ...oldFace.get(m.uid) };
     const d = cards[m.id];
     if (m.isLocation) {
       const tag = m.cooldown > 0 ? `<div class="loc-tag cd">${U('CD', 'คูลดาวน์')} ${m.cooldown}</div>` : m.side === 0 ? `<div class="loc-tag open">&#127963; ${U('USE', 'ใช้')}</div>` : ''; // the enemy's is not yours to use
@@ -505,7 +509,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- FX playback ----------
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
-  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr, sh: !!mi.shield }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr, sh: !!mi.shield, atk: mi.atk, hp: mi.hp, maxHp: mi.maxHp }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
   // floating combat text: texts on the same unit within ~0.7s stack upward (28px each) so '-4' and 'WEAK!' never collide;
   // duration follows the 1x / 2x speed
   const floatStack = new Map();
@@ -553,12 +557,23 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const T = 520 / V.SPEED, an = aEl.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.38, easing: 'linear' }, { transform: `translate3d(${ux * 6}px,${uy * 6 - 6}px,0) scale(1.13) rotate(${tilt}deg)`, offset: 0.46, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate3d(${-ux * 20}px,${-uy * 20 - 4}px,0) scale(1.09) rotate(${-tilt * 1.6}deg)`, offset: 0.6, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T });
     an.finished.catch(() => {}).then(() => { aEl.style.zIndex = ''; raiseRow(aEl, false); }); await sleep(T * 0.46);
   }
-  async function lungeBack(aEl, lg) {
+  // the attacker rebounds from its blow and hangs in the air halfway: room for the answer. lungeBack then starts from there
+  function standOff(aEl, lg) {
+    if (!aEl || !lg) return; const to = { dx: lg.dx * 0.3, dy: lg.dy * 0.3 }, s = LUNGE_END_SCALE, an = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${s})`, easing: 'cubic-bezier(.1,.7,.3,1)' }, { transform: `translate3d(${to.dx}px,${to.dy - 5}px,0) scale(${s})` }], { duration: 170 / V.SPEED, fill: 'forwards' });
+    lg.an.cancel(); Object.assign(lg, { an, dx: to.dx, dy: to.dy - 5 });
+  }
+  // a shooter that was struck: it staggers, levels its weapon at the one before it, and the shot kicks. Resolves at the moment of the shot
+  async function snapShot(el, at) {
+    if (!el || !el.animate) return; const a = centerOf(el), l = Math.hypot(at.x - a.x, at.y - a.y) || 1, x = (at.x - a.x) / l, y = (at.y - a.y) / l, r = (at.x < a.x ? 1 : -1) * 6, T = 520 / V.SPEED;
+    el.animate([{ transform: 'none', easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: `translate(${-x * 24}px,${-y * 24}px) rotate(${r}deg) scale(.95)`, offset: 0.26, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.46 }, { transform: `translate(${-x * 10}px,${-y * 10}px) rotate(${-r * 0.6}deg) scale(1.1)`, offset: 0.52, easing: 'cubic-bezier(0,.8,.3,1)' }, { transform: `translate(${-x * 30}px,${-y * 30}px) rotate(${r * 0.8}deg) scale(1.04)`, offset: 0.66, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none' }], { duration: T }); await sleep(T * 0.52);
+  }
+  async function lungeBack(aEl, lg, thrown = false) { // thrown: it does not go, it is flung back
     if (!aEl) return;
     try {
       if (!lg) return;
       // starts exactly where lunge() ended (same translate + scale), so the return has no pop
-      const back = aEl.animate([{ transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { fill: 'backwards', duration: 230 / V.SPEED, easing: 'cubic-bezier(.3,.1,.3,1)' });
+      const r = lg.dx > 0 ? -1 : 1, start = { transform: `translate3d(${lg.dx}px,${lg.dy}px,0) scale(${LUNGE_END_SCALE})` }, end = { transform: 'translate3d(0,0,0) scale(1)' };
+      const back = aEl.animate(thrown ? [{ ...start, filter: 'brightness(2.2)', easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `translate3d(${-lg.dx * 0.32}px,${-lg.dy * 0.32}px,0) rotate(${r * 15}deg) scale(1.05)`, filter: 'none', offset: 0.55, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: `translate3d(0,0,0) rotate(${-r * 4}deg) scale(1)`, offset: 0.8 }, end] : [start, end], { fill: 'backwards', duration: (thrown ? 400 : 230) / V.SPEED, easing: thrown ? 'linear' : 'cubic-bezier(.3,.1,.3,1)' });
       lg.an.cancel(); await back.finished.catch(() => {});
     } finally { aEl.style.zIndex = ''; raiseRow(aEl, false); } // reset even if the node was re-rendered or the animation interrupted
   }
@@ -682,14 +697,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
-    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
+    floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, snapShot, standOff, takeAim, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
-  Object.assign(X, { calm }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
+  Object.assign(X, { calm, oldFace }); Object.assign(X, mountImpact(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); Object.assign(X, mountSpectacle(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);

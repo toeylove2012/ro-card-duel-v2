@@ -2292,17 +2292,20 @@ button{font-family:inherit;cursor:pointer}
 .taunt-plate{left:-19px;top:-23px;width:154px;height:180px;background-image:var(--art-taunt);z-index:0;filter:drop-shadow(0 6px 6px #000a)}
 .m-shield{left:-19px;top:-22px;width:154px;height:178px;background-image:var(--art-shield);z-index:4;animation:ringBreath 2.2s ease-in-out infinite}
 .m-shield::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#fff3a800 45%,#ffe06a66 100%)}
-.m-reborn{left:-27px;top:-22px;width:170px;height:178px;background-image:var(--art-reborn);z-index:3;animation:ringBreath 2.8s ease-in-out infinite}
+.m-reborn{left:-25px;top:-30px;width:166px;height:194px;background-image:var(--art-reborn);z-index:3;animation:ringBreath 2.8s ease-in-out infinite} /* a thick rim of light, veins of it run into the portrait */
 .m-frozen{left:-19px;top:-22px;width:154px;height:178px;background-image:var(--art-ice);z-index:5}
 .m-silence{left:-19px;top:-22px;width:154px;height:178px;background-image:var(--art-silence);z-index:6}
 @keyframes ringBreath{0%,100%{opacity:.86}50%{opacity:1}}
 /* wind, smoke and mist turn: the ring is squeezed to a circle, spun, and stretched back by its box */
-.m-wind,.m-stealth,.m-elusive{position:absolute;left:58px;top:67px;width:0;height:0;transform:scaleY(1.3);pointer-events:none;z-index:3}
-.m-wind>i,:is(.m-stealth,.m-elusive)::before{content:"";position:absolute;left:-76px;top:-66px;width:152px;height:132px;background:center/100% 100% no-repeat;animation:mistTurn 3.4s linear infinite;animation-delay:var(--wt,0s);transform-origin:50% 50%}
-.m-wind>i{background-image:var(--art-windfury)}.m-stealth::before{background-image:var(--art-smoke);animation-duration:22s}.m-elusive::before{background-image:var(--art-mist);animation-duration:16s}
-.m-stealth{z-index:4}.m-wind.hero-wind{left:76px;top:77px;transform:scale(1.36,1.42);z-index:1}
-:is(.m-shield,.m-reborn,.m-wind,.m-stealth,.m-elusive).calm{opacity:.5}.m-reborn.calm,.m-wind.calm>i,:is(.m-stealth,.m-elusive).calm::before{animation:none}
-@media (prefers-reduced-motion:reduce){.m-shield,.m-reborn,.m-wind>i,:is(.m-stealth,.m-elusive)::before,.minion.is-location.loc-ready::after{animation:none}}
+.m-stealth,.m-elusive{position:absolute;left:58px;top:67px;width:0;height:0;transform:scaleY(1.3);pointer-events:none;z-index:3}
+:is(.m-stealth,.m-elusive)::before{content:"";position:absolute;left:-76px;top:-66px;width:152px;height:132px;background:center/100% 100% no-repeat;animation:mistTurn 3.4s linear infinite;animation-delay:var(--wt,0s);transform-origin:50% 50%}
+.m-stealth::before{background-image:var(--art-smoke);animation-duration:22s}.m-elusive::before{background-image:var(--art-mist);animation-duration:16s}
+.m-stealth{z-index:4}
+/* Windfury: a canvas over the portrait and its frame, drawn by stage/wind.js */
+.m-wind{position:absolute;left:-16px;top:-22px;width:148px;height:178px;pointer-events:none;z-index:3}
+.m-wind.hero-wind{left:-17px;top:-19px;width:186px;height:192px;z-index:1}
+:is(.m-shield,.m-reborn,.m-stealth,.m-elusive).calm{opacity:.5}.m-wind.calm{opacity:.75}.m-reborn.calm,:is(.m-stealth,.m-elusive).calm::before{animation:none}
+@media (prefers-reduced-motion:reduce){.m-shield,.m-reborn,:is(.m-stealth,.m-elusive)::before,.minion.is-location.loc-ready::after{animation:none}}
 /* painted and ready, for states the rules do not have yet (burning, poisoned); Bleed itself shows as blood below the Health drop (.m-bleed) */
 .m-ring{position:absolute;left:-19px;top:-22px;width:154px;height:178px;background:center/100% 100% no-repeat;pointer-events:none;z-index:4}.m-ring.bleed{background-image:var(--art-bleed)}.m-ring.burn{background-image:var(--art-burn)}.m-ring.poison{background-image:var(--art-poison)}
 /* charms: painted, 128 x 128 */

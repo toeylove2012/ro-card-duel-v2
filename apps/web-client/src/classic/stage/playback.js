@@ -13,7 +13,7 @@ import { FILM_OF, filmHero, filmFits } from './film.js';
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountPlayback(X) {
   const { E, cards, heroes, asset, sfx, $, HIDDEN_SECRET, S, VFX, animBurn, animDefeat, animDrawFoe, animDrawMine, animFatigue, animShuffle, banner,
-    cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, takeAim, impactFrame, recoil, cutIn,
+    cardArtImg, cardInner, cardTextOf, centerOf, clearCorpses, corpses, elOfRef, flashRef, floatText, heroPt, killCorpse, lunge, lungeBack, takeAim, snapShot, standOff, impactFrame, recoil, cutIn,
     minionInner, pace, pendingSummons, portraitOf, ptOfRef, pushHistory, refKey, refLabel, reflow, releaseHold, renderEnv, renderHistory, sameRef,
     canFilm, playFilm, showReveal, shown, sleep, stage, stagePt, tgtOf, triggerShake, V } = X;
 
@@ -25,8 +25,9 @@ export function mountPlayback(X) {
   // every hand render until their own draw animation lands them, so nothing appears in hand before it is drawn
   async function playEvents(g, evs, snap, refresh = () => {}) {
     S.animating = true; S.queueEvents(evs);
+    if (snap && evs.some((e) => e.type === 'play' && e.id === 'rz_satella')) for (const p of g.players) for (const m of p.board) if (!m.isLocation && snap[m.uid] && snap[m.uid].hp !== undefined) X.oldFace.set(m.uid, { atk: snap[m.uid].atk, hp: snap[m.uid].hp, maxHp: snap[m.uid].maxHp }); // their numbers change inside her black hole
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.settleRows(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.rushEnd(true); X.oldFace.clear(); X.settleRows(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other
@@ -66,7 +67,7 @@ export function mountPlayback(X) {
       for (let j = i + 1; j < k; j++) if (evs[j].type === 'dmg' && evs[j].dr === own) { dmgs.push(evs[j]); hitLast = j; }
       if (!dmgs.length) { hitMode = 'single'; aoeSides = null; return false; }
       const uniq = new Set(dmgs.map((x) => refKey(x.ref)));
-      hitMode = dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
+      hitMode = card && card.id === 'sl_mutilate' ? 'barrage' : dmgs.length >= 2 && uniq.size === dmgs.length ? 'aoe' : dmgs.length >= 3 ? 'barrage' : 'single';
       aoeSides = hitMode === 'aoe' ? [...new Set(dmgs.map((x) => x.ref.side))] : null;
       castStyle = style; hitSrc = src; shots = 0; strike = H.strikeOf(card); V.strikeKind = strike && strike[1]; return true;
     }
@@ -80,7 +81,7 @@ export function mountPlayback(X) {
     const clang = (p, pal) => { VFX.parryHit && VFX.parryHit(p, pal); if (sfx.cue) sfx.cue('cut_parry', { gap: 0.1 }, ['armor_hit']); impactFrame(p, 85); VFX.hitstop && VFX.hitstop(110, 0.06); };
     function guardFx(gd, el, p, from) { // Dodge: a step aside and back, the blow cuts the air; Parry: steel on steel
       const ref = { kind: 'minion', uid: gd.uid, side: gd.side }, away = from && from.x > p.x ? -1 : 1, at = { x: p.x, y: p.y - 84 };
-      if (gd.type === 'parry') { clang(p, 'gold'); VFX.camera && VFX.camera(p, 1.4); floatText(ref, U('PARRY!', 'ปัดสวน!'), 'info tag', at); return; }
+      if (gd.type === 'parry') { const s = away; if (el) el.animate([{ transform: `rotate(${s * 13}deg) scale(1.02)`, easing: 'cubic-bezier(.1,.9,.3,1)' }, { transform: `translate(${-s * 9}px,${gd.side ? 9 : -9}px) rotate(${-s * 15}deg) scale(1.14)`, offset: 0.3 }, { transform: `translate(${-s * 6}px,${gd.side ? 6 : -6}px) rotate(${-s * 10}deg) scale(1.1)`, offset: 0.6, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: 'none' }], { duration: 520 / V.SPEED }); clang(p, 'gold'); VFX.camera && VFX.camera(p, 1.4); floatText(ref, U('PARRY!', 'ปัดสวน!'), 'info tag', at); return; }
       if (sfx.cue) sfx.cue('swish', { rate: 1.15, gap: 0.1 }); floatText(ref, U('DODGE!', 'หลบ!'), 'info tag', at);
       if (el) el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${away * 74}px) rotate(${away * 9}deg) scale(.96)`, opacity: 0.55, offset: 0.28, easing: 'ease-out' }, { transform: `translateX(${away * 74}px) rotate(${away * 9}deg) scale(.96)`, opacity: 0.8, offset: 0.62 }, { transform: 'none', opacity: 1 }], { duration: 560 / V.SPEED, easing: 'cubic-bezier(.1,.9,.3,1)' });
     }
@@ -91,7 +92,12 @@ export function mountPlayback(X) {
     let going = null; // it is on its way home: nobody falls apart before it has arrived
     let answer = null; // someone shot a minion and stays far away: who will answer it, once, before its damage shows
     async function hitBack(amt) { // a shooter shoots back; everyone else runs over, strikes and goes home, so that the damage has a reason
-      const { id, uid, side, ref } = answer, el = elOfRef({ kind: 'minion', side, uid }), foe = ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : elOfRef(ref), at = ptOfRef(ref) || answer.at; answer = null; if (!el || !foe) return; const home = centerOf(el), shot = H.aimOf(id), k = Math.max(0.8, sizeOf(amt)), sty = cards[id] ? H.vfxStyleOf(cards[id]) : 'physical'; (S.fxStats || (S.fxStats = { aoe: 0, proj: 0 })).back = (S.fxStats.back || 0) + 1;
+      const { id, uid, side, ref, near } = answer, el = elOfRef({ kind: 'minion', side, uid }), foe = ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : elOfRef(ref), at = ptOfRef(ref) || answer.at; answer = null; if (!el || !foe) { if (near) going = lungeBack(near.el, near.lg); return; } const home = centerOf(el), shot = H.aimOf(id), k = Math.max(0.8, sizeOf(amt)), sty = cards[id] ? H.vfxStyleOf(cards[id]) : 'physical'; (S.fxStats || (S.fxStats = { aoe: 0, proj: 0 })).back = (S.fxStats.back || 0) + 1;
+      if (near) { // it was struck by someone standing before it: it staggers and shoots at arm's length, and that one is flung home. Thrown steel is thrown after it instead
+        S.fxStats.near = (S.fxStats.near || 0) + 1; const kind = shot[0] === 'arrow' ? 'bow' : shot[0] === 'bullet' ? 'gun' : /Kunai|shuriken|Knife/.test(shot[1] || '') ? 'throw' : 'magic', c = centerOf(near.el), lx = near.lg.dx, ly = near.lg.dy; standOff(near.el, near.lg); const there = { x: c.x - lx + near.lg.dx, y: c.y - ly + near.lg.dy }; await snapShot(el, there);
+        if (kind === 'throw') { going = lungeBack(near.el, near.lg); await VFX.castProjectile(home, near.at, shot[0], k, shot); return; }
+        await (gpu() && VFX.pointBlank ? VFX.pointBlank(kind, home, there, k, shot[2] || shot[0]) : VFX.castProjectile(home, there, shot[0], k)); going = lungeBack(near.el, near.lg, true); await pace(150); return;
+      }
       if (shot) { takeAim(el, at); await pace(200); await VFX.castProjectile(home, at, shot[0], k, shot[1] ? shot : null); if (!gpu()) VFX.hitSpark(at, shot[0]); return; }
       const way = meleeOf(id), lg = await lunge(el, foe, Math.min(3, amt), false, way), cut = !way || way === 'cut';
       if (cut || !gpu()) VFX.addSlash(at.x, at.y, sty, null, false, k); else if (!(VFX.melee && VFX.melee(way, at, home, k, sty))) VFX.blunt(at, k, sty); if (!gpu()) sfx.hit();
@@ -113,7 +119,7 @@ export function mountPlayback(X) {
       }
       if (form && STOP_ACT.includes(e.type)) { form.drop(); form = null; }
       if (going && (e.type === 'die' || STOP_ACT.includes(e.type))) { await going; going = null; }
-      if (answer) { if (STOP_ACT.includes(e.type) || e.type === 'thorns' || e.type === 'die') answer = null; else if (e.dr === undefined && ((e.type === 'dmg' && sameRef(e.ref, answer.ref)) || ((e.type === 'pop' || e.type === 'block') && e.uid === answer.ref.uid))) await hitBack(e.amt || e.by || 2); }
+      if (answer) { if (STOP_ACT.includes(e.type) || e.type === 'thorns' || e.type === 'die') { if (answer.near) going = lungeBack(answer.near.el, answer.near.lg); answer = null; } else if (e.dr === undefined && ((e.type === 'dmg' && sameRef(e.ref, answer.ref)) || ((e.type === 'pop' || e.type === 'block') && e.uid === answer.ref.uid))) await hitBack(e.amt || e.by || 2); }
       if (e.type === 'play') {
         // an enemy Secret arrives with no id (hidden in the event stream too): show it as '?' until it triggers
         const hidden = !!e.hidden || !!(cards[e.id] && cards[e.id].isSecret && e.side === 1);
@@ -136,7 +142,7 @@ export function mountPlayback(X) {
           if (filmed) {
             const has = classifyHits(i, castStyle || style, () => heroPt(e.side), STOP_ACT, d), foe = 1 - e.side, hits = has ? evs.slice(i + 1, hitLast + 1).filter((x) => x.type === 'dmg').map((x) => x.ref) : [], lane = stage.getBoundingClientRect();
             const show = playFilm({ film: FILM_OF[e.id], match: g, lethal: hits.some((r) => r.kind === 'hero' && g.players[r.side].hp <= 0), card: { ...d, id: e.id }, hero: portraitOf(filmHero(FILM_OF[e.id])), from: { kind: 'hero', side: e.side }, targets: hits.map((ref) => ({ ref })), at: { x: lane.left + lane.width / 2, y: lane.top + lane.height * (foe ? 0.36 : 0.56) }, title: d.name, sub: cardTextOf(d).replace(/<[^>]+>/g, '') });
-            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst) { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
+            if (show) { const spread = hits.length > new Set(hits.map(refKey)).size; if (!spread) { aoeSides = null; if (has) hitMode = 'aoe'; } await show.impact; if (show.burst && e.id !== 'th_sonic_b') { VFX.ultBurst(show.burst, spread ? [] : hits.map(ptOfRef)); } X.syncDomain(g); continue; } /* bolts at random (Tetra Vortex): the film opens, then each one falls */ // the film was the wave: everyone is hit at once
           }
           const mine = evs.slice(i + 1, groupEnd(i)), hits = mine.some((x) => x.type === 'dmg' && x.dr === undefined), formed = !DOMAINS[d.id] && (hits || !!e.target || X.castTimed(d.id)); form = null; // a spell that only draws or gives has nothing to throw
           V.casts = V.casts && V.casts.turn === g.turn && V.casts.side === e.side ? { ...V.casts, n: V.casts.n + 1 } : { turn: g.turn, side: e.side, n: 1 }; const brisk = V.casts.n >= 3 ? 0.6 : 1; // from the third spell of a turn on everybody knows how it goes
@@ -204,11 +210,14 @@ export function mountPlayback(X) {
         act((wId && cards[wId]) || null, true, aim && aim[0]); sfx.voice && sfx.voice(aId || g.players[e.from.side].heroId, 'attack');
         if (aim) {
           if (blow && blow === fatal) X.openFinish(fatal.ref.side);
-          const at = centerOf(aEl), to = centerOf(tEl); await takeAim(aEl, to); await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null);
+          const at = centerOf(aEl), to = centerOf(tEl); const thrownBack = !!(guard && guard.type === 'parry'); await takeAim(aEl, to); if (thrownBack && VFX.loosen) VFX.loosen(true); try { await VFX.castProjectile(at, to, aim[0], Math.max(0.82, sizeOf(pow)), aim[1] ? aim : null); } finally { if (VFX.loosen) VFX.loosen(false); }
           if (guard) guardFx(guard, tEl, to, at); else if (!gpu()) VFX.hitSpark(to, aim[0]); if (pow >= 6) { impactFrame(to, 85, false); VFX.camera && VFX.camera(to, 0.8); }
-          castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0], el: aim[0], shot: aim }; if (e.to.kind === 'minion' && !(guard && guard.type === 'parry')) answer = { uid: e.to.uid, side: e.to.side, id: (snap[e.to.uid] || {}).id || ((E.findMinion(g, e.to.uid) || {}).m || {}).id, ref: e.from, at }; continue;
+          castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: false, style: aim[0] === 'arcane' ? 'physical' : aim[0], el: aim[0], shot: aim, back: thrownBack ? to : null }; if (e.to.kind === 'minion' && !(guard && guard.type === 'parry')) answer = { uid: e.to.uid, side: e.to.side, id: (snap[e.to.uid] || {}).id || ((E.findMinion(g, e.to.uid) || {}).m || {}).id, ref: e.from, at }; continue;
         }
         if (blow && blow === fatal) X.openFinish(fatal.ref.side);
+        if (aId === 'jjk_miwa' && blow && blow.hp <= 0 && !guard && e.to.kind === 'minion' && evs.slice(i + 1, groupEnd(i)).some((x) => x.type === 'die' && x.uid === e.to.uid)) { // her blow kills: it is fought in the air
+          const at = centerOf(aEl), sky = await X.skyCut(e.from, e.to); if (sky) { S.fxStats = { ...(S.fxStats || { aoe: 0, proj: 0 }), sky: ((S.fxStats || {}).sky || 0) + 1 }; going = sky.home; castStyle = null; hitSrc = null; swing = { ref: e.from, at, edge: true, style: 'physical', way: 'cut' }; continue; }
+        }
         const way = meleeOf(wId), home = aEl ? centerOf(aEl) : null, lg = await lunge(aEl, tEl, pow, !!(blow && e.to.kind === 'hero' && blow.hp !== undefined && blow.hp <= 0), way);
         const tp = tEl ? centerOf(tEl) : null;
         const aSt = aId && cards[aId] ? H.vfxStyleOf(cards[aId]) : 'physical';
@@ -217,7 +226,10 @@ export function mountPlayback(X) {
         else if (tp) { if (gpu() && VFX.slBlow && VFX.slBlow(wId, tp, home, sizeOf(pow))) { /* a picture of its own (fx/sl.js) */ } else if (edge || !gpu()) VFX.addSlash(tp.x, tp.y, aSt, null, false, sizeOf(pow)); else if (!(way && VFX.melee && VFX.melee(way, tp, home, sizeOf(pow), aSt))) VFX.blunt(tp, sizeOf(pow), aSt); if (pow >= 6) { impactFrame(tp, 85, edge); VFX.camera && VFX.camera(tp, 0.8); } }
         if (!gpu()) sfx.hit();
         if (lg) await pace(pow >= 6 ? 105 : 65); // hit-stop: hold the frame of impact so the blow has weight
-        lungeBack(aEl, lg); castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
+        const mine = e.to.kind === 'minion' && !(guard && guard.type === 'parry') ? evs.slice(i + 1, groupEnd(i)).find((x) => x.type === 'thorns' || (x.dr === undefined && ((x.type === 'dmg' && sameRef(x.ref, e.from)) || (['pop', 'block'].includes(x.type) && x.uid === e.from.uid)))) : null, foeId = mine && mine.type !== 'thorns' && lg ? (snap[e.to.uid] || {}).id || ((E.findMinion(g, e.to.uid) || {}).m || {}).id : null;
+        if (foeId && H.aimOf(foeId)) answer = { uid: e.to.uid, side: e.to.side, id: foeId, ref: e.from, at: home, near: { el: aEl, lg, at: home } }; // a shooter: it answers before the attacker goes home
+        else lungeBack(aEl, lg, !!(guard && guard.type === 'parry'));
+        castStyle = null; hitSrc = null; swing = { ref: e.from, at: home, edge, style: aSt === 'arcane' ? 'physical' : aSt, way };
       } else if (e.type === 'dmg') {
         // the attacker is still over its target: its own damage shows at its slot
         const tp = swing && swing.at && sameRef(e.ref, swing.ref) ? swing.at : ptOfRef(e.ref), spellHit = !!(castStyle && hitSrc && i <= hitLast), from = spellHit ? hitSrc() : null;
@@ -228,8 +240,12 @@ export function mountPlayback(X) {
           const el = $(`.minion[data-uid="${windup}"]`); windup = null;
           if (el && from) { const t = tp || from, l = Math.hypot(t.x - from.x, t.y - from.y) || 1, ux = ((t.x - from.x) / l) * 20, uy = ((t.y - from.y) / l) * 20; el.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${-ux * 0.6}px,${-uy * 0.6}px) scale(.93)`, filter: 'brightness(1.25)', offset: 0.42, easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translate(${ux}px,${uy}px) scale(1.13)`, filter: 'brightness(1.6)', offset: 0.58 }, { transform: 'none', filter: 'none' }], { duration: 620 / V.SPEED, easing: 'ease-out' }); if (gpu()) await VFX.arrivalCharge(from, castStyle); }
         }
+        const rushed = !!(spellHit && tp && strike && strike[1] === 'slMutilate' && X.canRush()); if (rushed) { if (form) { form.drop(); form = null; } S.fxStats.rush = (S.fxStats.rush || 0) + 1; await X.rushHit(castSide, tp); }
+        if (spellHit && tp && strike && strike[1] === 'roSonicRush' && gpu()) { // the eight cuts fall on the table, also after its film; the number waits for the last one
+          if (form && !form.gone) await form.launch(tp, 1); form = null; if (hitMode === 'aoe') await pace(430); /* the last pieces of the film fall out of the way */ X.rattle(e.ref); await VFX.castProjectile(from, tp, castStyle, Math.max(0.9, sizeOf(e.amt)), strike); hitMode = 'aoe'; aoeSides = null; S.fxStats.sonic = (S.fxStats.sonic || 0) + 1;
+        }
         if (spellHit && form && !form.own && !form.gone && (hitMode !== 'aoe' || aoeSides)) { const row = hitMode === 'aoe' ? $('#board-' + e.ref.side) : null; await form.launch((row && centerOf(row)) || tp || from); } // it draws back and bursts, then the strike below
-        if (spellHit && hitMode === 'aoe') { if (aoeSides) { late = !!form; const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
+        if (rushed) { /* the dash was the blow */ } else if (spellHit && hitMode === 'aoe') { if (aoeSides) { late = !!form; const sides = aoeSides; aoeSides = null; const pts = (sd) => evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr && x.ref.side === sd).map((x) => ptOfRef(x.ref)).concat(extraPt || []).filter(Boolean); await Promise.all(sides.map((sd) => VFX.castAoE(sd, castStyle, e.amt >= 5 ? 1 : e.amt >= 3 ? 0.5 : 0.25, pts(sd), from, strike))); extraPt = null; if (strike && H.BIG_HIT.has(strike[1])) { const q = tp || from; impactFrame(q, 120, strike[1] === 'worldSlash'); VFX.hitstop && VFX.hitstop(75, 0.08); VFX.camera && VFX.camera({ x: 800, y: q.y }, 2.2); triggerShake(16); } } if (tp && !gpu()) VFX.hitSpark(tp, castStyle); }
         else if (spellHit && hitMode === 'barrage' && tp) { if (form && form.own && !form.gone) await form.launch(tp, 1, evs.slice(i, hitLast + 1).filter((x) => x.type === 'dmg' && x.dr === e.dr).map((x) => ptOfRef(x.ref))); if (form && form.shot) await form.shot(shots++, tp); else { const shot = VFX.castProjectile(from, tp, castStyle, 0.62, strike), first = shots++ === 0; if (gpu()) await Promise.race([shot, pace(first ? 430 : 125)]); /* the first one may gather itself (a drawn bow, a circle): its number waits for contact */ else { await pace(140); VFX.hitSpark(tp, castStyle); } } }
         else if (spellHit && tp && form && form.own && !form.gone) { await form.launch(tp, Math.max(0.9, sizeOf(e.amt))); late = true; }
         else if (spellHit && tp) { late = !!form; await VFX.castProjectile(from, tp, castStyle, Math.max(0.82, sizeOf(e.amt)), strike); if (strike && strike[1] === 'roAsura' && e.amt >= 6) { impactFrame(tp, 110); VFX.hitstop && VFX.hitstop(75, 0.08); } if (!gpu()) VFX.hitSpark(tp, castStyle); }
@@ -253,6 +269,7 @@ export function mountPlayback(X) {
         if (cur) { cur.dmg = (cur.dmg || 0) + e.amt; if (cur.tgt && sameRef(cur.tgt.ref, e.ref)) cur.tgtDmg = (cur.tgtDmg || 0) + e.amt; renderHistory(); }
         shown(e); refresh();
         if (e.hp !== undefined && corpses.has(e.ref.uid)) { const b = corpses.get(e.ref.uid).querySelector('.badge.hp'); if (b) b.outerHTML = H.badge('hp', Math.max(0, e.hp), 'damaged'); }
+        if (rushed) { if (i === hitLast) await X.rushEnd(); else await pace(80); }
         if (swing && e.dr === undefined && evs[i + 1] && (['dmg', 'poison'].includes(evs[i + 1].type) || (answer && ['pop', 'block'].includes(evs[i + 1].type) && evs[i + 1].uid === answer.ref.uid)) && evs[i + 1].dr === undefined) continue;
         // an AoE lands together (tiny stagger) and a barrage keeps its missile cadence; both breathe once after the last hit
         await pace(spellHit && hitMode !== 'single' && i !== hitLast ? (hitMode === 'aoe' ? 45 : 0) : 380);
@@ -267,6 +284,9 @@ export function mountPlayback(X) {
         await animBurn(e.side, e.id);
       } else if (e.type === 'fatigue') {
         await animFatigue(e.side, e.dmg);
+      } else if (e.type === 'freeze' && X.oldFace.size && castCard && castCard.id === 'rz_satella') { // everyone else goes through the black hole and comes back as 1/1 in ice
+        const uids = [...X.oldFace.keys()], els = uids.map((u) => $(`.board .minion[data-uid="${u}"]`)).filter(Boolean), change = () => { X.oldFace.clear(); for (const u of uids) X.pendingFreeze.delete(u); refresh(); };
+        if (await X.blackHole(els, { inside: change })) { S.fxStats = { ...(S.fxStats || { aoe: 0, proj: 0 }), hole: ((S.fxStats || {}).hole || 0) + 1 }; while (evs[i + 1] && evs[i + 1].type === 'freeze') i++; await pace(260); } else { X.oldFace.clear(); i--; }
       } else if (e.type === 'freeze') {
         const p = ptOfRef(e.ref); if (e.ref.kind === 'minion') X.pendingFreeze.delete(e.ref.uid); refresh(); if (p) VFX.freezeBurst(p); if (!gpu() && sfx.freeze) sfx.freeze(); await pace(evs[i + 1] && evs[i + 1].type === 'freeze' ? 40 : 180);
       } else if (e.type === 'silence') {
@@ -341,7 +361,10 @@ export function mountPlayback(X) {
       } else if (e.type === 'pop') {
         const ref = { kind: 'minion', uid: e.uid, side: 0 }; flashRef(ref); { const p = ptOfRef(ref); if (p) { VFX.shieldBreak(p); X.crackFrame(p, 'gold'); } } floatText(ref, U('SHIELD!', 'โล่แตก!'), 'info'); refresh(); await pace(200);
       } else if (e.type === 'dodge' || e.type === 'parry') { // shown at the moment of contact (guardFx, in 'attack')
-        refresh(); await pace(e.type === 'parry' ? 300 : 340);
+        refresh();
+        if (e.type === 'parry' && swing && swing.back) { // the shot goes back to the one who fired it; what falls from the sky or grows from the ground comes back as a plain bolt of its colour
+          const s = swing.shot, b = swing.back; S.fxStats = { ...(S.fxStats || { aoe: 0, proj: 0 }), returned: ((S.fxStats || {}).returned || 0) + 1 }; await pace(170); await VFX.castProjectile(b, swing.at, s[0], 1, /mvArrow|mvKunai|mvFeather|mvVenomKnife|shuriken|beam|slash/.test(s[1] || '') ? s : null); if (!gpu()) VFX.hitSpark(swing.at, s[0]); }
+        else await pace(e.type === 'parry' ? 300 : 340);
       } else if (e.type === 'deflect') { // the spell flies off the board
         const ref = { kind: 'minion', uid: e.uid, side: e.side }, p = ptOfRef(ref); if (p) { clang(p, 'arcane'); floatText(ref, U('DEFLECT!', 'ปัดสกิล!'), 'info tag', { x: p.x, y: p.y - 84 }); const gone = VFX.castProjectile(p, { x: p.x < 800 ? 1900 : -300, y: p.y + (e.side ? -260 : 160) }, castStyle || 'arcane', 0.8); if (gone && gone.catch) gone.catch(() => {}); } refresh(); await pace(520);
       } else if (e.type === 'thorns') { // why the attacker is hurt a second time

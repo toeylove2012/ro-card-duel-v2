@@ -9,7 +9,7 @@ const INK = 'stroke-linejoin="round" stroke-linecap="round"';
 const HEART = 'M32 58C10 43 4 31 4 20 4 11 11 5 19 5c6 0 11 3 13 9 2-6 7-9 13-9 8 0 15 6 15 15 0 11-6 23-28 38z', FLAKE = [0, 60, 120].map((a) => `<path transform="rotate(${a} 32 32)" d="M32 7v50M24 13l8 7 8-7M24 51l8-7 8 7"/>`).join('');
 // what lies over the whole portrait (painted by tools/make_state_art.py, used by classic.css as --art-*)
 export const STATE_ART = { ice: 'frozen.webp', smoke: 'stealth.webp', mist: 'elusive.webp', silence: 'silenced.webp',
-  taunt: 'taunt.webp', shield: 'shield.webp', reborn: 'reborn.webp', windfury: 'windfury.webp', bleed: 'bleed.webp', burn: 'burn.webp', poison: 'poison.webp' }; // assets/ui/state, 288 x 336, --art-*
+  taunt: 'taunt.webp', shield: 'shield.webp', reborn: 'reborn_veins.webp', bleed: 'bleed.webp', burn: 'burn.webp', poison: 'poison.webp' }; // assets/ui/state, 288 x 336, --art-*
 export const BOARD_ART = { normal: 'minion_frame_normal.webp', golden: 'minion_frame_golden.webp', legendary: 'minion_frame_legendary.webp', location: 'location_frame.webp' }; // the frames themselves: assets/ui/board, 288 x 360, --bf-*
 // the charms are painted (assets/ui/charms, 128 x 128, one file per name); the auras below them keep a small drawing for their definition
 export const CHARMS = ['poison', 'deathrattle', 'lifesteal', 'cleave', 'dodge', 'parry', 'deflect', 'block', 'thorns', 'frostTouch', 'piercing', 'spellDmg', 'spellGrow', 'overheal', 'passive', 'bleed'];

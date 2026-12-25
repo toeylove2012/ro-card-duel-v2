@@ -73,6 +73,12 @@ export function createRoSkills({ ready, kit, add, run, after, times, safe, sfx, 
       for (let i = 0; i < n; i++) after(C + i * G, () => { const x = p.x + rnd(-24, 24), y = p.y + rnd(-26, 26), r = (i % 2 ? 1.6 : 0) + rnd(-0.4, 0.4); sprite(RO.sonicBlow + WIPE, x, y, (86 + i * 8) * k, { rot: r, life: 0.32, env: [0, 0.4], layer: 3 }); blade(x, y, 230 * k, i % 2 ? 'holy' : 'shadow', r - 0.7); sparks(x, y, 5, 'shadow', { speed: 480 }); sfx('filmCut', i); shake(2); });
       return safe(after(C + n * G + 0.06, () => { sfx('impact', 'physical', 1.3); sprite(RO.sonicBlow + WIPE, p.x, p.y, 146 * k, { life: 0.5, grow: 1.14, env: [0, 0.4], layer: 3 }); blade(p.x, p.y, 420 * k, 'holy', -0.8); glow(p.x, p.y, 130 * k, 'shadow', 0.18); sparks(p.x, p.y, 22, 'shadow', { speed: 680, len: 16 }); ring(p.x, p.y, 44, 'shadow', 0.34); mark([p], 'crack', 66); shake(9); camera(p, 1); }), C + n * G + 0.06);
     },
+    // Sonic Blow itself, as in the game: eight cuts as fast as the eye can follow, left and right by turns, one number when they are done
+    roSonicRush(from, pts, { k }) {
+      const p = pts[0], n = 8, G = 0.062, C = 0.06; base.stageDim(0.45, 0.95, 0.08, 0.4); sfx('throw', 'physical');
+      for (let i = 0; i < n; i++) after(C + i * G, () => { const s = i % 2 ? 1 : -1, y = p.y + (i % 4 < 2 ? -20 : 18) + rnd(-8, 8), r = s * (0.5 + (i % 3) * 0.28); sprite(RO.sonicBlow + WIPE, p.x + s * 16, y, (92 + i * 5) * k, { rot: s > 0 ? r : Math.PI + r, life: 0.24, env: [0, 0.4], layer: 3 }); blade(p.x + s * 10, y, (240 + i * 10) * k, i % 2 ? 'holy' : 'shadow', r); sparks(p.x - s * 26, y, 6, 'shadow', { speed: 520 }); sfx('filmCut', i); shake(2 + i * 0.3); });
+      return safe(after(C + n * G + 0.07, () => { sfx('impact', 'physical', 1.4); [0.75, -0.75].forEach((r) => blade(p.x, p.y, 460 * k, 'holy', r)); sprite(RO.sonicBlow + WIPE, p.x, p.y, 150 * k, { life: 0.5, grow: 1.16, env: [0, 0.4], layer: 3 }); glow(p.x, p.y, 140 * k, 'shadow', 0.18); sparks(p.x, p.y, 24, 'shadow', { speed: 720, len: 16 }); ring(p.x, p.y, 44, 'shadow', 0.34); mark([p], 'crack', 66); shake(10); camera(p, 1); }), C + n * G + 0.07);
+    },
     // Strip / Grimtooth: a whirl of shadow pulls, and lets go
     roStripShadow(from, pts, { k }) {
       const c = mid(pts), row = pts.length > 1, w = row ? reach(pts, 110, 180, 320) : 136 * k, sq = row ? 0.6 : 1, C = 0.28; base.stageDim(0.48, C + 0.6, 0.1, 0.45); sfx('cast', 'shadow');

@@ -25,6 +25,13 @@ vec4 N(vec2 p){ return texture2D(u_n, p); }
 float h1(float x){ return fract(sin(x * 91.345) * 47453.5453); }
 void main(){
   float k = v_m.x, u = v_m.y, s = v_m.z, q = v_m.w; vec2 p = v_uv; float d = length(p); vec3 col = v_mid; float a = 0.0;
+  if (k > 23.5) {                                   // 24 HOLE: a disc nothing comes back from, a thin ring of bent light, and what falls in, lying round it (q = seconds it lives)
+    float t = u * q, c = cos(-0.22), n2 = sin(-0.22); vec2 r = vec2(c * p.x - n2 * p.y, n2 * p.x + c * p.y), e = vec2(r.x, r.y * 3.1); float re = length(e), w = 2.6 / (re + 0.12) + t * 4.5, cw = cos(w), sw = sin(w); vec2 g = mat2(cw, -sw, sw, cw) * e;
+    float n = N(g * 0.31 + s).r * 0.6 + N(g * 0.85 + s * 2.0).g * 0.4, band = smoothstep(0.34, 0.46, re) * smoothstep(1.0, 0.5, re), dop = 1.0 - 0.55 * r.x, disc = band * smoothstep(0.28, 0.78, n * dop + 0.12);
+    float R0 = 0.30, hole = smoothstep(R0, R0 - 0.02, d), ph = exp(-pow((d - R0 - 0.012) / 0.016, 2.0)), arch = exp(-pow((d - 0.395 - 0.03 * n) / 0.045, 2.0)) * (0.35 + 0.9 * n) * dop * smoothstep(-0.1, 0.2, -r.y + 0.12), front = step(0.0, r.y);
+    float lit = max(disc * mix(1.0 - hole, 1.0, front), max(ph, arch * 0.85) * (1.0 - disc * front)); vec3 hot = mix(mix(v_edge, v_mid, smoothstep(0.05, 0.6, lit)), v_core, smoothstep(0.55, 1.0, lit) * (1.0 - re * 0.35));
+    float dark = max(hole, 0.62 * smoothstep(0.86, 0.3, d)); gl_FragColor = vec4(hot * lit * 1.15, max(dark * (1.0 - lit), lit * 0.75)) * v_a.x; return;
+  }
   if (k > 22.5) {                                   // 23 SPRITE: a painted picture of the atlas (q = cell; + 16: drawn stroke by stroke along x)
     float ro = step(31.5, q), mv = step(63.5, q), sl = step(95.5, q), q1 = q - 32.0 * (ro + mv + sl), c = sl > 0.5 ? q1 : mod(q1, 16.0), wipe = step(15.5, q1) * (1.0 - sl); vec2 uv = (vec2(mod(c, 4.0), floor(c / 4.0)) + 0.5 + p * 0.488) / vec2(4.0, sl > 0.5 ? 5.0 : mix(u_rows, 4.0, ro)); vec4 t = sl > 0.5 ? texture2D(u_j, uv) : mv > 0.5 ? texture2D(u_m, uv) : ro > 0.5 ? texture2D(u_r, uv) : texture2D(u_s, uv); a = t.a * smoothstep(1.0, 0.86, max(abs(p.x), abs(p.y)));
     float along = (p.y + 1.0) * 0.5 + (N(p * 0.35 + s).r - 0.5) * 0.25; if (wipe > 0.5) a *= smoothstep(0.0, 0.12, u * 4.6 - along) * smoothstep(0.0, 0.2, along + 1.0 - max(0.0, u - 0.35) * 3.2);
@@ -168,7 +175,7 @@ const TONES = {
 };
 const RIMS = { gold: [0.97, 0.84, 0.42], taunt: [1, 0.88, 0.35], loc: [0.37, 0.86, 0.83], plain: [0.71, 0.55, 0.32] };
 
-export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16, ice: 17, mace: 18, chain: 19, shuriken: 20, hammer: 21, moon: 22, sprite: 23 };
+export const K = { flame: 0, smoke: 1, glow: 2, streak: 3, ring: 4, ball: 5, shard: 6, slash: 7, rune: 8, pillar: 9, bolt: 10, star: 11, rock: 12, bubble: 13, leaf: 14, sigil: 15, chevron: 16, ice: 17, mace: 18, chain: 19, shuriken: 20, hammer: 21, moon: 22, sprite: 23, hole: 24 };
 export const SPR = { storm: 0, blast: 1, bolt: 2, flail: 3, wind: 4, cross: 5, dark: 6, venom: 7, // cells of vfx_atlas.webp (4 x 2)
   blue: 8, red: 9, purple: 10, blackFlash: 11, dismantle: 12, cleave: 13, fuga: 14, worldSlash: 15 }; // two more rows, only loaded when a Gojo / Sukuna card is around
 export const EXTRA = ['vfx_jjk_blue', 'vfx_jjk_red', 'vfx_jjk_purple', 'vfx_jjk_black_flash', 'vfx_sk_dismantle', 'vfx_sk_cleave', 'vfx_sk_fuga', 'vfx_sk_world_slash']; // in cell order

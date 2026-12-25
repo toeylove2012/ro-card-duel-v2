@@ -51,5 +51,5 @@ export function mountDuel(X) {
     for (const o of [a, b]) o.src.classList.remove('duel-away'); layer.innerHTML = ''; return gone;
   }
   const endDuel = () => { layer.innerHTML = ''; veil.classList.remove('on'); $('#corpseLayer').classList.remove('over-duel'); for (const q of document.querySelectorAll('.duel-away')) q.classList.remove('duel-away'); };
-  return { playDuel, endDuel };
+  return { playDuel, endDuel, actor };
 }
