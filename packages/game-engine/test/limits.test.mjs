@@ -7,7 +7,7 @@ import * as E from '../src/index.js';
 
 const MAX_NEUTRAL = 30, MAX_STYLES = 3;
 // cards that no recommended deck uses. This list may only get shorter: a new card needs a deck, or nobody will meet it
-const UNUSED = ['nv_mag_nov', 'ro_old_card_album', 'ro_hocus_pocus', 'rz_witch_scent', 'rz_invisible_providence', 'rz_crossroads', 'rz_checkpoint'];
+const UNUSED = ['nv_mag_nov', 'ro_old_card_album', 'ro_hocus_pocus', 'rz_witch_scent', 'rz_crossroads', 'rz_checkpoint'];
 const playable = Object.keys(CARDS).filter((id) => cardLegalFor(CARDS[id].cardClass || 'neutral', id, CARDS) && !CARDS[id].mvpDrop && CARDS[id].type !== 'hero');
 
 test('limits: at most three recommended decks per class', () => { assert.ok(DECK_STYLES.length <= MAX_STYLES); for (const k of STARTER_CLASSES) assert.ok(1 + Object.keys(DECKS[k] || {}).length <= MAX_STYLES, k); });

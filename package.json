@@ -13,7 +13,6 @@
     "sim:bot": "node apps/balance-cli/src/bot.mjs",
     "sim:botduel": "node apps/balance-cli/src/botduel.mjs",
     "sim:try": "node apps/balance-cli/src/try.mjs",
-    "sim:tune-bosses": "node apps/balance-cli/src/tune-bosses.mjs",
     "sim:tune": "node apps/balance-cli/src/tune.mjs",
     "lab:web": "node apps/balance-cli/web/build.mjs",
     "sim:puzzles": "node apps/balance-cli/src/puzzles.mjs",

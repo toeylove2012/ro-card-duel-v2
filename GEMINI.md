@@ -399,4 +399,4 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Bots forge and refine with Mana that is left over, and only steps that cannot fail.
 - "A person would have ..." becomes a puzzle: one board, one right idea (`pnpm sim:puzzles`). `puzzles.test.mjs` keeps the solved ones solved.
 - What a bot remembers between two moves is on `g` (`g.killAsked`), never in a WeakMap: a saved match must go on the same.
-- Bosses are brought to about 50 % with `tune-bosses.mjs`, by swapping cards of their decks. Never their Health.
+- The bosses use this bot too, so they grew by 10 to 30 %. They were brought back to 46-55 % against the balanced decks by smaller numbers in their Hero Powers (`power`, `phase2Power`, `p2Effect` in heroes.json, text with them), never by Health. Card swaps hardly move a boss; one point of Armor in the power moves it 5-10 %. Try with `pnpm sim:try` (`heroes` + `tower`), 24 matches a class or more.

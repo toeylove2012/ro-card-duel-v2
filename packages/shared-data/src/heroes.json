@@ -1311,14 +1311,14 @@
       "phase2Power": {
         "name": "Inferno Magnum EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 2 AoE Fire dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE Fire dmg.",
         "target": null,
         "artKey": "sig_eddga_wolf",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
           "n": 1,
-          "aoe": 2,
+          "aoe": 1,
           "elem": "fire"
         },
         "art": {
@@ -1376,14 +1376,14 @@
       "power": {
         "name": "Golden Carapace",
         "cost": 2,
-        "text": "Gain <b>2 Armor</b> &amp; summon a 2/2 <b>Taunt Bigfoot</b>.",
+        "text": "Gain <b>3 Armor</b> &amp; summon a 2/2 <b>Taunt Bigfoot</b>.",
         "target": null,
         "artKey": "art_gtb",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
           "n": 1,
-          "armor": 2
+          "armor": 3
         },
         "art": {
           "icon": "shield",
@@ -1454,13 +1454,13 @@
       "power": {
         "name": "Jupitel Swarm",
         "cost": 2,
-        "text": "Deal 1 AoE Wind dmg &amp; gain 1 Armor.",
+        "text": "Deal 1 AoE Wind dmg &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_wind_ghost",
         "effect": {
           "kind": "aoe",
           "amount": 1,
-          "armor": 1,
+          "armor": 2,
           "elem": "wind"
         },
         "art": {
@@ -1505,10 +1505,10 @@
       "etTierTH": "ชั้นเริ่มต้น",
       "p2Name": "Brandish Spear & Ant Swarm",
       "p2NameTH": "แทงหอกกวาด + กองทัพมด",
-      "p2Desc": "Gains +4 Armor, deals 2 AoE dmg & buffs allies +1/+2.",
-      "p2DescTH": "รับ +4 เกราะ, ทำดาเมจ AoE 2 และบัฟลูกน้อง +1/+2",
+      "p2Desc": "Gains +3 Armor, deals 2 AoE dmg & buffs allies +1/+2.",
+      "p2DescTH": "รับ +3 เกราะ, ทำดาเมจ AoE 2 และบัฟลูกน้อง +1/+2",
       "p2Effect": {
-        "armor": 4,
+        "armor": 3,
         "aoe": 2,
         "buffAllies": [
           1,
@@ -1536,14 +1536,13 @@
       "power": {
         "name": "Ant Hell Ambush",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/2 <b>Taunt Bigfoot</b>.",
         "target": null,
         "artKey": "art_maya",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
-          "n": 1,
-          "armor": 2
+          "n": 1
         },
         "art": {
           "icon": "shield",
@@ -1554,14 +1553,14 @@
       "phase2Power": {
         "name": "Queen Brandish EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 2 AoE dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "art_maya",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
           "n": 1,
-          "aoe": 2,
+          "aoe": 1,
           "elem": "earth"
         },
         "art": {
@@ -1616,7 +1615,7 @@
       "power": {
         "name": "Ghost Ship Volley",
         "cost": 2,
-        "text": "Deal 1 AoE Water dmg, summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 2 Armor.",
+        "text": "Deal 1 AoE Water dmg, summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_khalitzburg",
         "effect": {
@@ -1624,7 +1623,7 @@
           "amount": 1,
           "summonToken": "tok_bapho_jr",
           "elem": "water",
-          "armor": 2
+          "armor": 1
         },
         "art": {
           "icon": "frost",
@@ -1783,14 +1782,15 @@
       "power": {
         "name": "Bacsojin Blessing",
         "cost": 2,
-        "text": "Restore 3 HP &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
+        "text": "Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
         "target": null,
         "artKey": "art_miyabi_ningyo",
         "effect": {
           "kind": "summon",
           "token": "tok_valk_slave",
           "n": 1,
-          "healHero": 3
+          "healHero": 3,
+          "armor": 3
         },
         "art": {
           "icon": "crown",
@@ -1801,14 +1801,15 @@
       "phase2Power": {
         "name": "Divine Sanctuary EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Restore 3 HP &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
+        "text": "<b>PHASE 2:</b> Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
         "target": null,
         "artKey": "art_miyabi_ningyo",
         "effect": {
           "kind": "summon",
           "token": "tok_valk_slave",
           "n": 1,
-          "healHero": 3
+          "healHero": 3,
+          "armor": 3
         },
         "art": {
           "icon": "crown",
@@ -1916,11 +1917,11 @@
       "etTierTH": "ชั้นกลาง",
       "p2Name": "Soul Breaker & Judgement",
       "p2NameTH": "โซลเบรกเกอร์ & ดาบวิญญาณ",
-      "p2Desc": "Deals 1 Shadow AoE dmg & gains +3 Armor.",
-      "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +3 เกราะ",
+      "p2Desc": "Deals 1 Shadow AoE dmg & gains +1 Armor.",
+      "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +1 เกราะ",
       "p2Effect": {
         "aoe": 1,
-        "armor": 3,
+        "armor": 1,
         "elem": "shadow"
       },
       "deck": {
@@ -1943,14 +1944,13 @@
       "power": {
         "name": "Incantation Slash",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
         "artKey": "art_samurai_specter",
         "effect": {
           "kind": "summon",
           "token": "tok_dark_illusion",
-          "n": 1,
-          "armor": 2
+          "n": 1
         },
         "art": {
           "icon": "sword",
@@ -2021,14 +2021,14 @@
       "power": {
         "name": "Pyramid Curse",
         "cost": 2,
-        "text": "Summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 3 Armor.",
         "target": null,
         "artKey": "art_osiris",
         "effect": {
           "kind": "summon",
           "token": "tok_bapho_jr",
           "n": 1,
-          "armor": 2
+          "armor": 3
         },
         "art": {
           "icon": "hornskull",
@@ -2039,14 +2039,15 @@
       "phase2Power": {
         "name": "Mummy Wrath EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; summon a 2/1 <b>Baphomet Jr.</b>",
+        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg, summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_osiris",
         "effect": {
           "kind": "aoe",
           "amount": 1,
           "summonToken": "tok_bapho_jr",
-          "elem": "shadow"
+          "elem": "shadow",
+          "armor": 2
         },
         "art": {
           "icon": "hornskull",
@@ -2099,15 +2100,14 @@
       "power": {
         "name": "Sphinx Judgement",
         "cost": 2,
-        "text": "Deal 1 AoE Fire dmg, restore 2 HP &amp; gain 3 Armor.",
+        "text": "Deal 1 AoE Fire dmg &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_apocalypse",
         "effect": {
           "kind": "aoe",
           "amount": 1,
           "elem": "fire",
-          "armor": 3,
-          "healHero": 2
+          "armor": 2
         },
         "art": {
           "icon": "flame",
@@ -2179,14 +2179,14 @@
       "power": {
         "name": "Kunlun Blizzard",
         "cost": 2,
-        "text": "Deal 1 AoE Water dmg &amp; gain 3 Armor.",
+        "text": "Deal 1 AoE Water dmg &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_sidewinder",
         "effect": {
           "kind": "aoe",
           "amount": 1,
           "elem": "water",
-          "armor": 3
+          "armor": 2
         },
         "art": {
           "icon": "frost",
@@ -2197,13 +2197,13 @@
       "phase2Power": {
         "name": "Serpent Storm Gust EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 1 AoE Water dmg &amp; gain <b>2 Armor</b>.",
+        "text": "<b>PHASE 2:</b> Deal 1 AoE Water dmg &amp; gain <b>1 Armor</b>.",
         "target": null,
         "artKey": "art_sidewinder",
         "effect": {
           "kind": "aoe",
           "amount": 1,
-          "armor": 2,
+          "armor": 1,
           "elem": "water"
         },
         "art": {
@@ -2261,14 +2261,13 @@
       "power": {
         "name": "Shadow Quicken",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Charge Nine Tail</b> &amp; gain 1 Armor.",
+        "text": "Summon a 2/2 <b>Charge Nine Tail</b>.",
         "target": null,
         "artKey": "art_doppelganger",
         "effect": {
           "kind": "summon",
           "token": "tok_nine_tail",
-          "n": 1,
-          "armor": 1
+          "n": 1
         },
         "art": {
           "icon": "sword",
@@ -2279,14 +2278,13 @@
       "phase2Power": {
         "name": "Crimson Doppel EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Nine Tail</b> &amp; gain 1 Armor.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Nine Tail</b>.",
         "target": null,
         "artKey": "art_doppelganger",
         "effect": {
           "kind": "summon",
           "token": "tok_nine_tail",
-          "n": 1,
-          "armor": 1
+          "n": 1
         },
         "art": {
           "icon": "sword",
@@ -2426,14 +2424,14 @@
       "power": {
         "name": "Orcish Warcry",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_orc_hero",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
           "n": 1,
-          "armor": 2
+          "armor": 1
         },
         "art": {
           "icon": "hammer",
@@ -2444,14 +2442,14 @@
       "phase2Power": {
         "name": "Chieftain Quake EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain <b>2 Armor</b>.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain <b>1 Armor</b>.",
         "target": null,
         "artKey": "art_orc_hero",
         "effect": {
           "kind": "summon",
           "token": "tok_bigfoot",
           "n": 1,
-          "armor": 2
+          "armor": 1
         },
         "art": {
           "icon": "hammer",
@@ -2524,14 +2522,13 @@
       "phase2Power": {
         "name": "Hell's Meteor EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 1 AoE Fire dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
         "artKey": "art_dark_lord",
         "effect": {
-          "kind": "aoe",
-          "amount": 1,
-          "summonToken": "tok_dark_illusion",
-          "elem": "fire"
+          "kind": "summon",
+          "token": "tok_dark_illusion",
+          "n": 1
         },
         "art": {
           "icon": "flame",
@@ -2557,10 +2554,10 @@
       "etTierTH": "ชั้นสูง",
       "p2Name": "Earthquake & Power Up!",
       "p2NameTH": "Earthquake & Power Up!",
-      "p2Desc": "Deals 2 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
-      "p2DescTH": "ดาเมจมืด 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
+      "p2Desc": "Deals 1 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
+      "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
-        "aoe": 2,
+        "aoe": 1,
         "heroDmg": 1,
         "armor": 3,
         "elem": "shadow"
@@ -2585,15 +2582,14 @@
       "power": {
         "name": "Hell's Judgement",
         "cost": 2,
-        "text": "Summon a 2/1 <b>Baphomet Jr.</b>, deal 1 AoE dmg &amp; gain 2 Armor.",
+        "text": "Summon a 2/1 <b>Baphomet Jr.</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "art_baphomet_true",
         "effect": {
           "kind": "summon",
           "token": "tok_bapho_jr",
           "n": 1,
-          "aoe": 1,
-          "armor": 2
+          "aoe": 1
         },
         "art": {
           "icon": "hornskull",
@@ -2665,7 +2661,7 @@
       },
       "power": {
         "name": "Dark Grand Cross",
-        "cost": 2,
+        "cost": 3,
         "text": "Deal 1 AoE Shadow dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
         "artKey": "art_bloody_knight",
@@ -2746,14 +2742,14 @@
       "power": {
         "name": "Volcano Pulse",
         "cost": 2,
-        "text": "Deal 1 AoE Fire dmg &amp; gain 3 Armor.",
+        "text": "Deal 1 AoE Fire dmg &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_blazing_dragon",
         "effect": {
           "kind": "aoe",
           "amount": 1,
           "elem": "fire",
-          "armor": 3
+          "armor": 2
         },
         "art": {
           "icon": "flame",
@@ -2825,16 +2821,15 @@
       },
       "power": {
         "name": "Odin's Judgement",
-        "cost": 2,
-        "text": "Summon a 1/1 <b>Divine Shield Valkyrie</b>, deal 1 AoE dmg &amp; gain 1 Armor.",
+        "cost": 3,
+        "text": "Summon a 1/1 <b>Divine Shield Valkyrie</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "sig_valkyrie",
         "effect": {
           "kind": "summon",
           "token": "tok_valk_slave",
           "n": 1,
-          "aoe": 1,
-          "armor": 1
+          "aoe": 1
         },
         "art": {
           "icon": "crown",
@@ -2906,14 +2901,14 @@
       "power": {
         "name": "Hell Fly Swarm",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 4 Armor.",
+        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 3 Armor.",
         "target": null,
         "artKey": "art_deviruchi",
         "effect": {
           "kind": "summon",
           "token": "tok_dark_illusion",
           "n": 1,
-          "armor": 4
+          "armor": 3
         },
         "art": {
           "icon": "hornskull",
@@ -2986,14 +2981,14 @@
       "power": {
         "name": "Crothen Thorns",
         "cost": 2,
-        "text": "Deal 1 AoE Shadow dmg &amp; gain 3 Armor.",
+        "text": "Deal 1 AoE Shadow dmg &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_abysmal_knight",
         "effect": {
           "kind": "aoe",
           "amount": 1,
           "elem": "shadow",
-          "armor": 3
+          "armor": 2
         },
         "art": {
           "icon": "hornskull",
@@ -3004,13 +2999,13 @@
       "phase2Power": {
         "name": "Thorn Apocalypse EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 2 AoE Shadow dmg &amp; gain <b>2 Armor</b>.",
+        "text": "<b>PHASE 2:</b> Deal 2 AoE Shadow dmg &amp; gain <b>1 Armor</b>.",
         "target": null,
         "artKey": "art_abysmal_knight",
         "effect": {
           "kind": "aoe",
           "amount": 2,
-          "armor": 2,
+          "armor": 1,
           "elem": "shadow"
         },
         "art": {
@@ -3067,14 +3062,14 @@
       "power": {
         "name": "Twin Edge of Naght",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_abysmal_knight",
         "effect": {
           "kind": "summon",
           "token": "tok_dark_illusion",
           "n": 1,
-          "armor": 2
+          "armor": 1
         },
         "art": {
           "icon": "sword",
@@ -3085,12 +3080,12 @@
       "phase2Power": {
         "name": "Violet Fear Calamity EX",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 2 AoE Fire dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
+        "text": "<b>PHASE 2:</b> Deal 1 AoE Fire dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
         "artKey": "art_abysmal_knight",
         "effect": {
           "kind": "aoe",
-          "amount": 2,
+          "amount": 1,
           "summonToken": "tok_dark_illusion",
           "elem": "fire"
         },
