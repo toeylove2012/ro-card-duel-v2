@@ -24,7 +24,7 @@
     "control": {"mc_disc_c": 1, "mc_pushcart": 1, "loc_juperos": 1, "mc_homun": 2, "mc_skin_t": 2, "mc_vending": 2, "neu_ghoul": 1, "ro_kafra_storage": 1, "mc_cart_rev": 2, "mc_greed": 2, "wpn_doom_slayer": 1, "mc_overth": 1, "mc_cart_ter": 1, "mc_pwr_max": 2, "neu_golem": 2, "neu_medusa": 2, "mc_mado_g": 1, "neu_ice_titan": 1, "mc_arm_can": 1, "neu_chimera": 1, "neu_ktullanux": 1, "mc_self_des": 1}
   },
   "novice": {
-    "aggro": {"neu_hornet": 1, "nv_firstaid": 1, "nv_nov_trick": 2, "nv_por_bud": 2, "loc_geffen": 1, "neu_kobold_archer": 2, "nv_copycat": 2, "nv_steal_c": 2, "ro_kafra_storage": 1, "wpn_novice_cutter": 2, "neu_explosion": 2, "neu_high_orc": 1, "nv_nov_sp": 1, "nv_por_egg": 2, "nv_son_nov": 2, "nv_soul_nov": 1, "neu_injustice": 1, "neu_executioner": 2, "nv_bowl_nov": 1, "nv_ang_fury": 1},
+    "aggro": {"neu_hornet": 1, "nv_firstaid": 1, "nv_nov_trick": 2, "nv_por_bud": 2, "loc_geffen": 1, "neu_kobold_archer": 2, "nv_copycat": 2, "nv_steal_c": 2, "ro_kafra_storage": 1, "wpn_novice_cutter": 2, "neu_explosion": 2, "neu_high_orc": 1, "nv_nov_sp": 1, "nv_por_egg": 2, "nv_son_nov": 2, "neu_injustice": 1, "neu_medusa": 1, "neu_executioner": 1, "nv_bowl_nov": 1, "nv_snov_ex": 1, "nv_ang_fury": 1},
     "control": {"nv_firstaid": 1, "nv_por_bud": 1, "nv_nov_trick": 1, "loc_geffen": 1, "neu_ghoul": 1, "nv_mini_ice": 2, "nv_steal_c": 2, "ro_kafra_storage": 1, "neu_desert_wolf": 1, "wpn_novice_cutter": 1, "neu_gazeti": 1, "neu_violy": 2, "nv_nov_sp": 1, "nv_por_egg": 2, "nv_soul_nov": 2, "neu_golem": 1, "neu_medusa": 1, "nv_g_angel": 2, "neu_loli_ruri": 2, "nv_bowl_nov": 1, "neu_chimera": 1, "nv_snov_ex": 1, "nv_ang_fury": 1}
   },
   "taekwon": {

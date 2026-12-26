@@ -7750,8 +7750,8 @@
     "cost": 9,
     "rarity": "legend",
     "cardClass": "shadowmonarch",
-    "text": "Resurrect your 2 costliest minions. Your minions get +1/+1 and <b>Rush</b>. Deal 2 damage to all enemies.",
-    "textTH": "ชุบมินเนี่ยนเราที่แพงสุด 2 ตัว ทุกตัวได้ +1/+1 และ<b>จู่โจม</b> ดาเมจ 2 ใส่ศัตรูทั้งหมด",
+    "text": "Resurrect your 2 costliest minions. Your minions gain <b>Rush</b>. Deal 2 damage to all enemies.",
+    "textTH": "ชุบมินเนี่ยนเราที่แพงสุด 2 ตัว ทุกตัวได้<b>จู่โจม</b> ดาเมจ 2 ใส่ศัตรูทั้งหมด",
     "art": {
       "icon": "crown",
       "c1": "#a855f7",
@@ -7761,7 +7761,6 @@
       "kind": "sl",
       "key": "domain",
       "raise": 2,
-      "up": 1,
       "dmg": 2
     }
   },

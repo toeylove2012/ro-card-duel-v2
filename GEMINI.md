@@ -353,16 +353,17 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2bh. Balance pass, 26 Dec 2026
 - Allowed by the user: any card number or a new style of play inside the theme. NEVER touched: the 30 Health of a class and the Health of the Endless Tower bosses.
 - Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win 36-56 % (GTB 36, on an early floor, left easier).
-- Jinwoo hung on one card: without Monarch's Domain he fell from 49 % to 27 %. It is now 2 minions, +1/+1, 2 damage (numbers in its `effect`: raise, up, dmg), and his daily cards are stronger.
+- Jinwoo hung on one card: without Monarch's Domain he fell from 49 % to 27 %. It is now 2 minions, Rush, 2 damage (numbers in its `effect`: raise, dmg), and his daily cards are stronger.
 - Acolyte won only 31 % against the Tower: her cards were fine, the recommended deck had too few big minions for a long match. 4 cards changed (in: Margaretha, Valkyrie Seraph, Stalactic Golem, High Orc; out: Angeling, Lex Divina, Grand Cross, Resurrection, one each): Tower 50 %, duels 50 %.
-- Still uneven: against the Tower Jinwoo wins about 69 %, Merchant 65; the lowest are Thief and Returner, 45.
+- Still uneven: against the Tower Merchant wins 65 %, Archer 61; the lowest are Thief and Returner, 45.
 
 ## 2bi. The bots and the balance bench (`packages/game-engine/src/ai.js`, `apps/balance-cli/src/`)
 - Both bots look for a sure kill first (`killingMove`, `finishMove`). The look-ahead bot also values a finished quest, Coins/Zeny, weapons, Locations and waits for Combo, Memory and finishers (`tooEarly`).
 - `pnpm sim:bot` (20-30 s): does the bot play each deck the right way? Kills missed, mana wasted, idle minions, cards played without their condition. Run it after any change to a mechanic: a win rate from a bot that misplays a deck is worthless.
 - `pnpm sim:try change.json [n]`: what if? Nothing in the game changes. `pnpm sim:tune [class:style,...] --write`: swaps cards until a deck is inside 45-55 % (about 1 min a deck). Then always confirm with `pnpm sim:decks`.
 - The same bench as a page for a phone: `apps/balance-cli/web/` (`pnpm lab:web [out]` bundles the engine and data into index.html + sim.js; rebuild it after a card or bot change). Its Copy button gives JSON for `sim:try`; `heroes` and `decks` in it are read by the page only.
-- Jinwoo's 72 % in the Tower (26 Dec 2026): long matches let him cast Monarch's Domain. Without it 55 %, without the 2/2 from Arise! 63, without Lifesteal 62. Weakening the card alone leaves 68-71 % there and drops duels to 42-44 %.
+- Jinwoo won 72 % in the Tower: long matches let him cast Monarch's Domain (without it 55 %). Now the Domain gives Rush but no +1/+1, and his balanced deck has fewer late cards (out: Kamish's Wrath, Stealth & Bloodlust, one Ruler's Authority, one Mutilate; in: 2 Explosion, 2 Kobold Archer): Tower about 55-60 %, duels 50 %. Measure a Tower change with n=60 for one class (`lab.tower(n, undefined, [class])`): n=24 was 5 points off.
+- Control decks win more in the Tower for every class (Archer 82, Jinwoo 79, Sukuna 78): fewer bosses punish slow play. Not changed.
 
 ## 2bj. A card does what the skill does in RO (`packages/game-engine/test/original.test.mjs`)
 - Corrected against irowiki / divine-pride, 26 Dec 2026: Cold Bolt is now Frost Diver (it freezes); Suffragium: only the next Spell is cheaper; Magnus Exorcismus: more to Undead and Demons; Adoramus lowers Attack; Lex Aeterna doubles the next damage (`m.aeterna`, a cross of light on the minion); Kaizel gives Reborn; Kaupe, Cicada and Wind Walk give Dodge; Final Strike burns your own Hero; Heat Barrel spends Coins; Asura Strike, Tiger Cannon, Hundred Spears and Metallic Sound have no element; Frus is a Neutral Demon.
