@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = (p) => fileURLToPath(new URL(p, import.meta.url)), args = process.argv.slice(2), num = (k, d) => +(args.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const CHECK = args.includes('--check'), ROUNDS = CHECK ? 0 : num('rounds', 4), GAMES = num('games', 1), CORES = num('cores', cpus().length), DATA = ['heroes.json', 'decks.json'].map((f) => here(`../../../packages/shared-data/src/${f}`)), REPORT = here('../report.txt'), t0 = Date.now();
 const [LOW, HIGH, BLOW, BHIGH] = [45, 55, 44, 60], mins = () => `${((Date.now() - t0) / 60000).toFixed(0)} นาที`, miss = (x, a, b) => Math.max(0, a - x, x - b);
-let child = null, best = null; const stuck = new Set(); // decks the tuner looked at again with other matches and left as they were const start = DATA.map((f) => readFileSync(f, 'utf8')), restore = (s) => s.forEach((t, i) => writeFileSync(DATA[i], t));
+let child = null, best = null; const stuck = new Set(); /* decks the tuner looked at again with other matches and left as they were */ const start = DATA.map((f) => readFileSync(f, 'utf8')), restore = (s) => s.forEach((t, i) => writeFileSync(DATA[i], t));
 const run = (file, list, show) => new Promise((ok, bad) => {
   child = spawn(process.execPath, [here(`./${file}`), ...list], { env: { ...process.env, RO_CORES: String(CORES) } }); let out = '', err = ''; child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
   child.stdout.on('data', (d) => { out += d; if (show) process.stdout.write(d.split('\n').filter((l) => /->|as it was/.test(l)).map((l) => `   ${l}\n`).join('')); }); child.stderr.on('data', (d) => (err += d)); child.on('close', (c) => (c ? bad(new Error(err || `${file} ended with ${c}`)) : ok(out)));

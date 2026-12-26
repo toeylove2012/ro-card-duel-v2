@@ -38,7 +38,7 @@ test('Secrets, hands, decks and draws are hidden from the opponent, for both sea
     const id = ['ar_landmine', 'ar_claymore'][side];
     if (m.g.active !== side) { submit(m, m.g.active, { type: 'endTurn' }); flush(m); }
     assert.equal(submit(m, side, { type: 'play', uid: hand(m, side, id) }), '');
-    const views = flush(m), own = JSON.stringify(views[side]), other = JSON.stringify(views[1 - side]);
+    const views = flush(m), own = JSON.stringify(views[side]), other = JSON.stringify({ ...views[1 - side], you: null }); // their own hand may hold a copy of the same card
     assert.ok(own.includes(id)); assert.equal(views[side].events[0].side, 0);
     assert.ok(!other.includes(id) && !other.includes(CARDS[id].name), 'nothing names the Secret'); assert.deepEqual(views[1 - side].foe.secrets, [{}]);
   }

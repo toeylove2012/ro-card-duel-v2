@@ -400,3 +400,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - "A person would have ..." becomes a puzzle: one board, one right idea (`pnpm sim:puzzles`). `puzzles.test.mjs` keeps the solved ones solved.
 - What a bot remembers between two moves is on `g` (`g.killAsked`), never in a WeakMap: a saved match must go on the same.
 - The bosses use this bot too, so they grew by 10 to 30 %. They were brought back to 46-55 % against the balanced decks by smaller numbers in their Hero Powers (`power`, `phase2Power`, `p2Effect` in heroes.json, text with them), never by Health. Card swaps hardly move a boss; one point of Armor in the power moves it 5-10 %. Try with `pnpm sim:try` (`heroes` + `tower`), 24 matches a class or more.
+
+## 2bo. The balance run in one command (`apps/balance-cli/src/balance.mjs`, `balance.bat`)
+- `pnpm balance` measures the 42 decks in duels and the 14 balanced ones against the bosses, tunes what is outside with `tune.mjs --fast`, measures again, keeps the best state seen (Ctrl+C too) and writes `apps/balance-cli/report.txt`. Options: `--check`, `--rounds`, `--games`, `--cores`. No packages needed, so it runs from a plain download.
+- `--fast` searches with a quick bot against six fixed foes on the same seeds and lets only the three best lists play the full bot. About 80 s a deck on two cores instead of 15 minutes. The quick bot's own win rates mean nothing; only the change does (r 0.5-0.65 in duels, 0.66-0.86 against bosses).
+- A balanced deck is judged twice: duels 45-55 %, bosses 44-60 %. Tuned for duels alone, Swordsman ran to 66 % against bosses. The tuner never adds neutral cards to a class.
+- Why classes differ against bosses: a boss has 30-50 Health and gains about 20 Armor, so matches last 30-45 turns. Classes that empty their hand (Gojo, Ninja) ran dry; a sweep with a body (Dragon Breath) is what carried Swordsman.
+- `sim:pairs` lists lopsided pairs (70 % or more), `feel.mjs stats` the vanilla test, `feel.mjs burst` finishes from the hand; `sim:try` with `"help": true` prints drawn and opening-hand win rates. The bots never mulligan.
