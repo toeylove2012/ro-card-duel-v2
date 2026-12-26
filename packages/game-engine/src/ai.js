@@ -5,8 +5,9 @@ import { isJjk, purpleReady, fugaReady, shrineDamage } from './jjk.js';
 import { isShadowMonarch, SOULS_IGRIS, enemyDied } from './sl.js';
 import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
-import { MAX_BOARD, pick, foe, R, MR, sameRef, heroPower, findMinion } from './state.js';
+import { MAX_BOARD, pick, foe, R, MR, sameRef, heroPower, findMinion, emit } from './state.js';
 import { endTurn } from './turns.js';
+import { doRefine, refineProfile } from './forge.js';
 
 // ---------- AI (scoring ported from the classic) ----------
 const blockOf = (g, m) => (m.block > 0 && m.blockTurn !== g.turn ? m.block : 0); // Block that still stands this turn
@@ -292,10 +293,24 @@ export function aiPlan(g, side) {
 }
 function decide(g, side) {
   // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the crossover classes, whose cards build on each other
-  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = finishMove(g, side) || lookaheadChoose(g, side); return act ? () => doAiAction(g, side, act) : null; }
-  let act; try { act = finishMove(g, side) || classicChoose(g, side); } catch { return () => autoStep(g, side); }
-  return act ? () => doAiAction(g, side, act) : null;
+  if (side === 0 || g.aiDiff === 'mvp' || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = finishMove(g, side) || lookaheadChoose(g, side); return moveFor(g, side, act); }
+  // the classic bot picks its cards by table, but who hits whom is thought through like everybody else's: an order of attacks cannot be read from a table
+  let act; try { act = finishMove(g, side) || classicChoose(g, side); if (act && isBlow(act)) act = lookaheadChoose(g, side, isBlow); } catch { return () => autoStep(g, side); }
+  return moveFor(g, side, act);
 }
+function moveFor(g, side, act) { const i = forgeIndex(g, side, act); return i >= 0 ? () => forge(g, side, i) : act ? () => doAiAction(g, side, act) : null; }
+// ---------- the Weapon Forge, as a careful player uses it ----------
+// Only steps that cannot fail. Before a weapon is put on, with Mana that nothing else in the hand can use; and with what is left when there is nothing
+// more to do. Returns the place in the hand of the weapon to refine, or -1
+export function forgeIndex(g, side, act) {
+  const p = g.players[side], safe = (c) => g.cards[c.id].type === 'weapon' && (c.refine || 0) < 10 && !refineProfile(g, side, c, false).isRisky; if (p.mana < 1 || g.pending) return -1;
+  if (act) {
+    const c = act.type === 'play' ? p.hand[act.i] : null; if (!c || !safe(c)) return -1;
+    const left = p.mana - effectiveCost(g, side, c); return left >= 1 && !p.hand.some((o, j) => j !== act.i && effectiveCost(g, side, o) <= left && canPlay(g, side, j)) ? act.i : -1;
+  }
+  const uses = (c) => (g.cards[c.id].durability || 2) + (c.bonusDur || 0); let best = -1; p.hand.forEach((c, i) => { if (safe(c) && (best < 0 || uses(c) > uses(p.hand[best]))) best = i; }); return best;
+}
+function forge(g, side, i) { const c = g.players[side].hand[i], r = doRefine(g, side, i, false); if (!r) return false; emit(g, 'forge', { side, lv: c.refine, ...(side === 1 && !g.human1 ? {} : { id: c.id }) }); return true; } // the enemy's hand stays secret
 function doAiAction(g, side, act) {
   if (act.type === 'play') return !!playCard(g, side, act.i, act.target);
   if (act.type === 'attack') return !!attack(g, side, { side, kind: 'minion', uid: act.uid }, act.target);
@@ -319,15 +334,27 @@ function bestDamageTarget(g, side, pool) {
 // simulates every legal action on a throw-away copy (previewCopy) and keeps the one that improves its
 // position the most. Hidden info stays hidden: the copy drops enemy secrets, and the evaluation only uses
 // the enemy hand size, never its cards.
-export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 1, tempo: 0.4 };
+export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 1, tempo: 0.4, atk: 1.2, body: 1, foeAtk: 1.2, foeBody: 1, reply: 1, chain: 1 };
 function rzMinionValue(m, own) {
   if (m.isLocation) return own && m.durability > 0 ? m.durability * 2 : 0;
   if (m.hp <= 0) return 0;
-  let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0) - bleedLoss(m);
+  let v = m.atk * (own ? RZ_W.atk : RZ_W.foeAtk) + m.hp * (own ? RZ_W.body : RZ_W.foeBody) + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0) - bleedLoss(m);
   if (m.titan && m.titanUsed !== 7) v += [0, 1, 2].reduce((s, k) => s + (m.titanUsed & (1 << k) ? 0 : k === 2 ? 7 : 2.5), 0); // skills still to come
   if (m.frozen) v *= own ? 0.85 : 0.7;
   if (m.aeterna) v -= own ? 1.5 : 2.5;
   return v;
+}
+// What the enemy's board will do with its next turn, each minion on its own: the best of hitting the Hero (when no Taunt stands in the way) and of
+// taking one of ours, less what it loses itself. Strong players ask this before they end a turn: a free kill is taken, the minion that would trade up
+// into our best one dies first, and a 1/1 that changes nothing is left alone
+function enemyReply(me, en) {
+  const mine = me.board.filter((m) => !m.isLocation && m.hp > 0 && !m.stealth), wall = mine.filter((m) => m.taunt), prey = wall.length ? wall : mine; let sum = 0;
+  for (const e of en.board) {
+    if (e.isLocation || e.hp <= 0 || e.atk <= 0 || e.frozen) continue; let best = wall.length ? 0 : e.atk * RZ_W.myHp * (e.windfury ? 2 : 1);
+    for (const m of prey) { const falls = !m.shield && !m.dodge && !m.parry && (e.poison || e.atk >= m.hp + (m.block || 0)), dies = !e.shield && (m.poison || m.atk >= e.hp), v = (falls ? rzMinionValue(m, true) - (m.reborn || m.dr ? 1.5 : 0) : m.shield ? 1.5 : e.atk * 0.5) - (dies ? rzMinionValue(e, false) * 0.9 : 0); if (v > best) best = v; }
+    sum += best;
+  }
+  return sum;
 }
 export function rzEval(c, side) {
   if (c.over) return c.winner === side ? 1e6 : c.winner === -1 ? -5e5 : -1e6;
@@ -340,7 +367,7 @@ export function rzEval(c, side) {
   const enAtk = en.board.reduce((s, m) => s + (m.isLocation || m.hp <= 0 ? 0 : m.atk * (m.windfury ? 2 : 1)), 0) + (en.weapon ? en.weapon.atk : 0);
   const myTaunt = me.board.some((m) => m.taunt && m.hp > 0 && !m.isLocation);
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
-  return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
+  return myHp + enHp - (W.reply ? W.reply * enemyReply(me, en) : 0) + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability + ((c.cards[me.weapon.id] || {}).lifesteal ? 2 : 0) + ((c.cards[me.weapon.id] || {}).text || '').includes('After your Hero attacks') * 2 : 0) + danger
     - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + slResources(c, me, side) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
@@ -418,7 +445,7 @@ function rzSimulate(g, side, act, seed, depth, out) {
   if (out && act.type === 'play') { const had = new Set(g.players[side].board.map((m) => m.uid)); out.blow = c.over ? 0 : c.players[side].board.reduce((s, m) => s + (!had.has(m.uid) && !m.isLocation && minionCanAttack(c, m) && minionTargets(c, m).length ? m.atk * (m.windfury ? 1.6 : 0.8) : 0), 0); }
   // no die was cast, no card was drawn: another seed would give the very same board, so it need not be played out again
   if (out) { out.sure = c.rng.state() === s0 && c.players[0].deck.length === d0 && c.players[1].deck.length === d1 && !(c.players[side].bindingVowDiscount > 0); }
-  if ((depth > 1 || c.players[side].bindingVowDiscount > 0) && !c.over && (act.type === 'play' || act.type === 'power')) {
+  if ((depth > 1 || c.players[side].bindingVowDiscount > 0) && !c.over && (act.type === 'play' || act.type === 'power' || (RZ_W.chain && act.type === 'attack'))) {
     let blows = 0;
     for (const nx of rzCandidates(c, side)) {
       const hit = nx.type === 'attack' || nx.type === 'heroAttack'; if (hit ? blows++ >= BLOWS : nx.type !== 'play' && nx.type !== 'power') continue;
@@ -438,8 +465,9 @@ function tooEarly(g, side, act) {
   if (isCombo(c)) return p.played > 0 || ((c.effect || {}).key === 'black_flash' && p.attackTurn === g.turn) ? 0 : 1.6;
   return 0;
 }
-export function lookaheadChoose(g, side) {
-  const acts = rzCandidates(g, side);
+const isBlow = (a) => a.type === 'attack' || a.type === 'heroAttack';
+export function lookaheadChoose(g, side, only = null) {
+  const acts = only ? rzCandidates(g, side).filter(only) : rzCandidates(g, side);
   if (!acts.length) return null;
   const base = rzEval(previewCopy(g, side, 5), side), out = {};
   let best = null;
@@ -489,7 +517,7 @@ export function smartTurn(g, side) {
     if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
     if (g.pending) break;
     if (titanStep(g, side)) continue;
-    const act = finishMove(g, side) || lookaheadChoose(g, side); if (!act || !doAiAction(g, side, act)) break;
+    const act = finishMove(g, side) || lookaheadChoose(g, side), i = forgeIndex(g, side, act); if (i >= 0 ? !forge(g, side, i) : !act || !doAiAction(g, side, act)) break;
   }
   if (!g.over && g.active === side && !g.pending) endTurn(g);
 }

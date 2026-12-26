@@ -37,7 +37,7 @@ export function doRefine(g, side, handIdx, enriched) {
   if (ok) {
     inst.refine = (inst.refine || 0) + 1; inst.bonusAtk = (inst.bonusAtk || 0) + 1;
     if (inst.refine === 7 || inst.refine === 10) inst.bonusDur = (inst.bonusDur || 0) + 1;
-    note(g, `Refine SUCCESS! +${inst.refine} ${d.name} [${prof.rate}%]`);
+    note(g, side === 1 && !g.human1 ? `${p.name} refines a weapon in hand.` : `Refine SUCCESS! +${inst.refine} ${d.name} [${prof.rate}%]`);
   } else {
     p.hand.splice(handIdx, 1); note(g, `Refine FAILED! ${d.name} shattered! [${prof.rate}%]`);
   }

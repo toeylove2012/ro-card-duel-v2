@@ -1,4 +1,4 @@
-// Windfury: torrents of wind that sweep across the portrait and onto its frame, two at a time at most. Each is one straight, soft, see-through band along a line the
+// Windfury: torrents of wind that sweep across the portrait (a minion's also onto its frame), two at a time at most. Each is one straight, soft, see-through band along a line the
 // user drew: it shoots from the left rim to the right one, stays a moment, then its tail follows. The picture behind it is bent a little and light breaks at its edges.
 // (Not thin hard strokes, those looked like cat scratches; not curling ribbons, those looked like worms.)
 // One loop draws every `.m-wind` canvas at 30 frames a second, from the clock alone: a redraw of the board never makes the wind jump.
@@ -30,7 +30,7 @@ function band(ctx, line, k, t, A, B, art, at0, clip) {
     mask(() => { l.save(); l.beginPath(); l.rect(0, w * .26, L, w * .48); l.clip(); l.translate(0, w / 2); l.rotate(-a); l.translate(-x1 - sa * 3 * W, -y1 + ca * 3 * W); l.drawImage(art, dx, dy, dw, dh); l.restore(); });
     ctx.save(); if (clip) ctx.clip(clip); else { ctx.beginPath(); ctx.ellipse(0, 0, A, B, 0, 0, 7); ctx.clip(); } lay(); ctx.restore();
   }
-  mask(() => l.drawImage(brushOf(), 0, 0, L, w)); lay();
+  mask(() => l.drawImage(brushOf(), 0, 0, L, w)); ctx.save(); if (clip) ctx.clip(clip); lay(); ctx.restore(); // a minion's wind may lie on its painted frame; a Hero has none: it ends at the stone of the arch
 }
 function draw(cv, now) {
   let s = seen.get(cv);
