@@ -2387,7 +2387,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- Forge of the cards from other worlds: the deck glows while such a card is held, the card heats up, a hammer falls (stage/forgeSmash.js) ---------- */
 #deckForge{position:absolute;width:0;height:0;z-index:221;pointer-events:none;opacity:0;scale:.86;transition:opacity .16s,scale .16s}#deckForge.on{opacity:1;scale:1}#deckForge.hot{scale:1.12}
-#deckForge i{position:absolute;left:-92px;top:-104px;width:184px;height:208px;border-radius:26px;border:5px solid #ffb52e;box-shadow:0 0 0 3px #b8380a,0 0 34px 10px #ff6a1ab0,inset 0 0 34px 6px #ff7a1a90;animation:dfPulse 1s ease-in-out infinite alternate}#deckForge i+i{scale:1.14;opacity:.45;border-width:3px;animation-delay:-.5s}
+#deckForge i{position:absolute;left:calc(0px - var(--w,92px));top:-104px;width:calc(2*var(--w,92px));height:208px;border-radius:26px;border:5px solid #ffb52e;box-shadow:0 0 0 3px #b8380a,0 0 34px 10px #ff6a1ab0,inset 0 0 34px 6px #ff7a1a90;animation:dfPulse 1s ease-in-out infinite alternate}#deckForge i+i{scale:1.14;opacity:.45;border-width:3px;animation-delay:-.5s}
 #deckForge.hot i{border-color:#fff0a8}#deckForge svg{position:absolute;left:-40px;top:-92px;width:80px;height:80px;fill:#ffe9a8;stroke:#5a1604;stroke-width:1.4;filter:drop-shadow(0 4px 5px #000c)}
 #deckForge b{position:absolute;left:-110px;top:-20px;width:220px;text-align:center;font:900 20px/1.15 'RO Card',Georgia,'Noto Sans Thai',serif;color:#fff3c8;-webkit-text-stroke:4px #3a0f04;paint-order:stroke fill}
 @keyframes dfPulse{from{opacity:.55}to{opacity:1}}
@@ -2395,3 +2395,4 @@ button{font-family:inherit;cursor:pointer}
 .fg-heat{position:absolute;inset:-3px -5px;border-radius:12px;opacity:0;background:radial-gradient(ellipse at 50% 45%,#fffbe0 0,#ffd45a 32%,#ff7a14 68%,#d63a08 100%);mix-blend-mode:normal;box-shadow:0 0 30px 8px #ff7a1ac0}
 .fg-hammer{position:absolute;left:0;top:0;width:420px;height:420px;transform-origin:92% 86%}.fg-hammer img{position:absolute;inset:0;width:100%;height:100%}
 .card .c-forge{position:absolute;left:-3px;top:18px;width:24px;height:25px;z-index:7;background:linear-gradient(#2c4f86,#152a52);border:1.5px solid #c9a04e;border-top:0;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}.card .c-forge svg{position:absolute;left:3px;top:5px;width:15px;height:15px;fill:#ffe0a0}
+#stage:has(#deckForge.on) .deck-tip{opacity:0!important}

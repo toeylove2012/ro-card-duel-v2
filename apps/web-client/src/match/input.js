@@ -231,7 +231,7 @@ export function mountInput(M) {
       if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
       if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
       if (!moved) { moved = true; cancel(); S.setHandOpen(false); SFX.pick(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
-        fdz = zone(); if (smash) { deck = deckAt(); Object.assign(fdz.style, { left: deck.x + 'px', top: deck.y + 'px' }); S.$('#dfTitle').textContent = L('Forge · 2 Mana', 'หลอม · 2 มานา'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
+        fdz = zone(); if (smash) { deck = deckAt(); Object.assign(fdz.style, { left: deck.x + 'px', top: deck.y + 'px' }); fdz.style.setProperty('--w', Math.min(92, (1600 - deck.x) / 1.28) + 'px'); /* on a wide screen the deck stands close to the edge */ S.$('#dfTitle').innerHTML = L('Forge<br>2 Mana', 'หลอม<br>2 มานา'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
         else if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
       }
       const p = stageXY(e.clientX, e.clientY);
