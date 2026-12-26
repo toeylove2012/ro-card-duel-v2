@@ -154,7 +154,7 @@
       "name": "Wizard",
       "nextQuest": "q_warlock",
       "power": {
-        "name": "Frost Bolt",
+        "name": "Frost Diver",
         "cost": 2,
         "text": "Deal 2 dmg &amp; Freeze target.",
         "target": "any",
@@ -254,7 +254,7 @@
       "name": "Assassin",
       "nextQuest": "q_guillotine",
       "power": {
-        "name": "Enchant Blade",
+        "name": "Katar Mastery",
         "cost": 2,
         "text": "Give a friendly minion +2/+1.",
         "target": "friendlyMinion",
@@ -452,7 +452,7 @@
       "name": "Priest",
       "nextQuest": "q_archbishop",
       "power": {
-        "name": "Highness Heal",
+        "name": "Sanctuary",
         "cost": 2,
         "text": "Restore 4 Health.",
         "target": "any",
@@ -525,7 +525,7 @@
         "mc_self_des": 1
       },
       "power": {
-        "name": "Fundraising",
+        "name": "Overcharge",
         "cost": 2,
         "text": "Deal 1 dmg &amp; gain +2 Zeny.",
         "target": "any",
@@ -935,7 +935,7 @@
       "tier": 3,
       "name": "Royal Guard",
       "power": {
-        "name": "Overbrand",
+        "name": "Ray of Genesis",
         "cost": 2,
         "text": "Deal 1 Holy AoE dmg &amp; restore 2 HP to your Hero.",
         "target": null,
@@ -1055,7 +1055,7 @@
       "name": "Bard",
       "nextQuest": "q_minstrel",
       "power": {
-        "name": "Bragi's Poem",
+        "name": "Battle Theme",
         "cost": 2,
         "text": "Give all friendly minions +1/+1.",
         "target": null,
@@ -2811,12 +2811,12 @@
         "ac_magnus": 2,
         "mg_light_b": 2,
         "ac_kyrie": 2,
-        "ac_sanct": 2,
         "ac_adoramus": 2,
         "mg_sight": 2,
         "ac_angelus": 2,
         "mg_myst_amp": 2,
-        "ac_impos": 2
+        "ac_impos": 2,
+        "ac_judex_s": 2
       },
       "power": {
         "name": "Odin's Judgement",

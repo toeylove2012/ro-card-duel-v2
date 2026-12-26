@@ -23,6 +23,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
     if (ref.kind === 'hero') te = heroElem(g, ref.side); else { const f = findMinion(g, ref.uid); if (f) te = elementOf(g.cards[f.m.id]); }
     if (te && ELEMENT_ADVANTAGE[ae] === te) { adv = { ae, te, base: amt }; amt = Math.max(amt + 1, Math.ceil(amt * 1.5)); weak = true; }
   }
+  if (ref.kind === 'minion') { const f = findMinion(g, ref.uid); if (f && f.m.aeterna) { f.m.aeterna = false; amt *= 2; } } // Lex Aeterna: the next damage counts twice
   let dealt = 0, targetSide; // events carry Health / Armor before (hp0, armor0) and after the hit, so the UI can show each hit land
   { // Falling Blossom Emotion: this side ignores the first points of the current action
     const f = ref.kind === 'minion' ? findMinion(g, ref.uid) : null, P = ref.kind === 'hero' ? g.players[ref.side] : f && g.players[f.side];
@@ -87,7 +88,7 @@ export function silenceMinion(g, ref) {
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false; stopBleed(g, m);
   if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
-  Object.assign(m, { charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, dodge: false, parry: false, deflect: false, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
+  Object.assign(m, { aeterna: false, charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, dodge: false, parry: false, deflect: false, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
   if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp); m.ench = []; enchSeen(m);
 }

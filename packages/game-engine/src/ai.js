@@ -22,7 +22,7 @@ function duelGain(d, m) {
   return (b <= 0 ? AI.value(m) + 2 : 0) - (a <= 0 ? d.atk * 1.5 + d.hp : 0) + (a > 0 ? a - d.hp : 0) * 0.8;
 }
 // a Titan's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
-function titanStep(g, side) {
+export function titanStep(g, side) {
   for (const m of g.players[side].board) {
     if (!titanReady(g, m)) continue;
     const list = g.cards[m.id].titan, ks = list.map((_, k) => k).filter((k) => titanReady(g, m, k)), armor = g.players[foe(side)].armor > 0;
@@ -105,6 +105,7 @@ export function autoStep(g, side) {
   }
   return false;
 }
+const isCombo = (c) => !!(c.comboAtk || (c.effect || {}).comboBonus || (c.battlecry || {}).comboBonus || (c.battlecry || {}).kind === 'comboSelfBuff' || (c.effect || {}).key === 'black_flash' || (c.effect || {}).comboAtk); // stronger as the second card of a turn
 // ---------- Classic AI (faithful port of the original scoring AI; used for the opponent) ----------
 function classicChoose(g, side) {
   const me = g.players[side], en = g.players[foe(side)], mvp = g.aiDiff === 'mvp';
@@ -152,7 +153,8 @@ function classicChoose(g, side) {
   // 3. best play
   {
     let best = null;
-    const consider = (score, act) => { if (score > 0 && (!best || score > best.score)) best = { score, act }; };
+    const other = (i) => me.hand.some((h, j) => j !== i && canPlay(g, side, j) && !isCombo(g.cards[h.id]) && effectiveCost(g, side, h) + effectiveCost(g, side, me.hand[i]) <= me.mana);
+    const consider = (score, act) => { if (act.type === 'play' && !me.played && isCombo(g.cards[me.hand[act.i].id]) && other(act.i)) score = Math.min(score, 3); if (score > 0 && (!best || score > best.score)) best = { score, act }; };
     me.hand.forEach((c, i) => {
       const d = g.cards[c.id];
       if (d.type === 'quest' || !canPlay(g, side, i)) return;
@@ -170,7 +172,7 @@ function classicChoose(g, side) {
         const spec = targetSpec(d, g, side);
         if (target === null && spec === 'enemyMinion' && bc && bc.kind === 'rz') { const t = damageTarget(bc.key === 'crusch' ? 3 : 2, false, false); target = t.ref; if (target) score += t.bonus; } // Returner battlecries
         if (target === null && bc && bc.kind === 'jjk' && spec) { const vt = validTargets(g, side, spec), t = damageTarget(3, false, false); target = vt.some((r) => sameRef(r, t.ref)) ? t.ref : vt[0] || null; if (target) score += 4; } // a Gojo / Sukuna minion another class got hold of
-        if (target === null && spec && validTargets(g, side, spec).length) return;
+        if (target === null && spec && validTargets(g, side, spec).length) { const a = simulatedChoice(g, side, i); if (!a) return; target = a.target; score += Math.min(8, a.gain); } // an Arrival the table does not know (Silence, Freeze...): try it, never hold the card for ever
         consider(score, A(target));
       } else {
         const e = d.effect; if (!e) return; const k = e.kind;
@@ -190,10 +192,11 @@ function classicChoose(g, side) {
         else if (k === 'buffHand') { const n = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === (e.type || 'minion') && (!e.tribe || g.cards[hc.id].tribe === e.tribe)).length; if (n) consider(8 + Math.min(n, e.n || n) * ((e.atk || 0) + (e.hp || 0)) * 3, A(null)); }
         else if (k === 'bragi') { const sp = me.hand.filter((hc, hi) => hi !== i && g.cards[hc.id] && g.cards[hc.id].type === 'spell').length; if (sp >= 1 || me.powerUsed) consider(20 + sp * 5, A(null)); }
         else if (k === 'divestWeapon') { if (en.weapon) consider(28, A(null)); else if (en.board.length > 0) consider(15, A(null)); }
+        else if (k === 'aeterna') { const t = damageTarget(4, false); if (t.ref) consider(14, A(t.ref)); }
         else if (k === 'silence') {
           const vt = validTargets(g, side, 'enemyMinion', true).map((r) => hasMin(r.uid).m).filter((m) => m.taunt || m.shield || m.poison || m.windfury || m.spellDmg || m.spellGrow || m.thorns || m.block || m.dodge || m.parry || m.deflect);
           if (vt.length) { vt.sort((a, b) => (b.atk + b.hp + (b.taunt ? 4 : 0) + (b.windfury ? 4 : 0) + (b.poison ? 4 : 0)) - (a.atk + a.hp + (a.taunt ? 4 : 0) + (a.windfury ? 4 : 0) + (a.poison ? 4 : 0))); consider(mvp ? 24 : 15, A(MR(vt[0]))); }
-        } else if (['resurrect', 'summon', 'gainArmor', 'steal', 'addRandomClassSpell', 'castRandomSpell', 'buffAll', 'landProtector', 'unlimit', 'assumptio', 'noviceMiracle', 'kaupe', 'cicadaShed'].includes(k)) consider(14 + d.cost * 4, A(null));
+        } else if (['resurrect', 'summon', 'gainArmor', 'steal', 'addRandomClassSpell', 'castRandomSpell', 'buffAll', 'landProtector', 'unlimit', 'assumptio', 'noviceMiracle', 'kaupe', 'cicadaShed', 'spendCoinsBuff'].includes(k)) consider(14 + d.cost * 4, A(null));
         else if (k === 'draw') { if (me.hand.length <= 5) consider(8 + (me.hand.length <= 2 ? 10 : 0), A(null)); }
       }
     });
@@ -284,8 +287,8 @@ export function aiStep(g, side) {
   if (g.pending) return false;
   if (titanStep(g, side)) return true;
   // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the crossover classes, whose cards build on each other
-  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
-  let act; try { act = classicChoose(g, side); } catch { return autoStep(g, side); }
+  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = finishMove(g, side) || lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
+  let act; try { act = finishMove(g, side) || classicChoose(g, side); } catch { return autoStep(g, side); }
   if (!act) return false;
   return doAiAction(g, side, act);
 }
@@ -312,16 +315,17 @@ function bestDamageTarget(g, side, pool) {
 // simulates every legal action on a throw-away copy (previewCopy) and keeps the one that improves its
 // position the most. Hidden info stays hidden: the copy drops enemy secrets, and the evaluation only uses
 // the enemy hand size, never its cards.
-export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 0.5, tempo: 0.4 };
+export const RZ_W = { myHp: 0.9, myHpLow: 1.7, enHp: 1.05, board: 1.0, hand: 2.5, enHand: 0.6, memory: 1.1, spent: 0.25, weapon: 1, tempo: 0.4 };
 function rzMinionValue(m, own) {
-  if (m.isLocation) return own && m.durability > 0 ? m.durability * 1.5 : 0;
+  if (m.isLocation) return own && m.durability > 0 ? m.durability * 2 : 0;
   if (m.hp <= 0) return 0;
   let v = m.atk * 1.2 + m.hp + (m.taunt ? 1.5 : 0) + (m.shield ? m.atk * 0.6 + 1 : 0) + (m.windfury ? m.atk * 0.5 : 0) + (m.poison ? 2 : 0) + (m.lifesteal ? m.atk * 0.4 : 0) + (m.spellDmg || 0) * 1.5 + (m.dr ? 1.2 : 0) + (m.reborn ? 1 + m.atk * 0.5 : 0) + (m.elusive ? 1 : 0) + (m.block || 0) * 1.5 + (m.thorns || 0) + (m.dodge ? 2 : 0) + (m.parry ? 3.5 : 0) + (m.deflect ? 1.5 : 0) - bleedLoss(m);
   if (m.titan && m.titanUsed !== 7) v += [0, 1, 2].reduce((s, k) => s + (m.titanUsed & (1 << k) ? 0 : k === 2 ? 7 : 2.5), 0); // skills still to come
   if (m.frozen) v *= own ? 0.85 : 0.7;
+  if (m.aeterna) v -= own ? 1.5 : 2.5;
   return v;
 }
-function rzEval(c, side) {
+export function rzEval(c, side) {
   if (c.over) return c.winner === side ? 1e6 : c.winner === -1 ? -5e5 : -1e6;
   const me = c.players[side], en = c.players[foe(side)], W = RZ_W;
   const eh = me.hp + me.armor, oh = en.hp + en.armor;
@@ -333,14 +337,18 @@ function rzEval(c, side) {
   const myTaunt = me.board.some((m) => m.taunt && m.hp > 0 && !m.isLocation);
   const danger = !myTaunt && enAtk >= eh ? -60 : enAtk >= eh ? -15 : 0;
   return myHp + enHp + W.board * (myBoard - enBoard) + W.hand * Math.min(me.hand.length, 9) - W.enHand * en.hand.length
-    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability : 0) + danger
+    + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability + ((c.cards[me.weapon.id] || {}).lifesteal ? 2 : 0) + ((c.cards[me.weapon.id] || {}).text || '').includes('After your Hero attacks') * 2 : 0) + danger
     - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + slResources(c, me, side) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
+const purse = (n) => Math.min(n || 0, 6) * 1.25 + Math.max(0, (n || 0) - 6) * 0.2; // Zeny and Coins pay for the strong half of a card; a full purse is worth little more
 // class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
 function rzClassResources(c, me) {
-  let v = (me.secrets || []).reduce((n, x) => n + 2.5 + 1.8 * Math.max(0, c.cards[x.id].cost - 2), 0) + (me.zeny || 0) * 0.3 + (me.coins || 0) * 0.4;
+  let v = (me.secrets || []).reduce((n, x) => n + 5.2 + 1.8 * Math.max(0, c.cards[x.id].cost - 2), 0) + purse(me.zeny) + purse(me.coins);
   if (me.quest) { const q = c.quests[me.quest.id]; v += 4 + (q && q.goal ? (3 * me.quest.progress) / q.goal : 0); }
-  if (me.heroId !== me.baseHeroId) v += 9;   // job changed (better Hero Power)
+  // a finished quest is worth more than one that is nearly finished (the bot stopped attacking to keep it), and the changed job more than its card in hand
+  const tier = (c.heroes[me.heroId] || {}).tier || 1; if (me.heroId !== me.baseHeroId) v += tier === 3 ? 28 : 14;
+  const top = me.deck[me.deck.length - 1]; if (top && top.uid === me.knownTop) v += 1.4 - (top.costMod || 0) * 1.5; // the next card was chosen (Predict), perhaps made cheaper
+  if (tier < 3 && me.hand.some((h) => (c.cards[h.id] || {}).type === 'hero')) v += 7.5;
   return v;
 }
 // Gojo / Sukuna: charges, the marks that empower a finisher, Infinity, and the cuts the Shrine still owes
@@ -360,7 +368,7 @@ function slResources(c, me, side) {
   if (me.hand.some((h) => h.id === 'sl_monarchs_domain')) v += Math.min(6, [...me.graveyard].map((id) => c.cards[id].cost).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) * 0.25); // the longer the list of the fallen, the better the last card
   return v;
 }
-function rzCandidates(g, side) {
+export function rzCandidates(g, side) { // every legal move (also read by apps/balance-cli/src/bot.mjs)
   const p = g.players[side], acts = [];
   const tgts = (spec) => { const vt = validTargets(g, side, spec); return vt.length > 10 ? vt.slice(0, 10) : vt; };
   const same = (a, b) => { if (a.id !== b.id) return false; for (const k in a) if (k !== 'uid' && a[k] !== b[k]) return false; for (const k in b) if (!(k in a)) return false; return true; };
@@ -381,7 +389,7 @@ function rzCandidates(g, side) {
   for (const m of p.board) if (minionCanAttack(g, m)) minionTargets(g, m).forEach((t) => acts.push({ type: 'attack', uid: m.uid, target: t }));
   return acts;
 }
-function rzApply(c, side, act) {
+export function rzApply(c, side, act) {
   let ok = false;
   try {
     if (act.type === 'play') ok = playCard(c, side, act.i, act.target);
@@ -401,6 +409,8 @@ function rzSimulate(g, side, act, seed, depth, out) {
   const s0 = c.rng.state(), d0 = c.players[0].deck.length, d1 = c.players[1].deck.length;
   if (!rzApply(c, side, act)) return null;
   let v = rzEval(c, side);
+  // a minion that may strike the turn it lands is worth its blow as well
+  if (out && act.type === 'play') { const had = new Set(g.players[side].board.map((m) => m.uid)); out.blow = c.over ? 0 : c.players[side].board.reduce((s, m) => s + (!had.has(m.uid) && !m.isLocation && minionCanAttack(c, m) && minionTargets(c, m).length ? m.atk * (m.windfury ? 1.6 : 0.8) : 0), 0); }
   // no die was cast, no card was drawn: another seed would give the very same board, so it need not be played out again
   if (out) { out.sure = c.rng.state() === s0 && c.players[0].deck.length === d0 && c.players[1].deck.length === d1 && !(c.players[side].bindingVowDiscount > 0); out.first = v; }
   if ((depth > 1 || c.players[side].bindingVowDiscount > 0) && !c.over && (act.type === 'play' || act.type === 'power')) {
@@ -413,6 +423,15 @@ function rzSimulate(g, side, act, seed, depth, out) {
   }
   return v;
 }
+// what is thrown away by playing a card before the thing that makes it strong: Combo as the first card of a turn, Memory not reached, a finisher without its two halves
+function tooEarly(g, side, act) {
+  const p = g.players[side], c = g.cards[p.hand[act.i].id];
+  if (c.id === 'jjk_hollow_purple') return purpleReady(p) ? 0 : 5; if (c.id === 'sk_fuga') return fugaReady(p) ? 0 : 5;
+  if (c.id === 'sl_igris') return p.shadowSouls >= SOULS_IGRIS ? 0 : 1.5; if (c.id === 'sl_shadow_infantry') return enemyDied(g, side) ? 0 : 1.2;
+  if (c.memory > 0) return memoryActive(g, side, c) ? 0 : 0.6 + 0.7 * c.memory;
+  if (isCombo(c)) return p.played > 0 || ((c.effect || {}).key === 'black_flash' && p.attackTurn === g.turn) ? 0 : 1.6;
+  return 0;
+}
 export function lookaheadChoose(g, side) {
   const acts = rzCandidates(g, side);
   if (!acts.length) return null;
@@ -424,9 +443,33 @@ export function lookaheadChoose(g, side) {
     if (a === null || b === null) continue;
     let v = (a + b) / 2;
     if (act.type === 'play' || act.type === 'power') v += RZ_W.tempo; // spending mana this turn is worth a little on its own
+    if (act.type === 'play') v += (out.blow || 0) - tooEarly(g, side, act);
     if (!best || v > best.v) best = { v, act };
   }
   return best && best.v > base + 0.25 ? best.act : null;
+}
+// ---------- the winning turn ----------
+// Everything goes for the enemy Hero (or the Taunt in the way), tried on three copies with different dice: only a win on all three counts.
+// The greedy search above weighs one or two moves and walked past one sure win in three (apps/balance-cli/src/bot.mjs counts them).
+const wall = (x, side) => { const q = x.players[foe(side)]; return x.over && x.winner === side ? -1e3 : q.hp + q.armor + q.board.reduce((s, m) => s + (m.taunt && !m.isLocation && m.hp > 0 ? 0.6 * m.hp + (m.shield ? 1 : 0) : 0), 0); };
+const reach = (g, side) => { const p = g.players[side]; return p.board.reduce((s, m) => s + (m.isLocation ? 2 : m.atk * Math.max(1, m.attacks || 0)), 0) + (p.weapon ? p.weapon.atk * 2 : 0) + (p.mana + p.zeny + p.coins) * 3 + 6; };
+export function killingMove(g, side) {
+  const en = g.players[foe(side)]; if (reach(g, side) < en.hp + en.armor) return null; let first = null;
+  for (const seed of [11, 222, 3333]) {
+    let c = previewCopy(g, side, seed), opening = null; c.ai0 = true;
+    for (let k = 0; k < 14 && !c.over; k++) {
+      let best = null;
+      for (const a of rzCandidates(c, side)) { const d = previewCopy(c, side, seed + k); d.ai0 = true; if (!rzApply(d, side, a)) continue; const v = wall(d, side); if (!best || v < best.v) best = { v, d, a }; }
+      if (!best || best.v >= wall(c, side)) break; c = best.d; opening = opening || best.a;
+    }
+    if (!(c.over && c.winner === side)) return null; first = first || opening;
+  }
+  return first;
+}
+const asked = new WeakMap(); // match -> what the question was asked for; asked again only when the turn or the hand brought something new
+export function finishMove(g, side) {
+  const p = g.players[side], key = `${g.turn}:${side}:${p.hand.reduce((m, c) => Math.max(m, c.uid), 0)}`, last = asked.get(g); if (last && last.key === key && !last.kill) return null;
+  let act = null; try { act = killingMove(g, side); } catch { act = null; } asked.set(g, { key, kill: !!act }); return act;
 }
 export const returnerChoose = lookaheadChoose;
 export function aiTurn(g, side) {
@@ -440,7 +483,7 @@ export function smartTurn(g, side) {
     if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
     if (g.pending) break;
     if (titanStep(g, side)) continue;
-    const act = lookaheadChoose(g, side); if (!act || !doAiAction(g, side, act)) break;
+    const act = finishMove(g, side) || lookaheadChoose(g, side); if (!act || !doAiAction(g, side, act)) break;
   }
   if (!g.over && g.active === side && !g.pending) endTurn(g);
 }

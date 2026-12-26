@@ -5,7 +5,7 @@ import { trackQuest } from './quests.js';
 import { predict, runReturner } from './returner.js';
 import { runJjk, JJK_POWERS } from './jjk.js';
 import { runSl, SL_POWERS, weaponSwings } from './sl.js';
-import { MAX_MANA, MAX_HAND, MAX_BOARD, elementOf, emit, note, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
+import { MAX_MANA, MAX_HAND, MAX_BOARD, elementOf, emit, note, tally, withSource, isHuman, askPlayer, shuffle, pick, foe, mk, R, MR, tribeOf, makeMinion, findMinion, liveMinions, spellBonus, enemyCands, setFrozen, freezeRef, grantWindfury, gainZeny, gainCoins } from './state.js';
 import { draw } from './turns.js';
 
 export const UNSUPPORTED = new Set();
@@ -88,7 +88,7 @@ const EFFECTS = {
   asuraStrike({ e, target, p, sd, elem, hit }) {
     if (!target) return;
     const spend = Math.min(e.maxSpend || 6, p.mana); p.mana -= spend;
-    hit(target, (e.base || 4) + spend + sd, { elem: 'fire' });
+    hit(target, (e.base || 4) + spend + sd); // Neutral, whatever the caster wears
   },
   landProtector({ g, e, side, p, o }) {
     o.board = o.board.filter((m) => !m.isLocation);
@@ -130,7 +130,7 @@ const EFFECTS = {
   kaupe({ g, e, side, p }) {
     if (e.healHero) heal(g, R(side), e.healHero, side);
     if (e.armor) p.armor += e.armor;
-    const t = pick(g, liveMinions(g, side).filter((m) => !m.shield)); if (t) t.shield = true;
+    const t = pick(g, liveMinions(g, side).filter((m) => !m.dodge)); if (t) t.dodge = true; // Kaupe lets one attack miss
   },
   cicadaShed({ g, e, side, p }) { if (e.armor) p.armor += e.armor; enterBoard(g, side, makeMinion(g, 'tok_cicada_clone', side)); if (e.draw) draw(g, side); },
   damage({ g, e, side, target, isCombo, p, sd, hit }) {
@@ -139,6 +139,8 @@ const EFFECTS = {
     hit(target, amt); if (e.bleed) bleedMinion(g, target, e.bleed);
     if (e.freeze) freezeRef(g, target);
     if (e.silence && target.kind === 'minion') silenceMinion(g, target);
+    if (e.atkDown && target.kind === 'minion') { const f = findMinion(g, target.uid); if (f) f.m.atk = lowerAtk(f.m.atk, e.atkDown); }
+    if (e.selfDmg) { const hp0 = p.hp; p.hp = Math.max(1, p.hp - e.selfDmg); if (hp0 > p.hp) emit(g, 'dmg', { ref: R(side), amt: hp0 - p.hp, hp0, armor0: p.armor, hp: p.hp, armor: p.armor }); if (hp0 > p.hp) tally(g, R(side), p.hp - hp0); } // Final Strike burns the user's own life, never the last point
     addMods(g, e, side, p);
   },
   // Death Duel: this minion takes `steal` Attack and Health from an enemy minion for good, then the two trade blows until one falls. Nobody
@@ -216,7 +218,7 @@ const EFFECTS = {
     const a = (e.atk || 0) + (isCombo && e.comboAtk ? e.comboAtk : 0), h = (e.hp || 0) + (isCombo && e.comboHp ? e.comboHp : 0), m = f.m;
     m.atk += a; m.hp += h; m.maxHp += h;
     if (e.grantTaunt) m.taunt = true; if (e.grantShield) m.shield = true; if (e.grantThorns) m.thorns = (m.thorns || 0) + e.grantThorns;
-    if (e.grantPoison) m.poison = true; if (e.grantSpellDmg) m.spellDmg = (m.spellDmg || 0) + e.grantSpellDmg; if (e.grantStealth) m.stealth = true;
+    if (e.grantPoison) m.poison = true; if (e.grantSpellDmg) m.spellDmg = (m.spellDmg || 0) + e.grantSpellDmg; if (e.grantStealth) m.stealth = true; if (e.grantReborn) m.reborn = true; if (e.grantDodge) m.dodge = true;
     if ((e.grantWindfury && isCombo) || e.grantWindfuryAlways) grantWindfury(m);
     if (e.armor) p.armor += e.armor;
     if (e.buffWeapon && p.weapon) { p.weapon.atk += e.buffWeapon; p.weapon.durability += e.buffWeapon; p.weapon.maxDurability = (p.weapon.maxDurability || p.weapon.durability) + e.buffWeapon; }
@@ -242,6 +244,7 @@ const EFFECTS = {
     emit(g, 'handbuff', { side, n: list.length, atk: e.atk || 0, hp: e.hp || 0, uids: side === 0 || g.human1 ? list.map((c) => c.uid) : [] });
   },
   draw({ g, e, side, p }) {
+    if (e.nextSpell) p.bindingVowDiscount = Math.max(p.bindingVowDiscount, e.nextSpell); // Suffragium: the next cast is shorter
     for (let i = 0; i < (e.n || 1); i++) draw(g, side);
     if (e.armor) p.armor += e.armor;
     if (e.healHero) heal(g, R(side), e.healHero, side);
@@ -257,7 +260,7 @@ const EFFECTS = {
     const amt = e.amount + sd + (isCombo && e.comboBonus ? e.comboBonus : 0);
     const tg = enemyMin();
     if (e.silenceAll) tg.forEach((m) => silenceMinion(g, MR(m)));
-    tg.forEach((m) => hit(MR(m), amt));
+    tg.forEach((m) => hit(MR(m), e.vs && e.vs.tribes.includes(tribeOf(g.cards[m.id])) ? e.vs.amount + sd : amt));
     if (e.freeze) tg.forEach((m) => freezeRef(g, MR(m)));
     if (e.healHero) heal(g, R(side), e.healHero, side);
     if (e.armor) p.armor += e.armor;
@@ -304,6 +307,8 @@ const EFFECTS = {
     for (let h = 0; h < hits; h++) { if (g.over || o.hp <= 0) break; const t = pick(g, enemyCands(g, side)); if (t) hit(t, e.dmg); }
   },
   spendCoinsAoE({ e, p, sd, hit, enemyMin }) { const sp = Math.min(p.coins, e.maxSpend); p.coins -= sp; const amt = e.base + sp * e.perCoin + sd; enemyMin().forEach((m) => hit(MR(m), amt)); },
+  spendCoinsBuff({ g, e, side, p }) { const sp = Math.min(p.coins, e.maxSpend); p.coins -= sp; if (sp) runEffect(g, { kind: 'buffAll', atk: sp * e.perCoin, hp: 0 }, side, null, null, false, false); if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); },
+  aeterna({ g, e, side, target }) { const f = target && findMinion(g, target.uid); if (f) { f.m.aeterna = true; emit(g, 'aeterna', { uid: f.m.uid, side: f.side }); } if (e.draw) for (let i = 0; i < e.draw; i++) draw(g, side); },
   spendCoinsDmg({ e, target, p, sd, hit }) { if (!target) return; let amt = e.base + sd; if (p.coins >= e.costCoins) { p.coins -= e.costCoins; amt += e.bonus; } hit(target, amt); },
   locProntera({ g, side, target }) {
     if (!target) return;

@@ -760,21 +760,20 @@
     "type": "spell",
     "cost": 3,
     "token": true,
-    "elem": "wind",
     "artKey": "lightning",
     "target": "enemy",
     "effect": {
       "kind": "damage",
       "amount": 4,
-      "draw": 1,
-      "elem": "wind"
+      "draw": 1
     },
-    "text": "Deal <b>4 Wind</b> dmg to an enemy &amp; draw a card.",
+    "text": "Deal <b>4</b> dmg to an enemy &amp; draw a card.",
     "art": {
       "icon": "bolt",
       "c1": "#b8ffea",
       "c2": "#144a42"
-    }
+    },
+    "textTH": "ดาเมจ <b>4</b> ใส่ศัตรู 1 ตัว จั่วการ์ด 1 ใบ"
   },
   "sig_severe_rainstorm": {
     "name": "Severe Rainstorm",
@@ -801,17 +800,15 @@
     "type": "spell",
     "cost": 3,
     "token": true,
-    "elem": "fire",
     "artKey": "sig_asura_strike",
     "target": "enemy",
     "effect": {
       "kind": "asuraStrike",
       "base": 4,
-      "maxSpend": 6,
-      "elem": "fire"
+      "maxSpend": 6
     },
-    "text": "Spend remaining Mana (max 6) to deal <b>4+Mana Fire</b> dmg to an enemy!",
-    "textTH": "ใช้มานาที่เหลือ (สูงสุด 6) ทำดาเมจไฟ <b>4 + มานาที่ใช้</b> ใส่ศัตรู 1 ตัว",
+    "text": "Spend remaining Mana (max 6) to deal <b>4+Mana</b> dmg to an enemy!",
+    "textTH": "ใช้มานาที่เหลือ (สูงสุด 6) ทำดาเมจ <b>4 + มานาที่ใช้</b> ใส่ศัตรู 1 ตัว",
     "art": {
       "icon": "flame",
       "c1": "#ff9848",
@@ -823,20 +820,19 @@
     "type": "spell",
     "cost": 4,
     "token": true,
-    "elem": "fire",
     "artKey": "art_dragon_fire",
     "effect": {
       "kind": "aoe",
       "amount": 3,
-      "armor": 3,
-      "elem": "fire"
+      "armor": 3
     },
-    "text": "Deal <b>3 Fire</b> dmg to all enemy minions &amp; gain <b>3 Armor</b>.",
+    "text": "Deal <b>3</b> dmg to all enemy minions &amp; gain <b>3 Armor</b>.",
     "art": {
       "icon": "flame",
       "c1": "#ffb868",
       "c2": "#5a1c08"
-    }
+    },
+    "textTH": "ดาเมจ <b>3</b> ใส่มินเนี่ยนศัตรูทั้งหมด รับ<b>เกราะ 3</b>"
   },
   "sig_acid_demo": {
     "name": "Acid Demonstration",
@@ -890,15 +886,16 @@
     "effect": {
       "kind": "buff",
       "atk": 2,
-      "hp": 3,
-      "grantShield": true
+      "hp": 2,
+      "grantReborn": true
     },
-    "text": "Give a friendly minion <b>+2/+3</b> &amp; <b>Divine Shield</b>.",
+    "text": "Give a friendly minion <b>+2/+2</b> &amp; <b>Reborn</b>.",
     "art": {
       "icon": "heal",
       "c1": "#e8d0ff",
       "c2": "#381a66"
-    }
+    },
+    "textTH": "มินเนี่ยนฝั่งเรา 1 ตัวได้ <b>+2/+2</b> และ<b>คืนชีพ</b>"
   },
   "sig_esma_barrage": {
     "name": "Esma Barrage",
@@ -1010,22 +1007,21 @@
     "type": "spell",
     "cost": 3,
     "token": true,
-    "elem": "fire",
     "artKey": "knight",
     "target": "enemy",
     "effect": {
       "kind": "damage",
       "amount": 4,
       "armor": 2,
-      "draw": 1,
-      "elem": "fire"
+      "draw": 1
     },
-    "text": "Deal <b>4 Fire</b> dmg to an enemy, gain <b>2 Armor</b> &amp; draw a card.",
+    "text": "Deal <b>4</b> dmg to an enemy, gain <b>2 Armor</b> &amp; draw a card.",
     "art": {
       "icon": "lance",
       "c1": "#ffc078",
       "c2": "#5a2008"
-    }
+    },
+    "textTH": "ดาเมจ <b>4</b> ใส่ศัตรู 1 ตัว รับ<b>เกราะ 2</b> จั่วการ์ด 1 ใบ"
   },
   "sig_parry_aura": {
     "name": "Parrying Aura",
@@ -1160,20 +1156,18 @@
     "token": true,
     "elem": "holy",
     "artKey": "holy",
-    "target": "enemy",
+    "target": "enemyMinion",
     "effect": {
-      "kind": "damage",
-      "amount": 3,
-      "healSelf": 3,
-      "draw": 1,
-      "elem": "holy"
+      "kind": "aeterna",
+      "draw": 1
     },
-    "text": "Deal <b>3 Holy</b> dmg to an enemy, restore <b>3 HP</b> to your Hero &amp; draw a card.",
+    "text": "An enemy minion takes double from the next hit. Draw a card.",
     "art": {
       "icon": "sun",
       "c1": "#fff4b8",
       "c2": "#6a5010"
-    }
+    },
+    "textTH": "มินเนี่ยนศัตรู 1 ตัว โดนดาเมจครั้งถัดไป 2 เท่า จั่วการ์ด 1 ใบ"
   },
   "sig_assumptio": {
     "name": "Assumptio",
@@ -1270,8 +1264,8 @@
       "healHero": 4,
       "armor": 3
     },
-    "text": "Restore <b>4 HP</b>, gain <b>3 Armor</b> &amp; give a random friendly minion <b>Divine Shield</b>.",
-    "textTH": "ฟื้นฟูเลือดฮีโร่ <b>4</b> รับ<b>เกราะ 3</b> มินเนี่ยนฝั่งเราแบบสุ่ม 1 ตัวได้<b>โล่ศักดิ์สิทธิ์</b>",
+    "text": "Restore <b>4 HP</b>, gain <b>3 Armor</b> &amp; give a random friendly minion <b>Dodge</b>.",
+    "textTH": "ฟื้นฟูเลือดฮีโร่ <b>4</b> รับ<b>เกราะ 3</b> มินเนี่ยนฝั่งเราแบบสุ่ม 1 ตัวได้<b>หลบหลีก</b>",
     "art": {
       "icon": "heal",
       "c1": "#e8d0ff",
@@ -1290,12 +1284,13 @@
       "armor": 3,
       "draw": 1
     },
-    "text": "Gain <b>3 Armor</b>, summon a 2/2 <b>Stealth</b> Shadow Clone &amp; draw a card.",
+    "text": "Gain <b>3 Armor</b>, summon a 2/2 Shadow Clone with <b>Dodge</b> &amp; draw a card.",
     "art": {
       "icon": "shuriken",
       "c1": "#98c0ff",
       "c2": "#142648"
-    }
+    },
+    "textTH": "รับ<b>เกราะ 3</b> อัญเชิญร่างแยก 2/2 ที่มี<b>หลบหลีก</b> จั่วการ์ด 1 ใบ"
   },
   "sig_disarm": {
     "name": "Disarm",
@@ -1324,15 +1319,15 @@
     "cost": 2,
     "atk": 2,
     "hp": 2,
-    "stealth": true,
     "token": true,
     "artKey": "sig_shadow_clone",
-    "text": "<b>Stealth</b>",
+    "text": "<b>Dodge</b>",
     "art": {
       "icon": "dagger",
       "c1": "#9aa8c0",
       "c2": "#182030"
-    }
+    },
+    "dodge": true
   },
   "loc_prontera": {
     "name": "Prontera Sanctuary",
@@ -1733,7 +1728,7 @@
   },
   "mg_cold_bolt": {
     "id": "mg_cold_bolt",
-    "name": "Cold Bolt",
+    "name": "Frost Diver",
     "type": "spell",
     "cost": 1,
     "artKey": "ice",
@@ -2550,17 +2545,18 @@
     "effect": {
       "kind": "buff",
       "atk": 1,
-      "hp": 2,
-      "grantStealth": true,
+      "hp": 1,
+      "grantDodge": true,
       "draw": 1
     },
-    "text": "Give a minion +1/+2, <b>Stealth</b> &amp; Draw a card.",
+    "text": "Give a minion +1/+1, <b>Dodge</b> &amp; Draw a card.",
     "cardClass": "archer",
     "art": {
       "icon": "leaf",
       "c1": "#8ee078",
       "c2": "#143d16"
-    }
+    },
+    "textTH": "มินเนี่ยน 1 ตัวได้ +1/+1 และ<b>หลบหลีก</b> จั่วการ์ด 1 ใบ"
   },
   "ar_steel_cr": {
     "id": "ar_steel_cr",
@@ -2868,34 +2864,44 @@
     "effect": {
       "kind": "aoe",
       "amount": 2,
-      "silenceAll": true
+      "elem": "holy",
+      "vs": {
+        "tribes": [
+          "Undead",
+          "Demon"
+        ],
+        "amount": 5
+      }
     },
-    "text": "<b>Silence</b> all enemy minions &amp; deal 2 dmg.",
+    "text": "Deal 2 <b>Holy</b> dmg to all enemy minions, or 5 to Undead and Demons.",
     "cardClass": "acolyte",
     "art": {
       "icon": "nova",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "elem": "holy",
+    "textTH": "ดาเมจศักดิ์สิทธิ์ 2 ใส่มินเนี่ยนศัตรูทั้งหมด ถ้าเป็นอันเดดหรือปีศาจ โดน 5"
   },
   "ac_suffrag": {
     "id": "ac_suffrag",
     "name": "Suffragium",
     "type": "spell",
     "artKey": "art_suffragium",
-    "cost": 3,
+    "cost": 2,
     "effect": {
       "kind": "draw",
-      "n": 2,
-      "healHero": 3
+      "n": 1,
+      "nextSpell": 3
     },
-    "text": "Draw 2 cards &amp; restore 3 Health to your Hero.",
+    "text": "Your next Spell this turn costs (3) less. Draw a card.",
     "cardClass": "acolyte",
     "art": {
       "icon": "scroll",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "textTH": "เวทใบถัดไปในเทิร์นนี้ค่ามานาลด (3) จั่วการ์ด 1 ใบ"
   },
   "ac_kyrie": {
     "id": "ac_kyrie",
@@ -2926,15 +2932,18 @@
     "effect": {
       "kind": "damage",
       "amount": 4,
-      "healSelf": 2
+      "elem": "holy",
+      "atkDown": 2
     },
-    "text": "Deal 4 dmg &amp; restore 2 Health to your Hero.",
+    "text": "Deal 4 <b>Holy</b> dmg. A minion also gets -2 Attack.",
     "cardClass": "acolyte",
     "art": {
       "icon": "sun",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "elem": "holy",
+    "textTH": "ดาเมจศักดิ์สิทธิ์ 4 ถ้าเป็นมินเนี่ยน พลังโจมตี -2 ด้วย"
   },
   "ac_sanct": {
     "id": "ac_sanct",
@@ -2942,21 +2951,19 @@
     "type": "minion",
     "artKey": "art_frus",
     "cost": 5,
-    "atk": 5,
+    "atk": 4,
     "hp": 5,
     "taunt": true,
-    "battlecry": {
-      "kind": "heal",
-      "amount": 3,
-      "selfHero": true
-    },
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Heal your Hero 3.",
-    "cardClass": "acolyte",
+    "text": "<b>Taunt</b>. <b>Lifesteal</b>.",
+    "cardClass": "neutral",
     "art": {
       "icon": "golem",
       "c1": "#ffe898",
       "c2": "#5c440a"
-    }
+    },
+    "tribe": "Demon",
+    "elem": "shadow",
+    "lifesteal": true
   },
   "ac_hpriest": {
     "id": "ac_hpriest",
@@ -4165,17 +4172,17 @@
     "target": "any",
     "effect": {
       "kind": "damage",
-      "amount": 6
+      "amount": 7,
+      "selfDmg": 3
     },
-    "text": "Deal 6 damage. <b>Overload (1)</b>.",
+    "text": "Deal 7 damage. Your Hero loses 3 Health.",
     "cardClass": "ninja",
     "art": {
       "icon": "blade",
       "c1": "#78a8d8",
       "c2": "#142038"
     },
-    "overload": 1,
-    "textTH": "ดาเมจ 6 <b>โอเวอร์โหลด (1)</b>"
+    "textTH": "ดาเมจ 7 ฮีโร่ของคุณเสียเลือด 3"
   },
   "nj_exp_drg": {
     "id": "nj_exp_drg",
@@ -4462,21 +4469,21 @@
     "name": "Heat Barrel",
     "type": "spell",
     "artKey": "art_heat_barrel",
-    "cost": 3,
+    "cost": 2,
     "effect": {
-      "kind": "aoe",
-      "amount": 1,
-      "coins": 2,
-      "draw": 1,
-      "elem": "fire"
+      "kind": "spendCoinsBuff",
+      "maxSpend": 2,
+      "perCoin": 1,
+      "draw": 1
     },
-    "text": "Gain <b>+2 Coins</b>, deal 1 <b>Fire</b> AoE dmg &amp; Draw 1.",
+    "text": "Spend up to 2 Coins: give your minions +1 Attack for each. Draw a card.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "fire",
       "c1": "#ff8e6e",
       "c2": "#4a140c"
-    }
+    },
+    "textTH": "ใช้สูงสุด 2 Coins มินเนี่ยนเราทุกตัวได้พลังโจมตี +1 ต่อเหรียญ จั่วการ์ด 1 ใบ"
   },
   "gs_plat_a": {
     "id": "gs_plat_a",

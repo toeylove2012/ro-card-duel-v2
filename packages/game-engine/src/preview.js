@@ -84,7 +84,7 @@ export function effectDamagePreview(g, side, e, isSpell) {
 // The printed numbers Spell Damage raises, in the order the card text names them (a Combo's number is its total).
 const withCombo = (k) => (e) => (e.comboBonus ? [e[k], e[k] + e.comboBonus] : [e[k]]);
 const SPELL_NUMBERS = {
-  damage: withCombo('amount'), aoe: withCombo('amount'), aoeAll: (e) => [e.amount], damageAndHeal: (e) => [e.amount], damageAndSummon: (e) => [e.amount],
+  damage: withCombo('amount'), aoe: (e) => (e.vs ? [e.amount, e.vs.amount] : withCombo('amount')(e)), aoeAll: (e) => [e.amount], damageAndHeal: (e) => [e.amount], damageAndSummon: (e) => [e.amount],
   damageAndMulti: (e) => [e.amount, e.hitAmt || e.amount], freezeEnemy: (e) => (e.all && e.amount ? [e.amount] : []), randomMulti: (e) => [e.hits], tetraVortex: (e) => [e.hits || 4], unlimit: (e) => [e.hitAmt || 1],
   asuraStrike: (e) => [e.base || 4], acidDemo: (e) => [e.base || 3], shatterArmor: (e) => [e.amount || 3], divestWeapon: (e) => [e.fallbackDmg || 3],
   spendZenyDmg: (e) => [e.base], spendZenyAoE: (e) => [e.base], spendCoinsAoE: (e) => [e.base], spendCoinsDmg: (e) => [e.base, e.base + e.bonus], spendCoinsMulti: (e) => [e.minHits],

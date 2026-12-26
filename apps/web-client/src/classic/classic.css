@@ -2349,3 +2349,7 @@ button{font-family:inherit;cursor:pointer}
 
 #clsRoot.compact .hero .badge.hp{right:-26px;bottom:calc(var(--lift,0px) - 6px)}#clsRoot.compact .hero .badge.armor{right:-26px;bottom:calc(var(--lift,0px) + 82px)}
 @media (prefers-reduced-motion:reduce){.hero .hero-rim{animation:none!important}}
+
+/* Lex Aeterna: a cross of light hangs over the minion until its next damage, which counts twice */
+.m-aeterna{position:absolute;left:50%;top:34%;width:46px;height:64px;margin:-32px 0 0 -23px;pointer-events:none;z-index:4;background:linear-gradient(#fffbe6,#ffd76a) 50% 0/9px 100% no-repeat,linear-gradient(90deg,#fffbe6,#ffd76a) 0 30%/100% 9px no-repeat;filter:drop-shadow(0 0 6px #ffcf4a) drop-shadow(0 0 2px #7a4a00);opacity:.9;animation:ringBreath 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.m-aeterna{animation:none}}
