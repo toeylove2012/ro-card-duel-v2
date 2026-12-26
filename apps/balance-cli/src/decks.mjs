@@ -1,6 +1,7 @@
 // Win rates of the recommended decks (balanced, aggro and control of every class) without the work exploding as decks are added.
 //   node apps/balance-cli/src/decks.mjs            every deck whose result is out of date
 //   node apps/balance-cli/src/decks.mjs archer     only one class     --style=aggro   --all: measure again    --list: only show what is known
+//   node apps/balance-cli/src/decks.mjs --pairs    the lopsided pairs of what is known (70 % or more, and surely above 55 %), nothing is played
 //   node apps/balance-cli/src/decks.mjs --meta     against all three decks of every other class, remembered apart from the ordinary numbers
 // How it stays small:
 //   1. A deck plays the 14 balanced decks and nobody else: one more deck = 13 more pairs, not one more row AND one more column.
@@ -9,7 +10,7 @@
 //   3. It goes in rounds and stops as soon as the answer is clear (95 % interval all inside or all outside the target), 40 games a pair at most.
 import { fork } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpus } from 'node:os';
+import { CORES } from './cores.mjs';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { CARDS, HEROES, DECKS, QUESTS, KAFRA_POOLS } from '../../../packages/shared-data/src/index.js';
@@ -31,15 +32,20 @@ if (process.send) {
 } else {
   const hash = (x) => createHash('sha1').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex').slice(0, 12);
   const LOOKS = new Set(['name', 'nameTH', 'text', 'textTH', 'flavor', 'flavorTH', 'art', 'artKey', 'vfx', 'path', 'tags', 'deck', 'className', 'title', 'titleTH', 'desc', 'descTH', 'tag', 'tagTH']), does = (o) => JSON.stringify(o, (k, v) => (LOOKS.has(k) ? undefined : v)), dir = here('../../../packages/game-engine/src/');
-  const engine = hash(readdirSync(dir).sort().map((f) => readFileSync(dir + f, 'utf8')).join('') + does(Object.values(CARDS).filter((c) => c.token)) + does(KAFRA_POOLS) + does([...new Set(Object.values(KAFRA_POOLS).flat())].map((id) => CARDS[id])));
+  const engine = hash(readdirSync(dir).sort().map((f) => readFileSync(dir + f, 'utf8').replace(/\r/g, '')).join('') + does(Object.values(CARDS).filter((c) => c.token)) + does(KAFRA_POOLS) + does([...new Set(Object.values(KAFRA_POOLS).flat())].map((id) => CARDS[id])));
   // everything a class can become: the quests and heroes along its job tree, and the signature cards they hand out
   const heroTree = (k) => { const seen = new Map(), walk = (h) => { if (!HEROES[h] || seen.has(h)) return; seen.set(h, HEROES[h]); for (const id of [HEROES[h].startQuest, HEROES[h].nextQuest]) { const q = QUESTS[id]; if (!q) continue; seen.set(id, [q, CARDS[id]]); for (const b of q.branches || []) for (const s of b.sigs || []) seen.set(s, CARDS[s]); [q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)].forEach(walk); } }; walk(k); return [...seen]; };
   const WIDE = /"kind":"discover"(?!,"pool":"kafra")|addRandom(Class)?Spell|castRandomSpell|"key":"(yuta|crossroads)"/, every = hash(does(CARDS)); // cards that may bring any card of the game: any change can reach them
   const print = ([k, s]) => { const all = Object.entries(REC[k][s]).sort().map(([id, n]) => n + does(CARDS[id])).join() + does(heroTree(k)); return hash(all + (WIDE.test(all) ? every : '')); };
   const args = process.argv.slice(2), only = args.filter((x) => !x.startsWith('--')), style = (args.find((x) => x.startsWith('--style=')) || '').slice(8), all = args.includes('--all'), show = args.includes('--list'), meta = args.includes('--meta');
   const known = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}, prints = {}, fp = (d) => (prints[d.join(':')] ||= print(d));
+  if (args.includes('--pairs')) {
+    const rows = Object.entries(known).map(([key, r]) => { const n = r.w + r.l, p = r.w / Math.max(1, n), q = Math.max(p, 1 - p), z = 1.96, lo = (q + z * z / (2 * n) - z * Math.sqrt(q * (1 - q) / n + z * z / (4 * n * n))) / (1 + z * z / n); return { key, n, p, q, lo }; }).filter((r) => r.n >= 20 && r.q >= 0.7 && r.lo > 0.55).sort((a, b) => b.q - a.q);
+    for (const r of rows) { const [a, b] = r.key.split('|'), [x, y] = [a.replace(':', ' '), b.includes(':') ? b.replace(':', ' ') : `${b} balanced`], [win, lose] = r.p > 0.5 ? [x, y] : [y, x]; console.log(`${(r.q * 100).toFixed(0)} %  ${win.padEnd(24)} beats  ${lose.padEnd(24)} (${r.n} games)`); }
+    console.log(`${rows.length} lopsided pairs of ${Object.keys(known).length}`); process.exit(0);
+  }
   const decks = STARTER_CLASSES.filter((k) => !only.length || only.includes(k)).flatMap((k) => DECK_STYLES.filter((s) => !style || s === style).map((s) => [k, s]));
-  const kids = show ? [] : cpus().map(() => fork(fileURLToPath(import.meta.url))), free = [...kids], queue = [], waiting = new Map(); let uid = 0, played = 0;
+  const kids = show ? [] : CORES.map(() => fork(fileURLToPath(import.meta.url))), free = [...kids], queue = [], waiting = new Map(); let uid = 0, played = 0;
   const pump = () => { while (free.length && queue.length) free.pop().send(queue.shift()); }; kids.forEach((c) => c.on('message', (m) => { free.push(c); played += m.n; waiting.get(m.id)(m); waiting.delete(m.id); pump(); }));
   const job = (j) => new Promise((ok) => { j.id = ++uid; waiting.set(j.id, ok); queue.push(j); pump(); });
   const LOOK = 2.289; // 95 % over three looks (Pocock): stopping early must not make a lucky start count as an answer

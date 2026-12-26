@@ -7,3 +7,4 @@ dist/
 .vite/
 .wrangler/
 coverage/
+apps/balance-cli/report.txt

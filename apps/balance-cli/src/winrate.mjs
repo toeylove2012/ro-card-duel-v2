@@ -3,7 +3,7 @@
 //   node apps/balance-cli/src/winrate.mjs bosses [games per pair]     every starter deck against every Endless Tower boss (the boss uses its own AI, as in the game)
 // Options: --only=boss_a,boss_b   --json
 import { fork } from 'node:child_process';
-import { cpus } from 'node:os';
+import { CORES } from './cores.mjs';
 import { fileURLToPath } from 'node:url';
 import { CARDS, HEROES, MVP_BOSSES } from '../../../packages/shared-data/src/index.js';
 import { STARTER_CLASSES } from '../../../packages/shared-data/src/starterDecks.js';
@@ -33,7 +33,7 @@ if (process.send) {
   });
 } else {
   const res = {}, add = (id, w, l, m) => { const r = (res[id] ||= { w: 0, l: 0, draws: 0, stalls: 0 }); r.w += w; r.l += l; r.draws += m.draws; r.stalls += m.stalls; }, grid = {}; let next = 0, done = 0, turns = 0;
-  await Promise.all(cpus().slice(0, PAIRS.length).map(() => new Promise((ok) => {
+  await Promise.all(CORES.slice(0, PAIRS.length).map(() => new Promise((ok) => {
     const c = fork(fileURLToPath(import.meta.url), process.argv.slice(2)), give = () => { if (next < PAIRS.length) c.send(next++); else { c.send(null); ok(); } };
     c.on('message', (m) => { const [a, b] = PAIRS[m.k]; add(a, m.wa, m.wb, m); add(b, m.wb, m.wa, m); (grid[a] ||= {})[b] = m.wa / Math.max(1, m.wa + m.wb); turns += m.turns; done++; give(); }); give();
   })));
