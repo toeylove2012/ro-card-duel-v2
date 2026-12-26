@@ -78,7 +78,7 @@ button{font-family:inherit;cursor:pointer}
 .gem polygon{stroke-width:1.6}
 .gem.full polygon{fill:#3bb0ff;stroke:#e0f6ff}
 .gem.empty polygon{fill:#0c1f33;stroke:#38678e}
-.gem.overloaded polygon{fill:#4a1216;stroke:#ff6a4a}.hm-gem.overloaded{background:linear-gradient(#7a1f1a,#3a0c0c)!important;box-shadow:0 0 6px #ff5a3a88}
+.gem.overloaded polygon{fill:#4a1216;stroke:#ff6a4a}
 .ovl{position:absolute;right:-6px;top:-14px;padding:1px 7px;border-radius:10px;background:#3a0c0c;border:1.5px solid #ff6a4a;color:#ffd9c8;font:800 13px/1.35 system-ui,sans-serif;font-style:normal;z-index:3}.hm-hex .ovl{right:-10px;top:-10px;font-size:11px}
 .gem.locked polygon{fill:#ffffff08;stroke:#ffffff24;stroke-dasharray:2 2}
 
@@ -1690,7 +1690,7 @@ button{font-family:inherit;cursor:pointer}
 #pvBig .pb-card .card{position:absolute;left:0;top:0;transform:scale(var(--pk,2));transform-origin:0 0;transition:none;cursor:default;filter:drop-shadow(0 12px 22px #000d)}
 #pvBig .pb-side{margin-top:22px}
 #pvBig .pb-side .card{border-style:dashed;border-color:#7fe9ff}
-#pvBig .pv-ghost-tag{position:absolute;left:0;top:-20px;z-index:2;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
+#pvBig .pv-ghost-tag{position:absolute;left:0;top:-20px;transform:none;z-index:2;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
 #pvBig .pb-tips{width:min(230px,30vw);display:flex;flex-direction:column;gap:5px;flex:none}
 #pvBig .pb-tips>div{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:9px;padding:6px 9px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#f4ebd4;box-shadow:0 6px 16px #000c;overflow-wrap:anywhere}
 #pvBig .pb-tips b{color:#ffe48f}
@@ -1775,9 +1775,10 @@ button{font-family:inherit;cursor:pointer}
 /* phones: Peek = giant card + keyword notes / token card beside it (see peekAt) */
 #handPeek{inset:0;width:auto;height:auto}
 #handPeek .pk-card{position:absolute}
-#handPeek .pk-aside{position:absolute;display:flex;gap:8px;align-items:flex-start;overflow:hidden}
-#handPeek .pk-aside .pb-card{position:relative;flex:none;margin-top:20px}
-#handPeek .pk-aside .pv-ghost-tag{position:absolute;left:0;top:-20px;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
+#handPeek .pk-aside{position:absolute;display:flex;gap:8px;align-items:flex-start}
+#handPeek .pk-aside .pb-card{position:relative;flex:none;margin:calc(20px + 14px*var(--pk,1)) calc(8px*var(--pk,1)) calc(10px*var(--pk,1)) calc(12px*var(--pk,1))} /* the crystal, the numbers and the tag stand outside the card: room for them */
+#handPeek .peek-tips.full{gap:3px}#handPeek .peek-tips.full>div{padding:3px 8px;font-size:11px;line-height:1.25}
+#handPeek .pk-aside .pv-ghost-tag{position:absolute;left:0;top:calc(-20px - 14px*var(--pk,1));transform:none;white-space:nowrap;font:800 11px system-ui,'Noto Sans Thai',sans-serif;color:#bff4ff}
 #handPeek .peek-tips{width:min(210px,26vw);display:flex;flex-direction:column;gap:5px;flex:none}
 #handPeek .peek-tips>div{background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:9px;padding:6px 9px;font:600 12.5px/1.35 system-ui,'Noto Sans Thai',sans-serif;color:#f4ebd4;box-shadow:0 6px 16px #000c;overflow-wrap:anywhere}
 #handPeek .peek-tips b{color:#ffe48f}
@@ -2303,7 +2304,7 @@ button{font-family:inherit;cursor:pointer}
 .m-icons{z-index:7}.kw-sign{object-fit:contain}.m-icons .mi{width:50px;height:50px}.m-icons.n2{bottom:5px;z-index:9}.m-icons.n2 .mi{width:33px;height:33px;margin:0 -1px}.m-icons .kw-sign{filter:brightness(1.14) drop-shadow(0 2px 2px #000c)}
 .minion .badge:is(.atk,.hp){width:46px;height:46px;bottom:-5px;font:900 24px/1 'RO Card',Georgia,serif}.minion .badge.atk{left:-9px}.minion .badge.hp{right:-9px}
 .minion .badge{z-index:8}.minion .badge:is(.atk,.hp)>svg{display:none}.minion .badge:is(.atk,.hp)::before{content:"";position:absolute;inset:0;background:center/100% 100% no-repeat;filter:drop-shadow(0 3px 3px #000a)}
-.minion .badge.atk::before{background-image:var(--mf-atk)}.minion .badge.hp::before{inset:-6px 0 0;background-image:var(--mf-hp)}
+.minion .badge.hp::before{inset:-6px 0 0;background-image:var(--mf-hp)}
 .minion .badge:is(.atk,.hp) b{margin-top:0;-webkit-text-stroke:0;text-shadow:2.2px 0px 0 #160604,-2.2px 0px 0 #160604,0px 2.2px 0 #160604,0px -2.2px 0 #160604,1.6px 1.6px 0 #160604,-1.6px 1.6px 0 #160604,1.6px -1.6px 0 #160604,-1.6px -1.6px 0 #160604,0 4px 3px #000c} /* an outline of shadows: a thick text stroke leaves splinters at the corners */
 .minion .badge.hp b{margin-top:5px}
 .minion .badge.hp.damaged::before{filter:brightness(.55) saturate(1.15) drop-shadow(0 3px 3px #000a)}
@@ -2353,3 +2354,21 @@ button{font-family:inherit;cursor:pointer}
 /* Lex Aeterna: a cross of light hangs over the minion until its next damage, which counts twice */
 .m-aeterna{position:absolute;left:50%;top:34%;width:46px;height:64px;margin:-32px 0 0 -23px;pointer-events:none;z-index:4;background:linear-gradient(#fffbe6,#ffd76a) 50% 0/9px 100% no-repeat,linear-gradient(90deg,#fffbe6,#ffd76a) 0 30%/100% 9px no-repeat;filter:drop-shadow(0 0 6px #ffcf4a) drop-shadow(0 0 2px #7a4a00);opacity:.9;animation:ringBreath 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.m-aeterna{animation:none}}
+
+/* ---------- one picture for each number, on cards, on the board and in the HUD ----------
+   Attack: the round shield with the sword (--f2-atk). Health: the drop of blood (--mf-hp). Mana: the blue crystal (--f2-mana). Durability: the dark shield (--f2-dur). Armor: the steel shield (--f2-armor) */
+.minion .badge.atk{width:52px;height:53px;left:-14px;bottom:-8px}.minion .badge.atk::before{background-image:var(--f2-atk)}
+.hero .badge.hp>svg,.power .c-cost svg,.c-cost svg{display:none}
+.hero .badge.hp::before{content:"";position:absolute;inset:-3px 0 0;background:var(--mf-hp) center/contain no-repeat;filter:drop-shadow(0 3px 3px #000a)}.hero .badge.hp b{margin-top:7px;font-family:'RO Card',Georgia,serif}
+.hero .badge.hp.damaged::before{filter:brightness(.62) saturate(1.15) drop-shadow(0 3px 3px #000a)}
+.hero .badge.armor{width:44px;height:49px}.hero .badge.armor>svg{display:none}.hero .badge.armor::before{content:"";position:absolute;inset:0;background:var(--f2-armor) center/contain no-repeat;filter:drop-shadow(0 3px 3px #000a)}.hero .badge.armor b{margin-top:-2px;font-family:'RO Card',Georgia,serif;font-size:22px} /* Armor: plain steel with a thin rim, so it hides little of the face */
+.c-cost{background:var(--f2-mana) center/contain no-repeat}.power .c-cost{width:36px;height:42px;left:25px;top:-22px}.power .c-cost b{font:900 20px/1 'RO Card',Georgia,serif;-webkit-text-stroke:3px #0b2c66;paint-order:stroke fill}
+.wpn-atk,.wpn-dur{width:36px;height:37px;border:0;border-radius:0;box-shadow:none;bottom:-10px;font:900 17px/1 'RO Card',Georgia,serif;-webkit-text-stroke:3px #1d1208;paint-order:stroke fill}
+.wpn-atk{left:-13px;background:var(--f2-atk) center/contain no-repeat}.wpn-dur{right:-11px;background:var(--f2-dur) center/contain no-repeat}
+.gem polygon{display:none}.gem,.hm-gem{background:var(--f2-mana) center/contain no-repeat!important;clip-path:none;box-shadow:none!important}
+.gem{width:26px}#mana-1 .gem{width:16px}.hm-gem{width:calc(var(--gh,20px)*.95);height:calc(var(--gh,20px)*1.08)}
+#mana-0 .gem.empty,.gem.empty,.hm-gem.empty{filter:brightness(.52) saturate(.5);opacity:1}
+#mana-0 .gem.locked,.gem.locked,.hm-gem.locked{filter:grayscale(1) brightness(.4);opacity:.3}
+.gem.overloaded,.hm-gem.overloaded{filter:hue-rotate(140deg) saturate(1.3) brightness(.8)}
+.gem.spend,.hm-gem.spend{filter:brightness(1.45) drop-shadow(0 0 5px #8ff2ff)}
+.mana-hex,.hm-hex{width:46px;height:54px;clip-path:none;background:var(--f2-mana) center/contain no-repeat}.mana-hex b,.hm-hex b{width:auto;height:auto;clip-path:none;background:none;font:900 16px/1 'RO Card',Georgia,serif;-webkit-text-stroke:3.5px #0b2c66;paint-order:stroke fill;text-shadow:none}

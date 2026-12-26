@@ -163,14 +163,16 @@ export function mountCompactHud(X) {
     peekEl.innerHTML = `<div class="pk-card" style="--pk:${k.toFixed(3)};width:${w.toFixed(0)}px;height:${hgt.toFixed(0)}px"><div class="${el.className.replace(/\b(selected|dragging)\b/g, '')}">${el.innerHTML}</div></div>` +
       (side.length || (pc && pc.tips) ? `<div class="pk-aside">${side.slice(0, 1).map((x) => `<div class="pb-card pb-side" style="--pk:${ks.toFixed(3)};width:${(CARD_W * ks).toFixed(0)}px;height:${(CARD_H * ks).toFixed(0)}px"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('')}${pc && pc.tips ? `<div class="peek-tips">${pc.tips}</div>` : ''}</div>` : '');
     peekEl.classList.add('on');
+    // nothing beside the card is cut off: notes too tall for the phone are set smaller
+    const notes = peekEl.querySelector('.peek-tips'); if (notes && notes.offsetHeight > vh - 16) { notes.classList.add('full'); if (notes.offsetHeight > vh - 16) notes.style.zoom = ((vh - 16) / notes.offsetHeight).toFixed(3); }
     // the group [card][notes] (or [notes][card]) stays between the History rail and the mana column
     const aside = peekEl.querySelector('.pk-aside'), aw = aside ? aside.offsetWidth : 0, GAPX = 10, L = 52, Rb = vw - 66;
     const right = r.left + r.width / 2 < vw / 2, total = w + (aw ? GAPX + aw : 0);
     let gl = (right ? r.left + r.width / 2 - w / 2 : r.left + r.width / 2 - w / 2 - (aw ? aw + GAPX : 0));
     gl = Math.max(L, Math.min(Rb - total, gl));
-    const cardL = right || !aw ? gl : gl + aw + GAPX, top = Math.max(8 + 16 * k, vh - hgt - 8);
+    const cardL = right || !aw ? gl : gl + aw + GAPX, top = Math.max(8 + 16 * k, vh - hgt - 4 - 15 * k); // the numbers hang below the card
     const pkc = peekEl.querySelector('.pk-card'); pkc.style.left = cardL + 'px'; pkc.style.top = top + 'px';
-    if (aside) { aside.style.left = (right ? cardL + w + GAPX : gl) + 'px'; aside.style.top = Math.max(8, Math.min(vh - aside.offsetHeight - 8, top)) + 'px'; aside.style.maxHeight = (vh - 16) + 'px'; }
+    if (aside) { aside.style.left = (right ? cardL + w + GAPX : gl) + 'px'; aside.style.top = Math.max(8, Math.min(vh - aside.offsetHeight - 8, top)) + 'px'; }
 
     const playable = V.lastActive && !(V.lastSt && V.lastSt.mode) && E.canPlay(V.lastG, 0, i);
     const cost = Math.max(0, E.effectiveCost(V.lastG, 0, c)); peekEl.dataset.cost = String(cost); peekEl.dataset.playable = playable ? '1' : '0';

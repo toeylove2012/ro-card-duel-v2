@@ -131,8 +131,9 @@
 .card.f2 .c-dragon,.card.f2 .badge svg,.card.f2 .c-cost svg{display:none!important}
 .card.card.f2 .c-cost{left:-9px!important;top:-16px!important;width:36px!important;height:42px!important;display:grid;place-items:center;filter:none;z-index:8;background:var(--f2-mana) 50% 50%/contain no-repeat}
 .card.card.f2 .badge.atk{left:-11px!important;right:auto!important;top:170px!important;bottom:auto!important;width:40px;height:41px;background:var(--f2-atk) 50% 50%/contain no-repeat}
-.card.card.f2 .badge.hp,.card.card.f2 .badge.dur{left:110px!important;right:auto!important;top:170px!important;bottom:auto!important;width:36px;height:41px;background:var(--f2-hp) 50% 50%/contain no-repeat}
-.card.card.f2 .badge.dur{background-image:var(--f2-dur)}
+.card.card.f2 .badge.hp,.card.card.f2 .badge.dur{left:110px!important;right:auto!important;top:170px!important;bottom:auto!important;width:37px;height:42px;background:var(--mf-hp) 50% 50%/contain no-repeat}
+.card.card.f2 .badge.hp b{margin-top:7px!important}
+.card.card.f2 .badge.dur{background-image:var(--f2-dur);width:36px;height:41px}
 /* cards in hand stand close together: their numbers stay inside the card, so no number sits on the neighbour. The big card under the pointer keeps the normal look */
 #hand .card.card.f2:not(:hover) .badge.atk{left:-1px!important}#hand .card.card.f2:not(:hover) .badge.hp,#hand .card.card.f2:not(:hover) .badge.dur{left:var(--hpx,102px)!important}
 .card.card.f2 .c-cost,.card.card.f2 .badge{display:grid!important;place-items:center;padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important}

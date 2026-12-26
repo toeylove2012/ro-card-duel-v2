@@ -373,3 +373,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Corrected against irowiki / divine-pride, 26 Dec 2026: Cold Bolt is now Frost Diver (it freezes); Suffragium: only the next Spell is cheaper; Magnus Exorcismus: more to Undead and Demons; Adoramus lowers Attack; Lex Aeterna doubles the next damage (`m.aeterna`, a cross of light on the minion); Kaizel gives Reborn; Kaupe, Cicada and Wind Walk give Dodge; Final Strike burns your own Hero; Heat Barrel spends Coins; Asura Strike, Tiger Cannon, Hundred Spears and Metallic Sound have no element; Frus is a Neutral Demon.
 - Hero Powers named after the class's own skills: Bard, Assassin, Priest, Wizard, Merchant, Royal Guard.
 - Not verified, left as it was: the element of Acid Demonstration. Left on purpose: Provoke (friendly Taunt buff), Mirror Image (copies a minion).
+
+## 2bk. One picture for each number (last block of `classic.css`, `cardFrame.css`, `cardSkin.js`)
+- The same on cards, minions, Heroes, weapon, Hero Power and HUD: Attack = round shield with the sword (`badge_atk`), Health = drop of blood (`mf_hp`), Mana = blue crystal (`badge_mana`; spent = darker, Overload = red), Durability = dark shield (`badge_dur`), Armor = steel shield (`badge_armor_plain`). A new place that shows one of these numbers uses these variables, never a new drawing.
+- The hold-to-peek panel on phones may not clip (`overflow`): the crystal, the numbers and the tag stand outside their card. `mobile-qa.mjs` checks it with Bellion.

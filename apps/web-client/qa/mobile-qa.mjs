@@ -473,6 +473,15 @@ for (const vp of VIEWPORTS) {
     await page.mouse.up(); await page.waitForTimeout(250);
     const after = await page.evaluate(() => ({ on: document.getElementById('handPeek').classList.contains('on'), open: document.getElementById('hand').classList.contains('expanded') }));
     if (!after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'} (want: peek stays, hand open)`); }
+  // a peek with a token card and notes beside it: nothing of it is cut off, by the window or by its own box (Bellion's Shadow Knight was, on the left and below)
+  { const cut = await page.evaluate(async () => { const T = window.__T, P = T.g.players[0], was = P.hand, out = [], wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      P.hand = ['neu_golem', 'sl_bellion', 'mg_jupitel', 'sl_bellion'].map((id, i) => ({ uid: 9900 + i, id })); T.render(); await wait(500);
+      for (const i of [1, 3]) { const r = document.querySelector(`#hand .card[data-hand="${i}"]`).getBoundingClientRect(); T.S.peekOff(); for (const f of [0.5, 0.3, 0.15, 0.75]) if (T.S.peeked() !== i) { T.S.peekOff(); T.S.peekAt(r.left + r.width * f, Math.min(innerHeight - 8, r.top + 30)); } await wait(220);
+        const e = document.getElementById('handPeek'), aside = e.querySelector('.pk-aside'); if (T.S.peeked() !== i || !aside || !aside.querySelector('.pb-side')) { out.push(`card ${i}: no token card beside the peek`); continue; }
+        if (getComputedStyle(aside).overflow !== 'visible') out.push('the box beside the card cuts what stands out of it');
+        for (const x of e.querySelectorAll('.pv-ghost-tag,.c-cost,.badge,.peek-tips>div')) { const q = x.getBoundingClientRect(); if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) out.push(`card ${i}: ${x.className || 'note'} at ${[q.left, q.top, q.right, q.bottom].map(Math.round)}`); } }
+      T.S.peekOff(); P.hand = was; T.render(); await wait(300); return out; });
+    if (cut.length) fail(vp, 'match', `peek cut off: ${cut.slice(0, 4).join('; ')}`); }
   // drag UP from the expanded hand = play the card onto the board
   { const before = await page.evaluate(() => document.querySelectorAll('#hand .card[data-hand]').length);
     const c = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card.playable')].find((x) => /is-minion/.test(x.className)) || document.querySelector('#hand .card.playable'); if (!e) return null; const r = e.getBoundingClientRect(); for (let fx = 0.15; fx < 0.95; fx += 0.1) { const x = r.left + r.width * fx, y = Math.min(r.top + r.height * 0.6, innerHeight - 14), t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return { x, y, uid: e.dataset.uid }; } return { x: r.left + r.width / 2, y: Math.min(r.top + r.height * 0.6, innerHeight - 14), uid: e.dataset.uid }; }); // a spot of the card no neighbour covers
