@@ -33,7 +33,7 @@ export function tutorialRules(E, T) {
     powerUsable: (g, s) => (s !== 0 || at('power')) && E.powerUsable(g, s),
     validTargets: (g, s, spec, magic) => { const l = E.validTargets(g, s, spec, magic); return s === 0 && at('power') ? l.filter(face) : l; },
     // the enemy plays one minion on its turn and leaves it at that
-    aiStep: (g, s) => { const i = g.players[1].hand.findIndex((c) => c.id === LATER); if (s !== 1 || T.foeDone || i < 0) return false; T.foeDone = true; E.playCard(g, 1, i, null); return true; } };
+    aiPlan: null, aiStep: (g, s) => { const i = g.players[1].hand.findIndex((c) => c.id === LATER); if (s !== 1 || T.foeDone || i < 0) return false; T.foeDone = true; E.playCard(g, 1, i, null); return true; } };
 }
 
 const NS = 'http://www.w3.org/2000/svg';

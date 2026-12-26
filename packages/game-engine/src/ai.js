@@ -281,16 +281,20 @@ function simulatedChoice(g, side, i) {
   for (const target of spec ? validTargets(g, side, spec, true).slice(0, 10) : [null]) { const v = rzSimulate(g, side, { type: 'play', i, target }, 101, 1); if (v !== null && v > base + 0.5 && (!best || v - base > best.gain)) best = { target, gain: v - base }; }
   return best;
 }
-export function aiStep(g, side) {
-  if (g.over || g.active !== side) return false;
-  if (g.pending && g.pending.side === side) resolvePending(g, aiPendingChoice(g));
-  if (g.pending) return false;
-  if (titanStep(g, side)) return true;
+// One step of either bot in two halves: aiPlan only thinks and hands back the move as a function (null: nothing to do), aiStep does both at once.
+// The page draws a frame in between, so the thinking and the drawing of what it did never fall on the same one
+export function aiStep(g, side) { const move = aiPlan(g, side); return move ? move() : false; }
+export function aiPlan(g, side) {
+  if (g.over || g.active !== side) return null;
+  if (g.pending) return g.pending.side !== side ? null : () => { resolvePending(g, aiPendingChoice(g)); return g.pending ? false : aiStep(g, side); };
+  if (g.players[side].board.some((m) => titanReady(g, m))) return () => { if (titanStep(g, side)) return true; const move = decide(g, side); return move ? move() : false; };
+  return decide(g, side);
+}
+function decide(g, side) {
   // AUTO (the player's side) always uses the look-ahead AI; the enemy uses it for the crossover classes, whose cards build on each other
-  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = finishMove(g, side) || lookaheadChoose(g, side); return act ? doAiAction(g, side, act) : false; }
-  let act; try { act = finishMove(g, side) || classicChoose(g, side); } catch { return autoStep(g, side); }
-  if (!act) return false;
-  return doAiAction(g, side, act);
+  if (side === 0 || isReturner(g, side) || isJjk(g, side) || isShadowMonarch(g, side)) { const act = finishMove(g, side) || lookaheadChoose(g, side); return act ? () => doAiAction(g, side, act) : null; }
+  let act; try { act = finishMove(g, side) || classicChoose(g, side); } catch { return () => autoStep(g, side); }
+  return act ? () => doAiAction(g, side, act) : null;
 }
 function doAiAction(g, side, act) {
   if (act.type === 'play') return !!playCard(g, side, act.i, act.target);

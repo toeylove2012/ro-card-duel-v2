@@ -20,7 +20,7 @@ export { SIX_EYES_MAX, FINGERS_MAX, isLimitless, isCurseKing, isJjk, gainSixEyes
 export { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsTarget } from './queries.js';
 export { playCard, powerUsable, usePower, minionCanAttack, canHeroAttack, minionTargets, attack, activateLocation, locationTargetSpec, resolvePending, titanSkills, titanBound, titanReady, useTitan, isOutcast } from './actions.js';
 export { MEMORY_MAX, isReturner, memoryActive, memoryUpgradeActive, gainMemory, spendMemory, predict, aiPendingChoice } from './returner.js';
-export { autoStep, aiStep, RZ_W, lookaheadChoose, returnerChoose, aiTurn, smartTurn } from './ai.js';
+export { autoStep, aiStep, aiPlan, RZ_W, lookaheadChoose, returnerChoose, aiTurn, smartTurn } from './ai.js';
 export { RO_REFINE_RATES, refineProfile, doRefine } from './forge.js';
 export { saveGame, loadGame } from './save.js';
 export { previewCopy, previewLethal, previewAction, effectDamagePreview, liveNumbers } from './preview.js';

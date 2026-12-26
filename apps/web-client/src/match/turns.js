@@ -24,12 +24,18 @@ export function mountTurns(M) {
   }
   // A choice only the human can answer: wait for it (the engine opens it on the player's own turn, this is a safety net)
   async function humanChoice() { while (g.pending && g.pending.side === 0 && !st.auto && !st.gone && !g.over) await sleep(120); }
+  // the bot thinks, a frame is drawn, then it moves. The tutorial brings a step of its own
+  async function step(side) {
+    if (!E.aiPlan) return E.aiStep(g, side);
+    const move = E.aiPlan(g, side); if (!move) return false; await sleep(16);
+    return !st.gone && !g.over && g.active === side && move();
+  }
   async function playEnemyTurn() {
     let guard = 80;
     while (!g.over && g.active === 1 && guard-- > 0 && !st.gone) {
       await st.fx; await humanChoice(); await sleep((st.auto ? 260 : 270) / S.getSpeed());
       if (st.gone) return;
-      const acted = E.aiStep(g, 1); afterAction();
+      const acted = await step(1); if (st.gone) return; afterAction();
       if (!acted) break;
     }
     if (!g.over && g.active === 1 && !st.gone) { await st.fx; await humanChoice(); await sleep(130); if (st.gone) return; E.endTurn(g); afterAction(); }
@@ -59,7 +65,7 @@ export function mountTurns(M) {
         await st.fx; await sleep(380 / S.getSpeed());
         if (st.gone || !st.auto) break;
         if (g.pending) { E.resolvePending(g, E.aiPendingChoice(g)); afterAction(); if (g.over) break; }
-        const acted = E.aiStep(g, 0); afterAction();
+        const acted = await step(0); if (st.gone) break; afterAction();
         if (g.over || !acted) break;
       }
     } catch (e) { console.error('auto', e); }

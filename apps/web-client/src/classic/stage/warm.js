@@ -11,6 +11,7 @@ export function mountWarm(X) {
   const face = (d) => [cardSrc(d), skinOf(d) && frameUrl(asset, skinOf(d))].filter(Boolean);
   const wakeCard = (d, ms) => wake(face(d), ms);
   function warmEvents(evs) {
+    const jobs = evs.filter((e) => e.type === 'jobchange' && e.to).map((e) => X.portraitOf(e.to)); if (jobs.length) preloadImages(jobs, 8000, true).then(() => wake(jobs)); // the cut-in shows it large
     const l = [...new Set(evs.flatMap((e) => [e.id, ...(e.ids || [])]))].map((id) => cards[id]).filter(Boolean); if (!l.length) return;
     preloadImages(l.map(cardSrc), 8000, true).then(() => wake(l.slice(0, 6).flatMap(face)));
   }
