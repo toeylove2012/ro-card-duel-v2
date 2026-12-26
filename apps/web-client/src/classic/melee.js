@@ -15,7 +15,7 @@ const BY = {
   elem: 'neu_explosion jjk_shoko tok_spark tok_holy_spirit tok_bomb sw_dragon_br mg_soul_str mg_fire_pil mg_safety_w ac_magnif ac_pneuma ac_impos ac_hpriest mc_self_des nj_exp_drg ro_kafra_storage neu_ktullanux mvp_card_ifrit jjk_inumaki' // the element itself is the blow
 };
 export const MELEE = Object.fromEntries(Object.entries(BY).flatMap(([kind, ids]) => ids.split(' ').map((id) => [id, kind])));
-export const meleeOf = (id) => MELEE[id] || null;
+export const meleeOf = (id) => MELEE[String(id).replace(/_forged$/, '')] || null;
 export const MELEE_SOUND = { cut: 'sword', thrust: 'lance', smash: 'hammer', claw: 'claw', bite: 'claw', dive: 'claw', bounce: 'pop', fist: 'martial', charge: 'hammer', ghost: 'swish', elem: null };
 
 // The flight to the target. (dx, dy) = where it must end; every one ends at scale `end` with no turn, where lungeBack() picks it up.

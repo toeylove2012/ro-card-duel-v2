@@ -15,6 +15,7 @@ import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
 import { mountCombatLog } from './stage/combatLog.js';
 import { mountWarm } from './stage/warm.js';
+import { mountForgeSmash } from './stage/forgeSmash.js';
 import { mountDomain } from './stage/domain.js';
 import { mountAmbient } from './stage/ambient.js';
 import { mountPreview } from './stage/preview.js';
@@ -490,7 +491,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogToggleLabel, renderLog } = combatLogPart;
   function playerHasMoves(g) {
     const P = g.players[0];
-    return P.hand.some((c, i) => E.canPlay(g, 0, i) || (cards[c.id].type === 'weapon' && P.mana >= 1 && (c.refine || 0) < 10)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m) || E.titanReady(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
+    return P.hand.some((c, i) => E.canPlay(g, 0, i) || E.canRefine(g, 0, i) || E.canForge(g, 0, i)) || P.board.some((m) => (m.isLocation ? m.durability > 0 && m.cooldown === 0 : E.minionCanAttack(g, m) || E.titanReady(g, m))) || E.canHeroAttack(g, 0) || E.powerUsable(g, 0);
   }
   let queuedSel = ''; // who has been told to act next, while the last action still plays (match/input.js)
   function markQueued(sel) { if (queuedSel) stage.querySelectorAll('.queued').forEach((e) => e.classList.remove('queued')); queuedSel = sel || ''; const e = queuedSel && $(queuedSel); if (e) e.classList.add('queued'); }
@@ -714,7 +715,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, mountWarm(X)); const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
   Object.assign(X, { calm, oldFace }); Object.assign(X, mountImpact(X)); Object.assign(X, mountGlass(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); Object.assign(X, mountSpectacle(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
-  const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);
+  const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart); Object.assign(X, mountForgeSmash(X));
   Object.assign(X, mountFilm(X));
   const playbackPart = mountPlayback(X); Object.assign(X, playbackPart);
   const compactHudPart = mountCompactHud(X); Object.assign(X, compactHudPart);

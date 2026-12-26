@@ -42,13 +42,14 @@ const AIM = {
   rz_beatrice: ['arcane'], rz_emilia: ['ice', 'mvSpearRain', 'ice'], rz_ram: ['wind', 'slash', 'wind'], rz_echidna: ['shadow'], rz_puck: ['ice'], rz_satella: ['shadow'], rz_tok_wisp: ['arcane'], tok_sl_shadow_mage: ['shadow'], sl_tusk: ['fire'], sk_uraume: ['ice'], sk_jogo: ['fire'],
   neu_kobold_archer: ['arrow', 'mvArrow', 'fire'], neu_violy: ['shadow', 'mvSound', 'shadow'], neu_gazeti: ['ice', 'mvColdBolt', 'ice'], neu_medusa: ['poison'], jjk_choso: ['physical', 'beam', 'red']
 };
-export const aimOf = (id) => AIM[id] || null;
-export const strikeOf = (d) => { const k = d && (STRIKE[d.id] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
+export const unforged = (id) => String(id).replace(/_forged$/, ''); // a forged card moves, strikes and sounds like the card it was
+export const aimOf = (id) => AIM[unforged(id)] || null;
+export const strikeOf = (d) => { const k = d && (STRIKE[unforged(d.id)] || STRIKE[d.artKey]); return k && k[1] ? k : null; };
 export const BIG_HIT = new Set(['purple', 'fuga', 'worldSlash', 'shrineCuts', 'roGrandCross', 'roDiamondDust', 'roVermilion']); // the finishers: black-and-white frame, hard camera, long shake
 export function vfxStyleOf(d){
   if (!d) return 'arcane';
-  if (!STRIKE[d.id] && /^art_(jjk|suk)_/.test(d.artKey || '')) return STRIKE[d.artKey][0];
-  if (STRIKE[d.id]) return STRIKE[d.id][0];
+  if (!STRIKE[unforged(d.id)] && /^art_(jjk|suk)_/.test(d.artKey || '')) return STRIKE[d.artKey][0];
+  if (STRIKE[unforged(d.id)]) return STRIKE[unforged(d.id)][0];
   const n = (d.name||'').toLowerCase(), ic = d.art ? d.art.icon : '', el = { fire: 'fire', water: 'ice', wind: 'lightning', holy: 'holy', shadow: 'shadow' }[d.elem]; // el: when neither name nor icon says it, its element does
   if (ic==='frost' || ic==='wave' || /cold|ice|storm gust|watery|snare|sandman/.test(n)) return 'ice';
   if (ic==='bolt' || /lightning|jupitel|vermilion|soul|mystical/.test(n)) return 'lightning';

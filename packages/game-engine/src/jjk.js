@@ -78,6 +78,7 @@ export function afterMinionAttack(g, side, a, target) {
 }
 export function afterHeroAttack(g, side, weaponId) {
   const d = g.cards[weaponId] || {}; if (!d.afterHeroAttack) return;
+  if (d.afterHeroAll) { const l = liveMinions(g, foe(side)); if (l.length) emit(g, 'weaponfx', { side, id: weaponId }); l.forEach((m) => dealDamage(g, MR(m), d.afterHeroAttack, side, { elem: d.elem || null })); return; } // forged
   const t = pick(g, liveMinions(g, foe(side))); if (t) { emit(g, 'weaponfx', { side, id: weaponId }); dealDamage(g, MR(t), d.afterHeroAttack, side, { elem: d.elem || null }); }
 }
 // spells Falling Blossom Emotion answers: the ones that damage the other side

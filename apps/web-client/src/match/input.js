@@ -208,13 +208,15 @@ export function mountInput(M) {
     if (!canAct && !peekMode) return;
     held = ev.pointerId;
     let peeking = false; const holdT = peekMode ? setTimeout(() => { peeking = S.peekAt(x0, y0) || peeking; }, 200) : 0;
-    // Weapon Forge (Hold-Drag only): a weapon below +10 with >= 1 mana can be dropped on #forgeDropZone
-    let inst, canForge, tgts;
-    const take = () => { inst = g.players[0].hand[idx]; canForge = !!(inst && cards[inst.id].type === 'weapon' && (inst.refine || 0) < 10 && g.players[0].mana >= 1);
+    // Forge (Hold-Drag only). A weapon of Ragnarok Online below +10 is dropped on #forgeDropZone and opens the refine window (1 Mana a step);
+    // a card of another world is dropped on your own deck and is forged at once (2 Mana)
+    let inst, canForge, smash, tgts;
+    const take = () => { inst = g.players[0].hand[idx]; smash = !!inst && E.canForge(g, 0, idx); canForge = smash || (!!inst && E.canRefine(g, 0, idx));
       const spec = E.canPlay(g, 0, idx) ? E.needsTarget(g, 0, idx) : null; tgts = spec ? E.validTargets(g, 0, spec, isSpell(g, idx)) : []; };
     take();
-    const fdz = S.$('#forgeDropZone');
-    const inForge = (p) => p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672; // #forgeDropZone box (1292,506 192x148) + margin
+    const zone = () => S.$(smash ? '#deckForge' : '#forgeDropZone'), deckAt = () => { const r = S.$('#deck-0').getBoundingClientRect(), a = stageXY(r.left, r.top), b = stageXY(r.right, r.bottom); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x, h: b.y - a.y }; };
+    let fdz = null, deck = null;
+    const inForge = (p) => (smash ? Math.abs(p.x - deck.x) < deck.w / 2 + 70 && Math.abs(p.y - deck.y) < deck.h / 2 + 46 : p.x >= 1272 && p.x <= 1498 && p.y >= 488 && p.y <= 672); // #forgeDropZone box (1292,506 192x148) + margin
     const forgeOff = () => { if (fdz) fdz.classList.remove('on', 'hot'); };
     const move = (e) => {
       if (e.pointerId !== ev.pointerId) return;
@@ -229,7 +231,8 @@ export function mountInput(M) {
       if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
       if (!st.mode && aiming) { aiming = false; if (ghost) ghost.style.visibility = 'visible'; } // right-click cancelled the aim
       if (!moved) { moved = true; cancel(); S.setHandOpen(false); SFX.pick(); ghost = cardEl.cloneNode(true); ghost.id = 'dragGhost'; ghost.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:400;transition:none;opacity:.95;filter:drop-shadow(0 12px 18px #000c)'; S.$('#dragLayer').appendChild(ghost); cardEl.style.opacity = '.25'; S.$('#board-0').classList.add('dropzone');
-        if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
+        fdz = zone(); if (smash) { deck = deckAt(); Object.assign(fdz.style, { left: deck.x + 'px', top: deck.y + 'px' }); S.$('#dfTitle').textContent = L('Forge · 2 Mana', 'หลอม · 2 มานา'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
+        else if (canForge && fdz) { S.$('#fdzTitle').textContent = L('RO FORGE', 'เตาตีบวก RO'); S.$('#fdzSub').textContent = L('Drop to Refine (1 Mana)', 'วางที่นี่เพื่อตีบวก (1 มานา)'); fdz.classList.remove('hot'); fdz.classList.add('on'); }
       }
       const p = stageXY(e.clientX, e.clientY);
       // targeted card dragged above the hand: switch the ghost for the aiming arrow (Hearthstone style)
@@ -259,7 +262,7 @@ export function mountInput(M) {
       if (e.type === 'pointercancel') return render();
       if (peekMode && e.clientY - y0 > -PICKUP) return render(); // let go back down by the hand: cancelled
       const p = stageXY(e.clientX, e.clientY);
-      if (canForge && inForge(p)) { cancel(); M.forge.openForge(inst); return; } // open the RO Forge window
+      if (canForge && inForge(p)) { cancel(); if (smash) { E.forgeCard(g, 0, g.players[0].hand.indexOf(inst)); M.afterAction(); return; } M.forge.openForge(inst); return; } // the hammer, or the RO Forge window
       if (p.y > PLAY_Y) return render();
       S.dropAt = { x: p.x, y: p.y, t: performance.now() };
       const under = refUnder(e.clientX, e.clientY);

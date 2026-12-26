@@ -1,5 +1,15 @@
-// Weapon refine (RO Forge) rules.
-import { elementOf, note, foe, tribeOf } from './state.js';
+// Two forges. A weapon of Ragnarok Online is refined, +1 to +10, with its odds (doRefine). A card of another world is forged once: it is dragged onto the
+// deck, FORGE_COST Mana are paid, a hammer falls on it and it is its stronger self from then on (`forge` on the card names that card).
+import { elementOf, emit, note, foe, tribeOf } from './state.js';
+
+export const FORGE_COST = 2;
+export const canRefine = (g, side, i) => { const p = g.players[side], c = p.hand[i], d = c && g.cards[c.id]; return !!d && d.type === 'weapon' && !!d.weaponLv && (c.refine || 0) < 10 && p.mana >= 1 && !g.over && !g.pending && g.active === side; };
+export const canForge = (g, side, i) => { const p = g.players[side], c = p.hand[i], d = c && g.cards[c.id]; return !!d && !!g.cards[d.forge] && p.mana >= FORGE_COST && !g.over && !g.pending && g.active === side; };
+export function forgeCard(g, side, i) {
+  if (!canForge(g, side, i)) return false;
+  const p = g.players[side], c = p.hand[i], was = c.id, secret = side === 1 && !g.human1; p.mana -= FORGE_COST; c.id = g.cards[was].forge;
+  note(g, secret ? `${p.name} forges a card.` : `${p.name} forges ${g.cards[was].name}.`); emit(g, 'forged', { side, ...(secret ? {} : { uid: c.uid, was, id: c.id }) }); return true; // the enemy's hand stays secret
+}
 
 // ---------- Forge (weapon refine) ----------
 export const RO_REFINE_RATES = {
@@ -29,7 +39,7 @@ export function refineProfile(g, side, inst, enriched) {
 export function doRefine(g, side, handIdx, enriched) {
   const p = g.players[side], inst = p.hand[handIdx];
   if (!inst || g.over || g.pending || g.active !== side) return null;
-  const d = g.cards[inst.id]; if (d.type !== 'weapon' || (inst.refine || 0) >= 10) return null;
+  const d = g.cards[inst.id]; if (d.type !== 'weapon' || !d.weaponLv || (inst.refine || 0) >= 10) return null;
   const prof = refineProfile(g, side, inst, enriched);
   if (p.mana < prof.manaCost) return null;
   p.mana -= prof.manaCost; if (prof.isRisky) p.riskyRefines = (p.riskyRefines || 0) + 1;

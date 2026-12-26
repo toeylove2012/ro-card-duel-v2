@@ -20,6 +20,7 @@ const KW_EN = {
   rush: ['Rush', 'Can attack enemy minions immediately on the turn played (not Heroes).'], lifesteal: ['Lifesteal', 'Damage dealt also restores that much Health to your Hero.'],
   weapon: ['RO Weapon', 'Equips to your Hero so they can attack directly (-1 Durability per swing).'], discover: ['Discover', 'Choose 1 of 3 cards to add to your hand.'],
   forge: ['Forge', 'Hold-drag to the RO Forge on the right to refine (1 Mana).'],
+  forgeUp: ['Forge', 'Drag this card onto your deck and pay 2 Mana: a hammer falls and its effect is upgraded, once.'],
   memory: ['Memory', 'Returner resource (0–5). Memory (X): if you have at least X Memory when you play the card, its upgraded effect happens and X Memory is spent.'],
   predict: ['Predict', 'Predict X: look at the top X cards of your deck, put 1 on top and the rest on the bottom.'],
   contract: ['Contract', 'A price you pay when the card is played (take damage, your opponent draws…) for a stronger effect.']
@@ -44,7 +45,7 @@ Object.assign(KW_EN, { silence: ['Silence', 'Removes all card text, buffs and ke
   frostTouch: ['Frost Touch', 'Freezes any minion it damages.'],
   passive: ['Passive', 'Has an effect of its own that works by itself while it is on the board. Its card text says when.'],
   mark: ['Marks', 'Remembered for the rest of the match. Blue + Red empower Hollow Purple; Dismantle + Cleave empower Fuga.'] });
-const KW_TH_EXTRA = { forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
+const KW_TH_EXTRA = { forgeUp: ['หลอม (Forge)', 'ลากการ์ดใบนี้ไปที่เด็คของคุณแล้วจ่าย 2 มานา ค้อนจะทุบลงมาและเอฟเฟกต์แรงขึ้น ทำได้ครั้งเดียว'], forge: ['ตีบวก (Forge)', 'กดค้างแล้วลากไปที่เตาตีบวก RO ทางขวาเพื่อตีบวก (1 มานา)'],
   silence: ['ใบ้ (Silence)', 'ล้างเอฟเฟกต์ บัฟ และคีย์เวิร์ดทั้งหมดบนเป้าหมาย'], freeze: ['แช่แข็ง (Freeze)', 'ทำให้เป้าหมายถูกแช่แข็ง: พลาดการโจมตีครั้งถัดไป'],
   hero: ['การ์ดอาชีพ (Job Card)', 'ร่ายเพื่อเปลี่ยนอาชีพ: เปลี่ยนรูปฮีโร่และสกิลฮีโร่ใหม่ ไม่นับเป็นการ์ดเวท'],
   titan: ['ไททัน (Titan)', 'มี 3 สกิล ใช้ได้เทิร์นละ 1 (ไม่ซ้ำ) โจมตีไม่ได้จนกว่าจะใช้ครบ'],
@@ -83,7 +84,7 @@ function effectKws(e, out) {
 }
 export function cardKeywords(d) {
   const out = new Set(KW_KEYS.filter((k) => d[k]));
-  if (d.freezeAttacker) out.add('freeze');
+  if (d.freezeAttacker) out.add('freeze'); if (d.forge) out.add('forgeUp');
   if (d.memory || d.rzSpentReq) out.add('memory'); if (d.predict) out.add('predict'); if (d.contract) out.add('contract');
   if (d.isSecret) out.add('secret'); if (d.type === 'quest') out.add('quest'); if (d.type === 'hero') out.add('hero');
   [d.effect, d.battlecry, d.deathrattle, d.onEquip, d.secret && d.secret.effect].forEach((e) => effectKws(e, out));

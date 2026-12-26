@@ -73,14 +73,14 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     const rar = H.rarityOf(d), elem = elementOf ? elementOf(d) : d.elem, art = dArt(d);
     const dispCost = o.cost !== undefined ? o.cost : d.cost;
     const txt = isTH() && d.textTH ? d.textTH : thCardText(d.text || '');
-    const plainLen = String(txt).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').length + (d.type === 'weapon' ? 8 : 0);
+    const plainLen = String(txt).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').length + (d.type === 'weapon' && d.weaponLv ? 8 : 0);
     // every card fits 4 lines: the default size holds 3, so 4-line texts step down a size
     const fit = plainLen > 140 ? ' xl' : plainLen > 66 ? ' lg' : plainLen > 44 ? ' md' : plainLen < 30 ? ' sh' : '';
     const skin = skinOf(d), film = skinFilm(d), src = cardSrc(d);
-    let s = (skin ? skinLayers(asset, skin) : '') + H.costGem(dispCost) + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
+    let s = (skin ? skinLayers(asset, skin) : '') + H.costGem(dispCost) + (d.forge ? `<i class="c-forge" title="${U('Forge', 'หลอม')}"><svg viewBox="0 0 32 32"><path d="M4 9h22c0 5-4 7-8 7v4c3 1 5 2 6 5H8c1-3 3-4 6-5v-4C8 16 5 13 4 9z"/></svg></i>` : '') + (rar === 'legend' && d.type !== 'power' ? H.LEGEND_DRAGON_SVG : '') +
       `<div class="c-art"><img src="${src}" alt="" draggable="false"${film ? ` data-film="${asset(film.film)}"` : ''}${o.syncArt || isReady(src) ? ' decoding="sync"' : ''}><div class="art-tint" style="background:${H.artBG(art)}"></div><i class="c-fx fx-${fxKind(d, elem)}" aria-hidden="true"></i></div>${H.elemPipHTML(elem)}` +
       `<div class="c-name" title="${escXml(dispName)}"><span class="c-name-txt">${dispName}</span>${skin ? skinName(dispName, escXml) : nameRibbonSVG(dispName)}</div>${d.type !== 'power' ? `<div class="c-gem ${rar}" title="${H.rarityLabel(rar)}"></div>` : ''}` +
-      `<div class="c-text${fit}"><span>${d.type === 'weapon' ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${keepWords(liveText(skin && d.titan ? String(txt).replace(/\.(<\/b>)?$/, '$1') : txt, o.nums))}</span>${skin && d.titan ? skinPips() : ''}</div>`;
+      `<div class="c-text${fit}"><span>${d.type === 'weapon' && d.weaponLv ? U('<b>Forge</b><br>', '<b>ตีบวก</b><br>') : ''}${keepWords(liveText(skin && d.titan ? String(txt).replace(/\.(<\/b>)?$/, '$1') : txt, o.nums))}</span>${skin && d.titan ? skinPips() : ''}</div>`;
     if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, hp > d.hp ? 'buffed' : '');
     else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');

@@ -15,6 +15,7 @@
     "sim:try": "node apps/balance-cli/src/try.mjs",
     "sim:tune": "node apps/balance-cli/src/tune.mjs",
     "lab:web": "node apps/balance-cli/web/build.mjs",
+    "sim:puzzles": "node apps/balance-cli/src/puzzles.mjs",
     "sim:verify": "node apps/balance-cli/src/run-sim.mjs",
     "test": "node --test packages/game-engine/test/*.test.mjs apps/game-server/test/*.test.mjs",
     "qa:mobile": "node apps/web-client/qa/mobile-qa.mjs"

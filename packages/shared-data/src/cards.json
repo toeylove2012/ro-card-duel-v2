@@ -1513,7 +1513,7 @@
     "type": "minion",
     "artKey": "art_orc_warrior",
     "cost": 2,
-    "atk": 1,
+    "atk": 2,
     "hp": 3,
     "taunt": true,
     "battlecry": {
@@ -1655,7 +1655,7 @@
     "type": "minion",
     "artKey": "art_abysmal_knight",
     "cost": 4,
-    "atk": 3,
+    "atk": 4,
     "hp": 4,
     "cleave": true,
     "text": "<b>Cleave</b>.",
@@ -1674,7 +1674,7 @@
     "artKey": "art_bloody_knight",
     "cost": 5,
     "atk": 4,
-    "hp": 5,
+    "hp": 6,
     "taunt": true,
     "block": 2,
     "text": "<b>Taunt</b>. <b>Block 2</b>.",
@@ -6392,7 +6392,7 @@
       "c2": "#1b1c3a"
     },
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "battlecry": {
       "kind": "summon",
       "token": "jjk_tok_divine_dog"
@@ -6417,7 +6417,7 @@
       "c2": "#3a1a10"
     },
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "battlecry": {
       "kind": "jjk",
       "key": "nobara",
@@ -6626,7 +6626,7 @@
       "c2": "#2a1c10"
     },
     "atk": 5,
-    "hp": 5,
+    "hp": 6,
     "taunt": true,
     "battlecry": {
       "kind": "jjk",
@@ -6993,8 +6993,8 @@
     "cost": 4,
     "rarity": "epic",
     "cardClass": "curseking",
-    "text": "After your Hero attacks, deal 2 damage to a random enemy minion.",
-    "textTH": "หลังฮีโร่โจมตี ดาเมจ 2 ใส่มินเนี่ยนศัตรูแบบสุ่ม",
+    "text": "After your Hero attacks, deal 2 damage to a random enemy minion. <b>Forge:</b> to all of them.",
+    "textTH": "หลังฮีโร่โจมตี ดาเมจ 2 ใส่มินเนี่ยนศัตรูแบบสุ่ม <b>หลอม:</b> ใส่ทุกตัว",
     "art": {
       "icon": "bolt",
       "c1": "#ffe890",
@@ -7004,7 +7004,33 @@
     "durability": 3,
     "elem": "wind",
     "afterHeroAttack": 2,
-    "hp": 4
+    "hp": 4,
+    "forge": "sk_kamutoke_forged"
+  },
+  "sk_kamutoke_forged": {
+    "id": "sk_kamutoke_forged",
+    "name": "Kamutoke - Thunder Vajra",
+    "nameTH": "คามุโทเคะ - วัชระสายฟ้า",
+    "type": "weapon",
+    "artKey": "sk_kamutoke",
+    "cost": 4,
+    "rarity": "epic",
+    "cardClass": "curseking",
+    "text": "After your Hero attacks, deal 2 damage to all enemy minions.",
+    "textTH": "หลังฮีโร่โจมตี ดาเมจ 2 ใส่มินเนี่ยนศัตรูทั้งหมด",
+    "art": {
+      "icon": "bolt",
+      "c1": "#ffe890",
+      "c2": "#221a30"
+    },
+    "atk": 4,
+    "durability": 3,
+    "elem": "wind",
+    "afterHeroAttack": 2,
+    "hp": 4,
+    "afterHeroAll": true,
+    "token": true,
+    "forged": true
   },
   "sk_mahito": {
     "id": "sk_mahito",
@@ -7381,8 +7407,8 @@
     "cost": 2,
     "rarity": "common",
     "cardClass": "shadowmonarch",
-    "text": "After your Hero attacks, deal 1 damage to the target and give it -1 Attack.",
-    "textTH": "หลังฮีโร่โจมตี ดาเมจ 1 ใส่เป้าหมายซ้ำ และลดพลังโจมตี 1",
+    "text": "After your Hero attacks, the target takes 1 damage and has -1 Attack. <b>Forge:</b> 2 and -2.",
+    "textTH": "หลังฮีโร่โจมตี เป้าหมายโดนซ้ำ 1 ดาเมจ และพลังโจมตี -1 <b>หลอม:</b> เป็น 2 และ -2",
     "art": {
       "icon": "blade",
       "c1": "#c084fc",
@@ -7390,7 +7416,30 @@
     },
     "atk": 3,
     "durability": 3,
-    "venomStrike": 1
+    "venomStrike": 1,
+    "forge": "sl_kasaka_fang_forged"
+  },
+  "sl_kasaka_fang_forged": {
+    "id": "sl_kasaka_fang_forged",
+    "name": "Kasaka's Venom Fang",
+    "nameTH": "เขี้ยวพิษคาซากะ",
+    "type": "weapon",
+    "artKey": "card_sl_kasaka_fang",
+    "cost": 2,
+    "rarity": "common",
+    "cardClass": "shadowmonarch",
+    "text": "After your Hero attacks, the target takes 2 damage and has -2 Attack.",
+    "textTH": "หลังฮีโร่โจมตี เป้าหมายโดนซ้ำ 2 ดาเมจ และพลังโจมตี -2",
+    "art": {
+      "icon": "blade",
+      "c1": "#c084fc",
+      "c2": "#0d2410"
+    },
+    "atk": 3,
+    "durability": 3,
+    "venomStrike": 2,
+    "token": true,
+    "forged": true
   },
   "sl_shadow_infantry": {
     "id": "sl_shadow_infantry",
@@ -7491,8 +7540,8 @@
     "cost": 4,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "<b>Windfury</b>. +2 damage to minions with <b>Taunt</b> and to a Hero with Armor.",
-    "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +2 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ",
+    "text": "<b>Windfury</b>. +2 damage to <b>Taunt</b> minions and to a Hero with Armor. <b>Forge:</b> +4 instead.",
+    "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +2 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ <b>หลอม:</b> เป็น +4",
     "art": {
       "icon": "blade",
       "c1": "#fb7185",
@@ -7501,7 +7550,31 @@
     "atk": 3,
     "durability": 3,
     "windfury": true,
-    "guardBreaker": 2
+    "guardBreaker": 2,
+    "forge": "sl_knight_killer_forged"
+  },
+  "sl_knight_killer_forged": {
+    "id": "sl_knight_killer_forged",
+    "name": "Knight Killer & Baruka's Dagger",
+    "nameTH": "ไนท์คิลเลอร์ & มีดบารูก้า",
+    "type": "weapon",
+    "artKey": "card_sl_knight_killer",
+    "cost": 4,
+    "rarity": "rare",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Windfury</b>. +4 damage to <b>Taunt</b> minions and to a Hero with Armor.",
+    "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +4 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ",
+    "art": {
+      "icon": "blade",
+      "c1": "#fb7185",
+      "c2": "#0a1c2e"
+    },
+    "atk": 3,
+    "durability": 3,
+    "windfury": true,
+    "guardBreaker": 4,
+    "token": true,
+    "forged": true
   },
   "sl_tank": {
     "id": "sl_tank",
@@ -7679,8 +7752,8 @@
     "cost": 6,
     "rarity": "legend",
     "cardClass": "shadowmonarch",
-    "text": "<b>Lifesteal</b>. After your Hero attacks, deal 2 damage to all enemies.",
-    "textTH": "<b>ดูดเลือด</b> หลังฮีโร่โจมตี ดาเมจ 2 ใส่ศัตรูทั้งหมด",
+    "text": "<b>Lifesteal</b>. After your Hero attacks, deal 2 damage to all enemies. <b>Forge:</b> 3 damage.",
+    "textTH": "<b>ดูดเลือด</b> หลังฮีโร่โจมตี ดาเมจ 2 ใส่ศัตรูทั้งหมด <b>หลอม:</b> เป็น 3 ดาเมจ",
     "art": {
       "icon": "blade",
       "c1": "#f43f5e",
@@ -7689,7 +7762,31 @@
     "atk": 4,
     "durability": 2,
     "lifesteal": true,
-    "afterHeroWave": 2
+    "afterHeroWave": 2,
+    "forge": "sl_kamish_wrath_forged"
+  },
+  "sl_kamish_wrath_forged": {
+    "id": "sl_kamish_wrath_forged",
+    "name": "Kamish's Wrath",
+    "nameTH": "โทสะแห่งคามิช",
+    "type": "weapon",
+    "artKey": "card_sl_kamish_wrath",
+    "cost": 6,
+    "rarity": "legend",
+    "cardClass": "shadowmonarch",
+    "text": "<b>Lifesteal</b>. After your Hero attacks, deal 3 damage to all enemies.",
+    "textTH": "<b>ดูดเลือด</b> หลังฮีโร่โจมตี ดาเมจ 3 ใส่ศัตรูทั้งหมด",
+    "art": {
+      "icon": "blade",
+      "c1": "#f43f5e",
+      "c2": "#1c0524"
+    },
+    "atk": 4,
+    "durability": 2,
+    "lifesteal": true,
+    "afterHeroWave": 3,
+    "token": true,
+    "forged": true
   },
   "sl_beru": {
     "id": "sl_beru",

@@ -7,7 +7,7 @@ import { effectiveCost, targetSpec, validTargets, attackTargets, canPlay, needsT
 import { isReturner, memoryActive, aiPendingChoice } from './returner.js';
 import { MAX_BOARD, pick, foe, R, MR, sameRef, heroPower, findMinion, emit } from './state.js';
 import { endTurn } from './turns.js';
-import { doRefine, refineProfile } from './forge.js';
+import { FORGE_COST, canForge, canRefine, doRefine, forgeCard, refineProfile } from './forge.js';
 
 // ---------- AI (scoring ported from the classic) ----------
 const blockOf = (g, m) => (m.block > 0 && m.blockTurn !== g.turn ? m.block : 0); // Block that still stands this turn
@@ -299,18 +299,22 @@ function decide(g, side) {
   return moveFor(g, side, act);
 }
 function moveFor(g, side, act) { const i = forgeIndex(g, side, act); return i >= 0 ? () => forge(g, side, i) : act ? () => doAiAction(g, side, act) : null; }
-// ---------- the Weapon Forge, as a careful player uses it ----------
-// Only steps that cannot fail. Before a weapon is put on, with Mana that nothing else in the hand can use; and with what is left when there is nothing
-// more to do. Returns the place in the hand of the weapon to refine, or -1
+// ---------- the forges, as a careful player uses them ----------
+// Refining only when it cannot fail, forging whenever it can be paid. Before a weapon is put on, with Mana that nothing else in the hand can use; and with
+// what is left when there is nothing more to do. Returns the place in the hand of the card to work on, or -1
+const worked = (g, side, i) => { const c = g.players[side].hand[i]; return canForge(g, side, i) ? FORGE_COST : canRefine(g, side, i) && !refineProfile(g, side, c, false).isRisky ? 1 : 0; };
 export function forgeIndex(g, side, act) {
-  const p = g.players[side], safe = (c) => g.cards[c.id].type === 'weapon' && (c.refine || 0) < 10 && !refineProfile(g, side, c, false).isRisky; if (p.mana < 1 || g.pending) return -1;
+  const p = g.players[side]; if (p.mana < 1 || g.pending) return -1;
   if (act) {
-    const c = act.type === 'play' ? p.hand[act.i] : null; if (!c || !safe(c)) return -1;
-    const left = p.mana - effectiveCost(g, side, c); return left >= 1 && !p.hand.some((o, j) => j !== act.i && effectiveCost(g, side, o) <= left && canPlay(g, side, j)) ? act.i : -1;
+    const c = act.type === 'play' ? p.hand[act.i] : null, n = c ? worked(g, side, act.i) : 0; if (!n) return -1;
+    const left = p.mana - effectiveCost(g, side, c); return left >= n && !p.hand.some((o, j) => j !== act.i && effectiveCost(g, side, o) <= left && canPlay(g, side, j)) ? act.i : -1;
   }
-  const uses = (c) => (g.cards[c.id].durability || 2) + (c.bonusDur || 0); let best = -1; p.hand.forEach((c, i) => { if (safe(c) && (best < 0 || uses(c) > uses(p.hand[best]))) best = i; }); return best;
+  const uses = (c) => (canForge(g, side, p.hand.indexOf(c)) ? 9 : 0) + (g.cards[c.id].durability || 2) + (c.bonusDur || 0); let best = -1; p.hand.forEach((c, i) => { if (worked(g, side, i) && (best < 0 || uses(c) > uses(p.hand[best]))) best = i; }); return best;
 }
-function forge(g, side, i) { const c = g.players[side].hand[i], r = doRefine(g, side, i, false); if (!r) return false; emit(g, 'forge', { side, lv: c.refine, ...(side === 1 && !g.human1 ? {} : { id: c.id }) }); return true; } // the enemy's hand stays secret
+function forge(g, side, i) {
+  if (canForge(g, side, i)) return forgeCard(g, side, i);
+  const c = g.players[side].hand[i], r = doRefine(g, side, i, false); if (!r) return false; emit(g, 'refine', { side, lv: c.refine, ...(side === 1 && !g.human1 ? {} : { id: c.id }) }); return true; // the enemy's hand stays secret
+}
 function doAiAction(g, side, act) {
   if (act.type === 'play') return !!playCard(g, side, act.i, act.target);
   if (act.type === 'attack') return !!attack(g, side, { side, kind: 'minion', uid: act.uid }, act.target);
@@ -500,10 +504,9 @@ export function killingMove(g, side) {
   }
   return first;
 }
-const asked = new WeakMap(); // match -> what the question was asked for; asked again only when the turn or the hand brought something new
-export function finishMove(g, side) {
-  const p = g.players[side], key = `${g.turn}:${side}:${p.hand.reduce((m, c) => Math.max(m, c.uid), 0)}`, last = asked.get(g); if (last && last.key === key && !last.kill) return null;
-  let act = null; try { act = killingMove(g, side); } catch { act = null; } asked.set(g, { key, kill: !!act }); return act;
+export function finishMove(g, side) { // asked again only when the turn or the hand brought something new. Kept in the match itself, so a match that was saved and continued goes on the same way
+  const p = g.players[side], key = `${g.turn}:${side}:${p.hand.reduce((m, c) => Math.max(m, c.uid), 0)}`, last = g.killAsked; if (last && last.key === key && !last.kill) return null;
+  let act = null; try { act = killingMove(g, side); } catch { act = null; } g.killAsked = { key, kill: !!act }; return act;
 }
 export const returnerChoose = lookaheadChoose;
 export function aiTurn(g, side) {
