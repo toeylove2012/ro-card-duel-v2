@@ -13,7 +13,7 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 
 - **Armor (Hearthstone original rule):** Armor counts as damage dealt (for Lifesteal, quests, etc.). Flag: `GAME_RULES.ARMOR_COUNTS_AS_DAMAGE_DEALT = true`.
 - **Turn Timer:** does NOT pause when the Graveyard is opened. Flag: `GAME_RULES.TURN_TIMER_PAUSES_ON_GRAVEYARD = false`.
-- **Weapon Forge:** Hold-Drag interaction only. No click-to-forge or other input.
+- **Forge:** Hold-Drag interaction only. No click-to-forge or other input. Weapons of Ragnarok Online (`weaponLv`) are refined +1 to +10 at the RO Forge; cards of other worlds have no "+": they are dragged onto the deck once (section 2bm).
 - **Language:** UI defaults to English (`en`) with a 100% complete Thai (`th`) toggle. Every new UI string, card text, log line and banner needs both languages.
 
 - **No monster Size:** this game has no Small / Medium / Large (or "Big") rule, although Ragnarok Online has one. Never add it to cards, Hero Powers or damage.
@@ -386,3 +386,17 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Measured against the released build, six runs each of the same Jinwoo - Novice match at 4x CPU slowdown: work blocks over 100 ms 8.7 -> 6.0 a run, time in blocks over 50 ms -9 %. One run proves nothing here: they spread from 4 to 11. What a real phone spends on decoding pictures and on the GPU is not in these numbers.
 - Checked after a second outside review and NOT done, with the reason: a Web Worker for the bot (a decision takes 27 ms at the very most at 4x slowdown; thinking and drawing are now a frame apart, `aiPlan`), a delayed match save (4 ms at most, and a match could be lost), a lower effects resolution on phones (the player's complaint was coarse sparks). "effects 1 (40%)" on the FPS panel means one particle, drawn at 40 % resolution.
 - Phones: whatever glows for as long as it is there pulses by opacity or scale, never by an animated `filter` (last block of `classic.css`).
+
+## 2bm. Two forges (`packages/game-engine/src/forge.js`, `stage/forgeSmash.js`)
+- A card of a world outside Ragnarok Online with `forge: '<id>_forged'` is dragged onto the player's own deck: 2 Mana (`FORGE_COST`), once, and the card in hand becomes that token card for good. Its attack, Durability and cost stay; only the effect grows. Text: "<b>Forge:</b> ..." says what gets better, `*_forged` carries the full stronger text and never a `forge` of its own.
+- To give a card a Forge: add the field, the token card (EN + TH) and its line in `forge.test.mjs`. Nothing in the UI needs to know the card.
+- The hammer is painted by `tools/make_forge_hammer.py`, our own picture. It is loaded with the match only when a deck holds such a card.
+- The enemy forges face down: event and log carry no card name (`forge.test.mjs`).
+
+## 2bn. The bot thinks about the next turn (`ai.js`, `apps/balance-cli/src/puzzles.mjs`)
+- `enemyReply` takes away what the enemy minions will do next turn, an attack is judged together with the attacks that can follow it (`chain`), and what a minion leaves behind when it dies counts. Weights `reply` and `chain` were chosen by self-play: 54.9 % ±2.1 against the bot before.
+- The enemy on normal difficulty picks its cards by a table and its attacks by the look-ahead; bosses and Hard duels (`aiDiff 'mvp'`) use the look-ahead for all of it. A decision takes 14 ms at most.
+- Bots forge and refine with Mana that is left over, and only steps that cannot fail.
+- "A person would have ..." becomes a puzzle: one board, one right idea (`pnpm sim:puzzles`). `puzzles.test.mjs` keeps the solved ones solved.
+- What a bot remembers between two moves is on `g` (`g.killAsked`), never in a WeakMap: a saved match must go on the same.
+- Bosses are brought to about 50 % with `tune-bosses.mjs`, by swapping cards of their decks. Never their Health.

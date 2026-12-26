@@ -1,5 +1,5 @@
 // The test bench: try a change without writing it into the game. Used by try.mjs and tune.mjs.
-//   lab({ cards, quests, balanced, bosses }) -> { duel(tests, n), tower(n, only), close() }
+//   lab({ cards, quests, balanced, bosses }) -> { duel(tests, n), boss(tests, n), tower(n, only), close() }
 //   cards / quests: { id: { field: value } }   balanced: { class: { card: +1 / -1 } } (the deck everybody meets)   bosses: { boss: { out: in } }
 //   tests: [{ name, k: class, deck: { card: copies } }]   n: matches against each of the other 13 classes
 import { fork } from 'node:child_process';
@@ -28,9 +28,9 @@ if (process.send && process.argv[1] === fileURLToPath(import.meta.url)) {
   let W = null; process.on('message', (m) => {
     if (m.world) { W = world(m.world); return; } if (m.end) process.exit(0); const r = { id: m.id, w: 0, l: 0, by: {} };
     for (let i = m.from; i < m.to; i++) {
-      const f = !m.boss && i % 2, a = flat(m.deck), b = m.boss ? flat(W.heroes[m.foe].deck) : W.foes[m.foe], g = match(W, f ? m.foe : m.k, f ? m.k : m.foe, f ? b : a, f ? a : b, 1000 + i * 7919 + m.salt, m.boss); if (!(g.over && g.winner >= 0)) continue;
-      const won = g.winner === (f ? 1 : 0); if (won) r.w++; else r.l++; const left = {}; for (const c of g.players[f ? 1 : 0].deck) left[c.id] = (left[c.id] || 0) + 1;
-      for (const [id, n] of Object.entries(m.deck)) { const s = (r.by[id] ||= [0, 0, 0, 0]); s[((left[id] || 0) < n ? 0 : 2) + (won ? 0 : 1)]++; } // [won, lost] when it was drawn, [won, lost] when it was not
+      const f = !m.boss && i % 2, a = flat(m.deck), b = m.boss ? flat(m.bdeck || W.heroes[m.foe].deck) : W.foes[m.foe], g = match(W, f ? m.foe : m.k, f ? m.k : m.foe, f ? b : a, f ? a : b, 1000 + i * 7919 + m.salt, m.boss); if (!(g.over && g.winner >= 0)) continue;
+      const me = f || m.bdeck ? 1 : 0, won = g.winner === me; if (won) r.w++; else r.l++; const left = {}; for (const c of g.players[me].deck) left[c.id] = (left[c.id] || 0) + 1;
+      for (const [id, n] of Object.entries(m.bdeck || m.deck)) { const s = (r.by[id] ||= [0, 0, 0, 0]); s[((left[id] || 0) < n ? 0 : 2) + (won ? 0 : 1)]++; } // [won, lost] when it was drawn, [won, lost] when it was not
     }
     process.send(r);
   });
@@ -43,6 +43,8 @@ export function lab(w = {}) {
   const done = (o) => { const n = o.w + o.l, p = o.w / Math.max(1, n); return { ...o, n, p, err: 1.96 * Math.sqrt((p * (1 - p)) / Math.max(1, n)), help: Object.fromEntries(Object.entries(o.by).filter(([, s]) => s[2] + s[3] > 12 && s[0] + s[1] > 12).map(([id, s]) => [id, s[0] / (s[0] + s[1]) - s[2] / (s[2] + s[3])])) }; };
   return {
     async duel(tests, n, from = 0) { return Promise.all(tests.map(async (t) => { const o = { name: t.name, w: 0, l: 0, by: {} }; for (const r of await Promise.all(CLASSES.filter((k) => k !== t.k).map((foe) => job({ k: t.k, deck: t.deck, foe, from, to: n, salt: CLASSES.indexOf(foe) * 131 })))) add(o, r); return done(o); })); },
+    // a boss with another deck: tests [{ name, b: boss, deck }] against the balanced deck of every class; w, l and help are the boss's own
+    async boss(tests, n, from = 0) { return Promise.all(tests.map(async (t) => { const o = { name: t.name, w: 0, l: 0, by: {} }; for (const r of await Promise.all(CLASSES.map((k, i) => job({ k, deck: swap(REC[k].balanced, (w.balanced || {})[k]), foe: t.b, bdeck: t.deck, from, to: n, salt: i * 31, boss: true })))) add(o, r); return done(o); })); },
     async tower(n, only = MVP_BOSSES, who = CLASSES) { const W = world(w), rows = {}; await Promise.all(only.flatMap((b, j) => who.map(async (k) => { const i = CLASSES.indexOf(k); const r = await job({ k, deck: swap(REC[k].balanced, (w.balanced || {})[k]), foe: b, from: 0, to: n, salt: i * 31 + j * 977, boss: true }); (rows[b] ||= [0, 0])[0] += r.l; rows[b][1] += r.w; (rows[k] ||= [0, 0])[0] += r.w; rows[k][1] += r.l; }))); return Object.fromEntries(Object.entries(rows).map(([k, [a, b]]) => [k, a / Math.max(1, a + b)])); },
     close() { kids.forEach((c) => c.send({ end: true })); }
   };
