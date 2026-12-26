@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/index.js';
 import { makeMinion } from '../src/state.js';
+import { rzCandidates } from '../src/ai.js';
 import { CARDS, HEROES, QUESTS, KAFRA_POOLS } from '../../shared-data/src/index.js';
 
 const duel = () => { const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: 'acolyte', hero1: 'swordsman', seed: 5 }); Object.assign(g, { active: 0, turn: 9 }); for (const p of g.players) Object.assign(p, { hand: [], board: [], secrets: [], mana: 10, maxMana: 10, hp: 30, armor: 0 }); return g; };
@@ -16,3 +17,4 @@ test('original: Magnus Exorcismus burns Undead and Demons', () => { const g = du
 test('original: Kaizel brings back from death, Kaupe and Wind Walk dodge, Cicada leaves a body that dodges', () => { const g = duel(), m = put(g, 0, 'sw_endure'); play(g, 'sig_kaizel', ref(m)); assert.equal(m.reborn, true); play(g, 'sig_kaupe'); assert.ok(m.dodge && !m.shield); const n = put(g, 0, 'sw_endure'); play(g, 'ar_windwalk', ref(n)); assert.equal(n.dodge, true); play(g, 'sig_cicada_shed'); assert.equal(g.players[0].board.at(-1).dodge, true); });
 test('original: Final Strike burns your own life but never kills you; Asura Strike and the spear are Neutral', () => { const g = duel(), p = g.players[0]; p.hp = 2; play(g, 'nj_final_s', face); assert.deepEqual([p.hp, g.players[1].hp], [1, 30 - CARDS.nj_final_s.effect.amount]); for (const id of ['sig_asura_strike', 'sig_tiger_cannon', 'sig_sonic_wave', 'sig_metallic_sound']) assert.ok(!CARDS[id].elem && !CARDS[id].effect.elem, id); });
 test('original: Heat Barrel spends Coins, Adoramus weakens', () => { const g = duel(), p = g.players[0], m = put(g, 0, 'sw_endure'), a0 = m.atk; p.coins = 5; play(g, 'gs_heat_b'); assert.deepEqual([p.coins, m.atk], [3, a0 + 2]); const f = put(g, 1, 'sw_endure', { atk: 5, hp: 20, maxHp: 20 }); play(g, 'ac_adoramus', ref(f)); assert.deepEqual([f.atk, f.hp], [3, 16]); });
+test('the bot sees every target on two full boards', () => { const g = duel(); for (const s of [0, 1]) for (let i = 0; i < 7; i++) put(g, s, 'sw_endure', { taunt: false }); g.players[0].hand = [{ uid: g.uid++, id: 'mg_light_b' }]; assert.equal(rzCandidates(g, 0).filter((a) => a.type === 'play').length, E.validTargets(g, 0, E.needsTarget(g, 0, 0)).length); });

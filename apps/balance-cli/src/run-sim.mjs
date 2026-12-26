@@ -1,21 +1,22 @@
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, HEROES, MVP_BOSSES, ASSETS_MANIFEST, rollHearthstonePack, rollMvpCardDrop, getCardRarity } from '../../../packages/shared-data/src/index.js';
+import { CARDS, HEROES, DECKS, MVP_BOSSES, ASSETS_MANIFEST, rollHearthstonePack, rollMvpCardDrop, getCardRarity } from '../../../packages/shared-data/src/index.js';
+import { buildRecommended, validateStarterRecipe } from '../../../packages/shared-data/src/starterDecks.js';
 import { createSeededRng } from '../../../packages/game-engine/src/index.js';
 import { fuzz, aiMatches } from '../../../packages/game-engine/test/fuzz-lib.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const assetsDir = join(__dir, '../../web-client/public');
 
-// 1. Integrity Audit: 283 Cards, 23 Boss Decks, 214 WebP Assets
+// 1. Integrity: every card of every boss deck exists, every deck is legal, every picture in the manifest is on disk
 let badDeckCards = 0, missingAssets = 0;
 for (const bk of MVP_BOSSES) {
   for (const cid of Object.keys(HEROES[bk].deck || {})) {
     if (!CARDS[cid]) badDeckCards++;
   }
 }
-// every playable deck (10 starter + 23 boss): 30 cards, known ids, copy limits (Legendary 1, others 2)
+// every deck in heroes.json (the balanced one of a class, and the bosses'): 30 cards, known ids, copy limits (Legendary 1, others 2)
 const REMOVED = ['tk_univ_st', 'nv_steel_b', 'neu_maya', 'tk_star_f', 'neu_osiris', 'th_rolling', 'sw_autocount', 'mg_meteor'];
 let badDecks = 0;
 const removedLeft = REMOVED.filter((id) => CARDS[id]).length;
@@ -24,6 +25,11 @@ for (const [hk, h] of Object.entries(HEROES)) {
   const total = Object.values(h.deck).reduce((a, b) => a + b, 0);
   const bad = Object.entries(h.deck).some(([cid, n]) => !CARDS[cid] || REMOVED.includes(cid) || n > (getCardRarity(CARDS[cid]) === 'legend' ? 1 : 2));
   if (total !== 30 || bad) { badDecks++; console.log(`  bad deck: ${hk} (${total} cards)`); }
+}
+// the recommended decks, all three styles of every class: also legal for the class and free of MVP drops
+for (const [k, styles] of Object.entries(buildRecommended(HEROES, DECKS))) for (const [style, recipe] of Object.entries(styles)) {
+  const errs = [...validateStarterRecipe(k, recipe, CARDS), ...Object.keys(recipe).filter((id) => REMOVED.includes(id)).map((id) => `${k}: ${id} was removed`)];
+  if (errs.length) { badDecks++; console.log(`  bad deck: ${k} ${style}: ${errs.join('; ')}`); }
 }
 for (const rel of new Set([...Object.values(ASSETS_MANIFEST.CARD_ARTS), ...Object.values(ASSETS_MANIFEST.PORTRAITS)])) {
   if (rel.startsWith('/assets/') && !existsSync(join(assetsDir, rel))) missingAssets++;
@@ -60,4 +66,4 @@ console.log(`100,000 ET Boss Kills -> 0.01% MVP Drops: ${mvpDrops} (${(mvpDrops/
 const rnd = fuzz(400, { seed: 20261220 }), ai = aiMatches(33), broken = [...rnd.bad, ...ai.bad];
 console.log(`${rnd.games} random matches + ${ai.games} AI matches -> Broken rules: ${broken.length} | AI match length: ${ai.avgTurns.toFixed(1)} turns | Player/Enemy/Draw: ${ai.wins.p0}/${ai.wins.p1}/${ai.wins.draw}`);
 broken.slice(0, 10).forEach((x) => console.log(`  ${x}`));
-if (broken.length > 0 || badDeckCards > 0 || badDecks > 0 || removedLeft > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40) process.exit(1);
+if (broken.length > 0 || badDeckCards > 0 || badDecks > 0 || removedLeft > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40 || mvpDrops < 1 || mvpDrops > 35) process.exit(1); // 10 MVP drops expected

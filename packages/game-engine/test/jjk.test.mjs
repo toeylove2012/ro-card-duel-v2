@@ -121,9 +121,9 @@ test('Sukuna: Dismantle picks two different enemies; Cleave hits for 3 and Bleed
   const g = suk(), a = put(g, 1); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [17, 1]); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [11, 1]);
 });
 test('Sukuna: Mahoraga gains +2/+2 and Divine Shield each time it survives damage, and not once silenced', () => {
-  const g = suk(), m = body(g, 0, 'sk_mahoraga'); E.dealDamage(g, M(m), 3, 1, {}); assert.deepEqual([m.atk, m.hp, m.maxHp, m.shield], [8, 7, 10, true]);
-  E.dealDamage(g, M(m), 5, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [8, 7, false], 'the shield took it'); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [10, 8, true]);
-  E.silenceMinion(g, M(m)); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.shield], [6, false]); const k = body(g, 0, 'sk_mahoraga'); E.dealDamage(g, M(k), 8, 1, {}); assert.ok(k.hp <= 0 && !k.shield, 'a killing blow is not survived');
+  const g = suk(), m = body(g, 0, 'sk_mahoraga'), a = CARDS.sk_mahoraga.atk; E.dealDamage(g, M(m), 3, 1, {}); assert.deepEqual([m.atk, m.hp, m.maxHp, m.shield], [a + 2, 7, 10, true]);
+  E.dealDamage(g, M(m), 5, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [a + 2, 7, false], 'the shield took it'); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [a + 4, 8, true]);
+  E.silenceMinion(g, M(m)); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.shield], [a, false]); const k = body(g, 0, 'sk_mahoraga'); E.dealDamage(g, M(k), 8, 1, {}); assert.ok(k.hp <= 0 && !k.shield, 'a killing blow is not survived');
 });
 test('Sukuna: World Cutting Slash goes through Infinity, Divine Shield and Armor', () => {
   const g = suk(), foe = put(g, 1, { shield: true, hp: 30 }), o = g.players[1]; o.infinityShield = true; o.armor = 9; cast(g, 'sk_world_slash', M(foe));

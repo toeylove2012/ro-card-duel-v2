@@ -3444,7 +3444,7 @@
     "name": "Marin",
     "type": "minion",
     "cost": 2,
-    "atk": 1,
+    "atk": 2,
     "hp": 2,
     "artKey": "art_marin",
     "taunt": true,
@@ -3465,8 +3465,8 @@
     "type": "minion",
     "artKey": "art_mastering",
     "cost": 3,
-    "atk": 2,
-    "hp": 2,
+    "atk": 3,
+    "hp": 3,
     "deathrattle": {
       "kind": "summon",
       "token": "tok_poring",
@@ -3489,7 +3489,7 @@
     "artKey": "art_rocker",
     "cost": 3,
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "charge": true,
     "text": "<b>Charge</b>",
     "cardClass": "novice",
@@ -3506,7 +3506,7 @@
     "type": "minion",
     "artKey": "art_poporing",
     "cost": 3,
-    "atk": 2,
+    "atk": 3,
     "hp": 3,
     "battlecry": {
       "kind": "castRandomSpell",
@@ -3563,7 +3563,7 @@
     "type": "minion",
     "cost": 4,
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "artKey": "art_angeling_guardian",
     "taunt": true,
     "shield": true,
@@ -6814,7 +6814,7 @@
       "c2": "#2a0810"
     },
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "deathrattle": {
       "kind": "jjk",
       "key": "finger_bearer"
@@ -6881,7 +6881,7 @@
       "c2": "#1c1a2a"
     },
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "rush": true,
     "elem": "wind",
     "battlecry": {
@@ -7049,7 +7049,7 @@
       "c2": "#16241a"
     },
     "atk": 5,
-    "hp": 6,
+    "hp": 7,
     "taunt": true,
     "battlecry": {
       "kind": "jjk",
@@ -7074,7 +7074,7 @@
       "c2": "#3a0c04"
     },
     "atk": 5,
-    "hp": 5,
+    "hp": 6,
     "elem": "fire",
     "battlecry": {
       "kind": "jjk",
@@ -7125,7 +7125,7 @@
       "c1": "#ffe9a8",
       "c2": "#2a2a38"
     },
-    "atk": 6,
+    "atk": 7,
     "hp": 8,
     "adapt": 2,
     "tribe": "Brute"

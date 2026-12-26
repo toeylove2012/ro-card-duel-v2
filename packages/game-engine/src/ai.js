@@ -370,7 +370,7 @@ function slResources(c, me, side) {
 }
 export function rzCandidates(g, side) { // every legal move (also read by apps/balance-cli/src/bot.mjs)
   const p = g.players[side], acts = [];
-  const tgts = (spec) => { const vt = validTargets(g, side, spec); return vt.length > 10 ? vt.slice(0, 10) : vt; };
+  const tgts = (spec) => validTargets(g, side, spec); // 16 at most: two full boards and two Heroes
   const same = (a, b) => { if (a.id !== b.id) return false; for (const k in a) if (k !== 'uid' && a[k] !== b[k]) return false; for (const k in b) if (!(k in a)) return false; return true; };
   p.hand.forEach((inst, i) => {
     if (!g.cards[inst.id].outcast) for (let j = 0; j < i; j++) if (same(p.hand[j], inst)) return; // the second copy of a card is the same move (only Outcast cares where it is held)
@@ -401,9 +401,10 @@ export function rzApply(c, side, act) {
   } catch { ok = false; }
   return ok;
 }
-// value of an action = eval after it, or after the best follow-up mana play (2-step plan, so the AI does not
+// value of an action = eval after it, or after the best follow-up: a mana play or one of the first BLOWS attacks (2-step plan, so the AI does not
 // spend 2 mana on a filler when a 7-mana play was possible, and sees "Witch's Scent, then attack" lines)
 // A Binding Vow is worth only what follows it, so its plan is always read to the end
+const BLOWS = 8;
 function rzSimulate(g, side, act, seed, depth, out) {
   const c = previewCopy(g, side, seed); c.ai0 = true;
   const s0 = c.rng.state(), d0 = c.players[0].deck.length, d1 = c.players[1].deck.length;
@@ -412,13 +413,14 @@ function rzSimulate(g, side, act, seed, depth, out) {
   // a minion that may strike the turn it lands is worth its blow as well
   if (out && act.type === 'play') { const had = new Set(g.players[side].board.map((m) => m.uid)); out.blow = c.over ? 0 : c.players[side].board.reduce((s, m) => s + (!had.has(m.uid) && !m.isLocation && minionCanAttack(c, m) && minionTargets(c, m).length ? m.atk * (m.windfury ? 1.6 : 0.8) : 0), 0); }
   // no die was cast, no card was drawn: another seed would give the very same board, so it need not be played out again
-  if (out) { out.sure = c.rng.state() === s0 && c.players[0].deck.length === d0 && c.players[1].deck.length === d1 && !(c.players[side].bindingVowDiscount > 0); out.first = v; }
+  if (out) { out.sure = c.rng.state() === s0 && c.players[0].deck.length === d0 && c.players[1].deck.length === d1 && !(c.players[side].bindingVowDiscount > 0); }
   if ((depth > 1 || c.players[side].bindingVowDiscount > 0) && !c.over && (act.type === 'play' || act.type === 'power')) {
+    let blows = 0;
     for (const nx of rzCandidates(c, side)) {
-      if (nx.type !== 'play' && nx.type !== 'power') continue;
+      const hit = nx.type === 'attack' || nx.type === 'heroAttack'; if (hit ? blows++ >= BLOWS : nx.type !== 'play' && nx.type !== 'power') continue;
       const c2 = previewCopy(c, side, seed + 1); c2.ai0 = true;
       if (!rzApply(c2, side, nx)) continue;
-      v = Math.max(v, rzEval(c2, side) + RZ_W.tempo);
+      v = Math.max(v, rzEval(c2, side) + (hit ? 0 : RZ_W.tempo));
     }
   }
   return v;
@@ -438,8 +440,8 @@ export function lookaheadChoose(g, side) {
   const base = rzEval(previewCopy(g, side, 5), side), out = {};
   let best = null;
   for (const act of acts) {
-    // random effects (Final Loop, Felt, Crossroads...) are averaged over two seeds
-    const a = rzSimulate(g, side, act, 101, 2, out), b = a === null ? null : out.sure ? out.first : rzSimulate(g, side, act, 7919, 1);
+    // random effects (Final Loop, Felt, Crossroads...) are averaged over two seeds, read equally deep: sure and unsure moves must be scored alike
+    const a = rzSimulate(g, side, act, 101, 2, out), b = a === null || out.sure ? a : rzSimulate(g, side, act, 7919, 2);
     if (a === null || b === null) continue;
     let v = (a + b) / 2;
     if (act.type === 'play' || act.type === 'power') v += RZ_W.tempo; // spending mana this turn is worth a little on its own

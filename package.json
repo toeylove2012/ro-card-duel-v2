@@ -11,6 +11,7 @@
     "sim:decks": "node apps/balance-cli/src/decks.mjs",
     "sim:balance": "node apps/balance-cli/src/winrate.mjs",
     "sim:bot": "node apps/balance-cli/src/bot.mjs",
+    "sim:botduel": "node apps/balance-cli/src/botduel.mjs",
     "sim:try": "node apps/balance-cli/src/try.mjs",
     "sim:tune": "node apps/balance-cli/src/tune.mjs",
     "lab:web": "node apps/balance-cli/web/build.mjs",

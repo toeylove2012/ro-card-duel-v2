@@ -34,9 +34,11 @@ async function tune(k, s) {
 const diff = (a, b) => { const o = {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const n = (b[id] || 0) - (a[id] || 0); if (n) o[id] = n; } return o; };
 for (const k of CLASSES) D[k].balanced = swap(D[k].balanced, (F.balanced || {})[k]);
 const t0 = Date.now(), list = (words.length ? words.map((w) => w.split(':')) : ['balanced', 'aggro', 'control'].flatMap((s) => CLASSES.map((k) => [k, s])));
-for (const [k, s] of list) { const r = await tune(k, s), m = diff(REC[k][s], D[k][s]); console.log(`${`${k} ${s}`.padEnd(24)} ${(r.p * 100).toFixed(1).padStart(5)}% ±${(r.err * 100).toFixed(1)}  ${Object.keys(m).length ? say(m) : 'as it was'}   (${((Date.now() - t0) / 1000).toFixed(0)} s)`); }
-if (WRITE) {
+const src = (n) => readFileSync(fileURLToPath(new URL(`../../../packages/shared-data/src/${n}`, import.meta.url)), 'utf8'), HERO0 = src('heroes.json'), DECK0 = src('decks.json');
+function save() { // after every deck: a run that is stopped keeps what it has found
   const path = (n) => fileURLToPath(new URL(`../../../packages/shared-data/src/${n}`, import.meta.url)), sort = (d) => Object.fromEntries(Object.entries(d).sort((a, b) => cost(a[0]) - cost(b[0])));
-  const hero = JSON.parse(readFileSync(path('heroes.json'), 'utf8')); for (const k of CLASSES) if (Object.keys(diff(HEROES[k].deck, D[k].balanced)).length) hero.HEROES[k].deck = D[k].balanced; writeFileSync(path('heroes.json'), JSON.stringify(hero, null, 2) + '\n');
-  const py = (d) => `{${Object.entries(d).map(([a, b]) => `"${a}": ${b}`).join(', ')}}`; let raw = readFileSync(path('decks.json'), 'utf8'); for (const k of CLASSES) for (const s of ['aggro', 'control']) { const a = `"${s}": ${py(DECKS[k][s])}`, i = raw.indexOf(a, raw.indexOf(`"${k}"`)); if (i < 0) throw new Error(`${k} ${s} not found`); raw = raw.slice(0, i) + `"${s}": ${py(sort(D[k][s]))}` + raw.slice(i + a.length); } JSON.parse(raw); writeFileSync(path('decks.json'), raw); console.log('written');
+  const hero = JSON.parse(HERO0); for (const k of CLASSES) if (Object.keys(diff(HEROES[k].deck, D[k].balanced)).length) hero.HEROES[k].deck = D[k].balanced; writeFileSync(path('heroes.json'), JSON.stringify(hero, null, 2) + '\n');
+  const py = (d) => `{${Object.entries(d).map(([a, b]) => `"${a}": ${b}`).join(', ')}}`; let raw = DECK0; for (const k of CLASSES) for (const s of ['aggro', 'control']) { const a = `"${s}": ${py(DECKS[k][s])}`, i = raw.indexOf(a, raw.indexOf(`"${k}"`)); if (i < 0) throw new Error(`${k} ${s} not found`); raw = raw.slice(0, i) + `"${s}": ${py(sort(D[k][s]))}` + raw.slice(i + a.length); } JSON.parse(raw); writeFileSync(path('decks.json'), raw);
 }
+for (const [k, s] of list) { const r = await tune(k, s), m = diff(REC[k][s], D[k][s]); console.log(`${`${k} ${s}`.padEnd(24)} ${(r.p * 100).toFixed(1).padStart(5)}% ±${(r.err * 100).toFixed(1)}  ${Object.keys(m).length ? say(m) : 'as it was'}   (${((Date.now() - t0) / 1000).toFixed(0)} s)`); if (WRITE) save(); }
+if (WRITE) console.log('written');
