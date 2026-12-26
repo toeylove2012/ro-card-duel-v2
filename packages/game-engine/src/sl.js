@@ -61,10 +61,10 @@ const SL_EFFECTS = {
     for (let i = p.deck.length - 1; i >= 0; i--) if (['spell', 'minion'].includes(g.cards[p.deck[i].id].type)) { const [c] = p.deck.splice(i, 1); p.deck.push(c); const got = draw(g, side); if (got) got.costMod = (got.costMod || 0) - 2; return; }
   },
   bellion({ g, side, self, buff }) { summonN(g, side, KNIGHT, 2, self ? self.idx + 1 : undefined); liveMinions(g, side).filter((m) => !self || m.uid !== self.m.uid).forEach((m) => buff(m, 2, 2)); },
-  domain({ g, side, p, sd, hit, buff, all }) {
-    const fallen = p.graveyard.map((id, i) => [id, i]).sort((a, b) => g.cards[b[0]].cost - g.cards[a[0]].cost || b[1] - a[1]).slice(0, 3);
+  domain({ g, e, side, p, sd, hit, buff, all }) { // e.raise, e.up, e.dmg: on the card
+    const fallen = p.graveyard.map((id, i) => [id, i]).sort((a, b) => g.cards[b[0]].cost - g.cards[a[0]].cost || b[1] - a[1]).slice(0, e.raise);
     for (const [id] of fallen) if (p.board.length < MAX_BOARD) enterBoard(g, side, makeMinion(g, id, side));
-    liveMinions(g, side).forEach((m) => { buff(m, 3, 3); m.rush = true; }); all().forEach((r) => hit(r, 3 + sd));
+    liveMinions(g, side).forEach((m) => { buff(m, e.up, e.up); m.rush = true; }); all().forEach((r) => hit(r, e.dmg + sd));
   }
 };
 export function runSl(ctx, draw) { // ctx: what effects.js hands every handler

@@ -18,9 +18,9 @@ test('starter: every recipe is 30 legal cards (class or Neutral, 1 Legendary / 2
   }
 });
 
-test('starter: Returner is Balanced Draft 2.1, tuned for long Tower fights (v2.0.94)', () => {
-  const two = ['rz_felt', 'rz_otto', 'rz_rom', 'rz_failed_loop', 'rz_patrasche', 'rz_shamac', 'rz_rem', 'rz_beatrice', 'rz_el_minya'];
-  const one = ['rz_appa', 'rz_cor_leonis', 'rz_gospel', 'rz_roswaal', 'rz_echidna', 'rz_emilia', 'rz_satella', 'rz_reinhard', 'rz_wilhelm', 'rz_garfiel', 'rz_final_loop', 'rz_ram'];
+test('starter: Returner is Balanced Draft 2.1, with two Neutral bodies for the late game instead of Ram and the second Otto', () => {
+  const two = ['rz_felt', 'rz_rom', 'rz_failed_loop', 'rz_patrasche', 'rz_shamac', 'rz_rem', 'rz_beatrice', 'rz_el_minya'];
+  const one = ['rz_otto', 'neu_loli_ruri', 'neu_ice_titan', 'rz_appa', 'rz_cor_leonis', 'rz_gospel', 'rz_roswaal', 'rz_echidna', 'rz_emilia', 'rz_satella', 'rz_reinhard', 'rz_wilhelm', 'rz_garfiel', 'rz_final_loop'];
   assert.deepEqual({ ...R.returner }, Object.fromEntries([...two.map((id) => [id, 2]), ...one.map((id) => [id, 1])]));
 });
 

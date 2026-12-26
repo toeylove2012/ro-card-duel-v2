@@ -1602,7 +1602,7 @@
     "artKey": "art_khalitzburg",
     "cost": 3,
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "thorns": 2,
     "tribe": "Undead",
     "text": "<b>Thorns 2</b>.",
@@ -1661,7 +1661,7 @@
     "artKey": "art_abysmal_knight",
     "cost": 4,
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "cleave": true,
     "text": "<b>Cleave</b>.",
     "cardClass": "swordsman",
@@ -2414,7 +2414,7 @@
     "artKey": "archer",
     "cost": 2,
     "atk": 1,
-    "hp": 3,
+    "hp": 4,
     "battlecry": {
       "kind": "draw",
       "n": 1
@@ -3026,7 +3026,7 @@
     "artKey": "art_cart_homun",
     "cost": 1,
     "atk": 2,
-    "hp": 1,
+    "hp": 2,
     "battlecry": {
       "kind": "gainZeny",
       "n": 1
@@ -6363,7 +6363,7 @@
       "c2": "#12304e"
     },
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "rush": true,
     "afterAttack": 1,
     "tribe": "Demi-Human"
@@ -7317,8 +7317,8 @@
       "c2": "#13092b"
     },
     "token": true,
-    "atk": 2,
-    "hp": 1,
+    "atk": 3,
+    "hp": 2,
     "spellDmg": 1,
     "tribe": "Undead"
   },
@@ -7381,8 +7381,8 @@
       "c1": "#c084fc",
       "c2": "#0d2410"
     },
-    "atk": 2,
-    "durability": 2,
+    "atk": 3,
+    "durability": 3,
     "venomStrike": 1
   },
   "sl_shadow_infantry": {
@@ -7439,8 +7439,8 @@
     "cost": 2,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "Return a friendly minion to your hand; it costs (2) less. Summon a 2/1 Shadow Mage.",
-    "textTH": "นำมินเนี่ยนเรากลับขึ้นมือ ค่ามานาลด 2 แล้วอัญเชิญจอมเวทเงา 2/1",
+    "text": "Return a friendly minion to your hand; it costs (2) less. Summon a 3/2 Shadow Mage.",
+    "textTH": "นำมินเนี่ยนเรากลับขึ้นมือ ค่ามานาลด 2 แล้วอัญเชิญจอมเวทเงา 3/2",
     "art": {
       "icon": "sprite",
       "c1": "#a855f7",
@@ -7492,7 +7492,7 @@
       "c2": "#0a1c2e"
     },
     "atk": 3,
-    "durability": 2,
+    "durability": 3,
     "windfury": true,
     "guardBreaker": 2
   },
@@ -7628,7 +7628,7 @@
       "c1": "#ef4444",
       "c2": "#1a0410"
     },
-    "atk": 4,
+    "atk": 5,
     "hp": 4,
     "rush": true,
     "shield": true,
@@ -7654,7 +7654,7 @@
       "c1": "#a855f7",
       "c2": "#13092b"
     },
-    "atk": 4,
+    "atk": 5,
     "hp": 5,
     "rush": true,
     "tribe": "Dragon",
@@ -7743,8 +7743,8 @@
     "cost": 9,
     "rarity": "legend",
     "cardClass": "shadowmonarch",
-    "text": "Resurrect your 3 costliest minions. Your minions get +3/+3 and <b>Rush</b>. Deal 3 damage to all enemies.",
-    "textTH": "ชุบมินเนี่ยนเราที่แพงสุด 3 ตัว ทุกตัวได้ +3/+3 และ<b>จู่โจม</b> ดาเมจ 3 ใส่ศัตรูทั้งหมด",
+    "text": "Resurrect your 2 costliest minions. Your minions get +1/+1 and <b>Rush</b>. Deal 2 damage to all enemies.",
+    "textTH": "ชุบมินเนี่ยนเราที่แพงสุด 2 ตัว ทุกตัวได้ +1/+1 และ<b>จู่โจม</b> ดาเมจ 2 ใส่ศัตรูทั้งหมด",
     "art": {
       "icon": "crown",
       "c1": "#a855f7",
@@ -7752,7 +7752,10 @@
     },
     "effect": {
       "kind": "sl",
-      "key": "domain"
+      "key": "domain",
+      "raise": 2,
+      "up": 1,
+      "dmg": 2
     }
   },
   "neu_hornet": {
@@ -8330,7 +8333,7 @@
     "type": "minion",
     "cost": 4,
     "atk": 5,
-    "hp": 4,
+    "hp": 5,
     "rarity": "epic",
     "tribe": "Undead",
     "artKey": "card_sl_greed",

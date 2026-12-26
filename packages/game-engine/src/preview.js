@@ -89,7 +89,7 @@ const SPELL_NUMBERS = {
   asuraStrike: (e) => [e.base || 4], acidDemo: (e) => [e.base || 3], shatterArmor: (e) => [e.amount || 3], divestWeapon: (e) => [e.fallbackDmg || 3],
   spendZenyDmg: (e) => [e.base], spendZenyAoE: (e) => [e.base], spendCoinsAoE: (e) => [e.base], spendCoinsDmg: (e) => [e.base, e.base + e.bonus], spendCoinsMulti: (e) => [e.minHits],
   jjk: (e) => ({ black_flash: [2, 4], blue: [3, 1], red: [4, 2], flash_domain: [2], purple: [6, 10], dismantle: [2], cleave: [3, 6], amp: [2], fuga: [5, 9], world_slash: [6] })[e.key] || [],
-  sl: (e) => ({ vital: [3, 4], mutilate: [2], ruler: [3], domain: [3] })[e.key] || [],
+  sl: (e) => ({ vital: [3, 4], mutilate: [2], ruler: [3], domain: [e.dmg] })[e.key] || [],
   rz: (e) => ({ el_minya: [3, 5], shamac: [2] })[e.key] || []
 };
 // [{ base, now }] for a card (or Hero Power) as `side` would play it now; empty when it prints no such number

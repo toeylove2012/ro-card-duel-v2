@@ -32,8 +32,8 @@ test('Bloodlust wears off at the end of the turn; Shadow Exchange returns a chea
   g = duel(); const beru = put(g, 0, 'sl_beru'); play(g, 'sl_shadow_exchange', ref(beru)); const back = g.players[0].hand.find((c) => c.id === 'sl_beru'); assert.deepEqual(ids(g), ['mage']); assert.equal(E.effectiveCost(g, 0, back), CARDS.sl_beru.cost - 2); assert.equal(g.players[0].graveyard.length, 0);
 });
 test('weapons: the fang weakens, Knight Killer swings twice and breaks guards, Kamish rolls over everyone', () => {
-  let g = duel(), p = g.players[0]; play(g, 'sl_kasaka_fang'); const m = put(g, 1, 'rz_tok_wisp', { atk: 3, hp: 9, maxHp: 9 }); E.attack(g, 0, { kind: 'hero', side: 0 }, ref(m)); assert.deepEqual([m.hp, m.atk], [6, 2]);
-  g = duel(); p = g.players[0]; play(g, 'sl_knight_killer'); assert.equal(p.heroAttacks, 2); g.players[1].armor = 1; E.attack(g, 0, { kind: 'hero', side: 0 }, face); assert.equal(g.players[1].hp, 26); E.attack(g, 0, { kind: 'hero', side: 0 }, face); assert.equal(g.players[1].hp, 23); assert.equal(p.weapon, null);
+  let g = duel(), p = g.players[0]; play(g, 'sl_kasaka_fang'); const m = put(g, 1, 'rz_tok_wisp', { atk: 3, hp: 9, maxHp: 9 }); E.attack(g, 0, { kind: 'hero', side: 0 }, ref(m)); assert.deepEqual([m.hp, m.atk], [9 - CARDS.sl_kasaka_fang.atk - 1, 2]);
+  g = duel(); p = g.players[0]; play(g, 'sl_knight_killer'); assert.equal(p.heroAttacks, 2); g.players[1].armor = 1; E.attack(g, 0, { kind: 'hero', side: 0 }, face); assert.equal(g.players[1].hp, 26); E.attack(g, 0, { kind: 'hero', side: 0 }, face); assert.equal(g.players[1].hp, 23); assert.equal(p.weapon.durability, CARDS.sl_knight_killer.durability - 2);
   g = duel(); p = g.players[0]; p.hp = 10; play(g, 'sl_kamish_wrath'); const x = put(g, 1, 'rz_tok_wisp', { hp: 9, taunt: false }); E.attack(g, 0, { kind: 'hero', side: 0 }, face); assert.deepEqual([g.players[1].hp, x.hp, p.hp], [24, 7, 14]);
 });
 test('the generals: Iron, Tank, Tusk, Igris, Kaisel, Beru, Bellion', () => {
@@ -44,8 +44,8 @@ test('the generals: Iron, Tank, Tusk, Igris, Kaisel, Beru, Bellion', () => {
   g = duel(); p = g.players[0]; p.hp = 5; const b = put(g, 0, 'sl_beru'), prey = put(g, 1, 'rz_tok_wisp', { hp: 1, atk: 1 }); E.attack(g, 0, ref(b), ref(prey)); assert.deepEqual([b.atk, b.hp, p.hp], [8, 7, 14]); // Lifesteal 6 and the feast 3
   g = duel(); put(g, 0, 'rz_tok_wisp', { atk: 1, hp: 1, maxHp: 1 }); play(g, 'sl_bellion'); assert.deepEqual(g.players[0].board.map((m) => [m.atk, m.hp]), [[3, 3], [CARDS.sl_bellion.atk, CARDS.sl_bellion.hp], [4, 4], [4, 4]]);
 });
-test("Monarch's Domain: the three costliest of the fallen come back, everyone is stronger and may fight", () => {
-  const g = duel(), p = g.players[0]; p.graveyard = ['sl_tank', 'rz_tok_wisp', 'sl_beru', 'sl_igris']; play(g, 'sl_monarchs_domain'); assert.deepEqual(ids(g), ['sl_beru', 'sl_igris', 'sl_tank']); assert.ok(p.board.every((m) => m.rush && m.atk === CARDS[m.id].atk + 3 && m.hp === CARDS[m.id].hp + 3)); assert.equal(g.players[1].hp, 27);
+test("Monarch's Domain: the costliest of the fallen come back, as many as the card says, everyone is stronger and may fight", () => {
+  const g = duel(), p = g.players[0]; p.graveyard = ['sl_tank', 'rz_tok_wisp', 'sl_beru', 'sl_igris']; play(g, 'sl_monarchs_domain'); const D = CARDS.sl_monarchs_domain.effect; assert.deepEqual(ids(g), ['sl_beru', 'sl_igris', 'sl_tank'].slice(0, D.raise)); assert.ok(p.board.every((m) => m.rush && m.atk === CARDS[m.id].atk + D.up && m.hp === CARDS[m.id].hp + D.up)); assert.equal(g.players[1].hp, 30 - D.dmg); for (const t of [CARDS.sl_monarchs_domain.text, CARDS.sl_monarchs_domain.textTH]) assert.ok(t.includes(`+${D.up}/+${D.up}`) && t.includes(` ${D.raise} `) && t.includes(` ${D.dmg} `), t);
 });
 test('the souls belong to the save and to the online view; 40 matches against every class end without an error', () => {
   const g = duel(); g.players[0].shadowSouls = 4; const h = E.loadGame(JSON.parse(JSON.stringify(E.saveGame(g))), { cards: CARDS, heroes: HEROES, quests: Q.QUESTS, kafra: Q.KAFRA_POOLS }); assert.equal(h.players[0].shadowSouls, 4);

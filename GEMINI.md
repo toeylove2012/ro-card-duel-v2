@@ -282,7 +282,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `balanced` = the Starter Original (`deck` in heroes.json, also what the AI plays); `aggro` and `control` = `packages/shared-data/src/decks.json`. Rules around them: `buildRecommended`, `styleOf`, `allRecipes` in `starterDecks.js`. The class picker offers all three (`.cs-style`), a deck that is exactly one of them wears its name.
 - Every card of all three is owned from the start and cannot be disenchanted, so a player can mix them into a deck of their own. Changing a list changes what everybody owns.
 - 26 cards were added for them (14 Neutral monsters, 4 each for Gojo, Sukuna, Jinwoo). RO race, element and skills from ratemyserver.net (renewal mob db, 24 Dec 2026): Hornet, Desert Wolf, Kobold Archer, Explosion, High Orc, Injustice, Executioner, Ghoul, Gazeti, Violy, Medusa, Ice Titan, Loli Ruri, Chimera.
-- NOT balanced yet (first full measurement 25 Dec 2026, `pnpm sim:decks --list`): 26 of 42 inside 45-55 %. Too strong: control of Swordsman, Ninja, Merchant, Gunslinger, Jinwoo. Too weak: aggro of Jinwoo and Gunslinger.
+- Balanced 26 Dec 2026: 42 of 42 inside 45-55 % (before: 26). See 2bh.
 - A card whose picture has not come yet is listed in `ART_PENDING` (assets-manifest.json) and shows its own icon and colours (`iconArt` in classic/helpers.js); a skill of an advanced job shows that job's portrait. When the picture arrives: add it to `CARD_ARTS`, take it off the list (a test checks both).
 
 ## 2ar. Testing decks without the work exploding
@@ -308,7 +308,6 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Freeze (แช่แข็ง) is what a card does, Frozen (ถูกแช่แข็ง) is the state. A card that prints both explains only Freeze.
 - **Dodge** (หลบหลีก, `m.dodge`): the first attack misses. **Parry** (ปัดสวน, `m.parry`): the same, and the attacker takes its own blow INSTEAD of the usual answer (Thorns still adds). Only `opts.strike` damage; Dodge goes before Parry, both before Block and Divine Shield, and nothing brings them back. Parry is the strongest: Epic or better, few cards. **Deflect** (ปัดสกิล, `m.deflect`): the first enemy Spell or Hero Power AIMED at the minion does nothing at all (`deflects` in actions.js); friendly ones, sweeps, random hits and Arrivals pass. **Elusive** is ล็อกไม่ติด in Thai (หลบหลีก is Dodge now).
 - On screen: Parry = `guardFx` / `clang` in playback.js (gold, steel on steel, the body swings), at the moment of contact. Deflect = a pane of glass in front of the minion (`X.glass.pane`): the spell flies to the pane, never to the minion, and glances off along it. A film of a spell is not played when the spell is deflected.
-- The user wants balance measured once, after more keywords and cards are in: `pnpm sim:decks` is out of date until then.
 
 ## 2aw. A trap is sprung where it happens (`classic/stage/trap.js`, `classic/fx/traps.js`)
 - The one that set it off walks half way (or stands where it just landed), "click", its card turns over beside it, the trap goes off right there and throws it back home; the damage numbers follow, all at once. Never a window over the whole board. Yours is gold, the enemy's red.
@@ -344,3 +343,15 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Attack disc, Health drop and element stones: `assets/frames/mf_*.webp`. The five stones are the same on cards, minions and Heroes (Wind is green, Shadow purple).
 - `raiseRow` counts per minion (one may strike and answer at once) and `settleRows` puts every row down when a chain is over.
 - Bots on screen find what single checks miss: start matches with `auto: true`, and whenever nothing moves compare every number, state and row with the engine.
+
+## 2bg. Heroes stand in the board's own arches (`classic/heroSlot.js`, `classic/heroFace.js`)
+- No frame of ours: the picture fills the arch painted on each board. `SLOT` holds the inner edge of the gold rim for every board picture, computer and phone; `setBoard` gives `.hero` its place and size, `--arch` (clip-path) and `--lift` (how far the badges stand up where the hand or a row begins above the foot). A new board needs a line in `SLOT` (a test checks).
+- `FACE`: middle of the face, eye line and height of the head of every portrait, so all faces are about the same size with the eyes at one height. A new portrait needs a line (a test checks).
+- States are light on the rim (`.hero-rim`): blue class 2, purple class 3, gold Golden Hero, green can attack, red target or enraged. The user wants NO name and NO class label on the hero.
+- The arch is also the mask of Windfury (`wind.js`) and of the falling portrait (`u_box` = 2 + s in gl.js).
+
+## 2bh. Balance pass, 26 Dec 2026
+- Allowed by the user: any card number or a new style of play inside the theme. NEVER touched: the 30 Health of a class and the Health of the Endless Tower bosses.
+- Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win 40-57 % (before 31-69 %).
+- Jinwoo hung on one card: without Monarch's Domain he fell from 49 % to 27 %. It is now 2 minions, +1/+1, 2 damage (numbers in its `effect`: raise, up, dmg), and his daily cards are stronger.
+- Still uneven: against the Tower Jinwoo wins about 69 %, Taekwon and Acolyte about 40 %. Fast against slow decks of other classes: Gunslinger, Ninja and Novice aggro lose about 2 of 3.
