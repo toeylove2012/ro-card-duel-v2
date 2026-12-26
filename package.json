@@ -10,6 +10,9 @@
     "dev:server": "pnpm --filter @ro-duel/game-server dev",
     "sim:decks": "node apps/balance-cli/src/decks.mjs",
     "sim:balance": "node apps/balance-cli/src/winrate.mjs",
+    "sim:bot": "node apps/balance-cli/src/bot.mjs",
+    "sim:try": "node apps/balance-cli/src/try.mjs",
+    "sim:tune": "node apps/balance-cli/src/tune.mjs",
     "sim:verify": "node apps/balance-cli/src/run-sim.mjs",
     "test": "node --test packages/game-engine/test/*.test.mjs apps/game-server/test/*.test.mjs",
     "qa:mobile": "node apps/web-client/qa/mobile-qa.mjs"

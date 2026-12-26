@@ -19,19 +19,21 @@
         "ro_kafra_storage": 1,
         "sw_peco": 1,
         "sw_iron_guard": 2,
-        "sw_sword_m": 2,
-        "sw_provoke": 1,
+        "sw_sword_m": 1,
+        "sw_provoke": 2,
         "sw_endure": 2,
         "sw_spear_m": 2,
         "sw_peco_egg": 2,
         "sw_charge_atk": 2,
-        "sw_spear_boom": 2,
+        "sw_spear_boom": 1,
         "sw_magnum": 2,
-        "sw_twohand": 2,
         "sw_bowling": 2,
         "sw_steel_kn": 2,
         "sw_lord_kn": 1,
-        "neu_phreeoni": 1
+        "neu_phreeoni": 1,
+        "neu_loli_ruri": 1,
+        "neu_kobold_archer": 1,
+        "neu_high_orc": 1
       },
       "power": {
         "name": "Iron Bash",
@@ -214,7 +216,6 @@
         "ro_kafra_storage": 1,
         "th_dbl_atk": 2,
         "th_flee": 1,
-        "th_ench_p": 1,
         "th_steal": 2,
         "th_v_dust": 1,
         "th_hiding": 2,
@@ -226,7 +227,7 @@
         "th_sonic_b": 2,
         "th_cloaking": 2,
         "th_sinx": 2,
-        "neu_ice_titan": 1,
+        "neu_ice_titan": 2,
         "neu_loli_ruri": 1
       },
       "power": {
@@ -320,11 +321,12 @@
         "ar_blitz_f": 2,
         "ar_arr_show": 2,
         "ar_windwalk": 2,
-        "ar_steel_cr": 2,
+        "ar_steel_cr": 1,
         "ar_fas": 2,
         "ar_blast_m": 2,
         "ar_warg": 1,
-        "ar_arr_strm": 1
+        "ar_arr_strm": 1,
+        "neu_medusa": 1
       },
       "power": {
         "name": "Double Strafe",
@@ -407,26 +409,26 @@
       ],
       "startQuest": "q_priest",
       "deck": {
-        "loc_prontera": 1,
         "wpn_grand_cross": 2,
-        "ro_kafra_storage": 1,
-        "ac_lex_div": 1,
-        "ac_heal_s": 1,
+        "ac_lex_div": 2,
         "ac_angelus": 1,
-        "ac_blessing": 1,
+        "ac_blessing": 2,
         "ac_magnif": 2,
-        "ac_pneuma": 1,
+        "ac_pneuma": 2,
         "ac_aqua": 2,
-        "ac_resurrect": 2,
+        "ac_resurrect": 1,
         "ac_impos": 2,
         "ac_magnus": 2,
         "ac_suffrag": 2,
         "ac_kyrie": 2,
-        "ac_adoramus": 2,
-        "ac_sanct": 2,
+        "ac_adoramus": 1,
         "ac_hpriest": 1,
         "ac_judex_s": 1,
-        "neu_golem": 1
+        "neu_golem": 1,
+        "neu_injustice": 1,
+        "neu_violy": 1,
+        "neu_gazeti": 1,
+        "neu_ghoul": 1
       },
       "power": {
         "name": "Heal",
@@ -506,10 +508,8 @@
       "deck": {
         "loc_juperos": 1,
         "wpn_doom_slayer": 2,
-        "ro_kafra_storage": 1,
-        "mc_disc_c": 2,
         "mc_pushcart": 2,
-        "mc_mammon": 1,
+        "mc_mammon": 2,
         "mc_adren": 2,
         "mc_vending": 1,
         "mc_skin_t": 1,
@@ -517,12 +517,13 @@
         "mc_cart_rev": 2,
         "mc_overth": 2,
         "mc_hammer_f": 1,
-        "mc_greed": 2,
+        "mc_greed": 1,
         "mc_pwr_max": 2,
         "mc_cart_ter": 2,
         "mc_mado_g": 2,
-        "mc_arm_can": 1,
-        "mc_self_des": 1
+        "mc_arm_can": 2,
+        "neu_explosion": 2,
+        "neu_high_orc": 1
       },
       "power": {
         "name": "Overcharge",
@@ -609,7 +610,7 @@
         "nv_nov_trick": 2,
         "nv_por_bud": 2,
         "nv_copycat": 2,
-        "nv_steal_c": 2,
+        "nv_steal_c": 1,
         "nv_mini_ice": 2,
         "nv_por_egg": 2,
         "nv_son_nov": 2,
@@ -618,7 +619,8 @@
         "nv_g_angel": 2,
         "nv_bowl_nov": 2,
         "nv_snov_ex": 1,
-        "nv_ang_fury": 1
+        "nv_ang_fury": 1,
+        "neu_high_orc": 1
       },
       "power": {
         "name": "Novice Luck",
@@ -1352,19 +1354,19 @@
         "elem": "fire"
       },
       "deck": {
-        "sw_provoke": 2,
+        "neu_ghoul": 2,
         "sw_endure": 2,
-        "sw_sword_m": 2,
+        "neu_golem": 2,
         "neu_hornet": 2,
         "mc_pwr_max": 2,
         "sw_magnum": 2,
         "sw_peco": 2,
-        "mc_cart_rev": 2,
+        "neu_high_orc": 2,
         "sw_bowling": 2,
         "mc_cart_ter": 2,
         "sw_lord_kn": 2,
         "sw_dragon_br": 2,
-        "sw_charge_atk": 2,
+        "mc_greed": 2,
         "sw_steel_kn": 2,
         "mc_homun": 2
       },
@@ -1434,9 +1436,9 @@
         "mg_light_b": 2,
         "mg_fire_ball": 2,
         "mg_jupitel": 2,
-        "mg_safety_w": 2,
+        "neu_golem": 2,
         "neu_hornet": 2,
-        "mg_ice_wall": 2,
+        "neu_ghoul": 2,
         "mg_lov": 2,
         "mg_storm_g": 2,
         "ac_kyrie": 2,
@@ -1593,7 +1595,7 @@
       },
       "deck": {
         "mg_cold_bolt": 2,
-        "mg_ice_wall": 2,
+        "neu_high_orc": 2,
         "th_flee": 2,
         "th_hiding": 2,
         "sw_magnum": 2,
@@ -1602,7 +1604,7 @@
         "mg_lov": 2,
         "th_sonic_a": 2,
         "th_ench_p": 2,
-        "sw_sword_m": 2,
+        "neu_golem": 2,
         "neu_ghoul": 2,
         "sw_twohand": 2,
         "sw_spear_boom": 2,
@@ -1676,7 +1678,7 @@
         "elem": "fire"
       },
       "deck": {
-        "tk_sprint": 2,
+        "neu_injustice": 2,
         "neu_desert_wolf": 2,
         "tk_warm_w": 2,
         "tk_heel_dr": 2,
@@ -1687,7 +1689,7 @@
         "tk_tumbling": 2,
         "nj_nj_cln": 2,
         "nj_watery": 2,
-        "nj_cicada": 2,
+        "neu_ghoul": 2,
         "tk_fly_kick": 2,
         "mg_light_b": 2,
         "wpn_sun_moon": 2
@@ -2319,10 +2321,10 @@
         "elem": "shadow"
       },
       "deck": {
-        "tk_sprint": 2,
+        "sw_lord_kn": 2,
         "tk_mild_w": 2,
         "tk_sol_bar": 2,
-        "tk_warm_w": 2,
+        "neu_ghoul": 2,
         "sw_steel_kn": 2,
         "tk_fly_kick": 2,
         "tk_heel_dr": 2,
@@ -3127,11 +3129,11 @@
         "rz_emilia": 1,
         "rz_satella": 1,
         "rz_reinhard": 1,
-        "rz_wilhelm": 1,
         "rz_garfiel": 1,
         "rz_final_loop": 1,
         "neu_loli_ruri": 1,
-        "neu_ice_titan": 1
+        "neu_ice_titan": 1,
+        "rz_wilhelm": 1
       },
       "power": {
         "name": "Remember",

@@ -140,7 +140,7 @@ test('Rewrite fate: Shamac, Rem, Beatrice, Crusch, Wilhelm, Garfiel, El Minya', 
   assert.equal(E.needsTarget(g2b, 0, give(g2b, 0, 'rz_rem')), null, 'upgraded Rem has no target'); E.playCard(g2b, 0, 0, null); assert.deepEqual([a2.hp, b2.hp], [4, 4]);
   const g3 = setup({ deck: [FILLER, FILLER] }); g3.players[0].hp = 20; const bea = put(g3, 0, 'rz_beatrice'); g3.players[0].memory = 3;
   play(g3, 'rz_witch_scent', ref(bea)); play(g3, 'rz_witch_scent', ref(bea));
-  assert.equal(g3.players[0].hp, 23, 'Beatrice heals once per turn'); assert.deepEqual([bea.atk, bea.hp], [5, 7], '+1/+1 trigger and two Witch\'s Scent');
+  assert.equal(g3.players[0].hp, 23, 'Beatrice heals once per turn'); assert.deepEqual([bea.atk, bea.hp], [5, 8], '+1/+1 trigger and two Witch\'s Scent');
   const g4 = setup(); const l = put(g4, 1, 'rz_garfiel'), mid = put(g4, 1, 'rz_garfiel'), r = put(g4, 1, 'rz_garfiel'); g4.players[0].memory = 2;
   play(g4, 'rz_crusch', ref(mid)); assert.deepEqual([l.hp, mid.hp, r.hp], [4, 3, 4]);
   const g4b = setup(); const l2 = put(g4b, 1, 'rz_garfiel'), mid2 = put(g4b, 1, 'rz_garfiel'); play(g4b, 'rz_crusch', ref(mid2)); assert.deepEqual([l2.hp, mid2.hp], [6, 3]);

@@ -1536,7 +1536,7 @@
     "artKey": "knight",
     "cost": 2,
     "atk": 2,
-    "hp": 3,
+    "hp": 4,
     "battlecry": {
       "kind": "draw",
       "n": 1
@@ -1557,7 +1557,7 @@
     "artKey": "art_peco_egg",
     "cost": 2,
     "atk": 3,
-    "hp": 2,
+    "hp": 3,
     "deathrattle": {
       "kind": "summon",
       "token": "tok_peco_chick",
@@ -1772,7 +1772,7 @@
     "artKey": "art_rideword",
     "cost": 1,
     "atk": 1,
-    "hp": 2,
+    "hp": 3,
     "spellDmg": 1,
     "text": "<b>Spell Damage +1</b>",
     "cardClass": "magician",
@@ -1789,7 +1789,7 @@
     "type": "minion",
     "artKey": "art_elder_willow",
     "cost": 2,
-    "atk": 1,
+    "atk": 2,
     "hp": 3,
     "spellGrow": true,
     "text": "Gains <b>+1/+1</b> whenever you cast a Spell.",
@@ -1846,7 +1846,7 @@
     "type": "minion",
     "cost": 2,
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "artKey": "art_horong",
     "spellGrow": true,
     "text": "Gains <b>+1/+1</b> whenever you cast a Spell.",
@@ -2147,7 +2147,7 @@
     "artKey": "art_whisper",
     "cost": 2,
     "atk": 3,
-    "hp": 3,
+    "hp": 2,
     "stealth": true,
     "text": "<b>Stealth</b>",
     "cardClass": "thief",
@@ -2544,19 +2544,19 @@
     "target": "friendlyMinion",
     "effect": {
       "kind": "buff",
-      "atk": 1,
+      "atk": 0,
       "hp": 1,
       "grantDodge": true,
       "draw": 1
     },
-    "text": "Give a minion +1/+1, <b>Dodge</b> &amp; Draw a card.",
+    "text": "Give a minion +0/+1, <b>Dodge</b> &amp; Draw a card.",
     "cardClass": "archer",
     "art": {
       "icon": "leaf",
       "c1": "#8ee078",
       "c2": "#143d16"
     },
-    "textTH": "มินเนี่ยน 1 ตัวได้ +1/+1 และ<b>หลบหลีก</b> จั่วการ์ด 1 ใบ"
+    "textTH": "มินเนี่ยน 1 ตัวได้ +0/+1 และ<b>หลบหลีก</b> จั่วการ์ด 1 ใบ"
   },
   "ar_steel_cr": {
     "id": "ar_steel_cr",
@@ -2799,7 +2799,7 @@
     "artKey": "art_archangeling",
     "cost": 2,
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "deathrattle": {
       "kind": "summon",
       "token": "tok_holy_spirit",
@@ -2838,7 +2838,7 @@
     "type": "minion",
     "artKey": "minion_cleric",
     "cost": 3,
-    "atk": 2,
+    "atk": 3,
     "hp": 3,
     "battlecry": {
       "kind": "buff",
@@ -2863,7 +2863,7 @@
     "cost": 4,
     "effect": {
       "kind": "aoe",
-      "amount": 2,
+      "amount": 3,
       "elem": "holy",
       "vs": {
         "tribes": [
@@ -2873,7 +2873,7 @@
         "amount": 5
       }
     },
-    "text": "Deal 2 <b>Holy</b> dmg to all enemy minions, or 5 to Undead and Demons.",
+    "text": "Deal 3 <b>Holy</b> dmg to all enemy minions, or 5 to Undead and Demons.",
     "cardClass": "acolyte",
     "art": {
       "icon": "nova",
@@ -2881,7 +2881,7 @@
       "c2": "#5c440a"
     },
     "elem": "holy",
-    "textTH": "ดาเมจศักดิ์สิทธิ์ 2 ใส่มินเนี่ยนศัตรูทั้งหมด ถ้าเป็นอันเดดหรือปีศาจ โดน 5"
+    "textTH": "ดาเมจศักดิ์สิทธิ์ 3 ใส่มินเนี่ยนศัตรูทั้งหมด ถ้าเป็นอันเดดหรือปีศาจ โดน 5"
   },
   "ac_suffrag": {
     "id": "ac_suffrag",
@@ -4073,7 +4073,7 @@
     "artKey": "art_tengu",
     "cost": 3,
     "atk": 3,
-    "hp": 2,
+    "hp": 3,
     "charge": true,
     "text": "<b>Charge</b>",
     "cardClass": "ninja",
@@ -4172,17 +4172,17 @@
     "target": "any",
     "effect": {
       "kind": "damage",
-      "amount": 7,
+      "amount": 8,
       "selfDmg": 3
     },
-    "text": "Deal 7 damage. Your Hero loses 3 Health.",
+    "text": "Deal 8 damage. Your Hero loses 3 Health.",
     "cardClass": "ninja",
     "art": {
       "icon": "blade",
       "c1": "#78a8d8",
       "c2": "#142038"
     },
-    "textTH": "ดาเมจ 7 ฮีโร่ของคุณเสียเลือด 3"
+    "textTH": "ดาเมจ 8 ฮีโร่ของคุณเสียเลือด 3"
   },
   "nj_exp_drg": {
     "id": "nj_exp_drg",
@@ -4272,7 +4272,7 @@
     "artKey": "art_pitman",
     "cost": 1,
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "battlecry": {
       "kind": "gainCoins",
       "n": 2
@@ -5706,7 +5706,7 @@
       "c2": "#3a2410"
     },
     "atk": 2,
-    "hp": 3,
+    "hp": 4,
     "taunt": true,
     "tribe": "Demi-Human",
     "deathrattle": {
@@ -5801,7 +5801,7 @@
       "c2": "#10284a"
     },
     "atk": 2,
-    "hp": 3,
+    "hp": 4,
     "tribe": "Demi-Human",
     "memory": 2,
     "memTarget": null,
@@ -5827,7 +5827,7 @@
       "c2": "#4a1838"
     },
     "atk": 2,
-    "hp": 4,
+    "hp": 5,
     "tribe": "Formless",
     "rzBeatrice": true
   },
@@ -6509,7 +6509,7 @@
       "c2": "#2a1010"
     },
     "atk": 4,
-    "hp": 3,
+    "hp": 4,
     "rush": true,
     "pierceAttack": true,
     "tribe": "Demi-Human"
@@ -6531,7 +6531,7 @@
       "c2": "#1a1838"
     },
     "atk": 2,
-    "hp": 4,
+    "hp": 5,
     "battlecry": {
       "kind": "jjk",
       "key": "inumaki",

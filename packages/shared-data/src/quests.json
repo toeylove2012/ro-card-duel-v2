@@ -189,12 +189,12 @@
     },
     "q_hunter": {
       "name": "Trial of the Hunter",
-      "goal": 4,
+      "goal": 6,
       "track": [
         "play_spell",
         "attack"
       ],
-      "desc": "Cast Spells or attack 4 times",
+      "desc": "Cast Spells or attack 6 times",
       "evolveTo": "hunter",
       "reward": {
         "kind": "summon",
@@ -390,11 +390,11 @@
     },
     "q_starglad": {
       "name": "Book of Sun & Moon",
-      "goal": 4,
+      "goal": 6,
       "track": [
         "attack"
       ],
-      "desc": "Attack with minions 4 times",
+      "desc": "Attack with minions 6 times",
       "evolveTo": "star_gladiator",
       "reward": {
         "kind": "draw",

@@ -352,6 +352,16 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2bh. Balance pass, 26 Dec 2026
 - Allowed by the user: any card number or a new style of play inside the theme. NEVER touched: the 30 Health of a class and the Health of the Endless Tower bosses.
-- Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win 40-57 % (before 31-69 %).
+- Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win about 36-58 % (Mistress 36, GTB 38: early floors, left easier).
 - Jinwoo hung on one card: without Monarch's Domain he fell from 49 % to 27 %. It is now 2 minions, +1/+1, 2 damage (numbers in its `effect`: raise, up, dmg), and his daily cards are stronger.
-- Still uneven: against the Tower Jinwoo wins about 69 %, Taekwon and Acolyte about 40 %. Fast against slow decks of other classes: Gunslinger, Ninja and Novice aggro lose about 2 of 3.
+- Still uneven: against the Tower Jinwoo wins about 72 %, Merchant 65, Acolyte 31.
+
+## 2bi. The bots and the balance bench (`packages/game-engine/src/ai.js`, `apps/balance-cli/src/`)
+- Both bots look for a sure kill first (`killingMove`, `finishMove`). The look-ahead bot also values a finished quest, Coins/Zeny, weapons, Locations and waits for Combo, Memory and finishers (`tooEarly`).
+- `pnpm sim:bot` (20-30 s): does the bot play each deck the right way? Kills missed, mana wasted, idle minions, cards played without their condition. Run it after any change to a mechanic: a win rate from a bot that misplays a deck is worthless.
+- `pnpm sim:try change.json [n]`: what if? Nothing in the game changes. `pnpm sim:tune [class:style,...] --write`: swaps cards until a deck is inside 45-55 % (about 1 min a deck). Then always confirm with `pnpm sim:decks`.
+
+## 2bj. A card does what the skill does in RO (`packages/game-engine/test/original.test.mjs`)
+- Corrected against irowiki / divine-pride, 26 Dec 2026: Cold Bolt is now Frost Diver (it freezes); Suffragium: only the next Spell is cheaper; Magnus Exorcismus: more to Undead and Demons; Adoramus lowers Attack; Lex Aeterna doubles the next damage (`m.aeterna`, a cross of light on the minion); Kaizel gives Reborn; Kaupe, Cicada and Wind Walk give Dodge; Final Strike burns your own Hero; Heat Barrel spends Coins; Asura Strike, Tiger Cannon, Hundred Spears and Metallic Sound have no element; Frus is a Neutral Demon.
+- Hero Powers named after the class's own skills: Bard, Assassin, Priest, Wizard, Merchant, Royal Guard.
+- Not verified, left as it was: the element of Acid Demonstration. Left on purpose: Provoke (friendly Taunt buff), Mirror Image (copies a minion).
