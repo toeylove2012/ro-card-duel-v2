@@ -160,8 +160,8 @@ precision mediump float;
 varying vec2 v_uv; varying vec3 v_m;                 // v_uv: place in the portrait (0..1) · v_m: distance to the broken edge, light on this piece, alpha
 uniform sampler2D u_t; uniform vec4 u_tone; uniform vec3 u_glow, u_rim; uniform float u_box; uniform sampler2D u_n; uniform vec3 u_eat; // u_eat: how far it is eaten (0..1) and from which side
 void main(){
-  vec2 p = v_uv * 2.0 - 1.0; float d = u_box > 0.5 ? max(abs(p.x), abs(p.y)) : length(p); if (d > 1.0) discard;
-  vec3 c = texture2D(u_t, (v_uv - 0.5) / 0.91 + 0.5).rgb; c = mix(u_rim * (1.15 - 0.5 * p.y), c, step(d, 0.91));
+  vec2 p = v_uv * 2.0 - 1.0; float d = u_box > 1.5 ? abs(p.x) / pow(max(1.0 - pow(1.0 - clamp(v_uv.y / (u_box - 2.0), 0.0, 1.0), 2.0), 0.0001), 0.6) : u_box > 0.5 ? max(abs(p.x), abs(p.y)) : length(p); if (d > 1.0) discard; // 2 + s: a Hero's arch, its sides bend from s down (heroSlot.js)
+  vec3 c = texture2D(u_t, u_box > 1.5 ? v_uv : (v_uv - 0.5) / 0.91 + 0.5).rgb; if (u_box < 1.5) c = mix(u_rim * (1.15 - 0.5 * p.y), c, step(d, 0.91));
   c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), u_tone.w) * u_tone.rgb * v_m.y;
   c += u_glow * smoothstep(0.80, 1.0, v_m.x);        // the fresh edge still burns / frosts / glows
   if (u_eat.x > 0.0) { float f = (dot(p, u_eat.yz) * 0.5 + 0.5) * 0.72 + texture2D(u_n, p * 0.32).r * 0.34 + texture2D(u_n, p * 0.9).g * 0.16 - u_eat.x * 1.24; if (f < 0.0) discard; c = mix(c * 0.25, c, smoothstep(0.0, 0.16, f)) + u_glow * smoothstep(0.075, 0.0, f); } // it dissolves, the edge glows
@@ -296,7 +296,7 @@ export function createGL(canvas) {
   function heroTex(img, w, h) {
     const key = (img.currentSrc || img.src) + '#hero'; let t = portraits.get(key); if (t) return t; if (!img.complete || !img.naturalWidth) return null;
     if (!shrinkH) { const c = document.createElement('canvas'); c.width = 256; c.height = 272; shrinkH = c.getContext('2d', { willReadFrequently: true }); }
-    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh2 = h / k; shrinkH.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh2) * 0.32, sw, sh2, 0, 0, 256, 272); // cropped like .hero-frame img
+    const f = img.parentElement, kx = img.naturalWidth / img.offsetWidth, ky = img.naturalHeight / img.offsetHeight; shrinkH.drawImage(img, -img.offsetLeft * kx, -img.offsetTop * ky, f.clientWidth * kx, f.clientHeight * ky, 0, 0, 256, 272); // cut out as it stands in .hero-frame (heroFace.js)
     t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, shrinkH.canvas);
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
     gl.activeTexture(gl.TEXTURE0); portraits.set(key, t); return t;
@@ -313,7 +313,7 @@ export function createGL(canvas) {
       const put = (px, py, edge) => { const lx = ((px - q.x) / 100) * b.w * sx, ly = ((py - q.y) / 100) * b.h * sy; dataP[o++] = ox + lx * c - ly * sn; dataP[o++] = oy + lx * sn + ly * c; dataP[o++] = px / 100; dataP[o++] = py / 100; dataP[o++] = edge; dataP[o++] = light; dataP[o++] = a; };
       const one = b.pieces.length === 1 ? 0 : 1; for (let k = 0; k < n; k++) { const A = q.pts[k], B = q.pts[(k + 1) % n]; put(q.x, q.y, 0); put(A[0], A[1], one); put(B[0], B[1], one); }
     });
-    gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform4f(P.tone, ...T.mul, T.gray); gl.uniform3f(P.glow, ...T.glow); gl.uniform3f(P.rim, ...RIMS.gold); gl.uniform1f(P.box, 0); gl.uniform3f(P.eat, ...e);
+    gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform4f(P.tone, ...T.mul, T.gray); gl.uniform3f(P.glow, ...T.glow); gl.uniform3f(P.rim, ...RIMS.gold); gl.uniform1f(P.box, 2 + 85 / b.h); gl.uniform3f(P.eat, ...e);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, dataP.subarray(0, o)); gl.drawArrays(gl.TRIANGLES, 0, o / 7); gl.uniform3f(P.eat, 0, 0, 0);
   }
   function drawBursts() {

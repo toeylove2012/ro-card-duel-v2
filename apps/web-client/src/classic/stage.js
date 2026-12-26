@@ -7,6 +7,8 @@ import { createVFX } from './vfx.js';
 import * as H from './helpers.js';
 import { meleeFlight } from './melee.js';
 import { damageNumber, sizeOfNumber, stackStep } from './stage/numbers.js';
+import { faceStyle } from './heroFace.js';
+import { arch, slotOf } from './heroSlot.js';
 import { BOARD_ART, charmRow, mainAura, signImg, STATE_ART } from './symbols.js';
 import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
@@ -96,11 +98,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
   // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
-  let BOARD = '', toysPart = null, wreck = null, air = null;
+  const SLOTS = []; let BOARD = '', toysPart = null, wreck = null, air = null;
   function setBoard(key) {
     const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) { toysPart.setToys(k); wreck.setBoard(k); } if (air) air.setAir(k);
     BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
-    stage.dataset.board = k; $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
+    stage.dataset.board = k; for (const o of [0, 1]) { const s = (SLOTS[o] = slotOf(url, o)), el = $('#hero-' + o); s.d = arch(s.w, s.h); Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); el.style.setProperty('--lift', (o === 1 ? (V.DESK_ON ? 0 : 18) : V.DESK_ON ? Math.max(0, s.y + s.h - 756) : 0) + 'px'); el.style.setProperty('--arch', `path("${s.d}")`); } $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
   setBoard('prontera'); window.addEventListener('resize', () => { if (rootEl.isConnected) setBoard(BOARD); });
   const stagePt = (cx, cy) => ({ x: (cx - V.LEFT) / V.SCALE, y: (cy - V.TOP) / V.SCALE });
@@ -237,7 +239,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (now.hp <= 0) cls.push('dead'); if (V.fallen === o) cls.push('fallen');
     if (P.enraged) cls.push('enraged'); if (P.quest && quests[P.quest.id]) cls.push('has-quest');
     if (o === 0 && active && !st.mode && E.canHeroAttack(g, 0)) cls.push('weapon-ready');
-    const tierLabel = h.className ? U(h.className, h.classNameTH || h.className) : h.boss ? (P.enraged ? `&#9888; ${h.etFloorLabel || 'ET'} &middot; ${U('P2', 'เฟส 2')}` : `&#128508; ${h.etFloorLabel || 'ET'} &middot; MVP`) : (h.tier === 1 ? U('1st Class', 'คลาส 1') : h.tier === 2 ? U('2nd Class', 'คลาส 2') : U('Transcendent', 'คลาส 3'));
     setClass(el, cls.join(' '));
     let sec = '';
     if (P.secrets.length) {
@@ -246,7 +247,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
     const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
-    setHTML(el, `${sec}<div class="hero-tier t${h.tier || 1}">${tierLabel}</div><div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt=""></div>${P.infinityShield ? (X.glass.dress(), '<i class="inf-bubble" aria-hidden="true"></i>') : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}<div class="hero-name">${P.name}</div>${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    setHTML(el, `${sec}<div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt="${P.name}" style="${faceStyle(P.heroId, SLOTS[o].w / SLOTS[o].h)}"></div><svg class="hero-rim" viewBox="0 0 ${SLOTS[o].w} ${SLOTS[o].h}" aria-hidden="true"><path class="in" d="${SLOTS[o].d}"/><path class="glow" d="${SLOTS[o].d}"/><path class="line" d="${SLOTS[o].d}"/></svg>${P.infinityShield ? (X.glass.dress(), '<i class="inf-bubble" aria-hidden="true"></i>') : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
     windPhase(el);
   }
   function renderWeapon(g, st, o, active) {

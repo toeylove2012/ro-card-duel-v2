@@ -20,3 +20,19 @@ test('portraits: every job has its own picture, with a 1536 px version', () => {
   assert.deepEqual(names.filter((f) => !M.HD.includes(f) || !M.HD_NATIVE.includes(f)), []);
   assert.deepEqual(jobs.filter(([, p]) => ![p, p.replace(/([^/]+)$/, 'hd/$1')].every((f) => fs.existsSync(new URL(`apps/web-client/public${f}`, root)))), []);
 });
+
+test('portraits: every hero and boss has its face marked for the round frame, and the picture always fills the frame', async () => {
+  const { FACE, faceStyle } = await import(new URL('apps/web-client/src/classic/heroFace.js', root));
+  assert.deepEqual(Object.keys(M.PORTRAITS).filter((k) => !FACE[k]), []);
+  for (const k of [...Object.keys(FACE), 'unknown']) {
+    const [w, h, l, t] = [...faceStyle(k).matchAll(/(-?[\d.]+)%/g)].map((m) => +m[1]);
+    assert.ok(l <= 0 && t <= 0 && l + w >= 99.98 && t + h >= 99.98, `${k}: ${faceStyle(k)}`);
+  }
+});
+
+test('boards: every board, computer and phone version, has the measure of its two hero arches', async () => {
+  const { SLOT, slotOf } = await import(new URL('apps/web-client/src/classic/heroSlot.js', root));
+  const urls = [...Object.values(M.BOARDS), ...Object.values(M.BOARDS_PC)];
+  assert.deepEqual(urls.filter((u) => !SLOT[path.posix.basename(u, '.webp')]), []);
+  for (const u of urls) for (const o of [0, 1]) { const s = slotOf(u, o); assert.ok(Math.abs(s.x + s.w / 2 - 800) < 3 && s.w > 140 && s.w < 165 && s.h > 150 && s.h < 195, `${u} ${o}`); }
+});

@@ -25,22 +25,11 @@ button{font-family:inherit;cursor:pointer}
 .board.striking{z-index:19} /* an attacker is in the air: above the other row and both heroes, below the hand */
 
 /* ---------- Heroes ---------- */
-.hero{position:absolute;width:152px;height:166px;z-index:8}
-#hero-1{left:724px;top:14px}#hero-0{left:724px;top:622px}
-.hero-frame{position:absolute;left:6px;top:4px;width:140px;height:146px;border-radius:50% 50% 44% 44%/50% 50% 46% 46%;overflow:hidden;border:5px solid var(--gold);box-shadow:0 0 0 3px #2e1d0a,0 12px 26px #000d,inset 0 0 24px #0008;transition:border-color .25s,box-shadow .25s;background:#1a120a}
-.hero-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
-.hero-frame::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 18px #00000077;pointer-events:none}
-.hero.tier-2 .hero-frame{border-color:#72c8ff;box-shadow:0 0 0 3px #122d52,0 0 22px 4px #44b0ff77,0 12px 26px #000d}
-.hero.tier-3 .hero-frame{border-color:#f6b8ff;box-shadow:0 0 0 3px #3d1052,0 0 28px 7px #d96aff99,0 12px 26px #000d}
-.hero-tier{position:absolute;left:50%;top:-12px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:linear-gradient(#6b4818,#2c1a06);border:1.5px solid var(--gold);font:800 10px/14px system-ui,'Noto Sans Thai',sans-serif;letter-spacing:.7px;color:#fff0be;white-space:nowrap;z-index:4;box-shadow:0 3px 8px #000c}
-.hero-tier.t2{background:linear-gradient(#265896,#0e2242);border-color:#8ad4ff;color:#e0f4ff}
-.hero-tier.t3{background:linear-gradient(#7c229c,#2c083d);border-color:#f4b0ff;color:#fff0ff;box-shadow:0 0 12px #d96affaa}
-.hero-name{position:absolute;left:10px;right:10px;bottom:4px;height:24px;background:linear-gradient(#422d16,#1b1108);border:2px solid var(--gold);border-radius:12px;font:700 12px/20px Georgia,'Noto Sans Thai',serif;text-align:center;color:#fae8bd;z-index:4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;box-shadow:0 3px 8px #000c}
+.hero{position:absolute;z-index:8} /* its place and size are those of the arch painted on the board: heroSlot.js */
+.hero-frame img{position:absolute;max-width:none;object-fit:cover;display:block}
 .hero .badge.hp{right:-8px;bottom:18px;width:52px;height:56px;font-size:25px}
 .hero .badge.armor{right:-12px;bottom:76px;width:44px;height:46px;font-size:20px}
 .hero.targetable{cursor:crosshair}
-.hero.targetable .hero-frame{border-color:#ff6a3d;box-shadow:0 0 0 3px #7a1d0a,0 0 28px 10px #ff5a3cbb}
-.hero.targetable::before{content:"";position:absolute;left:0;top:-2px;width:152px;height:158px;border-radius:50%;border:3px solid #ff7a4a;animation:targetRing .9s ease-in-out infinite;pointer-events:none;z-index:5}
 .hero.dead .hero-frame{filter:grayscale(1) brightness(.42)}
 @keyframes targetRing{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.35;transform:scale(1.07)}}
 
@@ -60,7 +49,6 @@ button{font-family:inherit;cursor:pointer}
 .qp-count{position:absolute;left:50%;top:-20px;transform:translate(-50%,8px) scale(.6);padding:3px 9px;border-radius:9px;background:#1c1209f2;border:1.5px solid #ffd55a;font:800 13px/1 system-ui,'Noto Sans Thai',sans-serif;color:#fff0be;opacity:0;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 .quest-badge.step{animation:qpStep .62s cubic-bezier(.3,1.5,.5,1)}.quest-badge.step .qp-count{opacity:1;transform:translate(-50%,0)}.quest-badge.step .qp-gem{animation:qpGlow .9s ease-out}
 @keyframes qpStep{0%{transform:none}30%{transform:scale(1.5) rotate(-7deg)}60%{transform:scale(1.18) rotate(5deg)}100%{transform:none}}@keyframes qpGlow{0%,100%{fill:#e2680f}30%{fill:#fff2b0}}
-.hero.has-quest .hero-tier{display:none}
 #quest-1{top:64px}#quest-0{top:648px}
 
 /* ---------- Hero Power ---------- */
@@ -327,8 +315,6 @@ button{font-family:inherit;cursor:pointer}
 .elem-pip.e-wind{background-image:var(--mf-wind)}
 .elem-pip.e-holy{background-image:var(--mf-holy)}
 .elem-pip.e-shadow{background-image:var(--mf-shadow)}
-.hero.enraged .hero-frame{box-shadow:0 0 0 3px #ff3838,0 0 28px #ff2222cc,0 0 56px #ff550088 !important;animation:enragePulse 1.1s ease-in-out infinite}
-.hero.enraged .hero-tier{background:linear-gradient(180deg,#ff3b30,#7a0404) !important;border-color:#ffb090 !important;color:#fff !important}
 @keyframes enragePulse{0%,100%{filter:brightness(1) saturate(1.1)}50%{filter:brightness(1.18) saturate(1.35)}}
 .float.weak{color:#ffe668;text-shadow:0 0 12px #ff3820,0 2px 6px #000;font-size:21px;letter-spacing:.6px}
 
@@ -561,7 +547,6 @@ button{font-family:inherit;cursor:pointer}
 .wpn-atk{left:-6px;background:radial-gradient(circle at 35% 30%,#ffd25a,#b85e08);border:2px solid #fff0b4}
 .wpn-dur{right:-6px;background:radial-gradient(circle at 35% 30%,#c8d6ea,#4a586e);border:2px solid #eef6ff}
 /* green = "this one can attack": the Hero, never the weapon it holds */
-.hero.weapon-ready .hero-frame{border-color:#5eff68!important;box-shadow:0 0 0 2px #1c7a22,0 0 24px 7px #3cf04cb8,0 12px 26px #000d!important}
 .card.is-weapon{background:linear-gradient(165deg,#3e3946 0%,#221d24 52%,#141016 100%);border:2.5px solid #e0a952;box-shadow:0 6px 18px rgba(0,0,0,.78),inset 0 0 0 1px rgba(255,214,132,.38)}
 .card.is-weapon .c-art{border-radius:10px;border:2.5px solid #d6a354;box-shadow:inset 0 0 14px rgba(0,0,0,.85)}
 .card.is-weapon .c-type{color:#ffd88a;background:rgba(92,54,18,.88);border-color:rgba(240,186,92,.68)}
@@ -1476,7 +1461,6 @@ button{font-family:inherit;cursor:pointer}
 @keyframes goldSheen{from{background-position:130% 0}to{background-position:-130% 0}}
 
 /* === HERO MASTERY: Golden Hero (25 wins) — burnished gold frame; the art itself is the WebGL living-art canvas === */
-.hero.golden-hero .hero-frame{border-color:#f7d56b #c88f22 #4a2c04 #c88f22;box-shadow:0 0 0 2px #2a1802,0 0 0 5px #c88f22,0 0 0 7px #4a2c04,0 0 0 8px #f7d56b88,0 0 22px 6px rgba(200,143,34,.55),0 12px 26px #000d}
 .power.golden-power .pw-face{border-color:#f7d56b #c88f22 #4a2c04 #c88f22;box-shadow:0 0 0 1.5px #2a1802,0 0 0 4px #c88f22,0 0 0 5.5px #4a2c04,0 0 16px 4px rgba(200,143,34,.55),inset 0 0 14px #000a}
 
 /* === LIVE QA: hand fan left of the hero (full cards on screen), mulligan frames, image placeholders === */
@@ -1589,7 +1573,6 @@ button{font-family:inherit;cursor:pointer}
 #arenaGlow{display:none}
 #stageBackdrop{position:fixed;inset:-24px;background:#0a0e16 center/cover no-repeat;filter:blur(16px) brightness(.5);pointer-events:none}
 #clsRoot{overflow:hidden}
-#hero-1{top:92px}#hero-0{top:682px}
 #power-1{top:132px}#power-0{top:722px}
 #weapon-1{top:134px}
 #res-1{top:100px}
@@ -1723,7 +1706,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .wpn-atk{transform-origin:0 100%}#clsRoot.compact .wpn-dur{transform-origin:100% 100%}
 #clsRoot.compact .deck .count{scale:var(--bk,1);transform-origin:0 100%}
 #clsRoot.compact #enemyHandCount{scale:var(--bk,1);transform-origin:50% 0}
-#clsRoot.compact .hero-name{font-size:15px;left:-16px;right:-16px;padding:0 6px;letter-spacing:-.2px}
+
 
 /* stat numbers always readable: damaged Health stays crisp white on the red drop (it used to turn red-on-red) */
 .badge b{z-index:1;opacity:1;color:#fff}
@@ -1773,7 +1756,7 @@ button{font-family:inherit;cursor:pointer}
 /* === PC layout (boardPick.js deskMode), measured on Hearthstone's own 16:9 screenshots: Hero 66-85 % of the height, hand from 87 % at the
    bottom centre, mana right of it, the enemy's hand top centre. The boards are BOARDS_PC, whose arch stands higher. === */
 #clsRoot.desk.desk #board-1{top:270px}#clsRoot.desk.desk #board-0{top:436px}
-#clsRoot.desk.desk #hero-0{top:598px}#clsRoot.desk.desk #power-0{top:636px}#clsRoot.desk.desk #weapon-0{top:640px}
+#clsRoot.desk.desk #power-0{top:636px}#clsRoot.desk.desk #weapon-0{top:640px}
 #clsRoot.desk.desk #quest-0{top:562px}#clsRoot.desk.desk #res-0{left:478px;top:680px}#clsRoot.desk.desk #res-0.jjk{left:auto;top:680px}
 #clsRoot.desk.desk #mana-0{left:1116px;top:838px}#clsRoot.desk.desk #mem-0{left:1116px;top:792px}#clsRoot.desk.desk #comboBadge{left:1116px;top:752px}
 #clsRoot.desk.desk #endTurn{top:397px}#clsRoot.desk.desk #turnFuse{top:390px!important}#clsRoot.desk.desk #castBar-0{top:560px}
@@ -1986,10 +1969,8 @@ button{font-family:inherit;cursor:pointer}
    Measured on Hearthstone's phone screenshots in units of the screen height H (900 stage units = H):
    hero 0.193 wide, 0.88 / 0.15 down · Hero Power 0.174, 0.193 right of the hero · minion 0.165 x 0.21, 0.212 apart, rows at 0.381 / 0.617
    · END TURN 0.206 x 0.094 · deck 0.10 x 0.187 · hand: HS_HAND in stage.js */
-#clsRoot.compact .hero{scale:1.24}
-#clsRoot.compact #hero-1{top:62px}#clsRoot.compact #hero-0{top:717px}
-#clsRoot.compact .hero .badge.hp,#clsRoot.compact .hero .badge.armor{scale:max(1,calc(var(--hbk,1) / 1.24))}
-#clsRoot.compact .hero-name{font-size:13px}
+#clsRoot.compact .hero .badge.hp,#clsRoot.compact .hero .badge.armor{scale:max(1,var(--hbk,1))}
+
 #clsRoot.compact .power{scale:1.82}
 #clsRoot.compact #power-1{left:931px;top:107px}#clsRoot.compact #power-0{left:931px;top:754px}
 #clsRoot.compact .minion{scale:var(--mz,1.5);margin:0 33.4px}
@@ -2313,7 +2294,7 @@ button{font-family:inherit;cursor:pointer}
 .m-stealth{z-index:4}
 /* Windfury: a canvas over the portrait and its frame, drawn by stage/wind.js */
 .m-wind{position:absolute;left:-16px;top:-22px;width:148px;height:178px;pointer-events:none;z-index:3}
-.m-wind.hero-wind{left:-17px;top:-19px;width:186px;height:192px;z-index:1}
+.m-wind.hero-wind{left:-28px;top:-28px;width:calc(100% + 56px);height:calc(100% + 56px);z-index:1}
 :is(.m-shield,.m-reborn,.m-stealth,.m-elusive).calm{opacity:.5}.m-wind.calm{opacity:.75}.m-reborn.calm,:is(.m-stealth,.m-elusive).calm::before{animation:none}
 @media (prefers-reduced-motion:reduce){.m-shield,.m-reborn,:is(.m-stealth,.m-elusive)::before,.minion.is-location.loc-ready::after{animation:none}}
 /* painted and ready, for states the rules do not have yet (burning, poisoned); Bleed itself shows as blood below the Health drop (.m-bleed) */
@@ -2343,10 +2324,28 @@ button{font-family:inherit;cursor:pointer}
 #dragGhost.back{opacity:.6!important}
 /* ---------- the table's own fittings in the metal of the painted minion kit: a lit upper edge, a dark lower one, a groove ---------- */
 #clsRoot{--rim:linear-gradient(180deg,#fff3c4 0%,#e9c069 18%,#a87427 52%,#6b4414 78%,#d9a94f 100%)}
-.hero:not(.golden-hero):not(.tier-2):not(.tier-3):not(.targetable):not(.weapon-ready):not(.enraged) .hero-frame{border-color:#f0cf82 #b98634 #7a5019 #b98634;box-shadow:0 0 0 1.5px #1d1106,0 0 0 4.5px #8d6021,0 0 0 5.5px #f1cf85aa,0 0 0 7px #1d1106,0 12px 24px #000d,inset 0 3px 5px #0009}
-.hero-frame::after{box-shadow:inset 0 0 18px #0007,inset 0 2px 0 #fff3,inset 0 -3px 6px #0008}
-.hero-name{border:0;height:26px;line-height:26px;padding:0 12px;border-radius:7px;background:linear-gradient(180deg,#4a321a,#2a1a0a 55%,#1a0f05) padding-box,var(--rim) border-box;border:2px solid transparent;box-shadow:0 0 0 1px #160c04,0 4px 8px #000b,inset 0 1px 0 #ffe9b440,inset 0 -2px 3px #0008;color:#fff0c9;text-shadow:0 1px 2px #000}
 .power:not(.golden-power):not(.usable):not(.selected):not(.holding) .pw-face{border-color:#dcbd83 #9d7a43 #5e4320 #9d7a43;box-shadow:0 0 0 1.5px #1b1006,0 0 0 3.5px #6d4d22,0 0 0 4.5px #e2c07e88,0 6px 14px #000d,inset 0 0 16px #000a,inset 0 2px 3px #0009}
 .power.usable:not(.golden-power) .pw-face{border-color:#d4ffcb #55dc5a #1d7a29 #55dc5a}
 #mana-0{border-radius:14px;border:2px solid transparent;background:linear-gradient(180deg,#1b3552,#0d1c2e 55%,#081321) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #0a0f16,0 8px 18px #000b,inset 0 1px 0 #a9dcff44,inset 0 -3px 6px #0009}
 #mana-0 .gem.full polygon{fill:#46b6ff;stroke:#f1fbff}#mana-0 .gem.full{filter:drop-shadow(0 1px 0 #06213c) drop-shadow(0 0 4px #3ba6ff77)}#mana-0 .gem.empty{opacity:.8}
+
+/* === THE HEROES IN THE BOARD'S OWN ARCHES (heroSlot.js): no frame of ours, only light on the painted rim === */
+.hero-frame{position:absolute;inset:0;overflow:hidden;clip-path:var(--arch);background:#1a120a}
+.hero-rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1;fill:none}
+.hero-rim .in{stroke:#0a0603;stroke-width:9;opacity:.42}
+.hero-rim .line{stroke:#ffe9ae;stroke-width:1.5;opacity:.6}
+.hero-rim .glow{stroke:none}
+.hero.tier-2 .hero-rim .line{stroke:#8fd6ff;stroke-width:2.5;opacity:1}.hero.tier-2 .hero-rim .glow{stroke:#3aa6ff;stroke-width:9;opacity:.38}
+.hero.tier-3 .hero-rim .line{stroke:#f3bcff;stroke-width:2.5;opacity:1}.hero.tier-3 .hero-rim .glow{stroke:#c44bff;stroke-width:9;opacity:.42}
+.hero.golden-hero .hero-rim .line{stroke:#fff0b0;stroke-width:3;opacity:1}.hero.golden-hero .hero-rim .glow{stroke:#f2b32c;stroke-width:12;opacity:.6}
+.hero.weapon-ready .hero-rim .line{stroke:#c9ffc4;stroke-width:3;opacity:1}.hero.weapon-ready .hero-rim .glow{stroke:#3cf04c;stroke-width:10;opacity:.6}.hero.weapon-ready .hero-rim{filter:drop-shadow(0 0 7px #3cf04c)}
+.hero.enraged .hero-rim .line{stroke:#ffc0a8;stroke-width:3;opacity:1}.hero.enraged .hero-rim .glow{stroke:#ff2d1c;stroke-width:10;opacity:.65}.hero.enraged .hero-rim{filter:drop-shadow(0 0 9px #ff2d1c);animation:rimPulse 1.1s ease-in-out infinite}
+.hero.targetable .hero-rim .line{stroke:#ffd9c6;stroke-width:3.5;opacity:1}.hero.targetable .hero-rim .glow{stroke:#ff4a1c;stroke-width:10;opacity:.7}.hero.targetable .hero-rim{filter:drop-shadow(0 0 9px #ff4a1c);animation:rimPulse .9s ease-in-out infinite}
+@keyframes rimPulse{50%{opacity:.6}}
+.hero.fallen .hero-rim{opacity:0}
+/* --lift: how far the badges stand up inside the arch, where the hand or a row of minions begins above its foot (setBoard) */
+.hero .badge.hp{right:-15px;bottom:calc(var(--lift,0px) + 6px)}.hero .badge.armor{right:-17px;bottom:calc(var(--lift,0px) + 64px)}
+.hero .elem-pip{left:-9px;top:auto;bottom:calc(var(--lift,0px) + 26px)}
+
+#clsRoot.compact .hero .badge.hp{right:-26px;bottom:calc(var(--lift,0px) - 6px)}#clsRoot.compact .hero .badge.armor{right:-26px;bottom:calc(var(--lift,0px) + 82px)}
+@media (prefers-reduced-motion:reduce){.hero .hero-rim{animation:none!important}}
