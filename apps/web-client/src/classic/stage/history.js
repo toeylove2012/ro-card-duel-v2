@@ -56,6 +56,7 @@ export function mountHistory(X) {
       const job = preloadImages([src], 8000, true); await Promise.race([job, new Promise((ok) => setTimeout(ok, 90))]);
       if (!isReady(src)) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; }
     }
+    if (d.type !== 'power') await X.wakeCard(d, 90);
     r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
     r.className = ''; X.again(r, 'show', ...(late ? ['turned'] : []));
   }

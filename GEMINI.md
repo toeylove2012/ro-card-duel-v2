@@ -377,3 +377,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2bk. One picture for each number (last block of `classic.css`, `cardFrame.css`, `cardSkin.js`)
 - The same on cards, minions, Heroes, weapon, Hero Power and HUD: Attack = round shield with the sword (`badge_atk`), Health = drop of blood (`mf_hp`), Mana = blue crystal (`badge_mana`; spent = darker, Overload = red), Durability = dark shield (`badge_dur`), Armor = steel shield (`badge_armor_plain`). A new place that shows one of these numbers uses these variables, never a new drawing.
 - The hold-to-peek panel on phones may not clip (`overflow`): the crystal, the numbers and the tag stand outside their card. `mobile-qa.mjs` checks it with Bellion.
+
+## 2bl. Smooth on a phone (`stage/warm.js`, `fx/governor.js`)
+- Read from the player's own clip (FPS panel, 26 Dec 2026): frames of 100-170 ms when the enemy showed a card of another class (Novice casts random spells), when a minion broke and at a job change. The bot was not the cause: 99 % of its decisions take under 6 ms here.
+- `warmEvents` decodes the pictures and the frame of every card in the engine's events before they play; `warmPortraits` puts the portraits on the GPU while nothing happens; `showReveal` waits at most 90 ms for a decoded card.
+- The combat log is written only while it can be seen. A hidden list that is measured on every render cost 15-33 ms at 4x CPU slowdown.
+- Effects quality: `createGovernor`, tested in `governor.test.mjs`. Trace with CPU throttling before and after any change here.

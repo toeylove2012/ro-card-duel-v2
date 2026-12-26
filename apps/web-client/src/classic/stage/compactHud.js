@@ -57,7 +57,7 @@ export function mountCompactHud(X) {
     hudLayer.classList.toggle('log-open', open);
     const lp = $('#logPanel'); if (!lp) return;
     lp.classList.toggle('collapsed', !open); setLogToggleLabel(); syncLogState();
-    if (open) { const ol = $('#log'); ol.scrollTop = ol.scrollHeight; }
+    if (open) { if (V.lastG) X.renderLog(V.lastG); const ol = $('#log'); ol.scrollTop = ol.scrollHeight; }
   }
   H$('#hudMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); setLogSheet(false); setMenu(!hudLayer.classList.contains('menu-open')); });
   rootEl.addEventListener('click', (e) => {
@@ -109,7 +109,7 @@ export function mountCompactHud(X) {
       park($('#grave-1'), H$('#hudGrave1')); park($('#grave-0'), H$('#hudGrave0'));
     } else {
       unpark();
-      try { if (localStorage.getItem('ro_duel_log_open_v2') === '1') { $('#logPanel').classList.remove('collapsed'); setLogToggleLabel(); syncLogState(); } } catch {}
+      try { if (localStorage.getItem('ro_duel_log_open_v2') === '1') { $('#logPanel').classList.remove('collapsed'); setLogToggleLabel(); syncLogState(); if (V.lastG) X.renderLog(V.lastG); } } catch {}
     }
     syncReveal(); layoutCompactHand(); if (V.lastG) renderHand(V.lastG, V.lastSt || {}, V.lastActive);
   }

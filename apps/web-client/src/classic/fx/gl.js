@@ -1,3 +1,4 @@
+import { createGovernor } from './governor.js';
 // GPU effect layer: one WebGL canvas over the board, one uber-shader, thousands of textured particles.
 // What makes the effects look painted instead of glowing dots:
 //   - shapes have BODY: flames, smoke and dust are opaque, cut out of baked noise, and erode into ragged pieces as they die;
@@ -217,7 +218,7 @@ export function createGL(canvas) {
   const parts = []; // { k, x, y, w, h, vx, vy, ... } see add()
   const emitters = [];
   const data = new Float32Array(MAX_QUADS * 4 * FLOATS);
-  let quality = 1, slow = 0, fast = 0; // resolution factor, adapted to the device while effects run
+  let quality = 1; // resolution factor, adapted to the device while effects run
   const BASE = (() => { try { return matchMedia('(pointer: coarse)').matches ? 0.62 : 1; } catch { return 1; } })();
   function init() {
     gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -276,7 +277,7 @@ export function createGL(canvas) {
     t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, shrink.canvas);
     for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
     gl.activeTexture(gl.TEXTURE0); portraits.set(url, t);
-    if (portraits.size > 16) { const [old, tex] = portraits.entries().next().value; portraits.delete(old); gl.deleteTexture(tex); }
+    if (portraits.size > 24) { const [old, tex] = portraits.entries().next().value; portraits.delete(old); gl.deleteTexture(tex); }
     return t;
   }
   // call when the death starts, so the texture is there when it ends
@@ -386,14 +387,9 @@ export function createGL(canvas) {
     gl.clear(gl.COLOR_BUFFER_BIT); if (bursts.length) drawBursts(); // behind the smoke and the sparks
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 4 * FLOATS)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); dirty = true;
   }
-  // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up
-  // (a rolling mean, so one stray long frame does not count and a steady 24 ms does)
-  let mean = 16;
-  function adapt(frameMs) {
-    mean += (Math.min(60, frameMs) - mean) * 0.18;
-    if (mean > 24) { fast = 0; if (++slow > 7 && quality > 0.4) { quality = Math.max(0.4, quality * 0.8); slow = 0; resize(); } }
-    else if (mean < 18.5) { slow = Math.max(0, slow - 1); if (++fast > 240 && quality < 1) { quality = Math.min(1, quality * 1.12); fast = 0; grown = true; } } else fast = 0; // the bigger canvas waits for the end of the effect (see draw)
-  }
+  // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up (governor.js). The bigger canvas waits for the end of the effect (see draw)
+  const gov = createGovernor();
+  function adapt(frameMs) { const q = gov.frame(frameMs); if (q === quality) return; const up = q > quality; quality = q; if (up) grown = true; else resize(); }
   function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
   return { hitstop, whenHeld: (fn) => { onHold = fn; }, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.im : i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

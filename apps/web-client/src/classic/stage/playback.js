@@ -24,10 +24,10 @@ export function mountPlayback(X) {
   // cards you are about to draw are already in g.players[0].hand (the engine resolved instantly): keep them hidden in
   // every hand render until their own draw animation lands them, so nothing appears in hand before it is drawn
   async function playEvents(g, evs, snap, refresh = () => {}) {
-    S.animating = true; S.queueEvents(evs);
+    S.animating = true; S.queueEvents(evs); X.warmEvents(evs);
     if (snap && evs.some((e) => e.type === 'play' && e.id === 'rz_satella')) for (const p of g.players) for (const m of p.board) if (!m.isLocation && snap[m.uid] && snap[m.uid].hp !== undefined) X.oldFace.set(m.uid, { atk: snap[m.uid].atk, hp: snap[m.uid].hp, maxHp: snap[m.uid].maxHp }); // their numbers change inside her black hole
     try { await playEvents2(g, evs, snap || {}, refresh); }
-    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.rushEnd(true); X.oldFace.clear(); X.settleRows(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } }
+    finally { if (V.form) { V.form.drop(); V.form = null; } X.closeFinish(); S.animating = false; S.dropEvents(evs); /* only this chain's: a queued chain keeps its own hidden */ clearCorpses(); X.endDuel && X.endDuel(); X.rushEnd(true); X.oldFace.clear(); X.settleRows(); X.syncDomain && X.syncDomain(g); if (S.holdEnv) { S.holdEnv = false; renderEnv(g); } X.warmPortraits(); }
   }
   // a minion that entered and already died within this one action (e.g. a Mine Trap): it is not on the final board, so show
   // a body for it at the end of its row; its 'die' event then dissolves it like any other

@@ -14,6 +14,7 @@ import { makeCardMarkup, frameCss } from './cardMarkup.js';
 import { isTH, ELEM_LABEL_TH, onLang, toggleLang } from './i18n.js';
 import { U, LOCS, LOC_TINT } from './stage/common.js';
 import { mountCombatLog } from './stage/combatLog.js';
+import { mountWarm } from './stage/warm.js';
 import { mountDomain } from './stage/domain.js';
 import { mountAmbient } from './stage/ambient.js';
 import { mountPreview } from './stage/preview.js';
@@ -700,7 +701,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const ol = $('#log'), collapsed = $('#logPanel').classList.toggle('collapsed');
     try { localStorage.setItem('ro_duel_log_open_v2', collapsed ? '0' : '1'); } catch {}
     setLogToggleLabel(); syncLogState();
-    if (!collapsed) ol.scrollTop = ol.scrollHeight;
+    if (!collapsed) { if (V.lastG) renderLog(V.lastG); ol.scrollTop = ol.scrollHeight; }
   };
 
   // ---------- the other parts of the stage (each takes X and returns what the rest needs) ----------
@@ -710,7 +711,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
-  const historyPart = mountHistory(X); Object.assign(X, historyPart);
+  Object.assign(X, mountWarm(X)); const historyPart = mountHistory(X); Object.assign(X, historyPart);
   const corpsesPart = mountCorpses(X); Object.assign(X, corpsesPart);
   Object.assign(X, { calm, oldFace }); Object.assign(X, mountImpact(X)); Object.assign(X, mountGlass(X)); Object.assign(X, mountTrap(X)); Object.assign(X, mountDuel(X)); Object.assign(X, mountSpectacle(X)); { const cast = mountCast(X); Object.assign(X, cast); Object.assign(S, { castAim: cast.castAim, castAimEnd: cast.castAimEnd, castHeld: cast.castHeld }); } Object.assign(X, mountFinish(X));
   const drawFxPart = mountDrawFx(X); Object.assign(X, drawFxPart);

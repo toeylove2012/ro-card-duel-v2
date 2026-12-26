@@ -24,7 +24,7 @@ function setup(asset) {
 export const loadSkin = setup; // the menus use the same font and pictures
 export const frameUrl = (asset, k) => asset(`/assets/frames/frame_${k}.webp`);
 // what every card is made of; pinned at start-up, so no card ever waits for its frame
-export const skinImages = (asset) => [...['golden', 'neutral', ...CLASSES, 'mvp'].map((k) => frameUrl(asset, k)), ...['mana', 'atk', 'hp', 'dur'].map((n) => asset(`/assets/frames/badge_${n}.webp`))];
+export const skinImages = (asset) => [...['golden', 'neutral', ...CLASSES, 'mvp'].map((k) => frameUrl(asset, k)), ...['badge_mana', 'badge_atk', 'badge_dur', 'badge_armor_plain', 'mf_hp'].map((n) => asset(`/assets/frames/${n}.webp`))];
 // <img decoding="sync">, not CSS backgrounds: the browser paints a big background a few frames after the card itself. `golden` is a class on the card, so both frames are there
 const frameImg = (src, cls = '') => `<img class="f2-frame${cls}" src="${src}" alt="" draggable="false" decoding="sync">`;
 export function skinLayers(asset, k) { setup(asset); return frameImg(frameUrl(asset, k)) + frameImg(frameUrl(asset, 'golden'), ' au') + '<i class="f2-gl a"></i><i class="f2-gl b"></i><i class="f2-gl c"></i><i class="f2-gl d"></i>'; }

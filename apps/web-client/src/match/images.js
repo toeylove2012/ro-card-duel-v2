@@ -11,6 +11,8 @@ function trim() { for (const [url, im] of kept) { if (kept.size <= LIMIT) return
 export const imageCacheSize = () => kept.size;
 // loaded already: an <img decoding="sync"> of it paints together with the element around it
 export const isReady = (url) => { const im = pinned.get(url) || kept.get(url); return !!(im && im.ready); };
+// Loaded is not decoded: the browser drops what it has not painted for a while, and then decodes it again on the frame that needs it. This does it beforehand, off the main thread
+export const wake = (urls, ms = 400) => Promise.race([Promise.all(urls.map((u) => { const im = pinned.get(u) || kept.get(u); return im && im.ready && im.decode ? im.decode().catch(() => {}) : null; })), new Promise((r) => setTimeout(r, ms))]);
 // a lost connection is not the end of a picture: it is asked for again after 0.5 and 2 seconds
 const AGAIN = [500, 2000];
 function load(url, map, high) {

@@ -43,6 +43,7 @@ export function mountCombatLog(X) {
     $('#logToggle').setAttribute('aria-expanded', String(open));
   }
   function renderLog(g) {
+    if ($('#logPanel').classList.contains('collapsed')) return; // nobody sees it (always so on a phone): written when it is opened
     const ol = $('#log'); const lines = g.log;
     const langChanged = logLang !== LANGNOW();
     const seq = g.logSeq || lines.length; // the log is capped, so its length stops changing in a long match
