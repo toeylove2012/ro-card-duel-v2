@@ -352,9 +352,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2bh. Balance pass, 26 Dec 2026
 - Allowed by the user: any card number or a new style of play inside the theme. NEVER touched: the 30 Health of a class and the Health of the Endless Tower bosses.
-- Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win about 36-58 % (Mistress 36, GTB 38: early floors, left easier).
+- Duels: 42 of 42 recommended decks inside 45-55 %. Tower: bosses win 36-56 % (GTB 36, on an early floor, left easier).
 - Jinwoo hung on one card: without Monarch's Domain he fell from 49 % to 27 %. It is now 2 minions, +1/+1, 2 damage (numbers in its `effect`: raise, up, dmg), and his daily cards are stronger.
-- Still uneven: against the Tower Jinwoo wins about 72 %, Merchant 65, Acolyte 31.
+- Acolyte won only 31 % against the Tower: her cards were fine, the recommended deck had too few big minions for a long match. 4 cards changed (in: Margaretha, Valkyrie Seraph, Stalactic Golem, High Orc; out: Angeling, Lex Divina, Grand Cross, Resurrection, one each): Tower 50 %, duels 50 %.
+- Still uneven: against the Tower Jinwoo wins about 69 %, Merchant 65; the lowest are Thief and Returner, 45.
 
 ## 2bi. The bots and the balance bench (`packages/game-engine/src/ai.js`, `apps/balance-cli/src/`)
 - Both bots look for a sure kill first (`killingMove`, `finishMove`). The look-ahead bot also values a finished quest, Coins/Zeny, weapons, Locations and waits for Combo, Memory and finishers (`tooEarly`).

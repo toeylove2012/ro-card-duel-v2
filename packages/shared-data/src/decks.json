@@ -9,7 +9,7 @@
   },
   "archer": {
     "aggro": {"ar_ankle": 1, "ar_landmine": 1, "ar_vulture": 2, "neu_hornet": 2, "ar_concent": 2, "ar_windwalk": 2, "loc_payon": 1, "neu_desert_wolf": 1, "ro_kafra_storage": 1, "ar_arr_show": 2, "ar_blitz_f": 1, "ar_charge_a": 2, "neu_high_orc": 2, "wpn_hunter_bow": 2, "ar_fas": 1, "ar_steel_cr": 2, "neu_injustice": 2, "neu_executioner": 1, "ar_arr_strm": 1, "ar_warg": 1},
-    "control": {"ar_ankle": 1, "ar_claymore": 2, "ar_f_scout": 2, "ar_sandman": 1, "ar_windwalk": 1, "neu_ghoul": 1, "ro_kafra_storage": 1, "ar_arr_show": 2, "ar_blast_m": 1, "ar_blitz_f": 2, "neu_gazeti": 1, "neu_violy": 2, "neu_golem": 2, "neu_medusa": 2, "ar_fas": 1, "neu_ice_titan": 1, "neu_loli_ruri": 2, "ar_arr_strm": 1, "ar_warg": 1, "neu_chimera": 2, "neu_ktullanux": 1}
+    "control": {"ar_ankle": 1, "ar_claymore": 2, "ar_f_scout": 2, "ar_sandman": 1, "ar_windwalk": 1, "neu_ghoul": 1, "ro_kafra_storage": 1, "ar_arr_show": 2, "ar_blast_m": 1, "ar_blitz_f": 2, "neu_gazeti": 1, "neu_violy": 2, "neu_golem": 2, "neu_medusa": 2, "ar_fas": 1, "ar_steel_cr": 1, "neu_ice_titan": 1, "neu_loli_ruri": 2, "ar_arr_strm": 1, "ar_warg": 1, "neu_chimera": 2}
   },
   "acolyte": {
     "aggro": {"ac_angelus": 1, "ac_heal_s": 1, "ac_lex_div": 2, "ac_aqua": 2, "ac_blessing": 1, "ac_magnif": 2, "neu_desert_wolf": 2, "neu_kobold_archer": 2, "neu_ghoul": 1, "ac_impos": 2, "neu_explosion": 2, "neu_high_orc": 2, "neu_violy": 1, "neu_gazeti": 1, "ac_adoramus": 2, "ac_kyrie": 2, "ac_resurrect": 1, "wpn_grand_cross": 1, "neu_ice_titan": 1, "ac_judex_s": 1},
@@ -37,7 +37,7 @@
   },
   "gunslinger": {
     "aggro": {"gs_flip_c": 1, "gs_quick_d": 2, "gs_rapid_s": 1, "neu_hornet": 1, "gs_mine_tr": 2, "loc_juperos": 1, "neu_desert_wolf": 1, "neu_kobold_archer": 2, "gs_ammo": 1, "neu_ghoul": 1, "gs_desper": 2, "gs_spread": 2, "gs_trigger": 2, "neu_explosion": 1, "neu_high_orc": 1, "wpn_garrison": 1, "gs_firednc": 2, "gs_track": 2, "neu_injustice": 1, "neu_executioner": 2, "gs_crim_m": 1},
-    "control": {"gs_ammo": 2, "gs_mine_tr": 2, "neu_ghoul": 2, "ro_kafra_storage": 1, "gs_heat_b": 2, "gs_madness": 2, "gs_desper": 2, "gs_spread": 2, "neu_violy": 1, "gs_trigger": 1, "neu_explosion": 1, "gs_firednc": 2, "gs_track": 1, "neu_golem": 2, "neu_medusa": 2, "neu_ice_titan": 1, "gs_crim_m": 1, "neu_chimera": 1, "gs_round_t": 1, "gs_plat_a": 1}
+    "control": {"gs_ammo": 2, "gs_mine_tr": 2, "neu_ghoul": 2, "ro_kafra_storage": 1, "gs_heat_b": 2, "gs_madness": 2, "gs_desper": 2, "gs_spread": 2, "neu_violy": 1, "gs_trigger": 1, "neu_explosion": 1, "gs_firednc": 2, "gs_track": 1, "neu_golem": 2, "neu_medusa": 2, "gs_plat_a": 1, "neu_ice_titan": 1, "gs_crim_m": 1, "neu_chimera": 1, "gs_round_t": 1}
   },
   "returner": {
     "aggro": {"neu_hornet": 2, "rz_appa": 1, "rz_felt": 2, "neu_desert_wolf": 1, "neu_kobold_archer": 2, "rz_otto": 2, "rz_ram": 1, "rz_rom": 2, "rz_roswaal": 1, "rz_shamac": 2, "neu_explosion": 1, "neu_high_orc": 2, "rz_beatrice": 1, "rz_patrasche": 2, "neu_injustice": 1, "rz_crusch": 1, "neu_executioner": 2, "rz_wilhelm": 1, "rz_reinhard": 1, "rz_satella": 1, "rz_final_loop": 1},

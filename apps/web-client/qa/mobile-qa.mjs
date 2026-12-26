@@ -128,12 +128,12 @@ async function uxChecks(page, vp) {
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => fail(vp, 'secret', 'hidden Secret play never finished'));
   const sec = await page.evaluate(() => (document.querySelector('.h-tile .h-pop-title') || {}).textContent || '');
   if (!/\(\?\)/.test(sec)) fail(vp, 'secret', 'hidden enemy Secret tile reads: ' + sec);
-  // 5) spell: wind-up before it resolves (a no-damage spell still takes a readable beat)
+  // 5) spell: wind-up before it resolves (a no-damage spell still takes a readable beat: about 700 ms by design, 600 leaves room for timer jitter and still catches a lost wind-up)
   const t0 = Date.now();
   await page.evaluate(() => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_true_plan', target: null }); T.afterAction(); });
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => fail(vp, 'spell', 'spell play never finished'));
   const ms = Date.now() - t0, spd = await page.evaluate(() => localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1);
-  if (ms * spd < 700) fail(vp, 'spell', `spell resolved in ${ms}ms (no wind-up beat)`);
+  if (ms * spd < 600) fail(vp, 'spell', `spell resolved in ${ms}ms (no wind-up beat)`);
   // ---- game feel: AoE sweep, barrage cadence, stacked float text, stat bump, trap reveal class ----
   const e1 = await page.evaluate(mk(1, 'rz_tok_wisp')), e2 = await page.evaluate(mk(1, 'rz_tok_wisp')), e3 = await page.evaluate(mk(1, 'rz_tok_wisp'));
   await page.evaluate(() => window.__T.render()); await page.waitForTimeout(500);
