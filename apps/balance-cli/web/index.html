@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>โต๊ะทดลองบาลานซ์</title>
+<meta name="claude:search" content="Balance table for the card game RO Card Duel v2, in Thai. Pick two sides, a class against another class or a tower boss, let two bots play real matches in the browser and read the win rate. Card numbers and the deck can be changed and compared with the real game, and one match can be read turn by turn. A blue side and a red side meet at a win-rate bar. Also: battle simulator, win rate calculator, deck tester.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13151b);--ink:light-dark(#14161c,#eef0f5);--dim:light-dark(#565c6b,#a3aaba);--line:light-dark(#d9dde6,#323745);--soft:light-dark(#f1f3f8,#1d212b);--a:#1748c9;--b:#c81f3c;--at:light-dark(#1748c9,#8fabff);--bt:light-dark(#c81f3c,#ff8b9c);--hit:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Chakra Petch","IBM Plex Sans Thai",sans-serif;font-weight:700;line-height:1.1;margin:0}h2{font-size:24px}
+.wrap{max-width:900px;margin:auto;padding:0 16px}section{padding:26px 0;border-top:1px solid var(--line)}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.dim{color:var(--dim)}.small{font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}p{margin:8px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#arena{position:relative;color:#fff;background:linear-gradient(100deg,var(--a) 49.9%,var(--b) 50%);overflow:hidden}
+#arena .wrap{padding-block:16px 18px}
+#arena h1{font-size:20px;margin-bottom:12px}
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+.side{display:grid;gap:8px;align-content:start}.side select{width:100%;background:#fff;color:#14161c;border:0;color-scheme:light;font-weight:600;text-overflow:ellipsis}
+.side label{font-size:14px}
+.big{display:flex;justify-content:space-between;align-items:end;margin:18px 0 8px}.big .num{font-size:clamp(46px,14vw,84px)}.big div:last-child{text-align:right}.big small{display:block;font-size:14px}
+.tug{height:22px;border-radius:4px;background:#ffb7c2;position:relative;overflow:hidden}.tug i{position:absolute;inset:0 auto 0 0;background:#a9c0ff;transition:width .25s}.tug::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#14161c}
+#go{width:100%;margin-top:14px;min-height:54px;border:0;background:var(--hit);color:#14161c;font-size:19px}
+.seg{display:flex;border-radius:6px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0;background:#ffffff2e;color:#fff;padding:0 4px}.seg button[aria-pressed=true]{background:#fff;color:#14161c}
+</style>
+<header id="arena"><div class="wrap">
+<h1>โต๊ะทดลองบาลานซ์</h1>
+<div class="sides">
+ <div class="side"><label for="ka">ฝั่งเรา</label><select id="ka"></select><select id="sa" aria-label="เด็คฝั่งเรา"></select></div>
+ <div class="side"><label for="kb">คู่ต่อสู้</label><select id="kb"></select><select id="sb" aria-label="เด็คคู่ต่อสู้"></select></div>
+</div>
+<div class="big"><div><span class="num" id="pa">–</span><small id="wa">ชนะ</small></div><div><span class="num" id="pb">–</span><small id="wb">แพ้</small></div></div>
+<div class="tug" aria-hidden="true"><i id="tug" style="width:50%"></i></div>
+<p class="small" id="state" role="status" style="min-height:44px">กำลังเตรียมเอนจินของเกม</p>
+<div class="seg" id="ns" role="group" aria-label="จำนวนแมตช์"></div>
+<button id="go" disabled>จำลอง</button>
+</div></header>
+
+<main class="wrap">
+<style>
+.cmp{display:grid;gap:14px;margin-top:14px}.bar{height:26px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}.bar.e i{background:var(--hit)}.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--dim)}
+.cmp header,.foe{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.cmp .num{font-size:28px}.cmp header span:last-child{flex:none}
+#verdict{font-size:18px;font-weight:600}
+.foe{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 112px;align-items:center;padding:5px 0;font-size:15px}.foe .bar{height:14px}.foe .bar+.bar{margin-top:3px}.foe b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.foe span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 28px}.help div div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
+</style>
+<section id="res" hidden><h2>ผลที่ได้</h2><div class="cmp" id="cmp"></div><p id="verdict"></p><p class="dim small" id="meta"></p>
+<div id="foes"></div>
+<details id="helpbox"><summary>ใบไหนช่วยให้ชนะ</summary><p class="small dim">เทียบอัตราชนะของแมตช์ที่ได้จั่วใบนั้นกับแมตช์ที่ไม่ได้จั่ว ยิ่งจำลองเยอะยิ่งเชื่อได้</p><div class="help" id="help"></div></details></section>
+
+<style>
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}summary::before{content:"+";width:22px;font-size:20px;color:var(--at)}details[open]>summary::before{content:"–"}
+#presets button{flex:1 1 240px;text-align:left;padding:8px 12px;background:var(--soft)}
+.card{border-bottom:1px solid var(--line);padding:6px 0}.card>div:first-child{display:grid;grid-template-columns:34px minmax(0,1fr) 44px 28px 44px;gap:6px;align-items:center}
+.card .name{border:0;background:none;text-align:left;padding:4px 0;line-height:1.3}.card .cost{background:var(--a);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:700}
+.card .step{padding:0;font-size:20px}.card .cnt{text-align:center;font-weight:700}.card.ch .name{background:linear-gradient(transparent 62%,#ffd21f8c 0)}.card.out{opacity:.55}
+.edit{padding:8px 0 12px 40px}.nums{display:flex;flex-wrap:wrap;gap:10px}.nums label{font-size:14px;display:grid;gap:2px}.nums input{width:84px}.nums .on input{border:2px solid var(--at)}
+.tog{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tog button{min-height:40px;padding:0 12px;font-size:14px}.tog button[aria-pressed=true]{background:var(--a);color:#fff;border-color:var(--a)}
+#q{width:100%}.warn{color:var(--bt);font-weight:600}
+</style>
+<section><h2>แก้แล้วลองดู</h2><p>เปลี่ยนตรงนี้แล้วกดจำลอง จะได้ผลเทียบก่อนกับหลังแก้ ไม่กระทบเกมจริง</p>
+<div class="row" id="presets"></div>
+<div class="row" style="margin-top:14px;justify-content:space-between"><b id="count"></b><span class="row"><button id="copy">คัดลอกสิ่งที่แก้</button><button id="reset">ล้างที่แก้</button></span></div>
+<p class="small" id="note" role="status"></p>
+<details id="powerbox"><summary>สกิลฮีโร่</summary><div id="power"></div></details>
+<details id="deckbox" open><summary>การ์ดในเด็คฝั่งเรา</summary><p class="small dim">แตะชื่อการ์ดเพื่อแก้ค่า ค่าการ์ดที่แก้มีผลกับทุกฝั่งที่ใช้ใบนั้น</p><div id="deck"></div>
+<p><label for="q">เพิ่มการ์ด</label><input id="q" type="search" placeholder="พิมพ์ชื่อการ์ด"></p><div id="found"></div></details></section>
+
+<style>
+.turn{border-left:5px solid var(--b);padding:4px 0 4px 12px;margin:10px 0}.turn.m{border-color:var(--a)}.turn header{display:flex;justify-content:space-between;gap:8px;font-weight:600}.turn ul{margin:4px 0;padding-left:18px;font-size:15px}
+.hp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;font-size:14px}.hp .bar{height:8px}.hp div:first-child .bar{transform:scaleX(-1)}.hp div:first-child{text-align:right}.hp div:last-child .bar i{background:var(--b)}.hp .bar::after{display:none}
+#hist div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}#hist b{white-space:nowrap;flex:none}
+</style>
+<section><h2>ดูบอทเล่น 1 แมตช์</h2><p>อ่านทีละเทิร์นว่าบอทเล่นถูกวิธีไหม ใช้คู่และค่าที่เลือกไว้ข้างบน</p><button id="watch" disabled>เล่นให้ดู</button><div id="film"></div></section>
+<section><h2>ที่เคยลอง</h2><div id="hist"></div></section>
+<section class="small dim"><p>ใช้เอนจิน การ์ด เด็ค และบอทของเกมชุดบาลานซ์ 26 ธ.ค. 2026 ซึ่งใหม่กว่า v2.0.128 ฝั่งเราใช้บอทที่คิดล่วงหน้าเสมอ บอสทั่วไปใช้บอทธรรมดาแบบในเกม ในหอเราเริ่มก่อนทุกแมตช์ ส่วนดวลสลับกันเริ่ม</p><p>ตัวเลข ± คือช่วงคลาดเคลื่อน 95% เช่น 60% ±7 แปลว่าค่าจริงน่าจะอยู่ราว 53–67%</p></section>
+</main>
+
+<script>{
+const $=(i)=>document.getElementById(i),esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>'&#'+c.charCodeAt(0)+';'),plain=(s)=>String(s||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+const STYLE={balanced:'สมดุล',aggro:'บุกเร็ว',control:'คุมเกม'},NS=[100,300,1000,3000];
+const FIELD={cost:'มานา',atk:'โจมตี',hp:'เลือด',durability:'ความทน',amount:'แรง',n:'จำนวน',draw:'จั่ว',armor:'เกราะ',hits:'กี่ครั้ง',times:'กี่ครั้ง',dmg:'ดาเมจ',raise:'ชุบกี่ตัว',up:'บัฟ',spellDmg:'พลังเวท',healHero:'ฮีลฮีโร่',base:'ค่าเริ่ม',overload:'Overload',coins:'เหรียญ',zeny:'Zeny',feast:'กินแล้วโต',afterHeroWave:'คลื่นหลังตี',selfDmg:'เจ็บตัวเอง',block:'กัน'};
+const PART={battlecry:'ลงสนาม',deathrattle:'ตอนตาย',effect:'ผล',secret:'กับดัก',onEquip:'ตอนสวม',locEffect:'สถานที่',vs:'ใส่เผ่า',endTurn:'จบเทิร์น',outcast:'Outcast',overheal:'ฮีลล้น'};
+const TOG={taunt:'Taunt',shield:'Divine Shield',rush:'Rush',charge:'Charge',lifesteal:'Lifesteal',windfury:'Windfury',stealth:'Stealth',reborn:'Reborn',poison:'Poisonous'};
+const SKIP=/^(art|weaponLv|refine|memory|sealed|mvpDrop)$/;
+let D,S={ka:'shadowmonarch',sa:'balanced',kb:'boss:*',sb:'balanced',n:300,cards:{},heroes:{},deck:{}},hist=[],run=null,open=null,kids=[],free=[],q=[],wait=new Map(),uid=0;
+const fix=()=>{if(!NS.includes(S.n))S.n=300};try{const o=JSON.parse(localStorage.getItem('ro_lab')||'null');if(o){S={...S,...o.S};hist=o.hist||[]}}catch{}fix();
+const keep=()=>{try{localStorage.setItem('ro_lab',JSON.stringify({S,hist}))}catch{}};
+window.claude?.hot?.snapshot(()=>({S,hist}));
+
+// ---- workers ----
+const pump=()=>{while(free.length&&q.length){const w=free.pop();w.postMessage({job:q.shift()})}};
+const job=(j)=>new Promise((ok)=>{j.id=++uid;wait.set(j.id,ok);q.push(j);pump()});
+function start(){const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
+ for(let i=0;i<n;i++){const w=new Worker('sim.js',{name:i?'more':'first'});kids.push(w);free.push(w);
+  w.onerror=()=>{if(!D)$('state').textContent='เปิดเอนจินไม่สำเร็จ ลองโหลดหน้านี้ใหม่'};
+  w.onmessage=({data})=>{if(data.init){D=data.init;boot();return}free.push(w);const f=wait.get(data.id);wait.delete(data.id);pump();if(f)f(data)}}
+}
+// ---- the match-up ----
+const dk=()=>S.ka+':'+S.sa,delta=()=>S.deck[dk()]||{},hname=(k)=>(D.heroes[k]||{}).nameTH||((D.heroes[k]||{}).name||k).replace(/^MVP /,'');
+const deckOf=(d)=>{const o={...D.rec[S.ka][S.sa]};if(d)for(const[id,n]of Object.entries(delta())){o[id]=(o[id]||0)+n;if(o[id]<=0)delete o[id]}return o};
+const size=(d)=>Object.values(d).reduce((a,b)=>a+b,0),has=(o)=>Object.keys(o).length>0,edited=()=>has(S.cards)||has(S.heroes)||has(delta());
+function foes(){const boss=S.kb.startsWith('boss:'),k=S.kb.slice(boss?5:6);
+ const all=boss?D.bosses:D.classes.filter((x)=>x!==S.ka),pick=k==='*'?all:[k];
+ return pick.map((x)=>boss?{k:x,boss,deck:D.heroes[x].deck,salt:D.classes.indexOf(S.ka)*31+D.bosses.indexOf(x)*977}:{k:x,deck:D.rec[x][k==='*'?'balanced':S.sb],salt:D.classes.indexOf(x)*131})}
+const nest=(m)=>{const o={};for(const[id,f]of Object.entries(m))for(const[p,v]of Object.entries(f)){let t=o[id]||={};const ks=p.split('.');ks.slice(0,-1).forEach((k)=>t=t[k]||={});t[ks.at(-1)]=v}return o};
+
+// ---- simulate ----
+const pct=(o)=>{const n=o.w+o.l,p=n?o.w/n:0;return{n,p:p*100,e:n?196*Math.sqrt(Math.max(p*(1-p),.25/n)/n):50}};
+async function simulate(){if(run){run.stop=true;q.length=0;finish(run);return}
+ const F=foes(),both=edited(),R=run={F,both,a:hname(S.ka)+' · '+STYLE[S.sa],b:$('kb').selectedOptions[0].textContent,done:0,total:0,t:performance.now(),turns:0,err:0,base:{w:0,l:0},edit:{w:0,l:0},by:F.map(()=>({base:{w:0,l:0},edit:{w:0,l:0}})),see:{},what:both?summary():''};
+ if(both)kids.forEach((w)=>w.postMessage({world:{cards:nest(S.cards),heroes:nest(S.heroes)}}));
+ const decks={base:deckOf(false),edit:deckOf(true)},jobs=[];
+ const N=Math.max(S.n,F.length);for(let g=0;g<N;g++)for(const v of both?['base','edit']:['base']){const f=F[g%F.length];jobs.push([v,g%F.length,job({v,a:{k:S.ka,deck:decks[v]},b:{k:f.k,deck:f.deck,boss:f.boss},i:Math.floor(g/F.length),salt:f.salt})])}
+ R.total=jobs.length;$('go').textContent='หยุด';$('watch').disabled=true;$('res').hidden=false;paint(R);let last=0;
+ await Promise.race([Promise.all(jobs.map(async([v,fi,p])=>{const r=await p;if(R.stop)return;R.done++;if(r.won===null){R.err++;return}
+  const k=r.won?'w':'l';R[v][k]++;R.by[fi][v][k]++;R.turns+=r.turns;const main=both?'edit':'base';if(v===main){const seen=new Set(r.seen);for(const id of Object.keys(decks[v])){const s=R.see[id]||=[0,0,0,0];s[(seen.has(id)?0:2)+(r.won?0:1)]++}}
+  const now=performance.now();if(now-last>180){last=now;paint(R)}})),new Promise((ok)=>R.halt=ok)]);
+ if(!R.stop)finish(R)}
+function finish(R){run=null;R.over=true;R.halt&&R.halt();$('go').textContent='จำลอง';$('watch').disabled=false;paint(R);
+ const m=R.both?R.edit:R.base,x=pct(m);if(x.n){hist.unshift({a:R.a,b:R.b,what:R.what,p:x.p,e:x.e,n:x.n,base:R.both?pct(R.base).p:null});hist=hist.slice(0,12);keep();drawHist()}}
+const bar=(p,c='')=>`<div class="bar ${c}"><i style="width:${p.toFixed(1)}%"></i></div>`;
+const FEW=(n)=>`<p class="dim small">แยกรายคู่ได้คู่ละราว ${Math.round(n)} แมตช์ ดูเป็นแนวโน้มเท่านั้น</p>`;
+const rows=(R)=>R.F.map((f,i)=>{const o=pct(R.by[i].base),e=pct(R.by[i].edit);return[f,o,e,R.both?e.p:o.p]}).sort((a,b)=>b[3]-a[3]).map(([f,o,e])=>`<div class="foe"><span>${esc(hname(f.k))}</span><div>${bar(o.p)}${R.both?bar(e.p,'e'):''}</div><b>${o.n?o.p.toFixed(0)+'%':'–'}${R.both&&e.n?' → '+e.p.toFixed(0)+'%':''}</b></div>`).join('');
+function paint(R){const m=R.both?R.edit:R.base,x=pct(m),b=pct(R.base);
+ $('pa').textContent=x.n?Math.round(x.p)+'%':'–';$('pb').textContent=x.n?100-Math.round(x.p)+'%':'–';$('wa').textContent=`ชนะ ${m.w} แมตช์`;$('wb').textContent=`แพ้ ${m.l} แมตช์`;$('tug').style.width=(x.n?x.p:50)+'%';
+ const s=(performance.now()-R.t)/1000;$('state').textContent=R.over?`${R.stop?'หยุดไว้ที่':'ครบ'} ${R.done} แมตช์ คลาดเคลื่อน ±${x.e.toFixed(0)}`:`เล่นไป ${R.done} จาก ${R.total} แมตช์${R.done>5?` เหลือราว ${Math.max(1,Math.round(s/R.done*(R.total-R.done)))} วินาที`:''}`;
+ const line=(t,o,c)=>`<div><header><span>${t}</span><span><b class="num">${o.n?o.p.toFixed(0)+'%':'–'}</b> <span class="dim small">±${o.e.toFixed(0)} (${o.n} แมตช์)</span></span></header>${bar(o.p,c)}</div>`;
+ $('cmp').innerHTML=line('ก่อนแก้',b,'')+(R.both?line('แบบที่แก้: '+esc(R.what),x,'e'):'');
+ let v='';if(R.over){if(R.both&&x.n&&b.n){const d=x.p-b.p,e=Math.hypot(x.e,b.e);v=Math.abs(d)>e?`การแก้นี้ทำให้ชนะ${d>0?'มากขึ้น':'น้อยลง'} ${Math.abs(d).toFixed(0)} จุด ต่างกันจริง`:`ต่างกัน ${Math.abs(d).toFixed(0)} จุด ยังอยู่ในช่วงคลาดเคลื่อน (±${e.toFixed(0)}) เพิ่มจำนวนแมตช์ถึงจะตอบได้`}
+  else if(b.n)v=b.p-b.e>55?'แรงเกินช่วง 45–55%':b.p+b.e<45?'อ่อนกว่าช่วง 45–55%':b.p>=45&&b.p<=55?'อยู่ในช่วง 45–55%':'ใกล้ช่วง 45–55% ต้องจำลองเพิ่มถึงจะตอบได้ชัด'}
+ $('verdict').textContent=v;$('meta').textContent=R.done?`${R.a} พบ ${R.b} เฉลี่ย ${(R.turns/Math.max(1,R.done-R.err)).toFixed(0)} เทิร์นต่อแมตช์${R.err?` มี ${R.err} แมตช์ที่ไม่มีผล`:''}`:'';
+ $('foes').innerHTML=R.F.length<2?'':(m.w+m.l)/R.F.length<40?FEW((m.w+m.l)/R.F.length)+rows(R):rows(R);
+ const H=Object.entries(R.see).filter(([,s])=>s[0]+s[1]>12&&s[2]+s[3]>12).map(([id,s])=>[id,(s[0]/(s[0]+s[1])-s[2]/(s[2]+s[3]))*100]).sort((a,b)=>b[1]-a[1]);$('helpbox').hidden=!R.over;
+ const col=(t,l)=>`<div><b>${t}</b>${l.map(([id,d])=>`<div><span>${esc(D.cards[id].name)}</span><b>${d>0?'+':''}${d.toFixed(0)}</b></div>`).join('')}</div>`;$('help').innerHTML=H.length>9?col('จั่วแล้วชนะบ่อยขึ้น',H.slice(0,5))+col('จั่วแล้วชนะน้อยลง',H.slice(-5).reverse()):'<p class="dim">ต้องจำลองเพิ่มก่อนถึงจะบอกได้</p>'}
+
+// ---- change things ----
+const leaf=(o,p='')=>Object.entries(o).flatMap(([k,v])=>SKIP.test(k)?[]:typeof v==='number'?[[p+k,v]]:v&&typeof v==='object'&&!Array.isArray(v)?leaf(v,p+k+'.'):[]);
+const label=(p)=>{const k=p.split('.'),l=k.pop(),t=k.at(-1);return(FIELD[l]||l)+(t?` (${PART[t]||t})`:'')};
+const at=(o,p)=>p.split('.').reduce((x,k)=>x&&x[k],o);
+function put(box,id,p,v,real){const e=box[id]||={};if(v===real||(!v&&!real))delete e[p];else e[p]=v;if(!has(e))delete box[id]}
+const fields=(box,id,src,kind)=>`<div class="nums">${leaf(src).map(([p,v])=>{const c=(box[id]||{})[p];return`<label class="${c!==undefined?'on':''}">${esc(label(p))}<input type="number" inputmode="numeric" min="0" max="99" id="f-${kind}-${id}-${p}" data-kind="${kind}" data-id="${id}" data-p="${p}" value="${c??v}"></label>`}).join('')}</div>`;
+function cardRow(id,n,inDeck){const c=D.cards[id],e=S.cards[id]||{},v=(p)=>e[p]??c[p],d=delta()[id],isOpen=open===id;
+ return`<div class="card ${has(e)||d?'ch':''} ${inDeck&&!n?'out':''}"><div><span class="cost">${v('cost')??0}</span><button class="name" data-open="${id}" aria-expanded="${isOpen}">${esc(c.name)}${c.atk!==undefined?` <span class="dim">${v('atk')}/${v(c.type==='weapon'?'durability':'hp')??2}</span>`:''}</button><button class="step" data-dec="${id}" aria-label="ลดจำนวน" ${n?'':'disabled'}>−</button><span class="cnt">${n}</span><button class="step" data-inc="${id}" aria-label="เพิ่มจำนวน" ${n<(c.rarity==='legend'?1:2)?'':'disabled'}>+</button></div>${isOpen?`<div class="edit"><p class="small dim">${esc(plain(c.textTH||c.text)||'ไม่มีความสามารถ')}</p>${fields(S.cards,id,c,'cards')}${c.type==='minion'||c.type==='weapon'?`<div class="tog">${Object.entries(TOG).filter(([k])=>c.type==='minion'||/lifesteal|windfury|poison/.test(k)).map(([k,t])=>`<button data-tog="${k}" data-id="${id}" aria-pressed="${!!v(k)}">${t}</button>`).join('')}</div>`:''}</div>`:''}</div>`}
+function summary(){const o=[];for(const[id,n]of Object.entries(delta()))o.push(`${n>0?'+':''}${n} ${D.cards[id].name}`);for(const[id,e]of Object.entries(S.cards))o.push(`${D.cards[id].name} ${Object.entries(e).map(([p,v])=>`${TOG[p]||label(p)} ${typeof v==='boolean'?v?'มี':'ไม่มี':v}`).join(', ')}`);for(const[id,e]of Object.entries(S.heroes))o.push(`สกิล ${hname(id)} ${e['power.effect.kind']?'เรียกได้แค่ 1/1':Object.entries(e).map(([p,v])=>`${label(p.replace(/^power\./,''))} ${v}`).join(', ')}`);return o.join(' · ')}
+const PRE=[['Jinwoo ไม่มี Monarch\'s Domain',{deck:{sl_monarchs_domain:-1,neu_golem:1}}],['Arise! เรียกได้แค่ 1/1',{heroes:{shadowmonarch:{'power.effect.kind':'summon','power.effect.token':'tok_sl_shadow_infantry','power.effect.n':1}}}],['Jinwoo ไม่มีดูดเลือด',{cards:{sl_greed:{lifesteal:false},sl_beru:{lifesteal:false},sl_kamish_wrath:{lifesteal:false}}}]];
+function drawEdit(){const now=deckOf(true),ids=[...new Set([...Object.keys(D.rec[S.ka][S.sa]),...Object.keys(now)])].sort((a,b)=>D.cards[a].cost-D.cards[b].cost||D.cards[a].name.localeCompare(D.cards[b].name)),n=size(now);
+ $('presets').innerHTML=S.ka==='shadowmonarch'?PRE.map(([t],i)=>`<button data-pre="${i}">${esc(t)}</button>`).join(''):'';
+ $('deck').innerHTML=ids.map((id)=>cardRow(id,now[id]||0,true)).join('');$('count').innerHTML=`<span class="${n===30?'':'warn'}">${n} จาก 30 ใบ</span>`;
+ const P=D.heroes[S.ka].power||{};$('power').innerHTML=`<p><b>${esc(P.nameTH||P.name)}</b> <span class="dim">${esc(plain(P.textTH||P.text))}</span></p>`+fields(S.heroes,S.ka,{power:{cost:P.cost,effect:P.effect||{}}},'heroes');
+ $('note').textContent=edited()?'ที่แก้ไว้: '+summary():'ยังไม่ได้แก้อะไร';$('reset').disabled=$('copy').disabled=!edited();drawFound();keep()}
+function drawFound(){const t=$('q').value.trim().toLowerCase(),now=deckOf(true);$('found').innerHTML=t.length<2?'':Object.values(D.cards).filter((c)=>!now[c.id]&&!c.token&&!/tok_|^sig_|^mvp/.test(c.id)&&(c.cardClass===S.ka||c.cardClass==='neutral'||!c.cardClass)&&(c.name.toLowerCase().includes(t)||(c.nameTH||'').includes(t))).slice(0,10).map((c)=>cardRow(c.id,0,false)).join('')||'<p class="dim">ไม่พบการ์ดของคลาสนี้หรือการ์ดกลางที่ชื่อนี้</p>'}
+const count=(id,n)=>{const m=S.deck[dk()]||={};m[id]=(m[id]||0)+n;if(!m[id])delete m[id];if(!has(m))delete S.deck[dk()];drawEdit()};
+addEventListener('click',(ev)=>{const b=ev.target.closest('button');if(!b||!D)return;const d=b.dataset;
+ if(d.open){open=open===d.open?null:d.open;drawEdit()}else if(d.dec)count(d.dec,-1);else if(d.inc)count(d.inc,1);
+ else if(d.tog){const real=!!D.cards[d.id][d.tog],cur=(S.cards[d.id]||{})[d.tog]??real;put(S.cards,d.id,d.tog,!cur,real);drawEdit()}
+ else if(d.pre){const p=JSON.parse(JSON.stringify(PRE[d.pre][1]));S.sa='balanced';S.cards=p.cards||{};S.heroes=p.heroes||{};S.deck=p.deck?{[dk()]:p.deck}:{};fill();drawEdit();if(!run)simulate();$('arena').scrollIntoView()}
+ else if(d.n){S.n=+d.n;keep();fill()}});
+addEventListener('change',(ev)=>{const t=ev.target,d=t.dataset;if(!d||!d.p)return;const src=d.kind==='cards'?D.cards[d.id]:D.heroes[d.id],real=at(src,d.p),v=Math.max(0,Math.min(99,Math.round(+t.value)));put(S[d.kind],d.id,d.p,t.value===''||isNaN(v)?real:v,real);drawEdit()});
+$('q').oninput=drawFound;$('go').onclick=simulate;$('reset').onclick=()=>{S.cards={};S.heroes={};S.deck={};drawEdit()};
+$('copy').onclick=async()=>{const o={};if(has(S.cards))o.cards=nest(S.cards);if(has(S.heroes))o.heroes=nest(S.heroes);if(has(delta()))o[S.sa==='balanced'?'balanced':'decks']={[S.sa==='balanced'?S.ka:S.ka+' '+S.sa]:delta()};const t=summary()+'\n'+JSON.stringify(o);try{await navigator.clipboard.writeText(t);$('note').textContent='คัดลอกแล้ว วางส่งให้ Claude ได้เลย'}catch{$('note').textContent=t}};
+
+// ---- watch one match ----
+$('watch').onclick=async()=>{const F=foes(),f=F[Math.floor(Math.random()*F.length)],v=edited()?'edit':'base';if(v==='edit')kids.forEach((w)=>w.postMessage({world:{cards:nest(S.cards),heroes:nest(S.heroes)}}));
+ $('watch').disabled=$('go').disabled=true;$('film').innerHTML='<p class="dim">กำลังเล่น</p>';const r=await job({v,a:{k:S.ka,deck:deckOf(v==='edit')},b:{k:f.k,deck:f.deck,boss:f.boss},i:Math.floor(Math.random()*9999),salt:f.salt,watch:true});$('watch').disabled=$('go').disabled=false;$('watch').textContent='เล่นอีกแมตช์';
+ if(!r.film||!r.film.length){$('film').innerHTML='<p class="warn">แมตช์นี้เล่นไม่จบ ลองใหม่</p>';return}
+ const top=Math.max(...r.film.flatMap((x)=>[x.a.hp,x.b.hp]),1),hp=(o)=>`<div>${Math.max(0,o.hp)}${o.armor?' +'+o.armor:''}<div class="bar"><i style="width:${Math.max(0,o.hp)/top*100}%"></i></div></div>`,me=hname(S.ka),en=hname(f.k);
+ $('film').innerHTML=`<p><b>${esc(me)} พบ ${esc(en)}: ${r.won===null?'ไม่มีผล':r.won?'เราชนะ':'เราแพ้'}ใน ${r.turns} เทิร์น</b></p>`+r.film.map((x,i)=>`<div class="turn ${x.mine?'m':''}"><header><span>เทิร์น ${i+1} ${esc(x.mine?me:en)}</span></header><div class="hp">${hp(x.a)}${hp(x.b)}</div><details ${i<2||i>r.film.length-3?'open':''}><summary class="small">สิ่งที่ทำ</summary><ul>${x.log.filter((l)=>!/^(เทิร์นของ|ตาของคุณ)/.test(l)).map((l)=>`<li>${esc(plain(l))}</li>`).join('')}</ul></details><p class="small dim">บอร์ดเรา: ${esc(x.a.board.join(', ')||'ว่าง')}<br>บอร์ดศัตรู: ${esc(x.b.board.join(', ')||'ว่าง')}</p></div>`).join('')};
+
+// ---- pickers ----
+function fill(){const opt=(v,t,s)=>`<option value="${v}" ${v===s?'selected':''}>${esc(t)}</option>`,st=(s)=>Object.entries(STYLE).map(([k,t])=>opt(k,'เด็ค'+t,s)).join('');
+ $('ka').innerHTML=D.classes.map((k)=>opt(k,hname(k),S.ka)).join('');$('sa').innerHTML=st(S.sa);
+ $('kb').innerHTML=opt('boss:*','ทุกบอส (หอ)',S.kb)+opt('class:*','ทุกคลาส (ดวล)',S.kb)+`<optgroup label="คลาส">${D.classes.map((k)=>opt('class:'+k,hname(k),S.kb)).join('')}</optgroup><optgroup label="บอสในหอ">${D.bosses.map((k)=>opt('boss:'+k,hname(k)+' '+(D.heroes[k].hp||''),S.kb)).join('')}</optgroup>`;
+ const fixed=S.kb.startsWith('boss:')||S.kb==='class:*';$('sb').innerHTML=fixed?`<option>${S.kb==='class:*'?'เด็คสมดุล':'เด็คบอส'}</option>`:st(S.sb);$('sb').disabled=fixed;
+ $('ns').innerHTML=NS.map((n)=>`<button data-n="${n}" aria-pressed="${n===S.n}">${n}</button>`).join('')}
+for(const i of['ka','sa','kb','sb'])$(i).onchange=()=>{S[i]=$(i).value;open=null;if(i==='ka'){S.cards={};S.heroes={}}fill();drawEdit()};
+const drawHist=()=>$('hist').innerHTML=hist.map((h)=>`<div><span>${esc(h.a)} พบ ${esc(h.b)}${h.what?`<br><span class="dim">${esc(h.what)}</span>`:''}</span><b>${h.base!==null?h.base.toFixed(0)+'% → ':''}${h.p.toFixed(0)}% <span class="dim">±${h.e.toFixed(0)}</span></b></div>`).join('')||'<p class="dim">กดจำลองแล้วผลจะเก็บไว้ตรงนี้</p>';
+function boot(){fill();drawEdit();drawHist();$('go').disabled=$('watch').disabled=false;$('state').textContent='พร้อมแล้ว กดจำลอง';if(!hist.length)simulate()}
+const go=(d)=>{if(d&&d.S){S={...S,...d.S};hist=d.hist||[]}start()};
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}</script></body></html>
