@@ -70,6 +70,9 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 ## 2be. Glass (`stage/glass.js`)
 - Drawn by code on small canvases in `#glassLayer`, over the effects and under the numbers: `pane` (Deflect), `orb` ('on' / 'hit' / 'off': the shell of Infinity, its picture at rest is `--inf-shell`), `tear` (World Slash: pieces of the real board picture lift along the cut and close again, always slanted like the cut in the film). `shards(n)` = broken glass, `web(rays, rings)` = cracks out of one point. The reference clips gave the idea and the timing only.
 
+## 2bf. Four set pieces (`stage/spectacle.js`, `fx/spectacle.js`)
+- Satella's Arrival = `blackHole`, Miwa's killing blow = `skyCut` (on copies, like the Death Duel), Mutilate = `rushHit` / `rushEnd` (one dash for every hit), Sonic Blow = `roSonicRush` + `rattle` (eight cuts, one number). They only show what the engine has decided; `playEvents` puts everyone back in its `finally`. Reduced motion or no WebGL: the plain effect.
+
 ## 4. Before every push
 
 Both commands must pass with 0 errors:
