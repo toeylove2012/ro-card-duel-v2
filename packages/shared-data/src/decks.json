@@ -45,7 +45,7 @@
   },
   "limitless": {
     "aggro": {"jjk_yuji": 2, "neu_hornet": 2, "jjk_black_flash": 2, "jjk_infinity": 1, "jjk_megumi": 2, "jjk_nobara": 2, "neu_desert_wolf": 2, "neu_kobold_archer": 1, "jjk_blue": 1, "jjk_maki": 2, "jjk_panda": 2, "neu_explosion": 1, "jjk_choso": 2, "jjk_red": 2, "jjk_simple_domain": 1, "neu_injustice": 1, "jjk_nanami": 1, "neu_executioner": 1, "jjk_gojo_awakened": 1, "jjk_hollow_purple": 1},
-    "control": {"jjk_infinity": 2, "jjk_miwa": 2, "neu_ghoul": 1, "jjk_nobara": 1, "jjk_black_flash": 1, "jjk_blue": 2, "jjk_inumaki": 2, "jjk_rct": 2, "jjk_shoko": 2, "jjk_panda": 1, "jjk_nanami": 2, "jjk_red": 1, "neu_golem": 2, "jjk_todo": 2, "neu_ice_titan": 1, "jjk_02s_domain": 2, "jjk_yuta": 1, "jjk_gojo_awakened": 1, "jjk_hollow_purple": 1, "jjk_unlimited_void": 1}
+    "control": {"jjk_yuji": 1, "jjk_infinity": 2, "jjk_miwa": 2, "jjk_nobara": 1, "jjk_black_flash": 1, "jjk_megumi": 1, "jjk_blue": 2, "jjk_inumaki": 2, "jjk_rct": 2, "jjk_shoko": 2, "jjk_panda": 1, "jjk_nanami": 2, "jjk_red": 1, "neu_golem": 1, "jjk_todo": 2, "neu_ktullanux": 1, "jjk_02s_domain": 2, "jjk_yuta": 1, "jjk_gojo_awakened": 1, "jjk_hollow_purple": 1, "jjk_unlimited_void": 1}
   },
   "curseking": {
     "aggro": {"neu_hornet": 1, "sk_finger": 1, "sk_finger_bearer": 2, "neu_kobold_archer": 2, "sk_dismantle": 2, "sk_domain_amp": 2, "sk_nue": 1, "sk_rabbit_escape": 1, "neu_desert_wolf": 1, "neu_explosion": 2, "neu_high_orc": 1, "sk_cleave": 1, "sk_totality": 2, "neu_violy": 1, "sk_kamutoke": 2, "sk_piercing_ox": 2, "neu_golem": 1, "neu_phreeoni": 1, "neu_executioner": 2, "sk_mahoraga": 1, "sk_world_slash": 1},
