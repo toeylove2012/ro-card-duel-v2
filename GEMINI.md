@@ -433,3 +433,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - Phone resource pills (`.res-badge`) are drawn in screen px (`--inv`), without label and pips; nothing a player must read may be under 9.5 px
 - The first hints (`firstHints.js`) hide during the opening, behind a card preview and under an open hand, and say END TURN when nothing can be played
 
+## 2bt. Phone: frames, sharpness, edges (from a player's screenshot, 27 Dec)
+- Effect sheets go to the GPU in strips of 96 rows, one strip a frame (`gl.js send`); outside WebKit they are unpacked with `createImageBitmap` beside the page, on WebKit with `decode()`. Never `texImage2D` with a whole sheet: 150-550 ms on a phone
+- A film (`stage/film.js`) starts at the sharpness this phone managed last time (`ro_film_q_v1`) and drops only when 10 of 14 frames are slow, never under `FILM_LOWEST`. Every card art used by a film needs an `HD` version (`tools/upscale_art.py`)
+- The stage is 1600 units, a phone shows up to 2200: every dark or white sheet over the board needs `inset: -40px -640px` (`#plate`, `#veil`, `#stageShade`); the GPU canvas is widened by `resize()` (`u_half`)
+- Between the two Heroes of a phone are 423 units: minion scale 1.24, rows at 290 / 498
+

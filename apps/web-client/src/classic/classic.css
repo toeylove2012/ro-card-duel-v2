@@ -344,13 +344,13 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- P1-B / P2-B / P3-A: Hitstop, Deck Viewer, Stats & AI Diff ---------- */
 /* The impact sheets (stage/impact.js): over the board, under the effects. No filter on #shaker or #stage, ever: it repaints the whole board on a phone */
 #plate{display:contents} /* no box of its own: a stacking context would cut the sheets off from the board they blend with */
-#plate>i{position:absolute;inset:-40px;z-index:193;pointer-events:none;visibility:hidden;opacity:0}#plate:is(.grey,.ink,.neg)>i{visibility:visible}
-.pl-grey{background:#808080;mix-blend-mode:saturation}.pl-dark{background:radial-gradient(circle 620px at calc(var(--px,800px) + 40px) calc(var(--py,450px) + 40px),#05060a40,#05060ab8 70%,#05060ad8)}.pl-neg{background:#fff;mix-blend-mode:difference}
+#plate>i{position:absolute;inset:-40px -640px;z-index:193;pointer-events:none;visibility:hidden;opacity:0}#plate:is(.grey,.ink,.neg)>i{visibility:visible}
+.pl-grey{background:#808080;mix-blend-mode:saturation}.pl-dark{background:radial-gradient(circle 620px at calc(var(--px,800px) + 640px) calc(var(--py,450px) + 40px),#05060a40,#05060ab8 70%,#05060ad8)}.pl-neg{background:#fff;mix-blend-mode:difference}
 #plate:is(.grey,.ink)>:is(.pl-grey,.pl-dark){opacity:1}#plate.neg>.pl-neg{opacity:1}#plate.neg>.pl-dark{opacity:0}
 #clsRoot.compact .pl-grey{display:none}#clsRoot.compact .pl-neg{mix-blend-mode:normal}#clsRoot.compact #plate.neg>.pl-neg{opacity:.55}
 /* the same for the long scenes: a Territory's film and the ink films darken the table with a sheet */
 #glassLayer{position:absolute;inset:0;z-index:196;pointer-events:none}
-#veil{position:absolute;inset:0;z-index:150;pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
+#veil{position:absolute;inset:-40px -640px;z-index:150;pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
 .opp-bar{flex-wrap:nowrap;white-space:nowrap}
 .opp-bar select{max-width:210px}
 #diffSelect{max-width:128px}
@@ -2432,3 +2432,11 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact #res-0.armed.armed{right:1050px;bottom:calc(10px + 31px * var(--inv,2))}#clsRoot.compact #res-1.armed.armed{right:905px;top:6px} /* the enemy's weapon stands there: the pill moves up, over the backs of its cards */
 #clsRoot.compact #enemyHandCount,#clsRoot.compact .deck .count{font-size:14px}
 #clsRoot:not(.compact) :is(#langBtn,#speedBtn,#fpsBtn,#timerBtn,#elemBtn){font-size:14px}
+/* PHONE BOARD (27 Dec, a player's screenshot): between the two Heroes there are 423 units, the two rows took 452, so the top of every enemy minion's frame lay under the enemy Hero */
+#clsRoot.compact .minion{--mz:1.24}#clsRoot.compact .board:has(>.minion:nth-child(6)) .minion{--mz:1.24}
+#clsRoot.compact #board-1{top:290px}#clsRoot.compact #board-0{top:498px}
+#clsRoot.compact #quest-0{left:690px;top:668px;scale:1.2} /* on the Hero's shoulder, as on a PC: it lay on the face */
+#clsRoot.compact #fpsMeter{left:auto;right:calc(8px + env(safe-area-inset-right,0px));bottom:auto;top:50%;padding:3px 9px;font-size:10px;pointer-events:auto;translate:0 -50%}#clsRoot.compact #fpsMeter:not(.full) span{display:none}#clsRoot.compact #fpsMeter b{font-size:12px}#clsRoot.compact #fpsMeter.full{max-width:46vw}
+#clsRoot.compact .board:has(>.minion:nth-child(7)) .minion{margin:0 5px} /* the seventh ran under END TURN */
+#clsRoot:not(.compact) .res-badge.armed:not(.jjk){z-index:25}
+#clsRoot.compact #res-1.jjk.jjk:not(.armed){max-width:150px;border-radius:14px} /* Gojo with a Domain and Infinity: two rows, not over the enemy's Mana */

@@ -3,6 +3,7 @@
 // real board underneath. A film is a plan (when things happen) and draw(t); this file is the projector.
 import { warm } from '../hd.js';
 import { createUltimate, planUltimate, ZAN } from '../fx/ultimate.js';
+import { createFilmGovernor } from '../fx/governor.js';
 import { createFilm, planFilm, FILM_SPECS } from '../fx/films.js';
 import { U } from './common.js';
 
@@ -20,6 +21,10 @@ const GLYPH = { samurai: ZAN,
   world: 'M29 18C28 22 27 26 25 30H21L15 28C18 25 20 22 22 18ZM17 4C14 17 9 29 3 37L4 37C6 36 8 35 10 33V50C10 65 10 81 3 95L4 95C14 87 17 76 18 65H37V83C37 84 36 85 35 85C33 85 24 84 24 84V86C28 86 30 87 31 89C33 90 33 93 33 96C45 95 46 91 46 84V43L46 44C60 38 68 28 71 15H80C80 24 79 29 78 30C78 31 77 31 76 31C74 31 70 31 68 30V32C71 32 73 33 74 35C75 36 75 39 75 41C80 41 83 40 85 39C89 36 90 30 91 16C93 16 94 16 94 15L85 7L80 12H46L47 15H59C58 26 55 35 46 42V34C48 34 50 33 50 32L40 24L36 30H28C32 27 37 22 40 19C42 19 43 19 44 18L34 10L29 15H24L27 10C29 10 30 9 30 8ZM19 32H24V46H19ZM19 49H24V63H19C19 58 19 54 19 50ZM37 32V46H32V32ZM37 49V63H32V49ZM53 43C52 52 49 61 46 68L48 68C51 66 54 62 56 59H66V72H47L48 75H66V96H68C72 96 76 94 76 93V75H94C96 75 97 75 97 74C93 70 87 65 87 65L82 72H76V59H92C93 59 94 58 94 57C91 54 85 50 85 50L80 56H76V45C79 45 79 44 80 43L66 42V56H58C59 54 60 51 61 48C63 49 65 48 65 47Z',
   shrine: 'M61 45 59 46C61 51 63 59 63 66C71 74 81 58 61 45ZM75 21V38H60L61 40C58 37 53 33 53 33L49 39H45V31H60C62 31 62 31 63 30C59 27 54 23 54 23L49 29H45V23C48 23 48 22 48 21L35 20V29H22L23 31H35V39H23L24 42H59C61 42 62 42 62 41L62 41H75V83C75 84 75 85 73 85C71 85 61 84 61 84V85C66 86 68 87 70 89C71 90 72 93 72 96C84 95 86 91 86 84V41H94C96 41 97 40 97 39C94 36 90 31 90 31L86 37V25C88 24 89 23 89 22ZM25 49V67H26L28 67C30 70 31 75 30 79C37 86 47 73 30 67C32 66 34 65 34 65V63H46V66H48C51 66 56 65 56 64V53C57 52 58 52 59 51L50 44L45 49H34L25 45ZM34 60V52H46V60ZM45 66C44 70 43 77 42 81C32 82 24 83 19 83L25 95C26 94 27 93 28 92C44 87 55 83 63 80L63 78L45 80C48 78 51 74 54 72C56 72 57 71 57 70ZM11 15V41C11 59 10 78 3 94L4 94C21 80 22 58 22 41V18H93C95 18 96 17 96 16C92 13 85 7 85 7L80 15H57V8C60 8 61 7 61 5L46 4V15H23L11 11Z' };
 const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } })();
+
+// a phone began every film at 1.15 px per CSS px (414 lines on a 720 line screen) and only then grew: a two-second film was over before it was sharp.
+// It starts at what this phone managed last time; the first time at 1.6, or its own pixels if there are fewer
+const Q_KEY = 'ro_film_q_v1', startQ = (h) => { let k = 0; try { k = +localStorage.getItem(Q_KEY) || 0; } catch {} return Math.max(0.9, Math.min(k || 1.6, window.devicePixelRatio || 1, 1100 / h, 2.2)); };
 
 // (kept here, not in classic.css: the card Inspect screen plays the film too, outside a duel)
 const CSS = `
@@ -68,15 +73,14 @@ export function mountFilm(X) {
     const canvas = ov.querySelector('canvas'), P = sam ? planUltimate({ targets: T, w, h }) : planFilm(film, brief); rootEl.appendChild(ov); void ov.offsetWidth; ov.classList.add('on'); stage.classList.add('ink');
     const up = spec && spec.lift && T[0] && T[0].el, lift = (on) => { if (up) up.style.opacity = on ? '0' : ''; }; // it cannot be in the air and on the board at once
     let hit, end; const impact = new Promise((r) => { hit = () => { lift(false); r(); }; }), done = new Promise((r) => { end = r; });
-    let film3 = null, t = 0, last = 0, stop = false, mean = 16, frames = 0, q = COARSE ? 1.15 : Math.min(1, 1100 / h), slow = false; const Q_MAX = Math.max(q, Math.min(window.devicePixelRatio || 1, 1100 / h, 2.2)); const fired = new Set();
+    let film3 = null, t = 0, last = 0, stop = false, frames = 0, q = COARSE ? startQ(h) : Math.min(1, 1100 / h); const gov = createFilmGovernor(q, Math.max(q, Math.min(window.devicePixelRatio || 1, 1100 / h, 2.2))); const fired = new Set();
     const once = (k, at, fn) => { if (t >= at && !fired.has(k)) { fired.add(k); fn(); } };
     const S = (n, ...a) => { try { sfx[n] && sfx[n](...a); } catch {} };
-    function close() { if (stop) return; stop = true; stage.classList.remove('ink'); rootEl.classList.remove('film-on'); hit(); ov.remove(); if (film3) film3.destroy(); end(); }
+    function close() { if (stop) return; stop = true; if (COARSE && frames) try { localStorage.setItem(Q_KEY, String(Math.round(q * 100) / 100)); } catch {} stage.classList.remove('ink'); rootEl.classList.remove('film-on'); hit(); ov.remove(); if (film3) film3.destroy(); end(); }
     function frame(now) {
       if (stop) return; requestAnimationFrame(frame);
-      const dt = last ? Math.min(66, now - last) : 16; last = now; t += (dt / 1000) * V.SPEED; mean += (dt - mean) * 0.15;
-      if (frames > 14 && mean < 18.5 && q < Q_MAX && !slow) { q = Math.min(Q_MAX, q * 1.28); film3.setQuality(q); frames = 0; } // it runs freely: sharper
-      if (++frames > 10 && mean > 25 && q > 0.42) { slow = true; q = Math.max(0.42, q * 0.8); film3.setQuality(q); frames = 0; mean = 16; } // slower phone: fewer pixels, same film
+      const dt = last ? Math.min(66, now - last) : 16; last = now; t += (dt / 1000) * V.SPEED;
+      if (++frames > 2) { const w = gov.frame(dt); if (w !== q) film3.setQuality(q = w); } // the first frames compile
       once('wide', P.wide ?? 0.32, () => { rootEl.classList.add('film-on'); ov.classList.add('wide'); });
       P.cues.forEach(([when, ...cue], i) => once('q' + i, when, () => S(...cue)));
       once('name', P.name, () => ov.classList.add('named')); once('unname', P.unname, () => { ov.classList.remove('named'); ov.classList.add('cut'); });

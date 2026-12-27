@@ -1,3 +1,4 @@
+import { IS_WEBKIT } from '../../platform.js';
 import { createGovernor } from './governor.js';
 // GPU effect layer: one WebGL canvas over the board, one uber-shader, thousands of textured particles.
 // What makes the effects look painted instead of glowing dots:
@@ -6,13 +7,13 @@ import { createGovernor } from './governor.js';
 //   - every particle picks how much it covers (alpha) and how much it only adds light (add), in a single premultiplied blend.
 // Positions are stage units (1600 x 900). If WebGL is missing or the context is lost, ok() is false and callers use the 2D effects.
 const VERT = `
-attribute vec2 a_pos; attribute vec2 a_uv; attribute vec4 a_m; attribute vec3 a_c;
+uniform float u_half; attribute vec2 a_pos; attribute vec2 a_uv; attribute vec4 a_m; attribute vec3 a_c;
 uniform vec3 u_pal[63];
 varying vec2 v_uv; varying vec4 v_m; varying vec2 v_a; varying vec3 v_core, v_mid, v_edge;
 void main(){
   v_uv = a_uv; v_m = a_m; v_a = a_c.xy; int i = int(a_c.z + 0.5) * 3;
   v_core = u_pal[i]; v_mid = u_pal[i + 1]; v_edge = u_pal[i + 2];
-  gl_Position = vec4(a_pos.x / 800.0 - 1.0, 1.0 - a_pos.y / 450.0, 0.0, 1.0);
+  gl_Position = vec4((a_pos.x - 800.0) / u_half, 1.0 - a_pos.y / 450.0, 0.0, 1.0);
 }`;
 const FRAG = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -150,8 +151,8 @@ void main(){
 }`;
 // Second, tiny program: a portrait that breaks into real pieces (textured triangles, one draw call per portrait)
 const VERT_P = `
-attribute vec2 a_pos; attribute vec2 a_uv; attribute vec3 a_m; varying vec2 v_uv; varying vec3 v_m;
-void main(){ v_uv = a_uv; v_m = a_m; gl_Position = vec4(a_pos.x / 800.0 - 1.0, 1.0 - a_pos.y / 450.0, 0.0, 1.0); }`;
+uniform float u_half; attribute vec2 a_pos; attribute vec2 a_uv; attribute vec3 a_m; varying vec2 v_uv; varying vec3 v_m;
+void main(){ v_uv = a_uv; v_m = a_m; gl_Position = vec4((a_pos.x - 800.0) / u_half, 1.0 - a_pos.y / 450.0, 0.0, 1.0); }`;
 const FRAG_P = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -218,8 +219,8 @@ export function createGL(canvas) {
   const parts = []; // { k, x, y, w, h, vx, vy, ... } see add()
   const emitters = [];
   const data = new Float32Array(MAX_QUADS * 4 * FLOATS);
-  let quality = 1; // resolution factor, adapted to the device while effects run
-  const BASE = (() => { try { return matchMedia('(pointer: coarse)').matches ? 0.62 : 1; } catch { return 1; } })();
+  let half = 800, quality = 1; // half: half the canvas in stage units · resolution factor, adapted to the device while effects run
+  const BASE = (() => { try { return matchMedia('(pointer: coarse)').matches ? (IS_WEBKIT ? 0.62 : 0.75) : 1; } catch { return 1; } })();
   function init() {
     gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return false;
@@ -233,7 +234,7 @@ export function createGL(canvas) {
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     const idx = new Uint16Array(MAX_QUADS * 6); for (let i = 0; i < MAX_QUADS; i++) idx.set([0, 1, 2, 2, 1, 3].map((v) => v + i * 4), i * 6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-    layout(); sprites = false; if (atlas) uploadAtlas(); for (const s of Object.values(SHEET)) if (s.im) uploadSheet(s);
+    layout(); life++; sprites = false; atlasTex = null; if (atlas) uploadAtlas(); for (const s of Object.values(SHEET)) { s.tex = null; s.up = false; if (s.im) uploadSheet(s); }
     portraits.clear(); bursts.length = 0; bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, dataP.byteLength, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     progP = gl.createProgram(); gl.attachShader(progP, sh(gl.VERTEX_SHADER, VERT_P)); gl.attachShader(progP, sh(gl.FRAGMENT_SHADER, FRAG_P)); ['a_pos', 'a_uv', 'a_m'].forEach((n, i) => gl.bindAttribLocation(progP, i, n)); gl.linkProgram(progP);
     if (!gl.getProgramParameter(progP, gl.LINK_STATUS)) throw new Error('fx program: ' + gl.getProgramInfoLog(progP));
@@ -244,26 +245,47 @@ export function createGL(canvas) {
   }
   // the painted sprites load in the background; until they are here (or if they never come) the drawn shapes do the work alone
   let atlas = null, sprites = false, extra = 0, atlasTex = null, extraAsked = false; // extra: the second sheet is part of the atlas
+  // A 2048 px sheet unpacked and handed to the graphics chip in one frame froze a phone for 200-550 ms (27 Dec 2026). Now: the picture is unpacked off the
+  // page's thread (decode), copied and sent STRIP rows a frame, one sheet after another, and only a finished sheet is put in use
+  const STRIP = 96, breath = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 120); }); // a hidden tab has no frames
+  let line = Promise.resolve(), life = 0; // life: a lost context starts a new one
+  // Chrome throws the result of decode() away and unpacks again on the first drawImage, 150-400 ms on the page's thread; a bitmap made from the file is unpacked beside it.
+  // Safari keeps what decode() did and must not be given bitmaps (see GEMINI.md), so it draws the picture itself
+  const BITMAP = typeof createImageBitmap === 'function' && !IS_WEBKIT;
+  async function unpack(im) {
+    if (!im.decode) return im; if (BITMAP) try { const b = await createImageBitmap(await (await fetch(im.currentSrc || im.src)).blob()); if (b.width) return b; } catch { /* the picture itself will do */ }
+    await im.decode().catch(() => {}); return im;
+  }
+  function send(pic, w, h, unit, ready) {
+    const mine = life; line = line.then(async () => {
+      const src = await unpack(pic); if (!good || lost || mine !== life) return;
+      const cv = document.createElement('canvas'), c = (cv.width = w, cv.height = STRIP, cv.getContext('2d', { willReadFrequently: true })), sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, k = sh / h, t = gl.createTexture(), hold = (f) => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); f(); gl.activeTexture(gl.TEXTURE0); }; // unit 1 is bound anew by whoever draws with it
+      hold(() => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v); });
+      for (let y = 0; y < h; y += STRIP) {
+        await breath(); if (!good || lost || mine !== life) return; const n = Math.min(STRIP, h - y); c.clearRect(0, 0, w, STRIP);
+        c.drawImage(src, 0, y * k, sw, n * k, 0, 0, w, n); const px = c.getImageData(0, 0, w, n).data; hold(() => gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, px)); // plain numbers: a canvas as the source made the chip read back first
+      }
+      await breath(); if (!good || lost || mine !== life) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); ready(t); if (src !== pic && src.close) src.close();
+    }).catch(() => {}); return line;
+  }
   function uploadAtlas() {
-    if (atlasTex && !lost) gl.deleteTexture(atlasTex); const t = atlasTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-    for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-    gl.activeTexture(gl.TEXTURE0); gl.useProgram(prog); gl.uniform1f(U.rows, extra ? 4 : 2); sprites = true;
+    const src = atlas, rows = extra ? 4 : 2; return send(src, src.naturalWidth || src.width, src.naturalHeight || src.height, 2, (t) => { if (atlasTex) gl.deleteTexture(atlasTex); atlasTex = t; gl.useProgram(prog); gl.uniform1f(U.rows, rows); sprites = true; });
   }
   // two more sheets (4 x 4), each on its own texture unit: the RO skill pictures (cells 32-47) and what the cards throw, ram and bite with (cells 64-79)
   function uploadSheet(s) {
-    if (s.tex && !lost) gl.deleteTexture(s.tex); s.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + s.unit); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.im);
-    for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v); gl.activeTexture(gl.TEXTURE0);
+    const im = s.im, w = BASE < 1 ? Math.min(im.naturalWidth, IS_WEBKIT ? 1024 : 1280) : im.naturalWidth, h = Math.round((w * im.naturalHeight) / im.naturalWidth); return send(im, w, h, s.unit, (t) => { if (s.tex) gl.deleteTexture(s.tex); s.tex = t; s.up = true; });
   }
-  function loadSheet(name, url) { const s = SHEET[name]; if (!s || s.asked || typeof Image === 'undefined') return; s.asked = true; const im = new Image(); im.onload = () => { s.im = im; if (BASE < 1) { s.im = document.createElement('canvas'); s.im.width = 1024; s.im.height = Math.round((1024 * im.naturalHeight) / im.naturalWidth); s.im.getContext('2d').drawImage(im, 0, 0, s.im.width, s.im.height); } if (good && !lost) try { uploadSheet(s); } catch { s.im = null; } }; im.onerror = () => { s.asked = false; }; im.src = url; }
-  function loadSprites(url) { if (atlas || typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { atlas = im; if (good && !lost) try { uploadAtlas(); } catch { sprites = false; } }; im.src = url; }
+  function loadSheet(name, url) { const s = SHEET[name]; if (!s || s.asked || typeof Image === 'undefined') return; s.asked = true; const im = new Image(); im.decoding = 'async'; im.onload = () => { s.im = im; if (good && !lost) uploadSheet(s); }; im.onerror = () => { s.asked = false; }; im.src = url; }
+  function loadSprites(url) { if (atlas || typeof Image === 'undefined') return; const im = new Image(); im.decoding = 'async'; im.onload = () => { atlas = im; if (good && !lost) uploadAtlas(); }; im.src = url; }
   // eight more pictures, painted under the first sheet: one texture, so nothing changes for the drawing itself
   function loadExtra(urls) {
     if (extraAsked || typeof Image === 'undefined') return; extraAsked = true;
     const pic = (u) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
     const base = new Promise((ok) => { const t = setInterval(() => { if (atlas) { clearInterval(t); ok(); } }, 120); setTimeout(() => clearInterval(t), 30000); });
-    Promise.all([Promise.all(urls.map(pic)), base]).then(([ims]) => {
-      const cv = document.createElement('canvas'), W = Math.round((atlas.naturalWidth || atlas.width) * (BASE < 1 ? 0.67 : 1)), S = W / 4; cv.width = W; cv.height = S * 4; const c = cv.getContext('2d'); c.drawImage(atlas, 0, 0, W, S * 2); ims.forEach((im, i) => c.drawImage(im, (i % 4) * S + S * 0.012, (2 + (i >> 2)) * S + S * 0.012, S * 0.976, S * 0.976));
-      atlas = cv; extra = 1; if (good && !lost) try { uploadAtlas(); } catch { sprites = false; }
+    Promise.all([Promise.all(urls.map(pic)), base]).then(async ([ims]) => {
+      const cv = document.createElement('canvas'), W = Math.round((atlas.naturalWidth || atlas.width) * (BASE < 1 ? (IS_WEBKIT ? 0.67 : 0.84) : 1)), S = W / 4; cv.width = W; cv.height = S * 4; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(await unpack(atlas), 0, 0, W, S * 2);
+      for (let i = 0; i < ims.length; i++) { const im = await unpack(ims[i]); await breath(); c.drawImage(im, (i % 4) * S + S * 0.012, (2 + (i >> 2)) * S + S * 0.012, S * 0.976, S * 0.976); } // one picture a frame
+      atlas = cv; extra = 1; if (good && !lost) uploadAtlas();
     }).catch(() => { extraAsked = false; }); // a missing file: the particles do the work alone
   }
   function layout() { let off = 0; [2, 2, 4, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, off * 4); off += n; }); }
@@ -334,7 +356,13 @@ export function createGL(canvas) {
     }
     gl.activeTexture(gl.TEXTURE0); gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buf); layout();
   }
-  function resize() { const f = BASE * quality, w = Math.round(1600 * f), h = Math.round(900 * f); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } if (gl) gl.viewport(0, 0, w, h); }
+  // the stage is 1600 units, a phone shows up to 2200: the canvas reaches the edges of the screen, or a big light ends in a straight line beside the table
+  function resize() {
+    const f = BASE * quality, W = window.innerWidth, H = window.innerHeight, side = W && H ? Math.min(400, Math.max(0, Math.ceil((W / Math.min(W / 1600, H / 900) - 1600) / 2))) : 0, w = Math.round((1600 + 2 * side) * f), h = Math.round(900 * f); half = 800 + side;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } if (canvas.style) { canvas.style.left = `${-side}px`; canvas.style.width = `${1600 + 2 * side}px`; }
+    if (gl) { gl.viewport(0, 0, w, h); if (progP) { gl.useProgram(progP); gl.uniform1f(gl.getUniformLocation(progP, 'u_half'), half); } gl.useProgram(prog); gl.uniform1f(gl.getUniformLocation(prog, 'u_half'), half); }
+  }
+  const onSize = () => { if (good && !lost) resize(); }; window.addEventListener('resize', onSize);
   const onLost = (e) => { e.preventDefault(); lost = true; parts.length = 0; bursts.length = 0; emitters.splice(0).forEach((x) => x.done()); }, onBack = () => { try { lost = !init(); } catch { lost = true; } };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack);
   let good = false; try { good = init(); } catch (e) { console.warn(e); good = false; }
@@ -390,6 +418,6 @@ export function createGL(canvas) {
   // dropped frames -> fewer pixels, then fewer particles; smooth again -> back up (governor.js). The bigger canvas waits for the end of the effect (see draw)
   const gov = createGovernor();
   function adapt(frameMs) { const q = gov.frame(frameMs); if (q === quality) return; const up = q > quality; quality = q; if (up) grown = true; else resize(); }
-  function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
-  return { hitstop, whenHeld: (fn) => { onHold = fn; }, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.im : i >= 64 ? !!SHEET.moves.im : i >= 32 ? !!SHEET.ro.im : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
+  function destroy() { parts.length = 0; bursts.length = 0; portraits.clear(); emitters.splice(0).forEach((e) => e.done()); window.removeEventListener('resize', onSize); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} good = false; }
+  return { hitstop, whenHeld: (fn) => { onHold = fn; }, ok: () => good && !lost, loadSprites, loadExtra, loadSheet, sprites: (i = 0) => (i >= 96 ? !!SHEET.sl.up : i >= 64 ? !!SHEET.moves.up : i >= 32 ? !!SHEET.ro.up : sprites && (i % 16 < 8 || !!extra)), add, run, after, step, draw, adapt, preparePortrait, breakPortrait, prepareHero, finishPortrait, busy: () => parts.length > 0 || bursts.length > 0 || emitters.length > 0 || dirty, count: () => parts.length, quality: () => quality * BASE, level: () => quality, density: () => (quality < 0.6 ? 0.6 : 1) * (BASE < 1 ? 0.8 : 1), destroy };
 }

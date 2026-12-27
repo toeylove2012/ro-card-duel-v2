@@ -16,7 +16,7 @@ export function mountFinish(X) {
     stage.addEventListener('pointerdown', hurry, true); if (calm()) return;
     speed(SLOW); stage.classList.add('finishing'); V.closeUp = true;
     bars.className = 'on'; X.rootEl.appendChild(bars);
-    for (const l of layers()) { l.style.transformOrigin = `${on.at.x}px ${on.at.y}px`; on.an.push(l.animate([{ scale: '1' }, { scale: String(ZOOM) }], { duration: 620, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })); }
+    for (const l of layers()) { l.style.transformOrigin = `${on.at.x - (l.id === 'vfxGL' ? parseFloat(l.style.left) || 0 : 0)}px ${on.at.y}px`; /* the effect canvas may start left of the stage (gl.js resize) */ on.an.push(l.animate([{ scale: '1' }, { scale: String(ZOOM) }], { duration: 620, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })); }
   }
   // contact: everything that moves crawls for a third of a second, the lens closes in on the one who falls, one deep note; then time runs again
   const landed = () => {

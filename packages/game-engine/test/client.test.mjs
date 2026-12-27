@@ -250,3 +250,13 @@ test('presence: a light blow does not move a healthy Hero, and what a won match 
   assert.deepEqual(of(run([dmg(1, 3, -9)]), { won: false }), []);
   const src = fs.readFileSync(new URL('src/classic/stage/aura.js', client), 'utf8'); assert.doesNotMatch(src, /\bawait\b|pendingFx/, 'show only: nothing waits for it'); assert.match(src, /prefers-reduced-motion/); assert.match(src, /V\.SPEED/);
 });
+
+test('a phone keeps its frames and its sharpness: sheets go up in strips, a film does not turn to mosaic after two long frames', async () => {
+  const G = await import(new URL('src/classic/fx/governor.js', client)), read = (f) => fs.readFileSync(new URL(f, client), 'utf8'), run = (g, l) => l.reduce((_, ms) => g.frame(ms), 0), many = (n, ms) => Array(n).fill(ms);
+  assert.equal(run(G.createFilmGovernor(1.6, 2), [66, 66, 66, ...many(8, 16), 66, 66]), 1.6, 'a picture being unpacked is not a slow phone');
+  const slow = G.createFilmGovernor(1.6, 2); assert.equal(run(slow, many(200, 40)), G.FILM_LOWEST); assert.ok(slow.fell()); assert.equal(run(G.createFilmGovernor(1.15, 2), many(80, 16)), 2);
+  const gl = read('src/classic/fx/gl.js'); assert.doesNotMatch(gl, /texImage2D\([^;]*UNSIGNED_BYTE, (atlas|s\.im)\)/, 'never a whole sheet in one frame'); assert.match(gl, /texSubImage2D\(gl\.TEXTURE_2D, 0, 0, y, w, n,/); assert.match(gl, /BITMAP = [^;]*!IS_WEBKIT/);
+  // every picture a film blows up to the whole screen has a large version
+  const film = read('src/classic/stage/film.js'), ids = [...film.match(/FILM_OF = \{([^}]*)\}/)[1].matchAll(/(\w+): '/g)].map((m) => m[1]), man = JSON.parse(fs.readFileSync(new URL('../../../packages/shared-data/src/assets-manifest.json', import.meta.url), 'utf8')), HD = new Set(man.HD), miss = [];
+  for (const id of ids) { const c = D.CARDS[id]; if (!c) continue; const u = man.CARD_ARTS[c.artKey]; if (u && !HD.has(u.split('/').pop())) miss.push(`${id} ${u}`); } assert.deepEqual(miss, []); for (const f of ['card_fire.webp', 'card_sig_asura_strike.webp']) assert.ok(fs.existsSync(new URL(`public/assets/hd/${f}`, client)), f);
+});

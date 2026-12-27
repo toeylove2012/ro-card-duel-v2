@@ -272,7 +272,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (isG) parts.push(`&#129689; Coins: <b>${P.coins}</b>`);
     if (sd > 0) parts.push(`&#10024; Spell Dmg: <b>+${sd}</b>`);
     if (!parts.length) { el.classList.remove('on'); return; }
-    el.className = 'res-badge on' + (isG && !isM ? ' coins' : ''); setHTML(el, parts.join(' &middot; '));
+    el.className = 'res-badge on' + (isG && !isM ? ' coins' : '') + (P.weapon ? ' armed' : ''); setHTML(el, parts.join(' &middot; '));
   }
   // Gojo: Six Eyes, Blue / Red, Infinity. Sukuna: Cursed Fingers, Dismantle / Cleave, Binding Vow, the Shrine. Same pill as Zeny and Coins
   const jjkLast = [null, null];
@@ -599,7 +599,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const pace = (ms) => sleep(ms / V.SPEED);
   const spdBtn = $('#speedBtn');
   // frame meter: what the board was doing when a frame came late is the name of the event being played
-  const fps = mountFpsMeter({ parent: rootEl, U, info: () => { const s = VFX.stats(); return { parts: s.quads + s.particles, quality: s.level }; }, now: () => (rootEl.classList.contains('ended') ? ['result'] : S.animating ? V.doing || ['play'] : V.COMPACT_ON && V.handOpen ? ['hand'] : ['idle']) });
+  const fps = mountFpsMeter({ parent: rootEl, U, info: () => { const s = VFX.stats(); return { parts: s.quads + s.particles, quality: s.level }; }, now: () => ($('#matchIntro') || rootEl.classList.contains('modal-open') ? ['open'] : rootEl.classList.contains('ended') ? ['result'] : S.animating ? V.doing || ['play'] : V.COMPACT_ON && V.handOpen ? ['hand'] : ['idle']) });
   const fpsBtn = $('#fpsBtn'), syncFps = () => { fpsBtn.classList.toggle('fast', fps.isOn()); fpsBtn.title = U('Show FPS', 'แสดง FPS'); };
   syncFps(); fpsBtn.onclick = () => { fps.toggle(); syncFps(); };
   const syncSpeed = () => { spdBtn.textContent = V.SPEED + 'x'; spdBtn.title = U('Game speed (1x / 2x)', 'ความเร็วเกม (1x / 2x)'); spdBtn.classList.toggle('fast', V.SPEED === 2); };
