@@ -438,4 +438,4 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - A film (`stage/film.js`) starts at the sharpness this phone managed last time (`ro_film_q_v1`) and drops only when 10 of 14 frames are slow, never under `FILM_LOWEST`. Every card art used by a film needs an `HD` version (`tools/upscale_art.py`)
 - The stage is 1600 units, a phone shows up to 2200: every dark or white sheet over the board needs `inset: -40px -640px` (`#plate`, `#veil`, `#stageShade`); the GPU canvas is widened by `resize()` (`u_half`)
 - Between the two Heroes of a phone are 423 units: minion scale 1.24, rows at 290 / 498
-
+- HD art (`hd.js`) is only for what is enlarged: films and Legendary cut-ins (a test asks for one for each). Measured 27 Dec: collection, inspect, mulligan and preview show the small file at 0.36-1.0x on phones and PCs up to 1440p, 1.24x at most on 4K, so do NOT upscale the other ~215 pictures (about 20 MB for nothing visible)
