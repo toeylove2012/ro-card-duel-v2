@@ -51,11 +51,12 @@ function ensureCss() {
   const st = document.createElement('style'); st.id = 'ins-css'; st.textContent = CSS; document.head.appendChild(st);
 }
 
-export function openInspect(host, id, { onClose } = {}) {
+export function openInspect(host, id, { onClose, held = false } = {}) { // held: opened by a finger that is still down. Lifting it is not a tap beside the card
   ensureCss(); ensureMetaTheme();
   document.getElementById('insOv')?.remove();
   const c = cards[id]; if (!c) return;
   const r = getCardRarity(c), cap = copyCap(id), dis = ARCANE_DUST.disenchant[r], craft = ARCANE_DUST.craft[r].normal;
+  let armed = !held; if (held) for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => setTimeout(() => { armed = true; }, 350), { once: true });
   const undo = []; let msg = '', peek = '';
   const ov = document.createElement('div'); ov.id = 'insOv'; ov.className = 'ins-ov'; ov.setAttribute('role', 'dialog');
   (document.body).appendChild(ov);
@@ -119,7 +120,7 @@ export function openInspect(host, id, { onClose } = {}) {
       </div>`;
     const $ = (q) => ov.querySelector(q);
     // any click outside the card, the parchment panel and the pedestal closes Inspect
-    ov.onclick = (ev) => { if (!ev.target.closest('.ins-cardwrap,.ins-parch,.ins-pedestal,.ins-count,.ins-undo,.ins-msg')) close(); };
+    ov.onclick = (ev) => { if (armed && !ev.target.closest('.ins-cardwrap,.ins-parch,.ins-pedestal,.ins-count,.ins-undo,.ins-msg')) close(); };
     $('.ins-x').onclick = (ev) => { ev.stopPropagation(); close(); };
     $('.ins-btn.create').onclick = () => {
       const st = loadEcon(); if (c.mvpDrop || ownedCount(st, id) >= cap || (st.dust || 0) < craft) return;

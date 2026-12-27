@@ -268,7 +268,7 @@ export function mountCollectionBook(box, ctx) {
       el.onmouseenter = () => { if (el.classList.contains('new')) { markSeen([el.dataset.card]); el.classList.remove('new'); const t = el.querySelector('.hb-new'); if (t) t.remove(); } };
       // hold a card to read it: the only way on an iPhone, which has no context menu for a page
       let held = 0, from = null; const drop = () => { clearTimeout(held); held = 0; };
-      el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; from = [e.clientX, e.clientY]; drop(); held = setTimeout(() => { held = 0; el.dataset.held = '1'; openInspect(box, el.dataset.card, { onClose: render }); }, 420); });
+      el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; from = [e.clientX, e.clientY]; drop(); held = setTimeout(() => { held = 0; el.dataset.held = '1'; openInspect(box, el.dataset.card, { onClose: render, held: true }); }, 420); });
       el.addEventListener('pointermove', (e) => { if (held && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12) drop(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, drop);
       el.onclick = () => {
         if (el.dataset.held) { delete el.dataset.held; return; }
