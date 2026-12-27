@@ -113,7 +113,7 @@ export function mountInput(M) {
     if (c('#refineModal')) return; // clicks inside the Forge window never fall through to the board
     if ((el = c('[data-titan]'))) { const uid = st.titan, k = +el.dataset.titan, f = E.findMinion(g, uid); if (!f || !E.titanReady(g, f.m, k)) return; st.titan = null; S.setModal(''); E.useTitan(g, 0, uid, k); return afterAction(); }
     if (st.titan) { st.titan = null; return render(); } // a tap anywhere else closes the skill window
-    if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; return afterAction(); }
+    if (c('#mullOk')) { E.mulligan(g, 0, [...st.mull.marked]); st.mull = null; afterAction(); if (g.active === 1) M.turns.goOn(); return; } // the enemy won the toss: its turn starts now
     if (c('#graveX')) { st.grave = false; return render(); }
     if (c('#tutPlay')) return M.leave(M.nav.play);
     if (c('#again')) return M.leave(M.nav.again);

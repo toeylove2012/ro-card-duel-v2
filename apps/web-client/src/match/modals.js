@@ -9,7 +9,7 @@ import { keepWords } from '../classic/cardText.js';
 import { formatReward, formatCountdown, towerRunInfo, mvpDropScene } from '../ui/meta.js';
 
 export function mountModals(M) {
-  const { g, st, S, cards, opts, opp } = M;
+  const { g, st, S, E, cards, opts, opp } = M;
   function runOverHTML(won) {
     const info = towerRunInfo(), r = info.run || {};
     if (won && info.state === 'active') {
@@ -38,7 +38,7 @@ export function mountModals(M) {
     if (st.intro && !g.over) return ''; // the opening plays first
     if (st.mull && !g.over && !st.mullReady) return '';
     if (st.mull && !g.over && !st.dealt) st.dealt = Date.now();
-    if (st.mull && !g.over) return `<div class="panel mull-panel${Date.now() - st.dealt < 700 ? ' deal' : ''}"><div class="modal-title">${L('Mulligan', 'เปลี่ยนการ์ดเริ่มต้น')}</div><div class="modal-sub">${isTouch() ? L('Tap the cards you want to replace', 'แตะการ์ดที่อยากเปลี่ยน') : L('Click the cards you want to replace', 'คลิกการ์ดที่อยากเปลี่ยน')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = cards[inst.id].type !== 'quest'; return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')).replace(/<\/div>$/, st.mull.marked.has(i) ? '<i class="mull-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i></div>' : '</div>'); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
+    if (st.mull && !g.over) return `<div class="panel mull-panel${Date.now() - st.dealt < 700 ? ' deal' : ''}"><div class="modal-title">${L('Mulligan', 'เปลี่ยนการ์ดเริ่มต้น')}</div><div class="modal-sub">${isTouch() ? L('Tap the cards you want to replace', 'แตะการ์ดที่อยากเปลี่ยน') : L('Click the cards you want to replace', 'คลิกการ์ดที่อยากเปลี่ยน')}</div><div class="mrow">${P0.hand.map((inst, i) => { const ok = E.mulliganable(g, inst); return S.cardEl(inst.id, `data-mull="${ok ? i : ''}" style="${ok ? '' : 'opacity:.5;cursor:default'}" ${st.mull.marked.has(i) ? 'data-m="1"' : ''}`).replace('card mc', 'card mc' + (st.mull.marked.has(i) ? ' marked' : '')).replace(/<\/div>$/, st.mull.marked.has(i) ? '<i class="mull-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i></div>' : '</div>'); }).join('')}</div><button class="btn" id="mullOk">${st.mull.marked.size ? L(`Confirm (replace ${st.mull.marked.size})`, `ยืนยัน (เปลี่ยน ${st.mull.marked.size} ใบ)`) : L('Keep hand', 'เก็บมือนี้')}</button></div>`;
     if (st.grave) { const gs = st.grave === 'foe' ? 1 : 0, GY = g.players[gs].graveyard; return `<div class="panel grave-panel"><div class="modal-title">&#9760; ${gs ? L('Enemy Graveyard', 'สุสานของศัตรู') : L('Your Graveyard', 'สุสานของคุณ')} (${GY.length})</div><div class="grave">${GY.map((id) => S.cardEl(id)).join('') || `<i>${L('Empty', 'ยังว่าง')}</i>`}</div><button class="btn" id="graveX">${L('Close', 'ปิด')}</button></div>`; }
     if (g.over) {
       if (st.pendingFx) return ''; // the defeated hero's burst plays first

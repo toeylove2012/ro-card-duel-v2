@@ -44,12 +44,15 @@ function goLandscape() {
 export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav, resume = null }) {
   const isBoss = !!HEROES[opp].boss, coachT = opts.tutorial ? { id: '', foeDone: false } : null, E = coachT ? tutorialRules(ENGINE, coachT) : ENGINE;
   const data = { cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS };
-  const g = resume ? E.loadGame(resume.g, data) : E.createGame({ ...data, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
+  // who starts: the toss is real in a duel. Against a boss, and in the lesson, it is always you (the bosses are balanced that way)
+  let qaFirst = null; try { qaFirst = localStorage.getItem('ro_qa_first'); } catch {}
+  const first = isBoss || coachT ? 0 : qaFirst === '0' || qaFirst === '1' ? +qaFirst : Math.random() < 0.5 ? 0 : 1;
+  const g = resume ? E.loadGame(resume.g, data) : E.createGame({ ...data, hero0: mine, hero1: opp, deck0: deck, first, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
   if (!g) return false;
   const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false, deeds: newDeeds(resume && resume.deeds, !!resume) };
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
-  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
+  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => E.mulliganable(g, g.players[0].hand[i])); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
   // Pictures: only what this match can show (loadout.js), in the order it needs them. The VS opening stays until the board, both heroes, both
   // hands and both decks are ready; tokens and Job Cards follow while the Mulligan is open.
   let qaBoard = null; try { qaBoard = localStorage.getItem('ro_qa_board'); } catch {}
@@ -121,7 +124,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   M.turns.startTimer();
   render(); save();
   const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });
-  const go = () => { if (st.gone) return; if (resume && !st.mull) M.turns.goOn(); else if (st.auto && !st.mull) M.turns.autoLoop(); };
+  const go = () => { if (st.gone) return; if (!st.mull) M.turns.goOn(); };
   if (st.intro) { S.playIntro({ me: hero(mine), foe: hero(opp), first: g.active, loading }).then(() => { st.intro = false; st.dealt = 0; if (!st.gone) render(); }); go(); }
   else { st.intro = true; S.waitLoading(loading).then(() => { st.intro = false; if (!st.gone) render(); go(); }); } // AUTO, or a match that is continued: no opening, but no half-loaded board either
   return true;

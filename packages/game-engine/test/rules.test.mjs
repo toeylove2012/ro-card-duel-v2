@@ -231,3 +231,11 @@ test('the cards with the guard keywords print what they do, and keyword names ma
   setLangRaw('en');   for (const [id, d] of Object.entries(CARDS)) if (d.type === 'minion') for (const [k, en] of [['dodge', 'Dodge'], ['parry', 'Parry'], ['deflect', 'Deflect'], ['elusive', 'Elusive']]) assert.equal(!!d[k], (d.text || '').includes(`<b>${en}</b>`), `${id} ${k}`);
   assert.ok(!Object.values(CARDS).some((d) => /<b>Counter \d/.test(d.text || '')));
 });
+
+test('either side can start: the other one gets a third card and The Coin, which a Mulligan never puts into the deck', () => {
+  for (const first of [0, 1]) {
+    const g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, hero0: 'swordsman', hero1: 'magician', seed: 5, first }), [a, b] = [g.players[first], g.players[1 - first]], coin = (p) => p.hand.filter((c) => c.id === 'ember_coin').length;
+    assert.equal(g.active, first); assert.equal(g.turn, 1); assert.deepEqual([a.mana, b.mana], [1, 0]); assert.deepEqual([coin(a), coin(b)], [0, 1]);
+    assert.equal(a.deck.length, 27, 'two cards and the draw of its turn'); assert.equal(b.deck.length, 27); E.mulligan(g, 1 - first, b.hand.map((_, i) => i)); assert.equal(coin(b), 1); assert.ok(!b.deck.some((c) => c.id === 'ember_coin')); assert.equal(b.deck.length, 27);
+  }
+});
