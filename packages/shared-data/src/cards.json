@@ -1808,7 +1808,7 @@
     "artKey": "art_bathory",
     "cost": 2,
     "atk": 1,
-    "hp": 3,
+    "hp": 4,
     "battlecry": {
       "kind": "draw",
       "n": 1
@@ -1828,7 +1828,7 @@
     "type": "minion",
     "cost": 2,
     "atk": 1,
-    "hp": 4,
+    "hp": 5,
     "artKey": "art_ice_wall",
     "taunt": true,
     "freezeAttacker": true,
@@ -1920,7 +1920,7 @@
     "artKey": "art_safety_wall",
     "cost": 4,
     "atk": 2,
-    "hp": 4,
+    "hp": 5,
     "taunt": true,
     "shield": true,
     "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
@@ -1959,7 +1959,7 @@
     "artKey": "art_wind_ghost",
     "cost": 4,
     "atk": 3,
-    "hp": 4,
+    "hp": 5,
     "spellDmg": 1,
     "battlecry": {
       "kind": "aoe",
