@@ -1,5 +1,5 @@
 // The Solo Leveling crossover class: Shadow Monarch (Sung Jinwoo).
-//   Shadow Souls (0-10): one for every enemy minion that dies. Arise! spends one, Igris asks for three.
+//   Echoes (0-10): one for every enemy minion that dies. Arise! spends one, Igris asks for three.
 //   "If an enemy minion died this turn": Arise! and Shadow Extraction raise Knights instead of Infantry, for free.
 // His dead soldiers are the ordinary graveyard (p.graveyard): Monarch's Domain calls the three costliest back.
 import { dealDamage, enterBoard, heal, lowerAtk, summonN, sweepDeaths } from './combat.js';
@@ -14,7 +14,7 @@ export const isShadowMonarch = (g, side) => !!(g.heroes[g.players[side].heroId] 
 export const slState = () => ({ shadowSouls: 0, dailyQuests: 0, enemyDiedTurn: 0 });
 export function gainSouls(g, side, n) {
   const p = g.players[side], was = p.shadowSouls; p.shadowSouls = Math.max(0, Math.min(SOULS_MAX, was + n)); if (p.shadowSouls === was) return 0;
-  note(g, `${p.name}: Shadow Souls ${p.shadowSouls}/${SOULS_MAX}.`); emit(g, 'souls', { side, delta: p.shadowSouls - was, value: p.shadowSouls }); return p.shadowSouls - was;
+  note(g, `${p.name}: Echoes ${p.shadowSouls}/${SOULS_MAX}.`); emit(g, 'souls', { side, delta: p.shadowSouls - was, value: p.shadowSouls }); return p.shadowSouls - was;
 }
 export const enemyDied = (g, side) => g.players[side].enemyDiedTurn === g.turn; // did an enemy minion of `side` die this turn?
 export const slReady = (g, side, id) => (id === 'sl_shadow_infantry' ? enemyDied(g, side) : id === 'sl_igris' ? g.players[side].shadowSouls >= SOULS_IGRIS : false); // the glow in hand
@@ -28,7 +28,7 @@ export function slAfterHit(g, m) { const n = (g.cards[m.id] || {}).armorOnHit; i
 export function slAfterCombat(g, a, b) {
   for (const [m, prey] of [[a, b], [b, a]]) { const n = (g.cards[m.id] || {}).feast; if (!n || m.silenced || m.hp <= 0 || prey.hp > 0) continue; byItself(g, m, () => { m.atk += n; m.hp += n; m.maxHp += n; }); note(g, `${m.name} feeds: +${n}/+${n}.`); emit(g, 'feast', { uid: m.uid, side: m.side, n }); heal(g, R(m.side), 3, m.side); }
 }
-export const weaponSwings = (w) => (w ? (w.windfury ? 2 : 1) : 0); // a Windfury weapon strikes twice
+export const weaponSwings = (w) => (w ? (w.windfury ? 2 : 1) : 0); // a Flurry weapon strikes twice
 export function weaponBonus(g, w, target) { // Knight Killer: more against a shield wall
   const n = (g.cards[w.id] || {}).guardBreaker; if (!n) return 0;
   if (target.kind === 'hero') return g.players[target.side].armor > 0 ? n : 0; const f = findMinion(g, target.uid); return f && f.m.taunt ? n : 0;

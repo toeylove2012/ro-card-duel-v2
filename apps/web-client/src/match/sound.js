@@ -142,7 +142,7 @@ const COMBAT = {
   mend: () => voice((a, t) => chime(a, t, [659, 880, 1319], 0.035, 0.07, 0.8)), buff: () => voice((a, t) => chime(a, t, [523, 784, 1047], 0.03, 0.05, 0.5))
 };
 function VOICE_AOE(style, p) { voice((a, t) => { noise(a, t, 0.8, { f: 500, to: 1700, vol: 0.12, attack: 0.35 }); (VOICE.impact[style] || VOICE.impact.other)(a, t + 0.42, 0.7 + 0.5 * p); thump(a, t + 0.42, 0.2 + 0.1 * p, 80, 0.55); }); }
-// the Titan film: long quiet, short steel. Each has its own beat in stage/film.js
+// the Colossus film: long quiet, short steel. Each has its own beat in stage/film.js
 const direct = (fn) => (...x) => { const ac = acx(); if (ac) try { fn(ac, ac.currentTime + 0.005, ...x); } catch {} };
 const steel = (a, t, f, vol, dur) => [1, 1.47, 2.09, 2.56, 3.38].forEach((k, i) => partial(a, t, f * k, dur / (1 + i * 0.45), vol / (1 + i * 0.7), 'sine', -f * k * 0.02));
 const FILM = {
@@ -171,7 +171,7 @@ const TOY = {
   squeak: (a, t, n = 0) => { partial(a, t, 900 + (n % 3) * 140, 0.09, 0.06, 'sine', 520); partial(a, t + 0.1, 1300 + (n % 3) * 160, 0.1, 0.05, 'sine', -260); }, puff: (a, t) => noise(a, t, 0.32, { f: 1500, to: 300, vol: 0.08, attack: 0.02 }), splutter: (a, t) => { for (let i = 0; i < 4; i++) noise(a, t + i * 0.1, 0.07, { f: 900 + i * 260, to: 420, vol: 0.09, type: 'bandpass' }); },
   clatter: (a, t) => { for (let i = 0; i < 5; i++) thump(a, t + i * 0.07 + Math.random() * 0.02, 0.09, 260 + Math.random() * 180, 0.07); }, pages: (a, t) => { for (let i = 0; i < 4; i++) noise(a, t + i * 0.08, 0.1, { f: 3400, to: 1600, vol: 0.05, type: 'bandpass', attack: 0.03 }); }, boing: (a, t) => { partial(a, t, 220, 0.3, 0.12, 'sine', 160); partial(a, t + 0.14, 300, 0.22, 0.07, 'sine', -120); }, wisp: (a, t) => chime(a, t, [1760, 2093, 2349], 0.07, 0.035, 0.7),
   water: (a, t) => { noise(a, t, 0.5, { f: 1500, to: 520, vol: 0.13, attack: 0.02 }); for (let i = 0; i < 7; i++) partial(a, t + 0.08 + i * 0.06, 620 + Math.random() * 900, 0.08, 0.035, 'sine', 420); },
-  gate: (a, t) => { thump(a, t, 0.2, 150, 0.12); thump(a, t + 0.17, 0.2, 140, 0.14); chime(a, t + 0.34, [784, 1175], 0.02, 0.08, 0.6); }, book: (a, t) => { noise(a, t, 0.2, { f: 3200, to: 1300, vol: 0.07, type: 'bandpass', attack: 0.04 }); chime(a, t + 0.1, [880, 1319, 1760], 0.02, 0.07, 0.8); },
+  bell: (a, t, n = 0) => { const f = [392, 440, 494][n % 3]; [[1, 0.07, 2.2], [2.02, 0.035, 1.5], [2.98, 0.022, 1], [4.2, 0.012, 0.6]].forEach(([k, v, d]) => chime(a, t, [f * k], v, 0.01, d)); }, gate: (a, t) => { thump(a, t, 0.2, 150, 0.12); thump(a, t + 0.17, 0.2, 140, 0.14); chime(a, t + 0.34, [784, 1175], 0.02, 0.08, 0.6); }, book: (a, t) => { noise(a, t, 0.2, { f: 3200, to: 1300, vol: 0.07, type: 'bandpass', attack: 0.04 }); chime(a, t + 0.1, [880, 1319, 1760], 0.02, 0.07, 0.8); },
   apple: (a, t) => { for (let i = 0; i < 4; i++) thump(a, t + i * 0.08, 0.14 - i * 0.025, 230 + i * 30, 0.09); }, rose: (a, t) => { noise(a, t, 0.45, { f: 2600, to: 5200, vol: 0.035, type: 'bandpass', attack: 0.12 }); chime(a, t + 0.05, [1319, 1760], 0.016, 0.09, 0.8); },
   candle: (a, t) => { noise(a, t, 0.4, { f: 600, to: 2100, vol: 0.1, attack: 0.05 }); }, brazier: (a, t) => { noise(a, t, 0.7, { f: 420, to: 2400, vol: 0.18, attack: 0.05 }); thump(a, t, 0.13, 88, 0.4); }, rubble: (a, t) => { partial(a, t, 180, 0.7, 0.05, 'sawtooth', -90); noise(a, t, 0.6, { f: 700, to: 200, vol: 0.09, attack: 0.15 }); }
 };

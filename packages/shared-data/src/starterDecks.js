@@ -27,7 +27,7 @@ export function cardLegalFor(classId, id, cards) {
   const c = cards[id]; if (!c || c.token || c.type === 'quest' || id.startsWith('tok_') || id.startsWith('sig_')) return false;
   const k = c.cardClass || 'neutral'; return k === classId || k === 'neutral';
 }
-// problems with a recipe (empty array = valid): size, existence, class legality, copy caps, MVP drops
+// problems with a recipe (empty array = valid): size, existence, class legality, copy caps, Overlord drops
 export function validateStarterRecipe(classId, recipe, cards) {
   const errs = [];
   if (recipeCount(recipe) !== STARTER_DECK_SIZE) errs.push(`${classId}: ${recipeCount(recipe)} cards (needs ${STARTER_DECK_SIZE})`);
@@ -35,7 +35,7 @@ export function validateStarterRecipe(classId, recipe, cards) {
     const c = cards[id];
     if (!c) { errs.push(`${classId}: unknown card ${id}`); continue; }
     if (!cardLegalFor(classId, id, cards)) errs.push(`${classId}: ${id} is not legal for this class`);
-    if (c.mvpDrop) errs.push(`${classId}: ${id} is an MVP drop`);
+    if (c.mvpDrop) errs.push(`${classId}: ${id} is an Overlord drop`);
     if (!(n >= 1) || n > copyLimit(c)) errs.push(`${classId}: ${id} x${n} (max ${copyLimit(c)})`);
   }
   return errs;

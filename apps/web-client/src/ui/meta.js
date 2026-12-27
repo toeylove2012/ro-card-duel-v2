@@ -114,7 +114,7 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const L = (en, th) => (isTH() ? th : en);
 // daily quests are stored by id; their names are localised at render time (older saves stored Thai names)
-const DQ_NAMES = { dq_win2: ['Win 2 matches', 'ชนะ 2 แมตช์'], dq_et1: ['Defeat 1 Endless Tower boss', 'ปราบบอส Endless Tower 1 ตัว'], dq_win5: ['Win 5 matches', 'ชนะ 5 แมตช์'] };
+const DQ_NAMES = { dq_win2: ['Win 2 matches', 'ชนะ 2 แมตช์'], dq_et1: ['Defeat 1 boss of the Long Stair', 'ปราบบอส The Long Stair 1 ตัว'], dq_win5: ['Win 5 matches', 'ชนะ 5 แมตช์'] };
 export const questName = (q) => (DQ_NAMES[q.id] ? L(...DQ_NAMES[q.id]) : q.name);
 // the open Meta screen re-renders itself when the language changes
 let metaRerender = null;
@@ -126,11 +126,11 @@ export const BOSS_TO_MVP_CARD = Object.fromEntries(Object.entries(cards).filter(
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const defaultDailyQuests = () => [
   { id: 'dq_win2', name: 'Win 2 matches', kind: 'win', prog: 0, goal: 2, reward: 50, done: false },
-  { id: 'dq_et1', name: 'Defeat 1 Endless Tower boss', kind: 'et_win', prog: 0, goal: 1, reward: 100, done: false },
+  { id: 'dq_et1', name: 'Defeat 1 boss of the Long Stair', kind: 'et_win', prog: 0, goal: 1, reward: 100, done: false },
   { id: 'dq_win5', name: 'Win 5 matches', kind: 'win', prog: 0, goal: 5, reward: 80, done: false }
 ];
 
-// Card ids that no longer exist (e.g. the 8 craftable MVP-name cards removed in v2) are dropped from old saves:
+// Card ids that no longer exist (e.g. the 8 craftable Overlord-name cards removed in v2) are dropped from old saves:
 // collection copies are refunded at full crafting cost, decks simply lose them (the deck shows as incomplete).
 const REMOVED_CARD_RARITY = { tk_univ_st: 'epic', nv_steel_b: 'rare', neu_maya: 'epic', tk_star_f: 'rare', neu_osiris: 'legend', th_rolling: 'epic', sw_autocount: 'rare', mg_meteor: 'epic' };
 export function pruneRemovedCards(s) {
@@ -239,7 +239,7 @@ export function recordMatchEconomy(won, oppKey, isBoss, ctx = {}) {
   return r;
 }
 export function formatReward(r) {
-  if (r && r.practice && !r.gold) return L('Practice fight: no rewards (Gold and MVP card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด MVP ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
+  if (r && r.practice && !r.gold) return L('Practice fight: no rewards (Gold and Overlord card drops come from the Weekly Run).', 'โหมดซ้อม: ไม่มีรางวัล (Gold และการ์ด Overlord ได้จากการลงหอคอยประจำสัปดาห์เท่านั้น)');
   if (!r || !r.won) return '';
   const lines = [];
   if (r.gold > 0) {
@@ -249,9 +249,9 @@ export function formatReward(r) {
   } else if (!r.threeWinCapped) lines.push(L(`3-win bonus: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`, `ชนะครบ 3 ครั้ง: ${r.winsTowardBonus}/3 (+${THREE_WIN_GOLD} G)`));
   if (r.threeWinCapped) lines.push(L(`3-win bonus: today's cap of ${DAILY_WIN_GOLD_CAP} G is reached (resets tomorrow)`, `โบนัสชนะ 3 ครั้ง: วันนี้ครบเพดาน ${DAILY_WIN_GOLD_CAP} G แล้ว (รีเซ็ตพรุ่งนี้)`));
   const gold = r.mvpGolden ? L('Golden ', 'สีทอง ') : '';
-  if (r.mvpCard && cards[r.mvpCard] && r.mvpUpgraded) lines.push(L(`🌟 MVP CARD DROP (0.01%)! Golden ${cards[r.mvpCard].name} replaces your normal copy: +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} สีทอง แทนใบธรรมดาที่มีอยู่: ได้ +${r.mvpDust} Arcane Dust`));
-  else if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} ${gold}— มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
-  else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 MVP CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด MVP (0.01%)! ${cards[r.mvpCard].name} ${gold}เข้าคอลเลกชันแล้ว 🌟`));
+  if (r.mvpCard && cards[r.mvpCard] && r.mvpUpgraded) lines.push(L(`🌟 Overlord CARD DROP (0.01%)! Golden ${cards[r.mvpCard].name} replaces your normal copy: +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด Overlord (0.01%)! ${cards[r.mvpCard].name} สีทอง แทนใบธรรมดาที่มีอยู่: ได้ +${r.mvpDust} Arcane Dust`));
+  else if (r.mvpCard && cards[r.mvpCard] && r.mvpDust > 0) lines.push(L(`🌟 Overlord CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} — already owned (max 1): +${r.mvpDust} Arcane Dust`, `🌟 ดรอปการ์ด Overlord (0.01%)! ${cards[r.mvpCard].name} ${gold}— มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${r.mvpDust} Arcane Dust`));
+  else if (r.mvpCard && cards[r.mvpCard]) lines.push(L(`🌟 Overlord CARD DROP (0.01%)! ${gold}${cards[r.mvpCard].name} added to your collection 🌟`, `🌟 ดรอปการ์ด Overlord (0.01%)! ${cards[r.mvpCard].name} ${gold}เข้าคอลเลกชันแล้ว 🌟`));
   return lines.join('\n');
 }
 
@@ -328,8 +328,8 @@ export function markSeen(ids) { const s = loadEcon(); if (!s.newCards) return; l
 
 const CMK = makeCardMarkup({ elementOf, manifest, asset });
 export function goldenCard(id) { ensureMetaCardCss(); return CMK.cardHTML(cards[id], {}, 'golden'); }
-// the MVP drop scene for one card (match/mvpDrop.js); resolves when the player collects it
-export function mvpDropScene(host, id, o) { ensureMetaCardCss(); const c = cards[id]; return playMvpDrop(host, { ...o, name: c.name, boss: String(o.boss || '').replace(/^MVP\s+/i, ''), card: CMK.cardHTML(c), goldCard: CMK.cardHTML(c, {}, 'golden') }); }
+// the Overlord drop scene for one card (match/mvpDrop.js); resolves when the player collects it
+export function mvpDropScene(host, id, o) { ensureMetaCardCss(); const c = cards[id]; return playMvpDrop(host, { ...o, name: c.name, boss: String(o.boss || '').replace(/^Overlord\s+/i, ''), card: CMK.cardHTML(c), goldCard: CMK.cardHTML(c, {}, 'golden') }); }
 
 export function mountMeta(box, screen, back) {
   ensureMetaTheme();
@@ -568,14 +568,14 @@ export function mountMeta(box, screen, back) {
         <div class="jr-three"><b>${L('3-win bonus', 'ชนะครบ 3 ครั้ง')}</b><span class="jr-pips">${[0, 1, 2].map((i) => `<i class="${i < s.winsTowardBonus ? 'on' : ''}"></i>`).join('')}</span><span class="jr-gain">${ic('gold')}+${THREE_WIN_GOLD} G</span></div>
         <div class="jr-three"><b>${L('Win Gold today', 'Gold จากการชนะวันนี้')}</b>${bar(s.dailyWinGold, DAILY_WIN_GOLD_CAP)}<span class="jr-gain">${s.dailyWinGold}/${DAILY_WIN_GOLD_CAP} G</span></div>
         <div class="jr-save"><button id="exp" class="mt-btn" type="button">${ic('copy')}<span>${L('Back up save', 'สำรองข้อมูล')}</span></button><button id="imp" class="mt-btn" type="button">${ic('install')}<span>${L('Restore save', 'กู้คืนข้อมูล')}</span></button></div></section>
-      <section class="jr-panel"><h3>${L('MVP cards', 'การ์ด MVP')} <u>${got}/${all.length}</u></h3><p>${L('0.01% drop from each boss of the Weekly Run', 'ดรอป 0.01% จากบอสแต่ละตัวในการลงหอคอยประจำสัปดาห์')}</p>
+      <section class="jr-panel"><h3>${L('Overlord cards', 'การ์ด Overlord')} <u>${got}/${all.length}</u></h3><p>${L('0.01% drop from each boss of the Weekly Run', 'ดรอป 0.01% จากบอสแต่ละตัวในการลงหอคอยประจำสัปดาห์')}</p>
         <div class="jr-mvp">${all.map(([, cid]) => `<span class="${has(cid) ? 'got' : ''}" title="${esc(cards[cid].name)}"><img src="${asset(manifest.CARD_ARTS[cards[cid].artKey])}" alt="" loading="lazy">${has(cid) ? '' : ic('lock')}<small>${esc(cards[cid].name)}</small></span>`).join('')}</div></section></main>`);
     box.querySelector('#exp').onclick = () => exportModal(L('Back up save', 'สำรองข้อมูล'), exportSaveCode(loadEcon()), L('Keep this code somewhere safe. It holds your cards, decks, Gold and progress.', 'เก็บโค้ดนี้ไว้ในที่ปลอดภัย มีการ์ด เด็ค Gold และความคืบหน้าทั้งหมด'));
     box.querySelector('#imp').onclick = () => importModal(L('Restore save', 'กู้คืนข้อมูล'), L('This replaces everything on this device.', 'ข้อมูลในเครื่องนี้จะถูกแทนที่ทั้งหมด'), (code) => { try { importSaveCode(code); } catch (e) { return /room/.test(e.message) ? L('This device is out of storage space.', 'พื้นที่ในเครื่องเต็ม') : L('This is not a valid save code.', 'Save Code ไม่ถูกต้อง'); } journal(); return ''; });
   }
 }
 
-// ---------- Endless Tower weekly run ----------
+// ---------- The Long Stair weekly run ----------
 // One run every TOWER_RUN_COOLDOWN_DAYS (counted from the run's start): climb floor after floor from the first
 // uncleared boss until you lose. Leaving a run match or closing the app mid-match counts as a loss.
 export const TOWER_RUN_MS = GAME_RULES.TOWER_RUN_COOLDOWN_DAYS * 86400000;

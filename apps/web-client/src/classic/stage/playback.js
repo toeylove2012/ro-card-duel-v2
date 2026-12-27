@@ -42,7 +42,7 @@ export function mountPlayback(X) {
     $('#corpseLayer').appendChild(c); corpses.set(e.uid, c); return c;
   }
   async function playEvents2(g, evs, snap, draw) {
-    // whatever a render does to the rows, minions glide to their slots; Armor and Divine Shields that were not there before are heard
+    // whatever a render does to the rows, minions glide to their slots; Armor and Ward that were not there before are heard
     let guarded = !snap.armor, sigId = null; const sigKey = () => sigId, act = (d, attack, aim) => { V.strikeKind = null; sigId = d && !attack ? d.id || null : null; if (sfx.theme) sfx.theme(d, attack, aim); if (d && /^(tok_)?sl_/.test(d.id || '')) X.needShadow(); }; // sigId: whose painted skill picture belongs to what happens now
     const refresh = () => {
       reflow(draw); if (guarded) return; guarded = true;
@@ -308,10 +308,10 @@ export function mountPlayback(X) {
       } else if (e.type === 'sixeyes' || e.type === 'finger') {
         const m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side); if (e.delta > 0) { sfx.cue && sfx.cue(e.type === 'finger' ? 'dark_surge' : 'portal', { vol: 0.8, gap: 0.7 }); mote(p, e.type === 'finger' ? 'red' : 'ice'); await pace(180); }
       } else if (e.type === 'mark') {
-        const [en, th, col] = { castBlue: ['Blue', 'Blue', 'ice'], castRed: ['Red', 'Red', 'red'], castDismantle: ['Dismantle', 'Dismantle', 'red'], castCleave: ['Cleave', 'Cleave', 'red'] }[e.key], m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side);
+        const [en, th, col] = { castBlue: ['Cobalt', 'Cobalt', 'ice'], castRed: ['Ruby', 'Ruby', 'red'], castDismantle: ['Dice', 'Dice', 'red'], castCleave: ['Slice', 'Slice', 'red'] }[e.key], m = $('#res-' + e.side), p = m && m.offsetParent ? centerOf(m) : heroPt(e.side);
         mote(p, col); floatText({ kind: 'mark', side: e.side }, U(`${en} marked`, `บันทึก ${th}`), 'info', p); await pace(220);
       } else if (e.type === 'infinity') {
-        const p = heroPt(e.side), r = { kind: 'hero', side: e.side }; refresh(); if (e.on) { sfx.shieldUp && sfx.shieldUp(); sfx.cue && sfx.cue('cut_spark', { vol: 0.6, gap: 0.15 }); X.glass.orb(p, 'on', { side: e.side }); await pace(430); } else { X.glass.orb(p, 'off', { side: e.side, torn: !!e.torn }); sfx.shatter && sfx.shatter(); VFX.hitstop && VFX.hitstop(60, 0.08); VFX.camera && VFX.camera(p, 1.2); if (e.torn) flashRef(r); floatText(r, e.torn ? U('Infinity torn!', 'มุเก็นแตก!') : U('INFINITY', 'มุเก็น!'), 'info', p); await pace(420); }
+        const p = heroPt(e.side), r = { kind: 'hero', side: e.side }; refresh(); if (e.on) { sfx.shieldUp && sfx.shieldUp(); sfx.cue && sfx.cue('cut_spark', { vol: 0.6, gap: 0.15 }); X.glass.orb(p, 'on', { side: e.side }); await pace(430); } else { X.glass.orb(p, 'off', { side: e.side, torn: !!e.torn }); sfx.shatter && sfx.shatter(); VFX.hitstop && VFX.hitstop(60, 0.08); VFX.camera && VFX.camera(p, 1.2); if (e.torn) flashRef(r); floatText(r, e.torn ? U('Glass broken!', 'กระจกแตก!') : U('INFINITY', 'กระจกรับไว้!'), 'info', p); await pace(420); }
       } else if (e.type === 'guard') {
         const p = heroPt(e.side); sfx.cue && sfx.cue('cut_parry'); X.glass.orb(p, 'hit', { side: e.side }); floatText({ kind: 'hero', side: e.side }, U('Prevents 3', 'กัน 3'), 'info', p); await pace(260);
       } else if (e.type === 'adapt') {
@@ -322,20 +322,20 @@ export function mountPlayback(X) {
         const p = heroPt(e.side), id = e.on && X.DOMAIN_CARDS[e.id];
         if (e.on) { // opened by a card: its film has shown it already. By the Hero Power: the world opens from the hero now
           X.needTechniques(); if (!castCard) { impactFrame(p, 110); await X.openDomain(id, p); triggerShake(12); } X.domainPlaque(e.side, { id: e.id, barrier: e.barrier, max: e.barrier, left: e.left }); refresh();
-          if (!castCard) await banner(U('DOMAIN EXPANSION', 'กางอาณาเขต'), e.side ? 'foe' : '');
-        } else if (e.broken) { X.dropDomain(); const c = { x: 800, y: 450 }; impactFrame(c, 130); VFX.shieldBreak(p); VFX.shieldBreak(c); sfx.cue && sfx.cue('film_glass_world', { jitter: 0, vol: 0.8 }, ['shatter']); triggerShake(14); refresh(); await banner(U('DOMAIN BROKEN!', 'อาณาเขตแตก!'), e.side ? '' : 'foe'); }
+          if (!castCard) await banner(U('DOMAIN EXPANSION', 'เปิดมหกรรม'), e.side ? 'foe' : '');
+        } else if (e.broken) { X.dropDomain(); const c = { x: 800, y: 450 }; impactFrame(c, 130); VFX.shieldBreak(p); VFX.shieldBreak(c); sfx.cue && sfx.cue('film_glass_world', { jitter: 0, vol: 0.8 }, ['shatter']); triggerShake(14); refresh(); await banner(U('DOMAIN BROKEN!', 'มหกรรมพัง!'), e.side ? '' : 'foe'); }
         else { X.dropDomain(); sfx.cue && sfx.cue('whoosh', { vol: 0.5 }); refresh(); await pace(260); }
       } else if (e.type === 'barrier') {
         const d = g.players[e.side].domain, k = X.lastPlaque && X.lastPlaque(); sfx.cue && sfx.cue('glass', { vol: 0.4, gap: 0.08 }); if (k) X.domainPlaque(e.side, { id: k.id, max: k.max, left: k.left, barrier: e.value }); else if (d) X.domainPlaque(e.side, { ...d, barrier: e.value }); if (e.value > 0) await pace(120);
       } else if (e.type === 'clash') { // two worlds, one board
-        const c = { x: 800, y: 450 }; X.needTechniques(); impactFrame(c, 140, true); VFX.speedLines && VFX.speedLines(c); VFX.camera && VFX.camera(c, 2); triggerShake(18); sfx.cue && sfx.cue('film_cut_wave', { jitter: 0 }, ['ultBoom']); await banner(`${U('DOMAIN CLASH', 'อาณาเขตปะทะ')} ${e.a} : ${e.b}`, 'job');
+        const c = { x: 800, y: 450 }; X.needTechniques(); impactFrame(c, 140, true); VFX.speedLines && VFX.speedLines(c); VFX.camera && VFX.camera(c, 2); triggerShake(18); sfx.cue && sfx.cue('film_cut_wave', { jitter: 0 }, ['ultBoom']); await banner(`${U('SPECTACLES CLASH', 'มหกรรมปะทะ')} ${e.a} : ${e.b}`, 'job');
       } else if (e.type === 'vow') {
         const p = heroPt(e.side); sfx.cue && sfx.cue('seal'); mote(p, 'red'); floatText({ kind: 'mark', side: e.side }, U('Next spell -3 Mana', 'เวทถัดไป -3 มานา'), 'info', p); refresh(); await pace(300);
       } else if (e.type === 'shrine') { // the domain cuts again at the end of its owner's turn
         const d = cards.sk_malevolent_shrine; X.needTechniques(); castSide = e.side; castCard = null; acted = true; lsOn = false; lsFrom = null; act(d); X.pulseDomain();
-        cur = pushHistory({ owner: e.side, kind: 'spell', img: cardArtImg(d), card: d, title: d.name, detail: U(`Cuts again (${e.left} left)`, `ฟันซ้ำ (เหลือ ${e.left} ครั้ง)`) }); banner && banner(U('Malevolent Shrine', 'อารามคำสาป'), ''); await pace(300); classifyHits(i, 'physical', () => heroPt(e.side), STOP_ACT, d);
+        cur = pushHistory({ owner: e.side, kind: 'spell', img: cardArtImg(d), card: d, title: d.name, detail: U(`Cuts again (${e.left} left)`, `ฟันซ้ำ (เหลือ ${e.left} ครั้ง)`) }); banner && banner(U('Grand Banquet', 'มหางานเลี้ยง'), ''); await pace(300); classifyHits(i, 'physical', () => heroPt(e.side), STOP_ACT, d);
       } else if (e.type === 'weaponfx') { act(cards[e.id]); const at = heroPt(e.side); classifyHits(i, styleOf(cards[e.id], 'lightning'), () => at, STOP_ACT, cards[e.id]);
-      } else if (e.type === 'cast') { // a random spell (Copycat Scroll, Super Novice EX...): show which one it became, then it strikes the way that spell strikes
+      } else if (e.type === 'cast') { // a random spell (Copycat Scroll, Prodigy EX...): show which one it became, then it strikes the way that spell strikes
         const d = cards[e.id] && { ...cards[e.id], id: e.id }, el = e.from && e.from.kind === 'minion' ? $(`.minion[data-uid="${e.from.uid}"]`) : null, at = el ? centerOf(el) : heroPt(e.side), style = styleOf(d); if (!d) continue;
         act(d); castSide = e.side; castCard = d; castStyle = null; hitSrc = null; acted = true; if (d.vfx) X.needTechniques(); showReveal(d);
         cur = pushHistory({ owner: e.side, kind: 'spell', img: cardArtImg(d), card: d, tgt: e.target ? tgtOf(g, e.target, snap) : null, title: d.name, detail: U('Random spell', 'เวทสุ่ม') });

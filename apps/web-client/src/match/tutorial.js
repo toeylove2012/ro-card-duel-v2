@@ -5,11 +5,11 @@ import { L } from './shared.js';
 import { SFX } from './sound.js';
 
 export const TUTORIAL = { mine: 'swordsman', foe: 'archer' };
-const HERO = 'neu_phreeoni', PREY = 'ar_f_scout', LATER = 'ar_vulture'; // fire beats wind; Phreeoni has Rush, so it can hit at once
+const HERO = 'neu_phreeoni', PREY = 'ar_f_scout', LATER = 'ar_vulture'; // fire beats wind; Dune Gulper has Rush, so it can hit at once
 const mineOf = (g) => g.players[0].board.find((m) => m.id === HERO), preyOf = (g) => g.players[1].board.find((m) => m.id === PREY);
 
 const STEPS = [
-  { id: 'play', done: (g) => !!mineOf(g), t: () => L('Play your minion', 'ลงมินเนี่ยน'), s: () => L('Drag Phreeoni onto the board. It costs 4 Mana.', 'ลาก Phreeoni ลงกระดาน ใช้ 4 มานา') },
+  { id: 'play', done: (g) => !!mineOf(g), t: () => L('Play your minion', 'ลงมินเนี่ยน'), s: () => L('Drag Dune Gulper onto the board. It costs 4 Mana.', 'ลาก Dune Gulper ลงกระดาน ใช้ 4 มานา') },
   { id: 'attack', done: (g) => !preyOf(g), t: () => L('Attack the Falcon', 'โจมตี Steel Falcon'), s: () => L('beats', 'ชนะ'), elem: ['fire', 'wind'], more: () => L('so you hit harder', 'เลยตีแรงขึ้น') },
   { id: 'power', done: (g) => g.players[0].powerUsed, t: () => L('Use your Hero Power', 'ใช้พลังฮีโร่'), s: () => L('Aim it at the enemy Hero. 2 Mana, once a turn.', 'เล็งไปที่ฮีโร่ศัตรู ใช้ 2 มานา เทิร์นละครั้ง') },
   { id: 'end', done: (g) => g.active === 1, t: () => L('End your turn', 'จบเทิร์น'), s: () => L('Your Mana is spent. The enemy goes next.', 'มานาหมดแล้ว ถึงตาศัตรู') },

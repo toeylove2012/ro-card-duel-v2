@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.28.0",
   "version": "2.0.0-alpha.1",
-  "description": "Ragnarok Online x Hearthstone Modular WebGL + PWA + Online PvP Monorepo",
+  "description": "Stairbound: a card battler for the browser (WebGL, PWA, online PvP server)",
   "scripts": {
     "dev:client": "pnpm --filter @ro-duel/web-client dev",
     "build:client": "pnpm --filter @ro-duel/web-client build",

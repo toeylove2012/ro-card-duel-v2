@@ -165,7 +165,7 @@ html body .hs-wood .hb-nameinput{background:rgba(3,5,10,.75);border:1px solid va
   html body .hs-wood.hp-screen{grid-template-rows:auto minmax(0,1fr)}html body .hs-wood .hp-right{grid-template-areas:"modes modes modes" "mid mid mid" "play play play"}html body .hs-wood .hp-play{grid-area:play;height:46px;width:100%}
 }
 
-/* ---- Endless Tower ---- */
+/* ---- The Long Stair ---- */
 html body .et-screen{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px;padding:12px;font-family:var(--ui-font)}
 html body .et-screen .et-page{background:linear-gradient(180deg,rgba(32,12,19,.88),rgba(10,8,14,.93));border:1px solid #8a5a3a;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,214,170,.16),0 16px 40px #000c}
 html body .et-screen .et-head{justify-content:space-between;align-items:baseline}html body .et-screen .et-head h2{font:900 clamp(18px,1.9vw,26px)/1.2 var(--ui-title);color:var(--ui-gold-hi);text-shadow:0 2px 3px #000}html body .et-screen .et-sub{color:#e0c2ac;font:700 14px var(--ui-font)}

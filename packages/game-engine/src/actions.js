@@ -26,7 +26,7 @@ function triggerSecrets(g, defSide, kind, ctx = {}) {
   }
 }
 // ---------- actions ----------
-export const isOutcast = (p, idx) => idx === 0 || idx === p.hand.length - 1; // Outcast: the left- or right-most card of the hand
+export const isOutcast = (p, idx) => idx === 0 || idx === p.hand.length - 1; // Edge: the left- or right-most card of the hand
 const dropGuard = (g) => { for (const p of g.players) p.guard = 0; }; // Falling Blossom Emotion covers one action only
 export function playCard(g, side, idx, target, pos) {
   const inst = g.players[side].hand[idx], prev = g.goldCtx;
@@ -121,8 +121,8 @@ export function usePower(g, side, target) {
   resolveDeaths(g); resolveQuests(g);
   return true;
 }
-// ---------- Titans ----------
-// A Titan has three skills. It uses one per turn (0 Mana, also on the turn it lands) and each only once; the last one (`last: true`)
+// ---------- Colossi ----------
+// A Colossus has three skills. It uses one per turn (0 Mana, also on the turn it lands) and each only once; the last one (`last: true`)
 // opens when the other two are spent. Until all three are used it cannot attack. Silence takes the skills and lifts the ban.
 export const TITAN_ALL = 7;
 export const titanSkills = (g, m) => (m && m.titan && g.cards[m.id].titan) || null;
@@ -211,7 +211,7 @@ function heroAttack(g, side, target) {
   if (target.kind === 'hero') dealDamage(g, target, blow, side, { elem: w.elem, lifesteal: w.lifesteal });
   else {
     const tf = findMinion(g, target.uid);
-    if (tf) { const parried = parries(tf.m), atkB = parried ? blow : tf.m.atk, thorns = tf.m.thorns; dealDamage(g, target, blow, side, { strike: true, elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), parried ? {} : { elem: elementOf(g.cards[tf.m.id]) }); if (thorns > 0 && !w.immuneAttack && p.hp > 0) { emit(g, 'thorns', { uid: tf.m.uid, side: tf.side, by: thorns }); dealDamage(g, R(side), thorns, foe(side), {}); } } // Immune while attacking (Dragon Sword Reid)
+    if (tf) { const parried = parries(tf.m), atkB = parried ? blow : tf.m.atk, thorns = tf.m.thorns; dealDamage(g, target, blow, side, { strike: true, elem: w.elem, lifesteal: w.lifesteal }); if (atkB > 0 && !w.immuneAttack) dealDamage(g, R(side), atkB, foe(side), parried ? {} : { elem: elementOf(g.cards[tf.m.id]) }); if (thorns > 0 && !w.immuneAttack && p.hp > 0) { emit(g, 'thorns', { uid: tf.m.uid, side: tf.side, by: thorns }); dealDamage(g, R(side), thorns, foe(side), {}); } } // Immune while attacking (Noonday Blade)
   }
   afterHeroAttack(g, side, w.id); slAfterHeroAttack(g, side, w.id, target);
   }, { line, from: R(side), to: target });

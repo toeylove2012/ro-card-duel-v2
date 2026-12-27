@@ -1,27 +1,27 @@
-// The scenery takes damage too: a heavy blow breaks a prop on the board, and two turns later a crew of Porings comes to mend it.
+// The scenery takes damage too: a heavy blow breaks a prop on the board, and two turns later a crew of Mosslings comes to mend it.
 // Only for show: nothing here is known to the engine, nothing waits for it, and it never covers anything you need.
 import { U } from './common.js';
 
 // where each prop is on the 1600 x 900 stage, the square of its broken picture (box: x, y, side), where its crew stands, and from which side it comes.
 // spotKey: the clickable place it is (boardToys.js SPOTS). wreckSfx / mendSfx: what is heard when it breaks (a cue) and when it is whole again (a toy sound)
 export const PROPS = {
-  prontera: {
-    fountain: { x: 1384, y: 130, r: 105, box: [1204, 0, 380], crew: [[1302, 236], [1452, 232]], from: 1800, phone: true, spotKey: 'water' },
-    gate: { x: 212, y: 208, r: 70, box: [88, 84, 248], crew: [[148, 286], [272, 282]], from: -190, phone: false, spotKey: 'gate', wreckSfx: 'quake', mendSfx: 'gate' },
-    books: { x: 432, y: 796, r: 75, box: [312, 660, 240], crew: [[352, 836], [506, 832]], from: -190, phone: false, spotKey: 'book', wreckSfx: 'thud', mendSfx: 'book' },
-    flowers: { x: 1460, y: 790, r: 72, box: [1340, 660, 240], crew: [[1376, 822], [1534, 818]], from: 1800, phone: false, spotKey: 'flowers', wreckSfx: 'glass', mendSfx: 'rose' }
+  aldermere: {
+    ald_fountain: { x: 126, y: 118, r: 100, box: [-9, 0, 270], crew: [[58, 180], [200, 176]], from: -190, phone: true, spotKey: 'water', wreckSfx: 'glass', mendSfx: 'water' },
+    ald_window: { x: 1466, y: 168, r: 90, box: [1341, 43, 250], crew: [[1398, 230], [1540, 226]], from: 1800, phone: true, spotKey: 'rose', wreckSfx: 'glass', mendSfx: 'rose' },
+    ald_sundial: { x: 87, y: 729, r: 90, box: [-38, 604, 250], crew: [[19, 791], [161, 787]], from: -190, phone: false, spotKey: 'rune_lantern', wreckSfx: 'quake', mendSfx: 'lantern' },
+    ald_brazier: { x: 1528, y: 715, r: 85, box: [1408, 595, 240], crew: [[1460, 777], [1602, 773]], from: 1800, phone: false, spotKey: 'brazier', wreckSfx: 'quake', mendSfx: 'brazier' }
   },
-  lugunica: {
-    apple: { x: 318, y: 124, r: 95, box: [178, 0, 280], crew: [[232, 224], [398, 220]], from: -190, phone: true, spotKey: 'apple', wreckSfx: 'quake', mendSfx: 'apple' },
-    rose: { x: 1132, y: 178, r: 80, box: [1002, 48, 260], crew: [[1056, 262], [1206, 258]], from: 1800, phone: true, spotKey: 'rose', wreckSfx: 'thud', mendSfx: 'rose' },
-    candle: { x: 142, y: 822, r: 75, box: [22, 660, 240], crew: [[72, 846], [216, 842]], from: -190, phone: false, spotKey: 'candle', wreckSfx: 'glass', mendSfx: 'candle' },
-    sack: { x: 1378, y: 742, r: 70, box: [1258, 622, 240], crew: [[1302, 796], [1448, 792]], from: 1800, phone: false, spotKey: 'sack', wreckSfx: 'thud', mendSfx: 'coin' }
+  candlewick_court: {
+    can_books: { x: 40, y: 350, r: 75, box: [-70, 240, 220], crew: [[-28, 412], [114, 408]], from: -190, phone: true, spotKey: 'book', wreckSfx: 'thud', mendSfx: 'book' },
+    can_clock: { x: 1545, y: 165, r: 95, box: [1420, 40, 250], crew: [[1477, 227], [1619, 223]], from: 1800, phone: true, spotKey: 'gate', wreckSfx: 'quake', mendSfx: 'gate' },
+    can_window: { x: 60, y: 745, r: 85, box: [-60, 625, 240], crew: [[-8, 807], [134, 803]], from: -190, phone: false, spotKey: 'gems', wreckSfx: 'glass', mendSfx: 'gems' },
+    can_stair: { x: 1525, y: 740, r: 85, box: [1405, 620, 240], crew: [[1457, 802], [1599, 798]], from: 1800, phone: false, spotKey: 'rubble', wreckSfx: 'quake', mendSfx: 'rubble' }
   },
-  endless_tower: {
-    brazier: { x: 384, y: 118, r: 78, box: [269, 0, 230], crew: [[312, 212], [452, 208]], from: -190, phone: true, spotKey: 'brazier', wreckSfx: 'quake', mendSfx: 'brazier' },
-    gems: { x: 1262, y: 122, r: 95, box: [1122, 0, 280], crew: [[1182, 224], [1338, 220]], from: 1800, phone: true, spotKey: 'gems', wreckSfx: 'glass', mendSfx: 'gems' },
-    doorway: { x: 264, y: 104, r: 82, box: [139, 0, 250], crew: [[192, 198], [332, 194]], from: -190, phone: false, spotKey: 'rubble', wreckSfx: 'quake', mendSfx: 'rubble' },
-    rune_lantern: { x: 1405, y: 742, r: 78, box: [1285, 622, 240], crew: [[1322, 804], [1484, 800]], from: 1800, phone: false, spotKey: 'rune_lantern', wreckSfx: 'glass', mendSfx: 'lantern' }
+  the_long_stair: {
+    lng_bell: { x: 251, y: 122, r: 95, box: [126, 0, 250], crew: [[183, 184], [325, 180]], from: -190, phone: true, spotKey: 'bell', wreckSfx: 'quake', mendSfx: 'bell' },
+    lng_stones: { x: 1330, y: 140, r: 95, box: [1200, 10, 260], crew: [[1262, 202], [1404, 198]], from: 1800, phone: true, spotKey: 'gems', wreckSfx: 'glass', mendSfx: 'gems' },
+    lng_brazier: { x: 209, y: 767, r: 80, box: [94, 652, 230], crew: [[141, 829], [283, 825]], from: -190, phone: false, spotKey: 'brazier', wreckSfx: 'quake', mendSfx: 'brazier' },
+    lng_winch: { x: 1382, y: 737, r: 85, box: [1262, 617, 240], crew: [[1314, 799], [1456, 795]], from: 1800, phone: false, spotKey: 'gate', wreckSfx: 'quake', mendSfx: 'gate' }
   }
 };
 export const propAt = (board, spot) => Object.keys(PROPS[board] || {}).find((k) => PROPS[board][k].spotKey === spot) || null; // the prop that stands at a clickable place
@@ -64,7 +64,7 @@ export function mountWreck(X) {
   }
   function hire(k) {
     crew = spec[k].crew.map((to, i) => {
-      const el = document.createElement('button'), flip = to[0] > spec[k].x; el.type = 'button'; el.tabIndex = -1; el.className = `crew${flip ? '' : ' flip'}`; el.setAttribute('aria-label', U('Poring at work', 'โพริ่งช่าง')); el.innerHTML = `<img class="c-body" src="${pics.poring}" alt="" draggable="false"><img class="c-ham" src="${pics.hammer}" alt="" draggable="false"><b>!</b>`; box.appendChild(el);
+      const el = document.createElement('button'), flip = to[0] > spec[k].x; el.type = 'button'; el.tabIndex = -1; el.className = `crew${flip ? '' : ' flip'}`; el.setAttribute('aria-label', U('Mossling at work', 'ช่างก้อนมอส')); el.innerHTML = `<img class="c-body" src="${pics.poring}" alt="" draggable="false"><img class="c-ham" src="${pics.hammer}" alt="" draggable="false"><b>!</b>`; box.appendChild(el);
       const c = { el, to, at: [spec[k].from + (i ? 70 : 0) * Math.sign(spec[k].from), to[1] + 20], ham: el.querySelector('.c-ham'), body: el.querySelector('.c-body'), scared: 0 }; el.style.transform = POS(c.at);
       el.addEventListener('click', (e) => { e.stopPropagation(); startle(c); }); return c;
     });
@@ -96,7 +96,7 @@ export function mountWreck(X) {
   return {
     setBoard(key) {
       if (key === board) return; board = key; run++; stare(false); crew = []; box.innerHTML = ''; under.innerHTML = ''; spec = PROPS[key] || {}; st = wreckState(names);
-      if (!Object.keys(spec).length) return; for (const [n, f] of [...Object.keys(spec).map((k) => [k, `wreck_${k}`]), ['poring', 'crew_poring'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
+      if (!Object.keys(spec).length) return; for (const [n, f] of [...Object.keys(spec).map((k) => [k, `wreck_${k}`]), ['poring', 'crew_mossling'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
     },
     // one blow from the match: how hard, over a whole row or not, of which element. The hits of one sweep count once
     blow(amt, sweep, style = 'physical') {

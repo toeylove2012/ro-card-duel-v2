@@ -86,7 +86,7 @@ export function createTechniques({ add, run, after, times, safe, sfx, base, shak
         pts.forEach((p) => { glow(p.x, p.y, 170, 'red', 0.2); chunks(p.x, p.y + 20, 10, 'stone', { size: 11, speed: 460, up: 260 }); base.addDecal(p.x, p.y + 30, 'crack', 92); }); shake(18);
       }), S);
     },
-    // Malevolent Shrine: everything inside the domain is cut without pause
+    // Grand Banquet: everything inside the domain is cut without pause
     shrineCuts(from, pts, { power }) {
       const c = mid(pts), RX = clamp(Math.max(...pts.map((p) => Math.abs(p.x - c.x))) + 190, 320, 640), H = 0.3; base.stageDim(0.5, 1, 0.12, 0.5); light(c.x, c.y, RX * 1.8, 'red', 1.1, 0.55); sfx('cue', 'cut_multi', { gap: 0.3 }, ['throw', 'physical']);
       const cut = (x, y, w) => { if (Math.random() < 0.5) sprite((Math.random() < 0.7 ? SPR.dismantle : SPR.cleave) + (Math.random() < 0.7 ? WIPE : 0), x, y, w, { rot: rnd(0, TAU), life: 0.34, grow: 1.1, layer: 3 }); blade(x, y, w * rnd(1.8, 2.8), 'red', rnd(-1.2, 1.2)); };

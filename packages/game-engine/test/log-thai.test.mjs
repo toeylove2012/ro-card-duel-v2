@@ -19,7 +19,7 @@ test('combat log: no English sentence is left in Thai', () => {
   for (const l of lines) {
     if (/POWER UP!/.test(l)) { const t = trMsg(l, heroes); if (!/เข้าสู่เฟส 2! .*[ก-๙]/.test(t)) bad.set(t, l); continue; } // boss text keeps RO skill names and terms (AoE, ATK)
     let t = trMsg(l, heroes); for (const n of sorted) t = t.split(n).join('');
-    const left = t.replace(/HP|MVP/g, '').match(/[A-Za-z]{3,}/g); if (left) bad.set(left.join(' '), l);
+    const left = t.replace(/HP|Overlord/g, '').match(/[A-Za-z]{3,}/g); if (left) bad.set(left.join(' '), l);
   }
   setLangRaw('en');
   assert.deepEqual([...bad.entries()].slice(0, 12), []);

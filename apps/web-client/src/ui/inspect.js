@@ -27,14 +27,14 @@ const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp
 const CM = makeCardMarkup({ elementOf, manifest, asset });
 const STARTER_OF = {}; // card id -> the classes whose recommended decks include it
 for (const [k, r] of Object.entries(RECOMMENDED)) for (const id of new Set(Object.values(r).flatMap((d) => Object.keys(d)))) (STARTER_OF[id] = STARTER_OF[id] || []).push(k);
-const bossName = (k) => String(HEROES[k]?.name || k).replace(/^MVP\s+/i, '');
+const bossName = (k) => String(HEROES[k]?.name || k).replace(/^Overlord\s+/i, '');
 const pct = () => `${+(RO_MVP_CARD_DROP_RATE * 100).toFixed(4)}%`;
 
 export function obtainText(id) {
   const c = cards[id]; if (!c) return '';
   if (c.mvpDrop && c.mvpBossKey) {
     const h = HEROES[c.mvpBossKey] || {};
-    return L(`Endless Tower — ${h.etFloorLabel || c.mvpFloor || ''} ${bossName(c.mvpBossKey)} (${pct()} Drop)`, `Endless Tower — ${h.etFloorLabel || c.mvpFloor || ''} ${bossName(c.mvpBossKey)} (ดรอป ${pct()})`);
+    return L(`The Long Stair — ${h.etFloorLabel || c.mvpFloor || ''} ${bossName(c.mvpBossKey)} (${pct()} Drop)`, `The Long Stair — ${h.etFloorLabel || c.mvpFloor || ''} ${bossName(c.mvpBossKey)} (ดรอป ${pct()})`);
   }
   const r = getCardRarity(c), cost = ARCANE_DUST.craft[r].normal;
   const parts = [];
@@ -72,17 +72,17 @@ export function openInspect(host, id, { onClose, held = false } = {}) { // held:
     const s = loadEcon(), e = s.collection[id] || { normal: 0, golden: 0 }, n = ownedCount(s, id), starter = !n && !!STARTER_OF[id];
     const owned = n > 0 || starter;
     const canCreate = !c.mvpDrop && n < cap && (s.dust || 0) >= craft;
-    const createWhy = c.mvpDrop ? L('MVP cards cannot be crafted', 'การ์ด MVP คราฟต์ไม่ได้')
+    const createWhy = c.mvpDrop ? L('Overlord cards cannot be crafted', 'การ์ด Overlord คราฟต์ไม่ได้')
       : n >= cap ? L(`Collection limit reached (${cap})`, `ครบเพดานแล้ว (${cap} ใบ)`)
       : (s.dust || 0) < craft ? L('Not enough Arcane Dust', 'Arcane Dust ไม่พอ') : '';
     const disGain = e.normal > 0 ? dis.normal : e.golden > 0 ? dis.golden : dis.normal;
     const keepStarter = n <= (STARTER_COPIES[id] || 0); // Starter Original copies (like Hearthstone Basic) can't be disenchanted
     const lore = RO_LOCATION_LORE[id] ? (isTH() ? RO_LOCATION_LORE[id].loreTh : RO_LOCATION_LORE[id].loreEn) : (isTH() && c.flavorTH) || c.flavor || '';
     const kws = cardKeywords(c); if (c.type === 'location') kws.push('location'); if (c.type === 'weapon') kws.push('weapon');
-    const setName = c.mvpDrop ? L('Endless Tower MVP', 'MVP หอคอยไร้สิ้นสุด') : STARTER_OF[id] ? L('Core · Starter', 'ชุดหลัก · เริ่มต้น') : L('Core', 'ชุดหลัก');
+    const setName = c.mvpDrop ? L('The Long Stair Overlord', 'Overlord หอคอยไร้สิ้นสุด') : STARTER_OF[id] ? L('Core · Starter', 'ชุดหลัก · เริ่มต้น') : L('Core', 'ชุดหลัก');
     const cls = (c.cardClass || 'neutral') === 'neutral' ? L('Neutral', 'ทั่วไป') : HEROES[c.cardClass]?.name || c.cardClass;
     const z = zoom();
-    // unowned look: spectral blue when it can be crafted right now, dim grey when Dust is short or it is an MVP card
+    // unowned look: spectral blue when it can be crafted right now, dim grey when Dust is short or it is an Overlord card
     const goldNow = peek ? peek === 'gold' : !!(e.golden && !e.normal);
     const look = owned || peek ? '' : !c.mvpDrop && (s.dust || 0) >= craft ? ' spectral' : ' dim';
     ov.innerHTML = `<div class="ins-bg"></div>

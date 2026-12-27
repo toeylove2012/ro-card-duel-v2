@@ -15,7 +15,7 @@ export function elementOf(d) {
 }
 export const emit = (g, type, data = {}) => { g.events.push({ type, ...data }); };
 // ---------- RO job cards (Hearthstone-style hero cards) ----------
-// A finished RO Job Quest puts a job card in hand; playing it (mana) performs the job change.
+// A finished Job Quest puts a job card in hand; playing it (mana) performs the job change.
 // It is its own card type ('hero'): not a spell, so it never counts for spell synergies or spell triggers.
 export const jobCardId = (heroKey) => 'job_' + heroKey;
 export function buildJobCards(heroes, quests) {
@@ -39,7 +39,7 @@ function write(g, msg) { g.log.push(msg); g.logSeq = (g.logSeq || 0) + 1; if (g.
 export function note(g, msg) { flushHits(g); write(g, msg); }
 // Every point of damage and healing reaches the log, under the name of what caused it. withSource() names the cause while `fn` runs
 // (null: the line above already gives the number); dealDamage / heal call tally(). An attack writes onto its own line instead:
-// "Marin attacks Poring (-3, takes -1).", everything else gets a line of its own: "↳ Magnum Break: Poring -2, your hero +1".
+// "Marin attacks Mossling (-3, takes -1).", everything else gets a line of its own: "↳ Magnum Break: Mossling -2, your hero +1".
 export function refName(g, r) { if (r.kind === 'hero') return r.side === 0 ? 'your hero' : 'the enemy hero'; const f = findMinion(g, r.uid); return f ? f.m.name : 'a minion'; }
 export function withSource(g, name, fn, attack = null) { // attack: { line: logSeq of its line, from, to }
   flushHits(g); const prev = g.src; credit(g, prev ? prev.name : null); g.src = { name, hits: [], ...attack, ...(attack && { toName: refName(g, attack.to) }) };
@@ -131,16 +131,16 @@ export function findMinion(g, uid) {
 export const liveMinions = (g, side) => g.players[side].board.filter((m) => !m.isLocation && m.hp > 0);
 export const spellBonus = (g, side) => g.players[side].board.reduce((s, m) => s + (m.hp > 0 ? m.spellDmg || 0 : 0), 0);
 export const enemyCands = (g, side) => [...liveMinions(g, foe(side)).map(MR), R(foe(side))];
-// ---------- status helpers that also tell the UI (freeze / Zeny / coins) ----------
+// ---------- status helpers that also tell the UI (freeze / Crowns / coins) ----------
 const refOf = (ent) => (!g0isPlayer(ent) ? { kind: 'minion', uid: ent.uid, side: ent.side } : { kind: 'hero', side: ent.side });
 function g0isPlayer(ent) { return ent.heroId !== undefined; }
 export function setFrozen(g, ent) { if (!ent) return; const was = ent.frozen; ent.frozen = true; ent.frozenTurn = g.turn; if (!was) emit(g, 'freeze', { ref: refOf(ent) }); }
-// Freeze whoever survived the hit (a Divine Shield stops the damage, not the Freeze)
+// Freeze whoever survived the hit (a Ward stops the damage, not the Freeze)
 export function freezeRef(g, ref) {
   if (ref.kind === 'hero') { const p = g.players[ref.side]; if (p.hp > 0) setFrozen(g, p); return; }
   const f = findMinion(g, ref.uid); if (f && f.m.hp > 0 && !f.m.isLocation) setFrozen(g, f.m);
 }
-// Windfury grants ONE more attack this turn (a minion that already swung gets its second, never a third)
+// Flurry grants ONE more attack this turn (a minion that already swung gets its second, never a third)
 export function grantWindfury(m) { if (m.windfury) return; m.windfury = true; m.attacks += 1; }
 export function gainZeny(g, p, n) { const b = p.zeny; p.zeny = Math.min(20, p.zeny + n); if (p.zeny > b) emit(g, 'coin', { side: p.side, kind: 'zeny', n: p.zeny - b }); }
 export function gainCoins(g, p, n) { const b = p.coins; p.coins = Math.min(10, p.coins + n); if (p.coins > b) emit(g, 'coin', { side: p.side, kind: 'coins', n: p.coins - b }); }

@@ -7,7 +7,7 @@ export function cardAllowedIn(classId, id, cards) {
   const c = Object.hasOwn(cards, id) ? cards[id] : null;
   return !!c && !c.token && c.type !== 'quest' && !id.startsWith('tok_') && !id.startsWith('sig_') && [classId, 'neutral'].includes(c.cardClass || 'neutral');
 }
-// ids: the 30 card ids. owns(id): does the player own this MVP card (0.01% drop)? Returns '' or the reason it is refused.
+// ids: the 30 card ids. owns(id): does the player own this Overlord card (0.01% drop)? Returns '' or the reason it is refused.
 export function deckProblem(classId, ids, cards, owns = () => false) {
   if (!Array.isArray(ids) || ids.length !== DECK_SIZE) return 'count';
   const n = {};

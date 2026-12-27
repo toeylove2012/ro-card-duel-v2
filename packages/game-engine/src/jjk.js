@@ -1,8 +1,8 @@
 // The two Jujutsu Kaisen crossover classes: Limitless (Satoru Gojo) and King of Curses (Ryomen Sukuna).
-//   Gojo:   Six Eyes (0-3), Infinity (the next damage hit to the Hero is negated), Blue + Red cast this match -> Hollow Purple hits for 10
-//   Sukuna: Cursed Fingers (0-5), Dismantle + Cleave cast this match -> Fuga hits for 9, Binding Vow
+//   Gojo:   Lenses (0-3), Infinity (the next damage hit to the Hero is negated), Blue + Red cast this match -> White Light Prism hits for 10
+//   Sukuna: Spice (0-5), Dismantle + Cleave cast this match -> Fuga hits for 9, Binding Vow
 //   Both: a Domain (domain.js), by their 9-Mana card or, once per match, by a Hero Power that awakens after five spells
-// Two damage options of combat.js belong here: `pierce` goes through Armor and Divine Shield, `pierceInfinity` also through Infinity.
+// Two damage options of combat.js belong here: `pierce` goes through Armor and Ward, `pierceInfinity` also through Infinity.
 import { dealDamage, heal, silenceMinion, summonN, resolveDeaths, bleedMinion } from './combat.js';
 import { domainHit, domainTurnEnd, domainTurnStart, openDomain, shrineCut, shrineDamage } from './domain.js';
 import { UNSUPPORTED, runEffect } from './effects.js';
@@ -22,8 +22,8 @@ const bump = (g, side, key, max, n, label, type) => {
   const p = g.players[side], was = p[key]; p[key] = Math.max(0, Math.min(max, was + n)); if (p[key] === was) return 0;
   note(g, `${p.name}: ${label} ${p[key]}/${max}.`); emit(g, type, { side, delta: p[key] - was, value: p[key] }); return p[key] - was;
 };
-export const gainSixEyes = (g, side, n) => bump(g, side, 'sixEyes', SIX_EYES_MAX, n, 'Six Eyes', 'sixeyes');
-export const gainFingers = (g, side, n) => bump(g, side, 'fingers', FINGERS_MAX, n, 'Cursed Fingers', 'finger');
+export const gainSixEyes = (g, side, n) => bump(g, side, 'sixEyes', SIX_EYES_MAX, n, 'Lenses', 'sixeyes');
+export const gainFingers = (g, side, n) => bump(g, side, 'fingers', FINGERS_MAX, n, 'Spice', 'finger');
 function mark(g, side, key) { const p = g.players[side]; if (p[key]) return; p[key] = true; emit(g, 'mark', { side, key }); }
 export const purpleReady = (p) => p.castBlue && p.castRed;
 export const fugaReady = (p) => p.castDismantle && p.castCleave;
@@ -32,7 +32,7 @@ export const jjkReady = (g, side, id) => (id === 'jjk_hollow_purple' ? purpleRea
 export { shrineDamage };
 
 // ---------- costs (queries.js asks, actions.js pays) ----------
-// One Six Eyes is spent per Limitless spell: it takes (1) off the cost, or pays for the bonus printed on the card (Reverse Cursed
+// One Lenses is spent per Limitless spell: it takes (1) off the cost, or pays for the bonus printed on the card (Reverse Cursed
 // Technique). A spell that already costs nothing keeps the charge.
 const eyesBonus = (c) => !!(c.effect && c.effect.key === 'rct');
 const usesEyes = (p, c, cost) => p.sixEyes > 0 && c.type === 'spell' && c.cardClass === 'limitless' && (eyesBonus(c) || cost > 0);
@@ -42,7 +42,7 @@ export function jjkCost(g, side, c, cost) {
   const vow = Math.max(0, cost - p.bindingVowDiscount);
   return usesEyes(p, c, vow) && !eyesBonus(c) ? vow - 1 : vow;
 }
-// called once the card is certain to be played, before its effect; returns true when a Six Eyes was spent on it
+// called once the card is certain to be played, before its effect; returns true when a Lenses was spent on it
 export function jjkPay(g, side, c, costBefore) {
   const p = g.players[side]; if (c.type !== 'spell') return false;
   const vow = Math.max(0, costBefore - p.bindingVowDiscount), eyes = usesEyes(p, c, vow);
@@ -69,7 +69,7 @@ export function jjkTurnEnd(g, side) {
 // Mahoraga: whatever does not kill it is learned. Called by dealDamage right after the hit.
 export function adaptAfterHit(g, m) {
   const n = (g.cards[m.id] || {}).adapt; if (!n || m.silenced || m.hp <= 0) return;
-  byItself(g, m, () => { m.atk += n; m.hp += n; m.maxHp += n; m.shield = true; }); note(g, `${m.name} adapts: +${n}/+${n} and Divine Shield.`); emit(g, 'adapt', { uid: m.uid, side: m.side, n });
+  byItself(g, m, () => { m.atk += n; m.hp += n; m.maxHp += n; m.shield = true; }); note(g, `${m.name} adapts: +${n}/+${n} and Ward.`); emit(g, 'adapt', { uid: m.uid, side: m.side, n });
 }
 // a minion's own rider after it attacked a minion (Yuji's second impact comes even if he fell)
 export function afterMinionAttack(g, side, a, target) {
@@ -108,7 +108,7 @@ const JJK_EFFECTS = {
   flash_domain({ g, side, sd, hit, enemyMin }) { const t = enemyMin(); t.forEach((m) => hit(MR(m), 2 + sd)); t.forEach((m) => { if (m.hp > 0) setFrozen(g, m); }); draw(g, side); },
   yuta({ g, side, p }) {
     if (p.hand.length >= MAX_HAND) return; const o = g.players[foe(side)], own = (cls) => Object.keys(g.cards).filter((id) => { const c = g.cards[id]; return c.type === 'spell' && !c.token && c.cardClass === cls; });
-    const deckSpells = () => [...o.deck, ...o.hand].map((c) => c.id).filter((id) => { const c = g.cards[id]; return c && c.type === 'spell' && !c.token; }); // an MVP boss has no class of its own: its deck stands in
+    const deckSpells = () => [...o.deck, ...o.hand].map((c) => c.id).filter((id) => { const c = g.cards[id]; return c && c.type === 'spell' && !c.token; }); // an Overlord boss has no class of its own: its deck stands in
     const list = own(o.baseHeroId), id = pick(g, list.length ? list : [...new Set(deckSpells())].sort()); if (!id) return;
     p.hand.push({ ...mk(g, id), costMod: -2 }); note(g, side === 0 && !g.human1 ? `${p.name} copies ${g.cards[id].name}.` : `${p.name} copies a spell.`);
   },

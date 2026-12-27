@@ -1,4 +1,4 @@
-// Plays a finisher as a film over the whole screen: a Titan's last skill (fx/ultimate.js) or the last techniques of Gojo and Sukuna
+// Plays a finisher as a film over the whole screen: a Colossus's last skill (fx/ultimate.js) or the last techniques of Gojo and Sukuna
 // (fx/films.js). The board drains to grey, the film runs, and `impact` resolves when it tears open, so the damage is played on the
 // real board underneath. A film is a plan (when things happen) and draw(t); this file is the projector.
 import { warm } from '../hd.js';

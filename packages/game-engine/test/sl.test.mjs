@@ -11,7 +11,7 @@ const play = (g, id, target = null) => { const p = g.players[0]; p.mana = 10; p.
 const ref = (m) => ({ kind: 'minion', uid: m.uid, side: m.side }), face = { kind: 'hero', side: 1 }, ids = (g, s = 0) => g.players[s].board.map((m) => m.id.replace('tok_sl_shadow_', ''));
 const kill = (g) => { const m = put(g, 1, 'rz_tok_wisp', { hp: 1 }); const a = put(g, 0, 'rz_tok_wisp', { atk: 1, hp: 9 }); E.attack(g, 0, ref(a), ref(m)); g.players[0].board = []; };
 
-test('Shadow Souls: one per enemy minion that dies, ten at most, only for Jinwoo', () => {
+test('Echoes: one per enemy minion that dies, ten at most, only for Jinwoo', () => {
   const g = duel(); kill(g); assert.equal(g.players[0].shadowSouls, 1); assert.equal(g.players[1].shadowSouls, 0); assert.ok(E.enemyDied(g, 0) && !E.enemyDied(g, 1)); for (let i = 0; i < 12; i++) kill(g); assert.equal(g.players[0].shadowSouls, E.SOULS_MAX);
   E.endTurn(g); assert.ok(!E.enemyDied(g, 0)); // only "this turn"
 });

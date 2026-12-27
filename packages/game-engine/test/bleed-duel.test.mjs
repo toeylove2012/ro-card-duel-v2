@@ -14,7 +14,7 @@ test('Bleed X hurts at every second end of turn, twice, then it has closed', () 
   const g = game(), a = put(g, 1), hp = []; E.bleedMinion(g, M(a), 3); for (let i = 0; i < 6; i++) { end(g); hp.push(a.hp); }
   assert.deepEqual(hp, [20, 17, 17, 14, 14, 14]); assert.equal(a.bleed, 0); assert.deepEqual(g.events.filter((e) => e.type === 'bleedhit').map((e) => [e.x, e.last]), [[3, false], [3, true]]);
 });
-test('Bleeding again adds to X and leaves the clock alone; healing or Silence stops it; Divine Shield takes the hit', () => {
+test('Bleeding again adds to X and leaves the clock alone; healing or Silence stops it; Ward takes the hit', () => {
   let g = game(), a = put(g, 1); E.bleedMinion(g, M(a), 1); end(g); E.bleedMinion(g, M(a), 2); end(g); assert.deepEqual([a.hp, a.bleed, a.bleedLeft], [17, 3, 1]);
   E.heal(g, M(a), 1, 1); assert.equal(a.bleed, 0); assert.ok(g.events.some((e) => e.type === 'bleedstop')); end(g, 2); assert.equal(a.hp, 18);
   g = game(); a = put(g, 1); E.heal(g, M(a), 2, 1); E.bleedMinion(g, M(a), 2); E.heal(g, M(a), 2, 1); assert.equal(a.bleed, 0, 'also at full Health'); E.bleedMinion(g, M(a), 2); E.silenceMinion(g, M(a)); assert.equal(a.bleed, 0);

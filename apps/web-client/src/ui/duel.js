@@ -168,9 +168,9 @@ export function mountHub(root) {
     box.innerHTML = `<div class="hwb meta-stage bg-hub${entering(box, '.hwb')}"><div class="meta-embers" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
       <div class="hwb-corner"><button id="bInstall" class="hwb-pill install" type="button" ${canInstall() ? '' : 'hidden'}>${ic('install')}<span>${L('Install', 'ติดตั้งแอป')}</span></button>${pill('gold', `${s.gold} G`, 'Gold', 'hwb-res')}${pill('dust', s.dust || 0, 'Arcane Dust', 'hwb-res dust')}
         <button id="bMute" class="hwb-pill icon" type="button" aria-label="${isMuted() ? L('Sound off', 'ปิดเสียง') : L('Sound on', 'เปิดเสียง')}">${ic(isMuted() ? 'soundOff' : 'soundOn')}</button><button id="bLang" class="hwb-pill" type="button">${ic('globe')}<span>${isTH() ? 'ไทย' : 'EN'}</span></button><button id="bSet" class="hwb-pill icon" type="button" aria-label="${L('Settings', 'ตั้งค่า')}">${ic('gear')}</button></div>
-      <div class="hwb-box"><div class="hwb-title"><span>RO CARD DUEL</span></div>
-        ${mode('bDuel', 'sword', L('RO Duel', 'ดวลการ์ด RO'), L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI'))}
-        ${mode('bTower', 'tower', L('Endless Tower', 'หอคอยไร้สิ้นสุด'), L('Climb 23 MVP bosses · Weekly Run', 'ไต่ 23 บอส MVP · ลงได้สัปดาห์ละครั้ง'))}
+      <div class="hwb-box"><div class="hwb-title"><span>STAIRBOUND</span></div>
+        ${mode('bDuel', 'sword', L('Duel', 'ดวลการ์ด'), L('Choose your deck and duel the AI', 'เลือกเด็คแล้วดวลกับ AI'))}
+        ${mode('bTower', 'tower', L('The Long Stair', 'หอคอยไร้สิ้นสุด'), L('Climb 23 Overlord bosses · Weekly Run', 'ไต่ 23 บอส Overlord · ลงได้สัปดาห์ละครั้ง'))}
         ${mode('bPvp', 'shield', L('PvP Arena', 'สนาม PvP'), L('Duel other players', 'ดวลกับผู้เล่นคนอื่น'), true)}</div>
       <nav class="hwb-bar">${dock('bCol', 'book', L('My Collection', 'คลังการ์ด'))}${dock('bPacks', 'pack', L('Open Packs', 'เปิดซอง'), s.packs ? `<i class="hwb-count">${s.packs}</i>` : '')}${dock('bShop', 'shop', L('Shop', 'ร้านค้า'))}${dock('bJournal', 'quest', L('Journal', 'เควสต์'), questsOpen ? '<i class="hwb-dot"></i>' : '')}</nav>
       <button id="bVer" class="hwb-ver" type="button" title="${L('Check for updates', 'ตรวจหาอัปเดต')}">${versionLabel()} ${ic('refresh')}</button></div>`;
@@ -208,7 +208,7 @@ export function mountHub(root) {
   // ---------- first duel ----------
   const tutorial = () => startMatch(TUTORIAL.mine, TUTORIAL.foe, { tutorial: true });
   function welcome() {
-    let go = false; const m = modal({ title: L('Welcome to RO Card Duel', 'ยินดีต้อนรับสู่ RO Card Duel'), onClose: () => { if (!go) { patchStore((x) => { x.tutorialDone = true; }); toast(L('You can play the tutorial any time in Settings', 'เล่นบทเรียนได้ทุกเมื่อในเมนูตั้งค่า')); } },
+    let go = false; const m = modal({ title: L('Welcome to Stairbound', 'ยินดีต้อนรับสู่ Stairbound'), onClose: () => { if (!go) { patchStore((x) => { x.tutorialDone = true; }); toast(L('You can play the tutorial any time in Settings', 'เล่นบทเรียนได้ทุกเมื่อในเมนูตั้งค่า')); } },
       body: `<div class="wl-art" aria-hidden="true"><img src="${portrait(TUTORIAL.mine)}" alt=""><i>VS</i><img src="${portrait(TUTORIAL.foe)}" alt=""></div><p>${L('Win your first duel in about a minute. We will show you each move.', 'ชนะดวลแรกในราว 1 นาที เราจะชี้ให้ดูทีละตา')}</p>
         <div class="mm-row wl-row"><button class="mt-btn" data-lang type="button">${ic('globe')}<span>${isTH() ? 'EN' : 'ไทย'}</span></button><button class="mt-btn" data-skip type="button">${L('Skip', 'ข้าม')}</button><button class="mt-btn gold" data-go type="button">${ic('sword')}<span>${L('Start', 'เริ่มเลย')}</span></button></div>` });
     m.el.querySelector('[data-go]').onclick = () => { go = true; m.close(); tutorial(); }; m.el.querySelector('[data-skip]').onclick = () => m.close(); m.el.querySelector('[data-lang]').onclick = () => { go = true; m.close(); toggleLang(); welcome(); };
@@ -224,7 +224,7 @@ export function mountHub(root) {
   }
 
   // Hearthstone-style class select: crimson velvet backdrop, gold arched portraits, details panel, mastery progress.
-  // Choose Your Deck -> Play (Duel VS AI or Endless Tower with the chosen deck)
+  // Choose Your Deck -> Play (Duel VS AI or The Long Stair with the chosen deck)
   function playScreen(mode, towerBoss) {
     mountPlayScreen(box, {
       mode, getDiff: () => DIFF, setDiff: (d) => { DIFF = d === 'mvp' ? 'mvp' : 'normal'; try { localStorage.setItem('ro_duel_diff_v2', DIFF); } catch {} },
@@ -252,10 +252,10 @@ export function mountHub(root) {
   };
   // the worlds the heroes come from, one page each. The signs are our own drawings
   const WORLDS = [
-    { id: 'ro', name: 'Ragnarok', icon: '<path d="M4 3l9 9-2 2-9-9V3zM20 3h2v2l-9 9-2-2zM6.500 13.500l4 4-2 2-1.500-1.500L4 21l-1-1 3-3-1.500-1.500zM17.500 13.500l2 2L18 17l3 3-1 1-3-3-1.500 1.500-2-2z"/>' },
-    { id: 'rezero', name: 'Re:Zero', icon: '<path d="M12 4a8 8 0 1 1-7.700 5.800l1.900.6A6 6 0 1 0 12 6v3L7 5l5-4zM11 8h2v4l3 2-1 1.700-4-2.500z"/>' },
-    { id: 'jjk', name: 'Jujutsu Kaisen', icon: '<path d="M12 5c5 0 9 4 10.500 7C21 15 17 19 12 19S3 15 1.500 12C3 9 7 5 12 5zm0 2.200A4.800 4.800 0 1 0 12 16.800 4.800 4.800 0 0 0 12 7.200zm0 2.300 1 1.700 2 .1-1 1.700.9 1.700-2-.1-.9 1.700-1-1.700-2-.1 1-1.700-.9-1.700 2 .1z"/>' },
-    { id: 'sl', name: 'Solo Leveling', icon: '<path d="M3 3l4 5 5-3 5 3 4-5-1 8-3 2v3l-3 5-2-3-2 3-3-5v-3l-3-2zM8 11l3 2-2 1zM16 11l-3 2 2 1z"/>' }
+    { id: 'ro', name: 'Aldermere', icon: '<path d="M4 3l9 9-2 2-9-9V3zM20 3h2v2l-9 9-2-2zM6.500 13.500l4 4-2 2-1.500-1.500L4 21l-1-1 3-3-1.500-1.500zM17.500 13.500l2 2L18 17l3 3-1 1-3-3-1.500 1.500-2-2z"/>' },
+    { id: 'rezero', name: 'Candlewick', icon: '<path d="M12 4a8 8 0 1 1-7.700 5.800l1.900.6A6 6 0 1 0 12 6v3L7 5l5-4zM11 8h2v4l3 2-1 1.700-4-2.500z"/>' },
+    { id: 'jjk', name: 'Kilnhouse', icon: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 2-5 1-9zM12 13c0 2-2 2-2 4a2 2 0 0 0 4 0c0-2-1-2-2-4z"/>' },
+    { id: 'sl', name: 'Hollowgate', icon: '<path d="M9 4l11-2v13a3.500 3 0 1 1-2-2.700V7L11 8.300V18a3.500 3 0 1 1-2-2.700z"/>' }
   ];
   let lastWorld = 'ro';
   const PHONE = matchMedia('(orientation:landscape) and (max-height:520px)'); // same query as the phone block of the class picker in metaTheme.css
@@ -312,7 +312,7 @@ export function mountHub(root) {
     });
   }
 
-  // Endless Tower as a Hearthstone Solo Adventure: pick a wing + boss, then Battle with the selected deck
+  // The Long Stair as a Hearthstone Solo Adventure: pick a wing + boss, then Battle with the selected deck
   function tower(deck, boss) {
     mountTowerScreen(box, {
       deck, boss,
@@ -323,7 +323,7 @@ export function mountHub(root) {
       onBack: hub
     });
   }
-  // Endless Tower weekly run: next floor of the active run with the run's deck (falls back to the class starter deck)
+  // The Long Stair weekly run: next floor of the active run with the run's deck (falls back to the class starter deck)
   function runMatch(auto) {
     const info = towerRunInfo(); if (info.state !== 'active') return tower();
     if (savedRunFits(readMatch())) return goOn();

@@ -40,7 +40,7 @@ export function spendMemory(g, side, x) {
 export function returnerTurnStart(g, side) {
   for (const P of g.players) P.memoryGainedThisTurn = false;           // both players, every turn
   const p = g.players[side];
-  if (isReturner(g, side)) p.healthAtStartOfLastTurn = p.hp;            // for Return by Death
+  if (isReturner(g, side)) p.healthAtStartOfLastTurn = p.hp;            // for Turn Back the Clock
   for (const P of g.players) for (const m of P.board) {
     if (m.atkDebuff && m.atkDebuffUntil === side) { m.atk += m.atkDebuff; m.atkDebuff = 0; m.atkDebuffUntil = null; } // Shamac wears off
   }
@@ -102,7 +102,7 @@ function runReturnerAfter(g, side, after) {
 // One handler per Returner card effect (`key` in cards.json).
 const RETURNER_EFFECTS = {
   appa({ g, side }) { predict(g, side, 2, { kind: 'appa' }); },
-  felt({ g, side, p }) { // Last Breath: a Stolen Insignia into the top 3 cards of the deck
+  felt({ g, side, p }) { // Last Breath: a Stolen Cog into the top 3 cards of the deck
     const n = p.deck.length, at = n - Math.floor(g.rng() * Math.min(3, n + 1)); // top = end of the array
     p.deck.splice(Math.max(0, at), 0, mk(g, 'rz_tok_insignia')); emit(g, 'shuffle', { side, id: 'rz_tok_insignia', count: 1 });
   },
@@ -146,7 +146,7 @@ const RETURNER_EFFECTS = {
   crossroads({ g, side, p }) {
     const pool = shuffle(g, Object.keys(g.cards).filter((id) => { const c = g.cards[id]; return c.memory > 0 && !c.token; }));
     const choices = pool.slice(0, 3); if (!choices.length) return;
-    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: 'Discover', titleTH: 'ค้นพบ', discount: 1 });
+    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: 'Discover', titleTH: 'ค้นหา', discount: 1 });
     else if (p.hand.length < MAX_HAND) { const inst = mk(g, pick(g, choices)); inst.tmpCostMod = -1; inst.tmpCostTurn = g.turn; p.hand.push(inst); }
   },
   echidna({ g, side, up }) { draw(g, side); draw(g, side); dealDamage(g, R(side), 3, null, {}); if (up) draw(g, side); },

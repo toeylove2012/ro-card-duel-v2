@@ -1,4 +1,4 @@
-// A Titan's last skill: a four-second ink-and-steel film over the whole screen, made from the card's own art.
+// A Colossus's last skill: a four-second ink-and-steel film over the whole screen, made from the card's own art.
 // One WebGL canvas that exists only while the film runs. Everything is a function of time (draw(t)), so any moment can be
 // rendered on its own; the board underneath is hidden until the blast tears the ink away, and the damage lands there.
 //   0.00 drain · 0.45 the eyes · 1.15 ink portrait · 2.05 the cuts · then silence, the blade slides home, the blast
@@ -157,7 +157,7 @@ export function createUltimate({ canvas, art, eyes, src, targets, w, h, quality 
   function dash(t) { const i = Math.min(P.cuts.length - 1, Math.max(0, Math.floor(t / T.gap))), c = P.cuts[i], k = Math.min(1, (t - c.t) / T.gap), s = (k * k * (3 - 2 * k) - 0.42) * 1.5, dir = i % 2 ? -1 : 1; return { x: c.x + Math.cos(c.a) * s * dir, y: c.y - Math.sin(c.a) * -s * dir, a: c.a }; }
   function draw(t) {
     gl.clear(gl.COLOR_BUFFER_BIT);
-    if (t < P.eyes) { const k = Math.min(1, t / 0.3), e = k * k * (3 - 2 * k); return token(S, S.x, S.y, S.r * (1 + 0.22 * e), 1, e, [0.95, 0.03, 0.09]); } // only the Titan keeps its colour while the board drains
+    if (t < P.eyes) { const k = Math.min(1, t / 0.3), e = k * k * (3 - 2 * k); return token(S, S.x, S.y, S.r * (1 + 0.22 * e), 1, e, [0.95, 0.03, 0.09]); } // only the Colossus keeps its colour while the board drains
     if (t < P.ink) return full('eyes', (t - P.eyes) / T.eyes);
     if (t < P.field) return full('ink', (t - P.ink) / T.ink);
     if (t < P.sheath) {

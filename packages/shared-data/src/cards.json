@@ -1,11 +1,11 @@
 {
   "ember_coin": {
-    "name": "Zeny Coin",
+    "name": "Lucky Crown",
     "type": "spell",
     "cost": 0,
     "token": true,
     "artKey": "art_mana_coin",
-    "text": "Gain 1 Mana this turn &amp; <b>+1 Zeny</b>.",
+    "text": "Gain 1 Mana this turn &amp; <b>+1 Crowns</b>.",
     "effect": {
       "kind": "gainManaAndZeny",
       "n": 1,
@@ -36,7 +36,7 @@
     }
   },
   "kunai_0": {
-    "name": "Crimson Kunai",
+    "name": "Red Throwing Knife",
     "type": "spell",
     "cost": 0,
     "token": true,
@@ -54,7 +54,7 @@
     }
   },
   "tok_peco_chick": {
-    "name": "Peco Chick",
+    "name": "Ridgebird Chick",
     "type": "minion",
     "cost": 1,
     "atk": 1,
@@ -70,7 +70,7 @@
     "tribe": "Brute"
   },
   "tok_peco_charge": {
-    "name": "Peco Peco",
+    "name": "Saddled Ridgebird",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -167,7 +167,7 @@
     }
   },
   "tok_amistr": {
-    "name": "Amistr",
+    "name": "Woolly Helper",
     "type": "minion",
     "cost": 1,
     "atk": 1,
@@ -183,7 +183,7 @@
     }
   },
   "tok_poring": {
-    "name": "Poring",
+    "name": "Mossling",
     "type": "minion",
     "cost": 1,
     "atk": 1,
@@ -207,7 +207,7 @@
     "windfury": true,
     "token": true,
     "artKey": "taekwon",
-    "text": "<b>Windfury</b>",
+    "text": "<b>Flurry</b>",
     "art": {
       "icon": "sun",
       "c1": "#ffd27a",
@@ -234,7 +234,7 @@
     }
   },
   "tok_bapho_jr": {
-    "name": "Baphomet Jr.",
+    "name": "Goat Imp",
     "type": "minion",
     "cost": 1,
     "atk": 2,
@@ -247,11 +247,10 @@
       "c1": "#ff7a98",
       "c2": "#3a0818"
     },
-    "tribe": "Demon",
-    "flavor": "Baphomet Slave (Labyrinth Forest)."
+    "tribe": "Demon"
   },
   "tok_bigfoot": {
-    "name": "Bigfoot",
+    "name": "Old Bear",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -265,11 +264,10 @@
       "c1": "#d89860",
       "c2": "#4a240a"
     },
-    "tribe": "Brute",
-    "flavor": "Eddga Slave (Payon Forest)."
+    "tribe": "Brute"
   },
   "tok_valk_slave": {
-    "name": "Valkyrie",
+    "name": "Dawn Maiden",
     "type": "minion",
     "cost": 2,
     "atk": 1,
@@ -277,14 +275,13 @@
     "shield": true,
     "token": true,
     "artKey": "sig_valkyrie",
-    "text": "<b>Divine Shield</b>.",
+    "text": "<b>Ward</b>.",
     "art": {
       "icon": "crown",
       "c1": "#fff3b0",
       "c2": "#6a4a08"
     },
-    "tribe": "Angel",
-    "flavor": "Randgris Slave (Odin Shrine)."
+    "tribe": "Angel"
   },
   "tok_dark_illusion": {
     "name": "Dark Illusion",
@@ -300,11 +297,10 @@
       "icon": "hornskull",
       "c1": "#c878ff",
       "c2": "#260638"
-    },
-    "flavor": "Dark Lord Slave (Glast Heim)."
+    }
   },
   "tok_nine_tail": {
-    "name": "Nine Tail",
+    "name": "Ember Fox",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -318,8 +314,7 @@
       "c1": "#ffbe60",
       "c2": "#5a1a06"
     },
-    "tribe": "Brute",
-    "flavor": "Moonlight Slave (Payon Cave)."
+    "tribe": "Brute"
   },
   "q_knight": {
     "name": "Trial of the Knight",
@@ -327,7 +322,7 @@
     "cost": 1,
     "questId": "q_knight",
     "artKey": "knight",
-    "text": "<b>RO Quest:</b> Play minions or attack 4 times.<br><b>Reward:</b> Evolve to <b>Knight</b>.",
+    "text": "<b>Job Quest:</b> Play minions or attack 4 times.<br><b>Reward:</b> Evolve to <b>Knight</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffcf6a",
@@ -335,12 +330,12 @@
     }
   },
   "q_rune_knight": {
-    "name": "Rune Mastery",
+    "name": "Dragon's Lesson",
     "type": "quest",
     "cost": 1,
     "questId": "q_rune_knight",
     "artKey": "art_dragon_fire",
-    "text": "<b>RO Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Rune Knight</b>.",
+    "text": "<b>Job Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Dragonblade</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ff9a5a",
@@ -353,7 +348,7 @@
     "cost": 1,
     "questId": "q_wizard",
     "artKey": "lightning",
-    "text": "<b>RO Quest:</b> Cast 3 Spells.<br><b>Reward:</b> Evolve to <b>Wizard</b>.",
+    "text": "<b>Job Quest:</b> Cast 3 Spells.<br><b>Reward:</b> Evolve to <b>Wizard</b>.",
     "art": {
       "icon": "quest",
       "c1": "#8ad0ff",
@@ -361,12 +356,12 @@
     }
   },
   "q_warlock": {
-    "name": "Arcane Transcendence",
+    "name": "Beyond the Tower",
     "type": "quest",
     "cost": 1,
     "questId": "q_warlock",
     "artKey": "sig_meteor_storm",
-    "text": "<b>RO Quest:</b> Cast 6 Spells.<br><b>Reward:</b> Evolve to <b>Warlock</b>.",
+    "text": "<b>Job Quest:</b> Cast 6 Spells.<br><b>Reward:</b> Evolve to <b>Warlock</b>.",
     "art": {
       "icon": "quest",
       "c1": "#d48aff",
@@ -379,7 +374,7 @@
     "cost": 1,
     "questId": "q_assassin",
     "artKey": "poison",
-    "text": "<b>RO Quest:</b> Hit Hero or kill minions 2 times.<br><b>Reward:</b> Evolve to <b>Assassin</b>.",
+    "text": "<b>Job Quest:</b> Hit Hero or kill minions 2 times.<br><b>Reward:</b> Evolve to <b>Assassin</b>.",
     "art": {
       "icon": "quest",
       "c1": "#c098ff",
@@ -387,12 +382,12 @@
     }
   },
   "q_guillotine": {
-    "name": "Shadow Execution",
+    "name": "Behind the Veil",
     "type": "quest",
     "cost": 1,
     "questId": "q_guillotine",
     "artKey": "sig_assassin_cross",
-    "text": "<b>RO Quest:</b> Play 4 cards.<br><b>Reward:</b> Evolve to <b>Guillotine X</b>.",
+    "text": "<b>Job Quest:</b> Play 4 cards.<br><b>Reward:</b> Evolve to <b>Veilblade</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ff7a98",
@@ -405,7 +400,7 @@
     "cost": 1,
     "questId": "q_hunter",
     "artKey": "sig_falcon_hunter",
-    "text": "<b>RO Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Hunter</b>.",
+    "text": "<b>Job Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Hunter</b>.",
     "art": {
       "icon": "quest",
       "c1": "#9be88a",
@@ -413,12 +408,12 @@
     }
   },
   "q_ranger": {
-    "name": "Way of the Ranger",
+    "name": "Way of the Wilds",
     "type": "quest",
     "cost": 1,
     "questId": "q_ranger",
     "artKey": "art_warg",
-    "text": "<b>RO Quest:</b> Deal 10 damage to enemies.<br><b>Reward:</b> Evolve to <b>Ranger</b>.",
+    "text": "<b>Job Quest:</b> Deal 10 damage to enemies.<br><b>Reward:</b> Evolve to <b>Ranger</b>.",
     "art": {
       "icon": "quest",
       "c1": "#6affc4",
@@ -431,7 +426,7 @@
     "cost": 1,
     "questId": "q_priest",
     "artKey": "minion_cleric",
-    "text": "<b>RO Quest:</b> Heal or Buff 3 times.<br><b>Reward:</b> Evolve to <b>Priest</b>.",
+    "text": "<b>Job Quest:</b> Heal or Buff 3 times.<br><b>Reward:</b> Evolve to <b>Priest</b>.",
     "art": {
       "icon": "quest",
       "c1": "#fff2a8",
@@ -439,12 +434,12 @@
     }
   },
   "q_archbishop": {
-    "name": "Arch Bishop's Grace",
+    "name": "Grace of the High Altar",
     "type": "quest",
     "cost": 1,
     "questId": "q_archbishop",
     "artKey": "sig_valkyrie",
-    "text": "<b>RO Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Arch Bishop</b>.",
+    "text": "<b>Job Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>High Priest</b>.",
     "art": {
       "icon": "quest",
       "c1": "#c8f2ff",
@@ -457,7 +452,7 @@
     "cost": 1,
     "questId": "q_blacksmith",
     "artKey": "mado",
-    "text": "<b>RO Quest:</b> Play 5 minions.<br><b>Reward:</b> Evolve to <b>Blacksmith</b>.",
+    "text": "<b>Job Quest:</b> Play 5 minions.<br><b>Reward:</b> Evolve to <b>Blacksmith</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffb870",
@@ -465,12 +460,12 @@
     }
   },
   "q_mechanic": {
-    "name": "Mado Gear License",
+    "name": "War Gear License",
     "type": "quest",
     "cost": 1,
     "questId": "q_mechanic",
     "artKey": "sig_desperado_mech",
-    "text": "<b>RO Quest:</b> Attack or Buff 6 times.<br><b>Reward:</b> Evolve to <b>Mechanic</b>.",
+    "text": "<b>Job Quest:</b> Attack or Buff 6 times.<br><b>Reward:</b> Evolve to <b>Engineer</b>.",
     "art": {
       "icon": "quest",
       "c1": "#a8c2d8",
@@ -483,7 +478,7 @@
     "cost": 1,
     "questId": "q_supernovice",
     "artKey": "sig_novice_chaos",
-    "text": "<b>RO Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Super Novice</b>.",
+    "text": "<b>Job Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Prodigy</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffb8e0",
@@ -491,12 +486,12 @@
     }
   },
   "q_starglad": {
-    "name": "Book of Sun & Moon",
+    "name": "Book of Sun and Moon",
     "type": "quest",
     "cost": 1,
     "questId": "q_starglad",
     "artKey": "taekwon",
-    "text": "<b>RO Quest:</b> Attack with minions 4 times.<br><b>Reward:</b> Evolve to <b>Star Gladiator</b>.",
+    "text": "<b>Job Quest:</b> Attack with minions 4 times.<br><b>Reward:</b> Evolve to <b>Sunfist</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffd26a",
@@ -504,12 +499,12 @@
     }
   },
   "q_staremp": {
-    "name": "Universe Alignment",
+    "name": "When Comets Align",
     "type": "quest",
     "cost": 1,
     "questId": "q_staremp",
     "artKey": "sig_asura_strike",
-    "text": "<b>RO Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Star Emperor</b>.",
+    "text": "<b>Job Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Comet Lord</b>.",
     "art": {
       "icon": "quest",
       "c1": "#b898ff",
@@ -522,7 +517,7 @@
     "cost": 1,
     "questId": "q_kagerou",
     "artKey": "ninja",
-    "text": "<b>RO Quest:</b> Cast Spells or Divine Shield 4 times.<br><b>Reward:</b> Evolve to <b>Kagerou</b>.",
+    "text": "<b>Job Quest:</b> Cast Spells or Ward 4 times.<br><b>Reward:</b> Evolve to <b>Shadowmaster</b>.",
     "art": {
       "icon": "quest",
       "c1": "#8aa8c8",
@@ -530,12 +525,12 @@
     }
   },
   "q_rebellion": {
-    "name": "Desperado's Bounty",
+    "name": "Price on Your Head",
     "type": "quest",
     "cost": 1,
     "questId": "q_rebellion",
     "artKey": "gun",
-    "text": "<b>RO Quest:</b> Cast 3 Spells.<br><b>Reward:</b> Evolve to <b>Rebellion</b>.",
+    "text": "<b>Job Quest:</b> Cast 3 Spells.<br><b>Reward:</b> Evolve to <b>Outlaw</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ff9a7a",
@@ -543,12 +538,12 @@
     }
   },
   "q_royal_guard": {
-    "name": "Oath of the Royal Guard",
+    "name": "Oath of the Lion",
     "type": "quest",
     "cost": 1,
     "questId": "q_royal_guard",
     "artKey": "art_shield_wall",
-    "text": "<b>RO Quest:</b> Play minions, attack, or buff 4 times.<br><b>Reward:</b> Evolve to <b>Royal Guard</b>.",
+    "text": "<b>Job Quest:</b> Play minions, attack, or buff 4 times.<br><b>Reward:</b> Evolve to <b>Lion Guard</b>.",
     "art": {
       "icon": "quest",
       "c1": "#fff2a8",
@@ -561,7 +556,7 @@
     "cost": 1,
     "questId": "q_sorcerer",
     "artKey": "art_scroll_book",
-    "text": "<b>RO Quest:</b> Cast 4 Spells.<br><b>Reward:</b> Evolve to <b>Sorcerer</b>.",
+    "text": "<b>Job Quest:</b> Cast 4 Spells.<br><b>Reward:</b> Evolve to <b>Sorcerer</b>.",
     "art": {
       "icon": "quest",
       "c1": "#98e0ff",
@@ -569,12 +564,12 @@
     }
   },
   "q_shadow_chaser": {
-    "name": "Phantom Plagiarism",
+    "name": "Borrowed Faces",
     "type": "quest",
     "cost": 1,
     "questId": "q_shadow_chaser",
     "artKey": "sig_shadow_clone",
-    "text": "<b>RO Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Shadow Chaser</b>.",
+    "text": "<b>Job Quest:</b> Play 5 cards.<br><b>Reward:</b> Evolve to <b>Phantom</b>.",
     "art": {
       "icon": "quest",
       "c1": "#c4a8ff",
@@ -582,12 +577,12 @@
     }
   },
   "q_minstrel": {
-    "name": "Ballad of Midgard",
+    "name": "Ballad of the Realm",
     "type": "quest",
     "cost": 1,
     "questId": "q_minstrel",
     "artKey": "archer",
-    "text": "<b>RO Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Minstrel</b>.",
+    "text": "<b>Job Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Minstrel</b>.",
     "art": {
       "icon": "quest",
       "c1": "#a8f8d0",
@@ -595,12 +590,12 @@
     }
   },
   "q_sura": {
-    "name": "Way of the Sura",
+    "name": "The Last Lesson",
     "type": "quest",
     "cost": 1,
     "questId": "q_sura",
     "artKey": "sig_asura_strike",
-    "text": "<b>RO Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Sura</b>.",
+    "text": "<b>Job Quest:</b> Deal 12 damage to enemies.<br><b>Reward:</b> Evolve to <b>Grandmaster</b>.",
     "art": {
       "icon": "quest",
       "c1": "#ffb06a",
@@ -608,12 +603,12 @@
     }
   },
   "q_genetic": {
-    "name": "Bioethics Mastery",
+    "name": "Seeds of Tomorrow",
     "type": "quest",
     "cost": 1,
     "questId": "q_genetic",
     "artKey": "art_cart_homun",
-    "text": "<b>RO Quest:</b> Play 4 Spells or Minions.<br><b>Reward:</b> Evolve to <b>Genetic</b>.",
+    "text": "<b>Job Quest:</b> Play 4 Spells or Minions.<br><b>Reward:</b> Evolve to <b>Botanist</b>.",
     "art": {
       "icon": "quest",
       "c1": "#a8ff98",
@@ -621,12 +616,12 @@
     }
   },
   "q_soul_reaper": {
-    "name": "Reaper's Covenant",
+    "name": "Pact with the Quiet",
     "type": "quest",
     "cost": 1,
     "questId": "q_soul_reaper",
     "artKey": "art_sohee_ninetail",
-    "text": "<b>RO Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Soul Reaper</b>.",
+    "text": "<b>Job Quest:</b> Cast Spells or attack 4 times.<br><b>Reward:</b> Evolve to <b>Soul Warden</b>.",
     "art": {
       "icon": "quest",
       "c1": "#d8b8ff",
@@ -634,7 +629,7 @@
     }
   },
   "sig_grand_cross": {
-    "name": "Grand Cross",
+    "name": "Cross of Light",
     "type": "spell",
     "cost": 4,
     "token": true,
@@ -654,7 +649,7 @@
     }
   },
   "sig_devotion": {
-    "name": "Devotion",
+    "name": "Sworn Protection",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -675,7 +670,7 @@
     }
   },
   "sig_land_protector": {
-    "name": "Land Protector",
+    "name": "Reclaim the Ground",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -686,8 +681,8 @@
       "armor": 3,
       "draw": 1
     },
-    "text": "Destroy enemy Locations, give all friendly minions <b>Divine Shield</b> &amp; gain <b>3 Armor</b>.",
-    "textTH": "ทำลายสถานที่ของศัตรู มินเนี่ยนฝั่งเราทุกตัวได้<b>โล่ศักดิ์สิทธิ์</b> และรับ<b>เกราะ 3</b>",
+    "text": "Destroy enemy Locations, give all friendly minions <b>Ward</b> &amp; gain <b>3 Armor</b>.",
+    "textTH": "ทำลายสถานที่ของศัตรู มินเนี่ยนฝั่งเราทุกตัวได้<b>โล่คุ้มภัย</b> และรับ<b>เกราะ 3</b>",
     "art": {
       "icon": "sunshield",
       "c1": "#98e0ff",
@@ -695,7 +690,7 @@
     }
   },
   "sig_diamond_dust": {
-    "name": "Diamond Dust",
+    "name": "Glittering Frost",
     "type": "spell",
     "cost": 4,
     "token": true,
@@ -736,7 +731,7 @@
     }
   },
   "sig_triangle_shot": {
-    "name": "Triangle Shot",
+    "name": "Three-Point Shot",
     "type": "spell",
     "cost": 4,
     "token": true,
@@ -756,7 +751,7 @@
     }
   },
   "sig_metallic_sound": {
-    "name": "Metallic Sound",
+    "name": "Piercing High Note",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -776,7 +771,7 @@
     "textTH": "ดาเมจ <b>4</b> ใส่ศัตรู 1 ตัว จั่วการ์ด 1 ใบ"
   },
   "sig_severe_rainstorm": {
-    "name": "Severe Rainstorm",
+    "name": "Storm of Arrows",
     "type": "spell",
     "cost": 5,
     "token": true,
@@ -796,7 +791,7 @@
     }
   },
   "sig_asura_strike": {
-    "name": "Asura Strike",
+    "name": "All-In Punch",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -816,7 +811,7 @@
     }
   },
   "sig_tiger_cannon": {
-    "name": "Tiger Cannon",
+    "name": "Tiger's Roar",
     "type": "spell",
     "cost": 4,
     "token": true,
@@ -835,7 +830,7 @@
     "textTH": "ดาเมจ <b>3</b> ใส่มินเนี่ยนศัตรูทั้งหมด รับ<b>เกราะ 3</b>"
   },
   "sig_acid_demo": {
-    "name": "Acid Demonstration",
+    "name": "Acid Flask Volley",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -848,8 +843,8 @@
       "zeny": 2,
       "elem": "fire"
     },
-    "text": "Deal <b>4+VIT/Armor Fire</b> dmg to an enemy &amp; gain <b>+2 Zeny</b>.",
-    "textTH": "ทำดาเมจไฟ <b>4 + VIT/เกราะ</b> ใส่ศัตรู 1 ตัว และรับ <b>+2 Zeny</b>",
+    "text": "Deal <b>4+VIT/Armor Fire</b> dmg to an enemy &amp; gain <b>+2 Crowns</b>.",
+    "textTH": "ทำดาเมจไฟ <b>4 + VIT/เกราะ</b> ใส่ศัตรู 1 ตัว และรับ <b>+2 Crowns</b>",
     "art": {
       "icon": "tonic",
       "c1": "#c8ff7a",
@@ -857,7 +852,7 @@
     }
   },
   "sig_homunculus": {
-    "name": "Call Homunculus",
+    "name": "Call the Flock",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -867,8 +862,8 @@
       "token": "tok_amistr",
       "n": 2
     },
-    "text": "Summon two <b>2/3 Taunt</b> Amistrs.",
-    "textTH": "อัญเชิญ Amistr <b>2/3 ยั่วยุ</b> 2 ตัว",
+    "text": "Summon two <b>2/3 Taunt</b> Woolly Helpers.",
+    "textTH": "อัญเชิญ Woolly Helper <b>2/3 ยั่วยุ</b> 2 ตัว",
     "art": {
       "icon": "hammer",
       "c1": "#ffd88a",
@@ -876,7 +871,7 @@
     }
   },
   "sig_kaizel": {
-    "name": "Kaizel Soul",
+    "name": "Second Breath",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -898,7 +893,7 @@
     "textTH": "มินเนี่ยนฝั่งเรา 1 ตัวได้ <b>+2/+2</b> และ<b>คืนชีพ</b>"
   },
   "sig_esma_barrage": {
-    "name": "Esma Barrage",
+    "name": "Spirit Barrage",
     "type": "spell",
     "cost": 4,
     "token": true,
@@ -918,7 +913,7 @@
     }
   },
   "sig_bragi": {
-    "name": "A Poem of Bragi",
+    "name": "Song of Quick Minds",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -938,7 +933,7 @@
     }
   },
   "sig_divest_weapon": {
-    "name": "Divest Weapon",
+    "name": "Disarming Trick",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -959,7 +954,7 @@
     }
   },
   "sig_full_strip": {
-    "name": "Full Strip",
+    "name": "Rob Them Blind",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1038,7 +1033,7 @@
       "grantShield": true,
       "armor": 2
     },
-    "text": "Give a friendly minion <b>+2/+2</b> &amp; <b>Divine Shield</b>. Gain <b>2 Armor</b>.",
+    "text": "Give a friendly minion <b>+2/+2</b> &amp; <b>Ward</b>. Gain <b>2 Armor</b>.",
     "art": {
       "icon": "sunshield",
       "c1": "#ffe898",
@@ -1046,7 +1041,7 @@
     }
   },
   "sig_quagmire": {
-    "name": "Quagmire",
+    "name": "Sinking Mire",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1066,7 +1061,7 @@
     }
   },
   "sig_tetra_vortex": {
-    "name": "Tetra Vortex",
+    "name": "Four-Element Vortex",
     "type": "spell",
     "cost": 5,
     "token": true,
@@ -1086,7 +1081,7 @@
     }
   },
   "sig_enchant_deadly": {
-    "name": "Enchant Deadly Poison",
+    "name": "Deadly Coating",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1107,7 +1102,7 @@
     }
   },
   "sig_ankle_snare": {
-    "name": "Ankle Snare",
+    "name": "Snare Wire",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1128,7 +1123,7 @@
     }
   },
   "sig_unlimit": {
-    "name": "Unlimit",
+    "name": "Loosen the String",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1150,7 +1145,7 @@
     }
   },
   "sig_lex_aeterna": {
-    "name": "Lex Aeterna",
+    "name": "Mark of Judgment",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1170,7 +1165,7 @@
     "textTH": "มินเนี่ยนศัตรู 1 ตัว โดนดาเมจครั้งถัดไป 2 เท่า จั่วการ์ด 1 ใบ"
   },
   "sig_assumptio": {
-    "name": "Assumptio",
+    "name": "Shelter of Prayer",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1182,7 +1177,7 @@
       "hp": 2,
       "healHero": 3
     },
-    "text": "Give all friendly minions <b>+1/+2</b> &amp; <b>Divine Shield</b>. Restore <b>3 HP</b> to your Hero.",
+    "text": "Give all friendly minions <b>+1/+2</b> &amp; <b>Ward</b>. Restore <b>3 HP</b> to your Hero.",
     "art": {
       "icon": "sunshield",
       "c1": "#fff2b0",
@@ -1190,7 +1185,7 @@
     }
   },
   "sig_meltdown": {
-    "name": "Meltdown",
+    "name": "Melt the Blade",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1204,8 +1199,8 @@
       "zeny": 2,
       "draw": 1
     },
-    "text": "Destroy enemy Weapon. Deal 4 Fire dmg to a random enemy. <b>+2 Zeny</b>. Draw 1.",
-    "textTH": "ทำลายอาวุธศัตรู ทำดาเมจไฟ 4 ใส่ศัตรูแบบสุ่ม รับ <b>+2 Zeny</b> จั่วการ์ด 1 ใบ",
+    "text": "Destroy enemy Weapon. Deal 4 Fire dmg to a random enemy. <b>+2 Crowns</b>. Draw 1.",
+    "textTH": "ทำลายอาวุธศัตรู ทำดาเมจไฟ 4 ใส่ศัตรูแบบสุ่ม รับ <b>+2 Crowns</b> จั่วการ์ด 1 ใบ",
     "art": {
       "icon": "hammer",
       "c1": "#ffaa58",
@@ -1213,7 +1208,7 @@
     }
   },
   "sig_novice_miracle": {
-    "name": "Guardian Angel",
+    "name": "Beginner's Miracle",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1233,7 +1228,7 @@
     }
   },
   "sig_solar_heat": {
-    "name": "Solar Heat",
+    "name": "Noon Heat",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1253,7 +1248,7 @@
     }
   },
   "sig_kaupe": {
-    "name": "Kaupe & Kaahi",
+    "name": "Drifting Spirit",
     "type": "spell",
     "cost": 2,
     "token": true,
@@ -1273,7 +1268,7 @@
     }
   },
   "sig_cicada_shed": {
-    "name": "Cicada Skin Shed",
+    "name": "Empty Robe Trick",
     "type": "spell",
     "cost": 3,
     "token": true,
@@ -1314,7 +1309,7 @@
     }
   },
   "tok_cicada_clone": {
-    "name": "Cicada Clone",
+    "name": "Empty Robe",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -1330,7 +1325,7 @@
     "dodge": true
   },
   "loc_prontera": {
-    "name": "Prontera Sanctuary",
+    "name": "Aldermere Cathedral",
     "type": "location",
     "cost": 2,
     "durability": 3,
@@ -1348,7 +1343,7 @@
     }
   },
   "loc_geffen": {
-    "name": "Geffen Tower",
+    "name": "Starglass Tower",
     "type": "location",
     "cost": 2,
     "durability": 3,
@@ -1368,7 +1363,7 @@
     }
   },
   "loc_morroc": {
-    "name": "Morroc Pyramid",
+    "name": "Sunsear Pyramid",
     "type": "location",
     "cost": 2,
     "durability": 3,
@@ -1389,7 +1384,7 @@
     }
   },
   "loc_payon": {
-    "name": "Payon Forest",
+    "name": "Lantern Woods",
     "type": "location",
     "cost": 2,
     "durability": 3,
@@ -1407,7 +1402,7 @@
     }
   },
   "loc_juperos": {
-    "name": "Juperos Ruins",
+    "name": "Gearfall Ruins",
     "type": "location",
     "cost": 2,
     "durability": 3,
@@ -1417,8 +1412,8 @@
     "locEffect": {
       "kind": "locJuperos"
     },
-    "text": "<b>Location (3):</b> Gain <b>+2 Zeny/+2 Coins</b> &amp; deal <b>2 dmg</b> to a random enemy.",
-    "textTH": "<b>สถานที่ (3):</b> รับ <b>+2 Zeny</b> และ <b>+2 Coins</b> ทำดาเมจ <b>2</b> ใส่ศัตรูแบบสุ่ม",
+    "text": "<b>Location (3):</b> Gain <b>+2 Crowns/+2 Coins</b> &amp; deal <b>2 dmg</b> to a random enemy.",
+    "textTH": "<b>สถานที่ (3):</b> รับ <b>+2 Crowns</b> และ <b>+2 Coins</b> ทำดาเมจ <b>2</b> ใส่ศัตรูแบบสุ่ม",
     "art": {
       "icon": "nova",
       "c1": "#ffb068",
@@ -1427,7 +1422,7 @@
   },
   "sw_peco": {
     "id": "sw_peco",
-    "name": "Peco Peco",
+    "name": "Young Ridgebird",
     "type": "minion",
     "artKey": "art_peco",
     "cost": 1,
@@ -1531,7 +1526,7 @@
   },
   "sw_spear_m": {
     "id": "sw_spear_m",
-    "name": "Raydric",
+    "name": "Haunted Armor",
     "type": "minion",
     "artKey": "knight",
     "cost": 2,
@@ -1552,7 +1547,7 @@
   },
   "sw_peco_egg": {
     "id": "sw_peco_egg",
-    "name": "Peco Peco Egg",
+    "name": "Ridgebird Egg",
     "type": "minion",
     "artKey": "art_peco_egg",
     "cost": 2,
@@ -1563,7 +1558,7 @@
       "token": "tok_peco_chick",
       "n": 1
     },
-    "text": "<b>Last Breath:</b> Summon a 1/1 Peco Chick.",
+    "text": "<b>Last Breath:</b> Summon a 1/1 Ridgebird Chick.",
     "cardClass": "swordsman",
     "art": {
       "icon": "seed",
@@ -1574,7 +1569,7 @@
   },
   "sw_charge_atk": {
     "id": "sw_charge_atk",
-    "name": "Grand Peco",
+    "name": "Crested Ridgebird",
     "type": "minion",
     "artKey": "art_grand_peco",
     "cost": 3,
@@ -1592,7 +1587,7 @@
   },
   "sw_spear_boom": {
     "id": "sw_spear_boom",
-    "name": "Khalitzburg",
+    "name": "Frostbound Guard",
     "type": "minion",
     "artKey": "art_khalitzburg",
     "cost": 3,
@@ -1610,7 +1605,7 @@
   },
   "sw_magnum": {
     "id": "sw_magnum",
-    "name": "Magnum Break",
+    "name": "Blazing Sweep",
     "type": "spell",
     "cost": 3,
     "artKey": "art_magnum_break",
@@ -1630,7 +1625,7 @@
   },
   "sw_twohand": {
     "id": "sw_twohand",
-    "name": "Two-Hand Quicken",
+    "name": "Quick Greatsword",
     "type": "spell",
     "artKey": "art_twohand_quicken",
     "cost": 3,
@@ -1641,7 +1636,7 @@
       "hp": 1,
       "grantWindfuryAlways": true
     },
-    "text": "Give a friendly minion +2/+1 &amp; <b>Windfury</b>.",
+    "text": "Give a friendly minion +2/+1 &amp; <b>Flurry</b>.",
     "cardClass": "swordsman",
     "art": {
       "icon": "blade",
@@ -1651,7 +1646,7 @@
   },
   "sw_bowling": {
     "id": "sw_bowling",
-    "name": "Abysmal Knight",
+    "name": "Rider of the Deep",
     "type": "minion",
     "artKey": "art_abysmal_knight",
     "cost": 4,
@@ -1669,7 +1664,7 @@
   },
   "sw_steel_kn": {
     "id": "sw_steel_kn",
-    "name": "Bloody Knight",
+    "name": "Crimson Knight",
     "type": "minion",
     "artKey": "art_bloody_knight",
     "cost": 5,
@@ -1688,7 +1683,7 @@
   },
   "sw_lord_kn": {
     "id": "sw_lord_kn",
-    "name": "Lord Knight Seyren",
+    "name": "Sir Aldous, Lord Knight",
     "type": "minion",
     "artKey": "sig_baphomet",
     "cost": 6,
@@ -1706,7 +1701,7 @@
   },
   "sw_dragon_br": {
     "id": "sw_dragon_br",
-    "name": "Detardeurus",
+    "name": "Ashmaw Dragon",
     "type": "minion",
     "cost": 7,
     "atk": 7,
@@ -1728,7 +1723,7 @@
   },
   "mg_cold_bolt": {
     "id": "mg_cold_bolt",
-    "name": "Frost Diver",
+    "name": "Icy Grasp",
     "type": "spell",
     "cost": 1,
     "artKey": "ice",
@@ -1767,7 +1762,7 @@
   },
   "mg_sight": {
     "id": "mg_sight",
-    "name": "Rideword",
+    "name": "Snapping Tome",
     "type": "minion",
     "artKey": "art_rideword",
     "cost": 1,
@@ -1803,7 +1798,7 @@
   },
   "mg_sp_rec": {
     "id": "mg_sp_rec",
-    "name": "Bathory",
+    "name": "Clocktower Witch",
     "type": "minion",
     "artKey": "art_bathory",
     "cost": 2,
@@ -1842,7 +1837,7 @@
   },
   "mg_fire_pil": {
     "id": "mg_fire_pil",
-    "name": "Horong",
+    "name": "Lantern Flame",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -1878,7 +1873,7 @@
   },
   "mg_myst_amp": {
     "id": "mg_myst_amp",
-    "name": "High Wizard Kathryne",
+    "name": "Ysolde, High Wizard",
     "type": "minion",
     "artKey": "minion_mage",
     "cost": 3,
@@ -1915,7 +1910,7 @@
   },
   "mg_safety_w": {
     "id": "mg_safety_w",
-    "name": "Safety Wall",
+    "name": "Pillar of Safety",
     "type": "minion",
     "artKey": "art_safety_wall",
     "cost": 4,
@@ -1923,7 +1918,7 @@
     "hp": 5,
     "taunt": true,
     "shield": true,
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "text": "<b>Taunt</b>. <b>Ward</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "sunshield",
@@ -1933,7 +1928,7 @@
   },
   "mg_jupitel": {
     "id": "mg_jupitel",
-    "name": "Jupitel Thunder",
+    "name": "Thunder Sphere",
     "type": "spell",
     "artKey": "art_jupitel_thunder",
     "cost": 4,
@@ -1942,7 +1937,7 @@
       "kind": "damage",
       "amount": 5
     },
-    "text": "Deal 5 damage. <b>Overload (1)</b>.",
+    "text": "Deal 5 damage. <b>Strain (1)</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "bolt",
@@ -1950,11 +1945,11 @@
       "c2": "#0e2c52"
     },
     "overload": 1,
-    "textTH": "ดาเมจ 5 <b>โอเวอร์โหลด (1)</b>"
+    "textTH": "ดาเมจ 5 <b>ล้า (1)</b>"
   },
   "mg_lov": {
     "id": "mg_lov",
-    "name": "Wind Ghost",
+    "name": "Storm Wraith",
     "type": "minion",
     "artKey": "art_wind_ghost",
     "cost": 4,
@@ -1975,7 +1970,7 @@
   },
   "mg_stone_g": {
     "id": "mg_stone_g",
-    "name": "Stormy Knight",
+    "name": "Tempest Rider",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -1995,7 +1990,7 @@
   },
   "mg_storm_g": {
     "id": "mg_storm_g",
-    "name": "Storm Gust",
+    "name": "Howling Blizzard",
     "type": "spell",
     "cost": 5,
     "artKey": "art_storm_gust",
@@ -2004,7 +1999,7 @@
       "amount": 3,
       "freeze": true
     },
-    "text": "Deal 3 dmg to all enemy minions &amp; <b>Freeze</b> them. <b>Overload (2)</b>.",
+    "text": "Deal 3 dmg to all enemy minions &amp; <b>Freeze</b> them. <b>Strain (2)</b>.",
     "cardClass": "magician",
     "art": {
       "icon": "wave",
@@ -2012,11 +2007,11 @@
       "c2": "#14245a"
     },
     "overload": 2,
-    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทุกตัวและ<b>แช่แข็ง</b> <b>โอเวอร์โหลด (2)</b>"
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทุกตัวและ<b>แช่แข็ง</b> <b>ล้า (2)</b>"
   },
   "th_dbl_atk": {
     "id": "th_dbl_atk",
-    "name": "Sidewinder",
+    "name": "Desert Viper",
     "type": "minion",
     "artKey": "art_sidewinder",
     "cost": 1,
@@ -2034,7 +2029,7 @@
   },
   "th_flee": {
     "id": "th_flee",
-    "name": "Deviruchi",
+    "name": "Pitchfork Imp",
     "type": "minion",
     "artKey": "art_deviruchi",
     "cost": 1,
@@ -2120,7 +2115,7 @@
   },
   "th_v_dust": {
     "id": "th_v_dust",
-    "name": "Argiope",
+    "name": "Thornback Centipede",
     "type": "minion",
     "artKey": "art_argiope",
     "cost": 2,
@@ -2160,7 +2155,7 @@
   },
   "th_sonic_a": {
     "id": "th_sonic_a",
-    "name": "Isis",
+    "name": "Temple Serpent",
     "type": "minion",
     "artKey": "art_isis_whisper",
     "cost": 3,
@@ -2184,7 +2179,7 @@
   },
   "th_grimtooth": {
     "id": "th_grimtooth",
-    "name": "Grimtooth",
+    "name": "Rising Spikes",
     "type": "spell",
     "artKey": "art_grimtooth",
     "cost": 3,
@@ -2203,7 +2198,7 @@
   },
   "th_backslide": {
     "id": "th_backslide",
-    "name": "Mug &amp; Backslide",
+    "name": "Grab and Run",
     "type": "spell",
     "artKey": "art_mug_backslide",
     "cost": 2,
@@ -2221,7 +2216,7 @@
   },
   "th_clone": {
     "id": "th_clone",
-    "name": "Baphomet Jr.",
+    "name": "Horned Stalker",
     "type": "minion",
     "artKey": "art_baphomet_true",
     "cost": 3,
@@ -2240,7 +2235,7 @@
   },
   "th_v_splash": {
     "id": "th_v_splash",
-    "name": "Venomous",
+    "name": "Toxic Bloom",
     "type": "minion",
     "artKey": "art_venomous",
     "cost": 3,
@@ -2264,7 +2259,7 @@
   },
   "th_sonic_b": {
     "id": "th_sonic_b",
-    "name": "Sonic Blow",
+    "name": "Eightfold Slash",
     "type": "spell",
     "artKey": "spell_slash",
     "cost": 4,
@@ -2285,7 +2280,7 @@
   },
   "th_cloaking": {
     "id": "th_cloaking",
-    "name": "Ghostring",
+    "name": "Bell Wraith",
     "type": "minion",
     "artKey": "art_ghostring",
     "cost": 4,
@@ -2303,7 +2298,7 @@
   },
   "th_sinx": {
     "id": "th_sinx",
-    "name": "Assassin Cross Eremes",
+    "name": "Corvin, Master Assassin",
     "type": "minion",
     "artKey": "sig_assassin_cross",
     "cost": 6,
@@ -2341,7 +2336,7 @@
   },
   "ar_ankle": {
     "id": "ar_ankle",
-    "name": "Ankle Snare",
+    "name": "Snare Wire",
     "type": "spell",
     "cost": 1,
     "artKey": "spell_arrow_trap",
@@ -2414,7 +2409,7 @@
       "kind": "draw",
       "n": 1
     },
-    "text": "<b>Arrival:</b> Draw a card. <b>Outcast:</b> Draw another.",
+    "text": "<b>Arrival:</b> Draw a card. <b>Edge:</b> Draw another.",
     "cardClass": "archer",
     "art": {
       "icon": "drake",
@@ -2476,7 +2471,7 @@
   },
   "ar_charge_a": {
     "id": "ar_charge_a",
-    "name": "Raydric Archer",
+    "name": "Haunted Archer",
     "type": "minion",
     "artKey": "art_raydric_archer",
     "cost": 3,
@@ -2560,7 +2555,7 @@
   },
   "ar_steel_cr": {
     "id": "ar_steel_cr",
-    "name": "Sniper Cecil",
+    "name": "Linnea, Eagle Eye",
     "type": "minion",
     "artKey": "sig_falcon_hunter",
     "cost": 4,
@@ -2593,7 +2588,7 @@
       "hitAmt": 1,
       "style": "arrow"
     },
-    "text": "Deal 4 dmg, then fire 2 random 1-dmg arrows. <b>Outcast:</b> Fire 3 more.",
+    "text": "Deal 4 dmg, then fire 2 random 1-dmg arrows. <b>Edge:</b> Fire 3 more.",
     "cardClass": "archer",
     "art": {
       "icon": "lance",
@@ -2633,7 +2628,7 @@
   },
   "ar_warg": {
     "id": "ar_warg",
-    "name": "Warg Rider",
+    "name": "Wolf Rider",
     "type": "minion",
     "artKey": "art_warg",
     "cost": 6,
@@ -2675,7 +2670,7 @@
   },
   "ac_lex_div": {
     "id": "ac_lex_div",
-    "name": "Lex Divina",
+    "name": "Vow of Silence",
     "type": "spell",
     "artKey": "art_lex_divina",
     "cost": 1,
@@ -2713,14 +2708,14 @@
   },
   "ac_angelus": {
     "id": "ac_angelus",
-    "name": "Angeling",
+    "name": "Halo Moth",
     "type": "minion",
     "artKey": "art_angeling",
     "cost": 1,
     "atk": 1,
     "hp": 2,
     "shield": true,
-    "text": "<b>Divine Shield</b>",
+    "text": "<b>Ward</b>",
     "cardClass": "acolyte",
     "art": {
       "icon": "sprite",
@@ -2751,7 +2746,7 @@
   },
   "ac_magnif": {
     "id": "ac_magnif",
-    "name": "Alice",
+    "name": "Chapel Caretaker",
     "type": "minion",
     "artKey": "art_angeling_alice",
     "cost": 2,
@@ -2772,7 +2767,7 @@
   },
   "ac_pneuma": {
     "id": "ac_pneuma",
-    "name": "Pneuma Wall",
+    "name": "Wind Ward",
     "type": "minion",
     "artKey": "art_pneuma_wall",
     "cost": 2,
@@ -2794,7 +2789,7 @@
   },
   "ac_aqua": {
     "id": "ac_aqua",
-    "name": "Archangeling",
+    "name": "Lantern Moth",
     "type": "minion",
     "artKey": "art_archangeling",
     "cost": 2,
@@ -2834,7 +2829,7 @@
   },
   "ac_impos": {
     "id": "ac_impos",
-    "name": "Acolyte Margaretha",
+    "name": "Sister Clemence",
     "type": "minion",
     "artKey": "minion_cleric",
     "cost": 3,
@@ -2857,7 +2852,7 @@
   },
   "ac_magnus": {
     "id": "ac_magnus",
-    "name": "Magnus Exorcismus",
+    "name": "Great Exorcism",
     "type": "spell",
     "artKey": "art_magnus_exorcismus",
     "cost": 4,
@@ -2885,7 +2880,7 @@
   },
   "ac_suffrag": {
     "id": "ac_suffrag",
-    "name": "Suffragium",
+    "name": "Shared Chant",
     "type": "spell",
     "artKey": "art_suffragium",
     "cost": 2,
@@ -2905,7 +2900,7 @@
   },
   "ac_kyrie": {
     "id": "ac_kyrie",
-    "name": "Skeggiold",
+    "name": "Little Shield Angel",
     "type": "minion",
     "artKey": "art_skeggiold",
     "cost": 4,
@@ -2913,7 +2908,7 @@
     "hp": 3,
     "taunt": true,
     "shield": true,
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "text": "<b>Taunt</b>. <b>Ward</b>.",
     "cardClass": "acolyte",
     "art": {
       "icon": "sunshield",
@@ -2924,7 +2919,7 @@
   },
   "ac_adoramus": {
     "id": "ac_adoramus",
-    "name": "Adoramus",
+    "name": "Falling Radiance",
     "type": "spell",
     "artKey": "art_adoramus",
     "cost": 4,
@@ -2947,7 +2942,7 @@
   },
   "ac_sanct": {
     "id": "ac_sanct",
-    "name": "Frus",
+    "name": "Cathedral Fiend",
     "type": "minion",
     "artKey": "art_frus",
     "cost": 5,
@@ -2967,7 +2962,7 @@
   },
   "ac_hpriest": {
     "id": "ac_hpriest",
-    "name": "High Priest Margaretha",
+    "name": "Clemence, High Priestess",
     "type": "minion",
     "artKey": "art_margaretha",
     "cost": 6,
@@ -2989,7 +2984,7 @@
   },
   "ac_judex_s": {
     "id": "ac_judex_s",
-    "name": "Valkyrie Seraph",
+    "name": "Seraph of Dawn",
     "type": "minion",
     "artKey": "sig_valkyrie",
     "cost": 7,
@@ -3018,7 +3013,7 @@
       "kind": "gainZeny",
       "n": 2
     },
-    "text": "Gain <b>+2 Zeny</b>.",
+    "text": "Gain <b>+2 Crowns</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "coin",
@@ -3038,7 +3033,7 @@
       "kind": "gainZeny",
       "n": 1
     },
-    "text": "<b>Arrival:</b> Gain <b>+1 Zeny</b>.",
+    "text": "<b>Arrival:</b> Gain <b>+1 Crowns</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "golem",
@@ -3048,7 +3043,7 @@
   },
   "mc_mammon": {
     "id": "mc_mammon",
-    "name": "Mammonite",
+    "name": "Money Talks",
     "type": "spell",
     "artKey": "art_mammonite",
     "cost": 1,
@@ -3059,7 +3054,7 @@
       "maxSpend": 3,
       "perZeny": 2
     },
-    "text": "Deal 2 dmg. Spend up to 3 <b>Zeny</b> for +2 dmg each.",
+    "text": "Deal 2 dmg. Spend up to 3 <b>Crowns</b> for +2 dmg each.",
     "cardClass": "merchant",
     "art": {
       "icon": "coin",
@@ -3082,7 +3077,7 @@
       "bonusAtk": 2,
       "bonusHp": 2
     },
-    "text": "Give +1/+1 (Spend 2 <b>Zeny</b> for <b>+3/+3</b>!).",
+    "text": "Give +1/+1 (Spend 2 <b>Crowns</b> for <b>+3/+3</b>!).",
     "cardClass": "merchant",
     "art": {
       "icon": "hammer",
@@ -3103,7 +3098,7 @@
       "n": 2,
       "draw": 1
     },
-    "text": "<b>Arrival:</b> Gain <b>+2 Zeny</b> &amp; Draw a card.",
+    "text": "<b>Arrival:</b> Gain <b>+2 Crowns</b> &amp; Draw a card.",
     "cardClass": "merchant",
     "art": {
       "icon": "scroll",
@@ -3113,7 +3108,7 @@
   },
   "mc_skin_t": {
     "id": "mc_skin_t",
-    "name": "Clock",
+    "name": "Clockwork Guard",
     "type": "minion",
     "artKey": "art_clock_mechanical",
     "cost": 2,
@@ -3132,7 +3127,7 @@
   },
   "mc_homun": {
     "id": "mc_homun",
-    "name": "Vanilmirth",
+    "name": "Bubbling Flask",
     "type": "minion",
     "artKey": "art_vanilmirth",
     "cost": 2,
@@ -3143,7 +3138,7 @@
       "token": "tok_amistr",
       "n": 1
     },
-    "text": "<b>Last Breath:</b> Summon a 1/2 <b>Taunt</b> Amistr.",
+    "text": "<b>Last Breath:</b> Summon a 1/2 <b>Taunt</b> Woolly Helper.",
     "cardClass": "merchant",
     "art": {
       "icon": "seed",
@@ -3154,7 +3149,7 @@
   },
   "mc_cart_rev": {
     "id": "mc_cart_rev",
-    "name": "Cart Revolution",
+    "name": "Cart Spin",
     "type": "spell",
     "artKey": "art_cart_revolution",
     "cost": 3,
@@ -3163,7 +3158,7 @@
       "amount": 2,
       "zeny": 1
     },
-    "text": "Deal 2 dmg to all enemy minions &amp; gain <b>+1 Zeny</b>.",
+    "text": "Deal 2 dmg to all enemy minions &amp; gain <b>+1 Crowns</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "nova",
@@ -3173,7 +3168,7 @@
   },
   "mc_overth": {
     "id": "mc_overth",
-    "name": "Venatu",
+    "name": "Scrap Spider",
     "type": "minion",
     "artKey": "art_venatu",
     "cost": 3,
@@ -3184,7 +3179,7 @@
       "kind": "gainZeny",
       "n": 1
     },
-    "text": "<b>Charge</b>. <b>Arrival:</b> Gain <b>+1 Zeny</b>.",
+    "text": "<b>Charge</b>. <b>Arrival:</b> Gain <b>+1 Crowns</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "hammer",
@@ -3195,7 +3190,7 @@
   },
   "mc_hammer_f": {
     "id": "mc_hammer_f",
-    "name": "Master Smith Howard",
+    "name": "Bram, Master Smith",
     "type": "minion",
     "artKey": "art_howard",
     "cost": 3,
@@ -3217,7 +3212,7 @@
   },
   "mc_greed": {
     "id": "mc_greed",
-    "name": "Greed",
+    "name": "Everything Must Go",
     "type": "spell",
     "artKey": "art_greed",
     "cost": 3,
@@ -3226,7 +3221,7 @@
       "n": 3,
       "draw": 2
     },
-    "text": "Gain <b>+3 Zeny</b> &amp; Draw 2 cards.",
+    "text": "Gain <b>+3 Crowns</b> &amp; Draw 2 cards.",
     "cardClass": "merchant",
     "art": {
       "icon": "coin",
@@ -3236,7 +3231,7 @@
   },
   "mc_pwr_max": {
     "id": "mc_pwr_max",
-    "name": "Apocalypse",
+    "name": "Iron Apostle",
     "type": "minion",
     "artKey": "art_apocalypse",
     "cost": 4,
@@ -3244,7 +3239,7 @@
     "hp": 4,
     "taunt": true,
     "shield": true,
-    "text": "Mado Gear. <b>Taunt</b>. <b>Divine Shield</b>. <b>Overload (1)</b>.",
+    "text": "War Gear. <b>Taunt</b>. <b>Ward</b>. <b>Strain (1)</b>.",
     "cardClass": "merchant",
     "art": {
       "icon": "sunshield",
@@ -3253,11 +3248,11 @@
     },
     "tribe": "Formless",
     "overload": 1,
-    "textTH": "หุ่น Mado <b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>โอเวอร์โหลด (1)</b>"
+    "textTH": "เกราะจักรกล <b>ยั่วยุ</b> <b>โล่คุ้มภัย</b> <b>ล้า (1)</b>"
   },
   "mc_cart_ter": {
     "id": "mc_cart_ter",
-    "name": "Cart Termination",
+    "name": "Runaway Cart",
     "type": "spell",
     "artKey": "art_cart_termination",
     "cost": 4,
@@ -3268,7 +3263,7 @@
       "maxSpend": 6,
       "perZeny": 1
     },
-    "text": "Deal 4 dmg. Spend all <b>Zeny</b> for +1 dmg each.",
+    "text": "Deal 4 dmg. Spend all <b>Crowns</b> for +1 dmg each.",
     "cardClass": "merchant",
     "art": {
       "icon": "hammer",
@@ -3278,7 +3273,7 @@
   },
   "mc_mado_g": {
     "id": "mc_mado_g",
-    "name": "Iron Mado Gear",
+    "name": "Iron War Gear",
     "type": "minion",
     "artKey": "mado",
     "cost": 5,
@@ -3289,7 +3284,7 @@
       "kind": "gainArmor",
       "amount": 4
     },
-    "text": "<b>Mado Gear</b>. <b>Taunt</b>. <b>Arrival:</b> +4 Armor.",
+    "text": "<b>War Gear</b>. <b>Taunt</b>. <b>Arrival:</b> +4 Armor.",
     "cardClass": "merchant",
     "art": {
       "icon": "golem",
@@ -3300,7 +3295,7 @@
   },
   "mc_arm_can": {
     "id": "mc_arm_can",
-    "name": "RSX-0806",
+    "name": "Cannon Unit Six",
     "type": "minion",
     "artKey": "sig_desperado_mech",
     "cost": 6,
@@ -3313,7 +3308,7 @@
       "costZeny": 2,
       "bonus": 2
     },
-    "text": "<b>Mado Gear</b>. <b>Arrival:</b> 1 AoE (Spend 2 Zeny: <b>3 AoE</b>).",
+    "text": "<b>War Gear</b>. <b>Arrival:</b> 1 AoE (Spend 2 Crowns: <b>3 AoE</b>).",
     "cardClass": "merchant",
     "art": {
       "icon": "gun",
@@ -3324,7 +3319,7 @@
   },
   "mc_self_des": {
     "id": "mc_self_des",
-    "name": "Vesper Core",
+    "name": "Unstable Core",
     "type": "minion",
     "artKey": "sig_meteor_storm",
     "cost": 7,
@@ -3335,7 +3330,7 @@
       "kind": "aoeAll",
       "amount": 3
     },
-    "text": "<b>Mado Gear</b>. <b>Taunt</b>. <b>Last Breath:</b> 3 dmg to ALL enemies.",
+    "text": "<b>War Gear</b>. <b>Taunt</b>. <b>Last Breath:</b> 3 dmg to ALL enemies.",
     "cardClass": "merchant",
     "art": {
       "icon": "flame",
@@ -3366,7 +3361,7 @@
   },
   "nv_nov_trick": {
     "id": "nv_nov_trick",
-    "name": "Novice Trick",
+    "name": "Beginner's Trick",
     "type": "spell",
     "artKey": "art_novice_trick",
     "cost": 1,
@@ -3374,7 +3369,7 @@
       "kind": "addRandomClassSpell",
       "n": 1
     },
-    "text": "Add a <b>random Spell</b> from another RO class to hand.",
+    "text": "Add a <b>random Spell</b> from another class to hand.",
     "cardClass": "novice",
     "art": {
       "icon": "scroll",
@@ -3384,14 +3379,14 @@
   },
   "nv_por_bud": {
     "id": "nv_por_bud",
-    "name": "Drops",
+    "name": "Amber Mossling",
     "type": "minion",
     "artKey": "poring",
     "cost": 1,
     "atk": 2,
     "hp": 2,
     "shield": true,
-    "text": "<b>Divine Shield</b>",
+    "text": "<b>Ward</b>",
     "cardClass": "novice",
     "art": {
       "icon": "poring",
@@ -3410,7 +3405,7 @@
       "kind": "castRandomSpell",
       "times": 1
     },
-    "text": "Cast a <b>random Spell</b> from another RO class!",
+    "text": "Cast a <b>random Spell</b> from another class!",
     "cardClass": "novice",
     "art": {
       "icon": "book",
@@ -3420,7 +3415,7 @@
   },
   "nv_steal_c": {
     "id": "nv_steal_c",
-    "name": "Lunatic",
+    "name": "Meadow Hare",
     "type": "minion",
     "artKey": "art_lunatic",
     "cost": 2,
@@ -3441,7 +3436,7 @@
   },
   "nv_mini_ice": {
     "id": "nv_mini_ice",
-    "name": "Marin",
+    "name": "Tide Mossling",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -3461,7 +3456,7 @@
   },
   "nv_por_egg": {
     "id": "nv_por_egg",
-    "name": "Mastering",
+    "name": "Big Mossling",
     "type": "minion",
     "artKey": "art_mastering",
     "cost": 3,
@@ -3472,8 +3467,8 @@
       "token": "tok_poring",
       "n": 2
     },
-    "text": "<b>Last Breath:</b> Summon two 1/1 Porings.",
-    "textTH": "<b>เสียงสุดท้าย:</b> อัญเชิญ Poring 1/1 2 ตัว",
+    "text": "<b>Last Breath:</b> Summon two 1/1 Mosslings.",
+    "textTH": "<b>เสียงสุดท้าย:</b> อัญเชิญ Mossling 1/1 2 ตัว",
     "cardClass": "novice",
     "art": {
       "icon": "poring",
@@ -3484,7 +3479,7 @@
   },
   "nv_son_nov": {
     "id": "nv_son_nov",
-    "name": "Rocker",
+    "name": "Cricket Fiddler",
     "type": "minion",
     "artKey": "art_rocker",
     "cost": 3,
@@ -3502,7 +3497,7 @@
   },
   "nv_soul_nov": {
     "id": "nv_soul_nov",
-    "name": "Poporing",
+    "name": "Fern Mossling",
     "type": "minion",
     "artKey": "art_poporing",
     "cost": 3,
@@ -3531,7 +3526,7 @@
       "kind": "addRandomClassSpell",
       "n": 2
     },
-    "text": "Add <b>2 random Spells</b> from other RO classes.",
+    "text": "Add <b>2 random Spells</b> from other classes.",
     "cardClass": "novice",
     "art": {
       "icon": "flame",
@@ -3541,7 +3536,7 @@
   },
   "nv_nov_sp": {
     "id": "nv_nov_sp",
-    "name": "Novice SP Rec",
+    "name": "Second Bottle",
     "type": "spell",
     "artKey": "art_novice_sp_rec",
     "cost": 3,
@@ -3559,7 +3554,7 @@
   },
   "nv_g_angel": {
     "id": "nv_g_angel",
-    "name": "Angeling Guardian",
+    "name": "Moth Guardian",
     "type": "minion",
     "cost": 4,
     "atk": 3,
@@ -3567,7 +3562,7 @@
     "artKey": "art_angeling_guardian",
     "taunt": true,
     "shield": true,
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>.",
+    "text": "<b>Taunt</b>. <b>Ward</b>.",
     "cardClass": "novice",
     "art": {
       "icon": "sunshield",
@@ -3586,7 +3581,7 @@
       "kind": "castRandomSpell",
       "times": 2
     },
-    "text": "Cast <b>2 random Spells</b> from other RO classes!",
+    "text": "Cast <b>2 random Spells</b> from other classes!",
     "cardClass": "novice",
     "art": {
       "icon": "nova",
@@ -3596,7 +3591,7 @@
   },
   "nv_snov_ex": {
     "id": "nv_snov_ex",
-    "name": "Super Novice EX",
+    "name": "The Prodigy",
     "type": "minion",
     "artKey": "sig_novice_chaos",
     "cost": 7,
@@ -3608,7 +3603,7 @@
       "kind": "castRandomSpell",
       "times": 2
     },
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Cast <b>2 random class Spells</b>!",
+    "text": "<b>Taunt</b>. <b>Ward</b>. <b>Arrival:</b> Cast <b>2 random class Spells</b>!",
     "cardClass": "novice",
     "art": {
       "icon": "crown",
@@ -3618,7 +3613,7 @@
   },
   "nv_ang_fury": {
     "id": "nv_ang_fury",
-    "name": "Archangeling EX",
+    "name": "Grand Halo Moth",
     "type": "minion",
     "cost": 8,
     "atk": 5,
@@ -3630,7 +3625,7 @@
       "kind": "castRandomSpell",
       "times": 3
     },
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Cast <b>3 random Spells</b> from other classes!",
+    "text": "<b>Taunt</b>. <b>Ward</b>. <b>Arrival:</b> Cast <b>3 random Spells</b> from other classes!",
     "cardClass": "novice",
     "art": {
       "icon": "sun",
@@ -3641,14 +3636,14 @@
   },
   "tk_sprint": {
     "id": "tk_sprint",
-    "name": "Munak",
+    "name": "Paper-Charm Girl",
     "type": "minion",
     "artKey": "art_munak",
     "cost": 1,
     "atk": 1,
     "hp": 3,
     "windfury": true,
-    "text": "<b>Windfury</b>.",
+    "text": "<b>Flurry</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sun",
@@ -3679,7 +3674,7 @@
   },
   "tk_torn_st": {
     "id": "tk_torn_st",
-    "name": "Tornado Stance",
+    "name": "Whirlwind Kick",
     "type": "spell",
     "artKey": "art_tornado_stance",
     "cost": 1,
@@ -3710,7 +3705,7 @@
       "hp": 2,
       "grantWindfury": true
     },
-    "text": "Give +2/+2. <b>Combo:</b> Also grant <b>Windfury</b>!",
+    "text": "Give +2/+2. <b>Combo:</b> Also grant <b>Flurry</b>!",
     "cardClass": "taekwon",
     "art": {
       "icon": "flame",
@@ -3720,7 +3715,7 @@
   },
   "tk_mild_w": {
     "id": "tk_mild_w",
-    "name": "Sohee",
+    "name": "Moon-Gate Spirit",
     "type": "minion",
     "artKey": "art_sohee_ninetail",
     "cost": 2,
@@ -3741,7 +3736,7 @@
   },
   "tk_sol_bar": {
     "id": "tk_sol_bar",
-    "name": "Bigfoot",
+    "name": "Old Bear",
     "type": "minion",
     "artKey": "art_bigfoot_savage",
     "cost": 2,
@@ -3761,7 +3756,7 @@
   },
   "tk_tumbling": {
     "id": "tk_tumbling",
-    "name": "Bongun",
+    "name": "Paper-Charm Boy",
     "type": "minion",
     "artKey": "taekwon",
     "cost": 2,
@@ -3772,7 +3767,7 @@
       "token": "tok_kick_spirit",
       "n": 1
     },
-    "text": "<b>Last Breath:</b> Summon a 1/1 <b>Windfury</b> Spirit.",
+    "text": "<b>Last Breath:</b> Summon a 1/1 <b>Flurry</b> Spirit.",
     "cardClass": "taekwon",
     "art": {
       "icon": "sun",
@@ -3783,7 +3778,7 @@
   },
   "tk_fly_kick": {
     "id": "tk_fly_kick",
-    "name": "Nine Tail",
+    "name": "Ember Fox",
     "type": "minion",
     "artKey": "art_nine_tail",
     "cost": 3,
@@ -3791,7 +3786,7 @@
     "hp": 2,
     "charge": true,
     "windfury": true,
-    "text": "<b>Charge</b>. <b>Windfury</b>.",
+    "text": "<b>Charge</b>. <b>Flurry</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "bolt",
@@ -3802,7 +3797,7 @@
   },
   "tk_heel_dr": {
     "id": "tk_heel_dr",
-    "name": "Dokebi",
+    "name": "Club Goblin",
     "type": "minion",
     "artKey": "art_dokebi",
     "cost": 3,
@@ -3846,7 +3841,7 @@
   },
   "tk_kihop": {
     "id": "tk_kihop",
-    "name": "Kihop",
+    "name": "Battle Cry",
     "type": "spell",
     "artKey": "art_kihop",
     "cost": 3,
@@ -3866,7 +3861,7 @@
   },
   "tk_lunar_p": {
     "id": "tk_lunar_p",
-    "name": "Cat o' Nine Tails",
+    "name": "Nine-Tailed Prowler",
     "type": "minion",
     "artKey": "art_cat_o_nine_tails",
     "cost": 4,
@@ -3904,7 +3899,7 @@
   },
   "tk_st_glad": {
     "id": "tk_st_glad",
-    "name": "Star Gladiator",
+    "name": "Sunfist Champion",
     "type": "minion",
     "artKey": "sig_asura_strike",
     "cost": 6,
@@ -3912,7 +3907,7 @@
     "hp": 6,
     "windfury": true,
     "shield": true,
-    "text": "<b>Windfury</b>. <b>Divine Shield</b>.",
+    "text": "<b>Flurry</b>. <b>Ward</b>.",
     "cardClass": "taekwon",
     "art": {
       "icon": "crown",
@@ -3932,7 +3927,7 @@
       "kind": "addCard",
       "card": "kunai_0"
     },
-    "text": "<b>Arrival:</b> Add a 0-cost <b>Crimson Kunai</b> to hand.",
+    "text": "<b>Arrival:</b> Add a 0-cost <b>Red Throwing Knife</b> to hand.",
     "cardClass": "ninja",
     "art": {
       "icon": "dagger",
@@ -3942,14 +3937,14 @@
   },
   "nj_cicada": {
     "id": "nj_cicada",
-    "name": "Miyabi Ningyo",
+    "name": "Kimono Doll",
     "type": "minion",
     "artKey": "art_miyabi_ningyo",
     "cost": 1,
     "atk": 1,
     "hp": 1,
     "shield": true,
-    "text": "<b>Elusive</b>. <b>Divine Shield</b>.",
+    "text": "<b>Elusive</b>. <b>Ward</b>.",
     "cardClass": "ninja",
     "art": {
       "icon": "sprite",
@@ -3958,7 +3953,7 @@
     },
     "tribe": "Demon",
     "elusive": true,
-    "textTH": "<b>ล็อกไม่ติด</b> <b>โล่ศักดิ์สิทธิ์</b>"
+    "textTH": "<b>ล็อกไม่ติด</b> <b>โล่คุ้มภัย</b>"
   },
   "nj_shurik": {
     "id": "nj_shurik",
@@ -4105,7 +4100,7 @@
   },
   "nj_huuma": {
     "id": "nj_huuma",
-    "name": "Huuma Shuriken",
+    "name": "Great Wind Shuriken",
     "type": "spell",
     "artKey": "art_huuma_shuriken",
     "cost": 3,
@@ -4186,7 +4181,7 @@
   },
   "nj_exp_drg": {
     "id": "nj_exp_drg",
-    "name": "Blazing Dragon",
+    "name": "Fire Dragon Seal",
     "type": "minion",
     "cost": 4,
     "atk": 3,
@@ -4208,7 +4203,7 @@
   },
   "nj_kagerou": {
     "id": "nj_kagerou",
-    "name": "Kagerou Master",
+    "name": "Shadowmaster",
     "type": "minion",
     "artKey": "art_kagerou_master",
     "cost": 6,
@@ -4226,7 +4221,7 @@
   },
   "nj_sw_pet": {
     "id": "nj_sw_pet",
-    "name": "Incantation Samurai",
+    "name": "Cursed Ronin",
     "type": "minion",
     "artKey": "art_samurai_specter",
     "cost": 7,
@@ -4267,7 +4262,7 @@
   },
   "gs_quick_d": {
     "id": "gs_quick_d",
-    "name": "Pitman",
+    "name": "Mine Ghoul",
     "type": "minion",
     "artKey": "art_pitman",
     "cost": 1,
@@ -4277,7 +4272,7 @@
       "kind": "gainCoins",
       "n": 2
     },
-    "text": "<b>Arrival:</b> Gain <b>+2 Coins</b>. <b>Outcast:</b> Draw a card.",
+    "text": "<b>Arrival:</b> Gain <b>+2 Coins</b>. <b>Edge:</b> Draw a card.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "gun",
@@ -4293,7 +4288,7 @@
   },
   "gs_rapid_s": {
     "id": "gs_rapid_s",
-    "name": "Rapid Shower",
+    "name": "Rapid Fire",
     "type": "spell",
     "artKey": "art_rapid_shower",
     "cost": 1,
@@ -4313,7 +4308,7 @@
   },
   "gs_madness": {
     "id": "gs_madness",
-    "name": "Madness Canceller",
+    "name": "Cold Focus",
     "type": "spell",
     "artKey": "art_madness_canceller",
     "cost": 2,
@@ -4334,7 +4329,7 @@
   },
   "gs_ammo": {
     "id": "gs_ammo",
-    "name": "Obsidian",
+    "name": "Obsidian Shard",
     "type": "minion",
     "artKey": "art_obsidian",
     "cost": 2,
@@ -4356,7 +4351,7 @@
   },
   "gs_gatling": {
     "id": "gs_gatling",
-    "name": "Dimik",
+    "name": "Sentry Turret",
     "type": "minion",
     "artKey": "art_dimik",
     "cost": 2,
@@ -4402,7 +4397,7 @@
   },
   "gs_trigger": {
     "id": "gs_trigger",
-    "name": "Desperado Outlaw",
+    "name": "Dust-Road Outlaw",
     "type": "minion",
     "artKey": "gun",
     "cost": 3,
@@ -4423,7 +4418,7 @@
   },
   "gs_spread": {
     "id": "gs_spread",
-    "name": "Venatu Gunner",
+    "name": "Scrap Gunner",
     "type": "minion",
     "artKey": "art_venatu_gunner",
     "cost": 3,
@@ -4487,7 +4482,7 @@
   },
   "gs_plat_a": {
     "id": "gs_plat_a",
-    "name": "Archdam",
+    "name": "Ruin Sentinel",
     "type": "minion",
     "artKey": "art_archdam",
     "cost": 4,
@@ -4527,7 +4522,7 @@
   },
   "gs_firednc": {
     "id": "gs_firednc",
-    "name": "Kiel-D-01",
+    "name": "The Puppet Heir",
     "type": "minion",
     "artKey": "art_kiel_d01",
     "cost": 4,
@@ -4550,7 +4545,7 @@
   },
   "gs_crim_m": {
     "id": "gs_crim_m",
-    "name": "Rebellion Ace",
+    "name": "Ace of the Outlaws",
     "type": "minion",
     "artKey": "art_rebellion_ace",
     "cost": 6,
@@ -4561,7 +4556,7 @@
       "kind": "gainCoins",
       "n": 4
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Gain <b>+4 Coins</b>.",
+    "text": "<b>Ward</b>. <b>Arrival:</b> Gain <b>+4 Coins</b>.",
     "cardClass": "gunslinger",
     "art": {
       "icon": "gun",
@@ -4571,7 +4566,7 @@
   },
   "gs_round_t": {
     "id": "gs_round_t",
-    "name": "Vesper Striker",
+    "name": "Winged Cannon",
     "type": "minion",
     "artKey": "art_vesper",
     "cost": 7,
@@ -4619,7 +4614,7 @@
   "wpn_katar": {
     "id": "wpn_katar",
     "cardClass": "thief",
-    "name": "Jur Katar",
+    "name": "Punch Dagger",
     "type": "weapon",
     "weaponLv": 2,
     "cost": 2,
@@ -4641,7 +4636,7 @@
   "wpn_garrison": {
     "id": "wpn_garrison",
     "cardClass": "gunslinger",
-    "name": "Garrison Revolver",
+    "name": "Lawman's Revolver",
     "type": "weapon",
     "weaponLv": 2,
     "cost": 3,
@@ -4665,7 +4660,7 @@
   "wpn_grand_cross": {
     "id": "wpn_grand_cross",
     "cardClass": "acolyte",
-    "name": "Grand Cross",
+    "name": "Cathedral Mace",
     "type": "weapon",
     "weaponLv": 4,
     "cost": 4,
@@ -4686,7 +4681,7 @@
   "wpn_wizardry": {
     "id": "wpn_wizardry",
     "cardClass": "magician",
-    "name": "Wizardry Staff",
+    "name": "Archmage's Staff",
     "type": "weapon",
     "weaponLv": 4,
     "cost": 3,
@@ -4736,7 +4731,7 @@
   "wpn_doom_slayer": {
     "id": "wpn_doom_slayer",
     "cardClass": "merchant",
-    "name": "Doom Slayer",
+    "name": "Foundry Axe",
     "type": "weapon",
     "weaponLv": 4,
     "cost": 3,
@@ -4750,7 +4745,7 @@
       "kind": "gainZeny",
       "n": 2
     },
-    "text": "<b>Arrival:</b> +2 Zeny.",
+    "text": "<b>Arrival:</b> +2 Crowns.",
     "art": {
       "icon": "hammer",
       "c1": "#ffd278",
@@ -4774,7 +4769,7 @@
       "kind": "addRandomClassSpell",
       "n": 1
     },
-    "text": "<b>Arrival:</b> Add random RO Spell.",
+    "text": "<b>Arrival:</b> Add random Spell.",
     "art": {
       "icon": "blade",
       "c1": "#ffb8e0",
@@ -4808,7 +4803,7 @@
   "wpn_huuma_blade": {
     "id": "wpn_huuma_blade",
     "cardClass": "ninja",
-    "name": "Huuma Blade",
+    "name": "Folding Shuriken",
     "type": "weapon",
     "weaponLv": 3,
     "cost": 3,
@@ -4832,7 +4827,7 @@
   "ro_old_card_album": {
     "id": "ro_old_card_album",
     "cardClass": "neutral",
-    "name": "Old Card Album",
+    "name": "Dusty Card Album",
     "type": "spell",
     "cost": 2,
     "rarity": "epic",
@@ -4842,7 +4837,7 @@
       "kind": "discover",
       "pool": "minion"
     },
-    "text": "<b>Discover</b> an RO Minion from any class.",
+    "text": "<b>Find</b> a Minion from any class.",
     "art": {
       "icon": "book",
       "c1": "#ffe89e",
@@ -4852,7 +4847,7 @@
   "ro_hocus_pocus": {
     "id": "ro_hocus_pocus",
     "cardClass": "neutral",
-    "name": "Hocus Pocus",
+    "name": "Slip of the Tongue",
     "type": "spell",
     "cost": 1,
     "rarity": "rare",
@@ -4862,7 +4857,7 @@
       "kind": "discover",
       "pool": "spell"
     },
-    "text": "<b>Discover</b> an RO Spell from any class.",
+    "text": "<b>Find</b> a Spell from any class.",
     "art": {
       "icon": "nova",
       "c1": "#b8d8ff",
@@ -4872,7 +4867,7 @@
   "ro_kafra_storage": {
     "id": "ro_kafra_storage",
     "cardClass": "neutral",
-    "name": "Kafra Storage",
+    "name": "Lodestar Storage",
     "type": "minion",
     "cost": 2,
     "atk": 2,
@@ -4884,10 +4879,10 @@
     "battlecry": {
       "kind": "discover",
       "pool": "kafra",
-      "title": "Kafra Storage"
+      "title": "Lodestar Storage"
     },
-    "text": "<b>Arrival:</b> <b>Discover</b> 1 of 3 iconic RO skills for your class.",
-    "textTH": "<b>ลงสนาม:</b> <b>ค้นพบ</b>สกิล RO ประจำอาชีพของคุณ 1 ใบจาก 3 ใบ",
+    "text": "<b>Arrival:</b> <b>Find</b> 1 of 3 iconic skills for your class.",
+    "textTH": "<b>ลงสนาม:</b> <b>ค้นหา</b>สกิล ประจำอาชีพของคุณ 1 ใบจาก 3 ใบ",
     "art": {
       "icon": "book",
       "c1": "#ffe89e",
@@ -4897,7 +4892,7 @@
   "neu_golem": {
     "id": "neu_golem",
     "cardClass": "neutral",
-    "name": "Stalactic Golem",
+    "name": "Stalactite Golem",
     "type": "minion",
     "cost": 4,
     "atk": 3,
@@ -4925,7 +4920,7 @@
   "neu_phreeoni": {
     "id": "neu_phreeoni",
     "cardClass": "neutral",
-    "name": "Phreeoni",
+    "name": "Dune Gulper",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -4953,7 +4948,7 @@
   "neu_ktullanux": {
     "id": "neu_ktullanux",
     "cardClass": "neutral",
-    "name": "Ktullanux",
+    "name": "Glacier Wyrm",
     "type": "minion",
     "cost": 6,
     "atk": 5,
@@ -4979,8 +4974,8 @@
   "mvp_card_eddga": {
     "id": "mvp_card_eddga",
     "cardClass": "neutral",
-    "name": "Eddga",
-    "nameTH": "Eddga",
+    "name": "Rakta, Ember Tiger",
+    "nameTH": "Rakta, Ember Tiger",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -5003,8 +4998,8 @@
   "mvp_card_gtb": {
     "id": "mvp_card_gtb",
     "cardClass": "neutral",
-    "name": "Golden Thief Bug",
-    "nameTH": "Golden Thief Bug",
+    "name": "Gilded Scarab",
+    "nameTH": "Gilded Scarab",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5022,14 +5017,14 @@
       "kind": "landProtector",
       "armor": 4
     },
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Destroy enemy Locations. <b>Divine Shield</b> your minions. +4 Armor.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำลายสถานที่ของศัตรู ให้<b>โล่ศักดิ์สิทธิ์</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Ward</b>. <b>Arrival:</b> Destroy enemy Locations. <b>Ward</b> your minions. +4 Armor.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่คุ้มภัย</b> <b>ลงสนาม:</b> ทำลายสถานที่ของศัตรู ให้<b>โล่คุ้มภัย</b>มินเนี่ยนเรา ได้ <b>4 เกราะ</b>"
   },
   "mvp_card_mistress": {
     "id": "mvp_card_mistress",
     "cardClass": "neutral",
-    "name": "Mistress",
-    "nameTH": "Mistress",
+    "name": "Queen of Wasps",
+    "nameTH": "Queen of Wasps",
     "type": "minion",
     "cost": 4,
     "atk": 3,
@@ -5048,14 +5043,14 @@
       "draw": 1,
       "noRefresh": true
     },
-    "text": "<b>Windfury</b>. <b>Arrival:</b> Your Spells cost <b>(2) less</b> this turn. Draw a card.",
+    "text": "<b>Flurry</b>. <b>Arrival:</b> Your Spells cost <b>(2) less</b> this turn. Draw a card.",
     "textTH": "<b>ตีเบิ้ล</b> <b>ลงสนาม:</b> เวทมนตร์ของเราลดค่าร่าย <b>2</b> ในเทิร์นนี้ จั่วการ์ด 1 ใบ"
   },
   "mvp_card_maya": {
     "id": "mvp_card_maya",
     "cardClass": "neutral",
-    "name": "Maya",
-    "nameTH": "Maya",
+    "name": "Antlion Empress",
+    "nameTH": "Antlion Empress",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5072,14 +5067,14 @@
       "kind": "aoe",
       "amount": 2
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
+    "text": "<b>Ward</b>. <b>Arrival:</b> Deal <b>2 damage</b> to all enemy minions.",
+    "textTH": "<b>โล่คุ้มภัย</b> <b>ลงสนาม:</b> ทำ <b>2 ดาเมจ</b> ใส่มินเนี่ยนศัตรูทั้งหมด"
   },
   "mvp_card_drake": {
     "id": "mvp_card_drake",
     "cardClass": "neutral",
-    "name": "Drake",
-    "nameTH": "Drake",
+    "name": "Captain Drownbeard",
+    "nameTH": "Captain Drownbeard",
     "type": "minion",
     "cost": 5,
     "atk": 5,
@@ -5103,8 +5098,8 @@
   "mvp_card_moonlight": {
     "id": "mvp_card_moonlight",
     "cardClass": "neutral",
-    "name": "Moonlight Flower",
-    "nameTH": "Moonlight Flower",
+    "name": "Lady of Foxfires",
+    "nameTH": "Lady of Foxfires",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -5122,14 +5117,14 @@
       "kind": "draw",
       "n": 1
     },
-    "text": "<b>Rush</b>. <b>Windfury</b>. <b>Arrival:</b> Draw a card.",
+    "text": "<b>Rush</b>. <b>Flurry</b>. <b>Arrival:</b> Draw a card.",
     "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b> <b>ลงสนาม:</b> จั่วการ์ด 1 ใบ"
   },
   "mvp_card_white_lady": {
     "id": "mvp_card_white_lady",
     "cardClass": "neutral",
-    "name": "White Lady",
-    "nameTH": "White Lady",
+    "name": "The Pale Widow",
+    "nameTH": "The Pale Widow",
     "type": "minion",
     "cost": 5,
     "atk": 3,
@@ -5153,8 +5148,8 @@
   "mvp_card_turtle_gen": {
     "id": "mvp_card_turtle_gen",
     "cardClass": "neutral",
-    "name": "Turtle General",
-    "nameTH": "Turtle General",
+    "name": "General Stoneback",
+    "nameTH": "General Stoneback",
     "type": "minion",
     "cost": 6,
     "atk": 6,
@@ -5177,8 +5172,8 @@
   "mvp_card_samurai": {
     "id": "mvp_card_samurai",
     "cardClass": "neutral",
-    "name": "Samurai Specter",
-    "nameTH": "Samurai Specter",
+    "name": "The Nameless Ronin",
+    "nameTH": "The Nameless Ronin",
     "type": "minion",
     "cost": 7,
     "atk": 5,
@@ -5202,7 +5197,7 @@
         "textTH": "ทำลาย<b>เกราะ</b>ทั้งหมดของฮีโร่ศัตรู แล้วทำ <b>3 ดาเมจ</b>"
       },
       {
-        "name": "Two-Hand Quicken",
+        "name": "Second Draw",
         "icon": "quicken",
         "self": true,
         "effect": {
@@ -5211,11 +5206,11 @@
           "hp": 0,
           "grantWindfuryAlways": true
         },
-        "text": "Gain <b>Windfury</b>.",
+        "text": "Gain <b>Flurry</b>.",
         "textTH": "ได้รับ<b>ตีเบิ้ล</b>"
       },
       {
-        "name": "Hell's Judgement",
+        "name": "Final Judgement",
         "icon": "judgement",
         "last": true,
         "film": "samurai",
@@ -5227,8 +5222,8 @@
         "textTH": "ทำ <b>4 ดาเมจ</b> ใส่ศัตรูทั้งหมด"
       }
     ],
-    "text": "<b>Titan</b>.",
-    "textTH": "<b>ไททัน</b>"
+    "text": "<b>Colossus</b>.",
+    "textTH": "<b>ยักษ์ใหญ่</b>"
   },
   "mvp_card_osiris": {
     "id": "mvp_card_osiris",
@@ -5257,8 +5252,8 @@
   "mvp_card_pharaoh": {
     "id": "mvp_card_pharaoh",
     "cardClass": "neutral",
-    "name": "Pharaoh",
-    "nameTH": "Pharaoh",
+    "name": "Pharaoh of Ash",
+    "nameTH": "Pharaoh of Ash",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5282,8 +5277,8 @@
   "mvp_card_snake_lord": {
     "id": "mvp_card_snake_lord",
     "cardClass": "neutral",
-    "name": "Evil Snake Lord",
-    "nameTH": "Evil Snake Lord",
+    "name": "Serpent Oracle",
+    "nameTH": "Serpent Oracle",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -5331,8 +5326,8 @@
   "mvp_card_atroce": {
     "id": "mvp_card_atroce",
     "cardClass": "neutral",
-    "name": "Atroce",
-    "nameTH": "Atroce",
+    "name": "Red-Moon Wolf",
+    "nameTH": "Red-Moon Wolf",
     "type": "minion",
     "cost": 6,
     "atk": 7,
@@ -5356,8 +5351,8 @@
   "mvp_card_orc_hero": {
     "id": "mvp_card_orc_hero",
     "cardClass": "neutral",
-    "name": "Orc Hero",
-    "nameTH": "Orc Hero",
+    "name": "Warchief Ugarth",
+    "nameTH": "Warchief Ugarth",
     "type": "minion",
     "cost": 6,
     "atk": 5,
@@ -5375,14 +5370,14 @@
       "kind": "gainArmor",
       "amount": 5
     },
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. <b>Arrival:</b> Gain <b>5 Armor</b>.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ได้รับ <b>5 เกราะ</b>"
+    "text": "<b>Taunt</b>. <b>Ward</b>. <b>Arrival:</b> Gain <b>5 Armor</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่คุ้มภัย</b> <b>ลงสนาม:</b> ได้รับ <b>5 เกราะ</b>"
   },
   "mvp_card_dark_lord": {
     "id": "mvp_card_dark_lord",
     "cardClass": "neutral",
-    "name": "Dark Lord",
-    "nameTH": "Dark Lord",
+    "name": "Lord of the Last Candle",
+    "nameTH": "Lord of the Last Candle",
     "type": "minion",
     "cost": 7,
     "atk": 6,
@@ -5425,8 +5420,8 @@
   "mvp_card_hibram": {
     "id": "mvp_card_hibram",
     "cardClass": "neutral",
-    "name": "Fallen Bishop Hibram",
-    "nameTH": "Fallen Bishop Hibram",
+    "name": "The Fallen Bishop",
+    "nameTH": "The Fallen Bishop",
     "type": "minion",
     "cost": 7,
     "atk": 5,
@@ -5473,8 +5468,8 @@
   "mvp_card_valkyrie": {
     "id": "mvp_card_valkyrie",
     "cardClass": "neutral",
-    "name": "Valkyrie Randgris",
-    "nameTH": "Valkyrie Randgris",
+    "name": "Valkyrie of Dawn",
+    "nameTH": "Valkyrie of Dawn",
     "type": "minion",
     "cost": 8,
     "atk": 7,
@@ -5493,8 +5488,8 @@
       "hp": 2,
       "armor": 5
     },
-    "text": "<b>Divine Shield</b>. <b>Arrival:</b> Give all your minions <b>+1/+2</b> and <b>Divine Shield</b>. Gain <b>5 Armor</b>.",
-    "textTH": "<b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+1/+2</b> และ<b>โล่ศักดิ์สิทธิ์</b> ได้รับ <b>5 เกราะ</b>"
+    "text": "<b>Ward</b>. <b>Arrival:</b> Give all your minions <b>+1/+2</b> and <b>Ward</b>. Gain <b>5 Armor</b>.",
+    "textTH": "<b>โล่คุ้มภัย</b> <b>ลงสนาม:</b> มินเนี่ยนฝั่งเราทั้งหมดได้ <b>+1/+2</b> และ<b>โล่คุ้มภัย</b> ได้รับ <b>5 เกราะ</b>"
   },
   "mvp_card_beelzebub": {
     "id": "mvp_card_beelzebub",
@@ -5525,8 +5520,8 @@
   "mvp_card_entweihen": {
     "id": "mvp_card_entweihen",
     "cardClass": "neutral",
-    "name": "Entweihen Crothen",
-    "nameTH": "Entweihen Crothen",
+    "name": "The Thorn Lich",
+    "nameTH": "The Thorn Lich",
     "type": "minion",
     "cost": 8,
     "atk": 6,
@@ -5550,8 +5545,8 @@
   "mvp_card_naght": {
     "id": "mvp_card_naght",
     "cardClass": "neutral",
-    "name": "Naght Sieger",
-    "nameTH": "Naght Sieger",
+    "name": "Blade of Nightfall",
+    "nameTH": "Blade of Nightfall",
     "type": "minion",
     "cost": 9,
     "atk": 8,
@@ -5574,7 +5569,7 @@
   },
   "rz_appa": {
     "id": "rz_appa",
-    "name": "Appa Stand Peddler",
+    "name": "Sundial Vendor",
     "type": "minion",
     "artKey": "art_rz_appa",
     "cost": 1,
@@ -5597,14 +5592,14 @@
   },
   "rz_felt": {
     "id": "rz_felt",
-    "name": "Felt - Alleyway Runner",
+    "name": "Pocketwatch Thief",
     "type": "minion",
     "artKey": "art_rz_felt",
     "cost": 1,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a <b>Stolen Insignia</b> into your top 3 cards.",
-    "textTH": "<b>จู่โจม</b> <b>เสียงสุดท้าย:</b> สับ <b>Stolen Insignia</b> ไว้ใน 3 ใบบนสุดของเด็ค",
+    "text": "<b>Rush</b>. <b>Last Breath:</b> Shuffle a <b>Stolen Cog</b> into your top 3 cards.",
+    "textTH": "<b>จู่โจม</b> <b>เสียงสุดท้าย:</b> สับ <b>Stolen Cog</b> ไว้ใน 3 ใบบนสุดของเด็ค",
     "art": {
       "icon": "dagger",
       "c1": "#ffe08a",
@@ -5622,7 +5617,7 @@
   },
   "rz_witch_scent": {
     "id": "rz_witch_scent",
-    "name": "Witch's Scent",
+    "name": "Smell of Old Brass",
     "type": "spell",
     "artKey": "art_rz_witch_scent",
     "cost": 1,
@@ -5644,7 +5639,7 @@
   },
   "rz_otto": {
     "id": "rz_otto",
-    "name": "Otto - Ground Dragon Merchant",
+    "name": "Caravan Timekeeper",
     "type": "minion",
     "artKey": "art_rz_otto",
     "cost": 2,
@@ -5667,7 +5662,7 @@
   },
   "rz_ram": {
     "id": "rz_ram",
-    "name": "Ram - Wind of Clairvoyance",
+    "name": "Spyglass Sentry",
     "type": "minion",
     "artKey": "art_rz_ram",
     "cost": 2,
@@ -5692,7 +5687,7 @@
   },
   "rz_rom": {
     "id": "rz_rom",
-    "name": "Old Man Rom - Loot House Guard",
+    "name": "Vault Doorman",
     "type": "minion",
     "artKey": "art_rz_rom",
     "cost": 2,
@@ -5717,7 +5712,7 @@
   },
   "rz_failed_loop": {
     "id": "rz_failed_loop",
-    "name": "Failed Loop",
+    "name": "Rewound Mistake",
     "type": "spell",
     "artKey": "art_rz_failed_loop",
     "cost": 2,
@@ -5738,7 +5733,7 @@
   },
   "rz_patrasche": {
     "id": "rz_patrasche",
-    "name": "Patrasche - Loyal Earth Dragon",
+    "name": "Windup Courser",
     "type": "minion",
     "artKey": "art_rz_patrasche",
     "cost": 3,
@@ -5764,7 +5759,7 @@
   },
   "rz_shamac": {
     "id": "rz_shamac",
-    "name": "Shamac - Black Mist",
+    "name": "Stopped Smoke",
     "type": "spell",
     "artKey": "art_rz_shamac",
     "cost": 2,
@@ -5787,7 +5782,7 @@
   },
   "rz_rem": {
     "id": "rz_rem",
-    "name": "Rem - Morning Star",
+    "name": "Pendulum Wrecker",
     "type": "minion",
     "artKey": "art_rz_rem",
     "cost": 3,
@@ -5813,7 +5808,7 @@
   },
   "rz_beatrice": {
     "id": "rz_beatrice",
-    "name": "Beatrice - Forbidden Library",
+    "name": "Keeper of Lost Hours",
     "type": "minion",
     "artKey": "art_rz_beatrice",
     "cost": 3,
@@ -5833,7 +5828,7 @@
   },
   "rz_invisible_providence": {
     "id": "rz_invisible_providence",
-    "name": "Invisible Providence",
+    "name": "Hand of the Clock",
     "type": "spell",
     "artKey": "art_rz_invisible_providence",
     "cost": 3,
@@ -5856,7 +5851,7 @@
   },
   "rz_crusch": {
     "id": "rz_crusch",
-    "name": "Crusch - Wind of Karsten",
+    "name": "Minute-Hand Duelist",
     "type": "minion",
     "artKey": "art_rz_crusch",
     "cost": 4,
@@ -5881,13 +5876,13 @@
   },
   "rz_wilhelm": {
     "id": "rz_wilhelm",
-    "name": "Wilhelm - Sword Demon's Vow",
+    "name": "Veteran of Yesterday",
     "type": "minion",
     "artKey": "art_rz_wilhelm",
     "cost": 5,
     "rarity": "epic",
     "cardClass": "returner",
-    "text": "<b>Rush</b>. <b>Parry</b>. <b>Memory (2)</b>: Gain <b>Windfury</b> this turn.",
+    "text": "<b>Rush</b>. <b>Parry</b>. <b>Memory (2)</b>: Gain <b>Flurry</b> this turn.",
     "textTH": "<b>จู่โจม</b> <b>ปัดสวน</b> <b>ความทรงจำ (2)</b>: รับ<b>ตีเบิ้ล</b>ในเทิร์นนี้",
     "art": {
       "icon": "sword",
@@ -5907,7 +5902,7 @@
   },
   "rz_garfiel": {
     "id": "rz_garfiel",
-    "name": "Garfiel - Sanctuary's Shield",
+    "name": "Belltower Bruiser",
     "type": "minion",
     "artKey": "art_rz_garfiel",
     "cost": 5,
@@ -5932,7 +5927,7 @@
   },
   "rz_el_minya": {
     "id": "rz_el_minya",
-    "name": "El Minya - Crystal Shatter",
+    "name": "Shattered Dial",
     "type": "spell",
     "artKey": "art_rz_el_minya",
     "cost": 5,
@@ -5954,7 +5949,7 @@
   },
   "rz_gospel": {
     "id": "rz_gospel",
-    "name": "Gospel of the Future",
+    "name": "Tomorrow's Almanac",
     "type": "spell",
     "artKey": "art_rz_gospel",
     "cost": 1,
@@ -5974,7 +5969,7 @@
   },
   "rz_roswaal": {
     "id": "rz_roswaal",
-    "name": "Roswaal's Scheme",
+    "name": "Bargain at Dusk",
     "type": "spell",
     "artKey": "art_rz_roswaal",
     "cost": 2,
@@ -5994,7 +5989,7 @@
   },
   "rz_puck": {
     "id": "rz_puck",
-    "name": "Puck - Great Spirit of Fire",
+    "name": "Winter Cuckoo",
     "type": "minion",
     "artKey": "art_rz_puck",
     "cost": 3,
@@ -6020,7 +6015,7 @@
   },
   "rz_cor_leonis": {
     "id": "rz_cor_leonis",
-    "name": "Cor Leonis - Lion's Heart",
+    "name": "Borrowed Heartbeat",
     "type": "spell",
     "artKey": "art_rz_cor_leonis",
     "cost": 3,
@@ -6043,14 +6038,14 @@
   },
   "rz_crossroads": {
     "id": "rz_crossroads",
-    "name": "Crossroads of Fate",
+    "name": "Forking Paths",
     "type": "spell",
     "artKey": "art_rz_crossroads",
     "cost": 3,
     "rarity": "common",
     "cardClass": "returner",
-    "text": "<b>Discover</b> a card with a Memory effect. It costs (1) less this turn.",
-    "textTH": "<b>ค้นพบ</b>การ์ดที่มีเอฟเฟกต์ความทรงจำ 1 ใบ ใบนั้นมีค่ามานาลดลง (1) ในเทิร์นนี้",
+    "text": "<b>Find</b> a card with a Memory effect. It costs (1) less this turn.",
+    "textTH": "<b>ค้นหา</b>การ์ดที่มีเอฟเฟกต์ความทรงจำ 1 ใบ ใบนั้นมีค่ามานาลดลง (1) ในเทิร์นนี้",
     "art": {
       "icon": "book",
       "c1": "#e0d0ff",
@@ -6063,7 +6058,7 @@
   },
   "rz_echidna": {
     "id": "rz_echidna",
-    "name": "Echidna - Witch of Greed",
+    "name": "Archivist of What-Ifs",
     "type": "minion",
     "artKey": "art_rz_echidna",
     "cost": 4,
@@ -6087,14 +6082,14 @@
   },
   "rz_julius": {
     "id": "rz_julius",
-    "name": "Julius - Finest Knight",
+    "name": "Captain of the Hours",
     "type": "minion",
     "artKey": "art_rz_julius",
     "cost": 4,
     "rarity": "rare",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> <b>Predict 2</b>. <b>Memory (1)</b>: Summon two 1/1 Spirit Wisps with <b>Taunt</b>.",
-    "textTH": "<b>ลงสนาม:</b> <b>มองอนาคต 2</b> <b>ความทรงจำ (1)</b>: อัญเชิญ Spirit Wisp 1/1 ที่มี<b>ยั่วยุ</b> 2 ตัว",
+    "text": "<b>Arrival:</b> <b>Predict 2</b>. <b>Memory (1)</b>: Summon two 1/1 Candle Wisps with <b>Taunt</b>.",
+    "textTH": "<b>ลงสนาม:</b> <b>มองอนาคต 2</b> <b>ความทรงจำ (1)</b>: อัญเชิญ Candle Wisp 1/1 ที่มี<b>ยั่วยุ</b> 2 ตัว",
     "art": {
       "icon": "sword",
       "c1": "#e8d0ff",
@@ -6111,7 +6106,7 @@
   },
   "rz_white_whale_fog": {
     "id": "rz_white_whale_fog",
-    "name": "White Whale's Fog",
+    "name": "Fog of Forgetting",
     "type": "spell",
     "artKey": "art_rz_white_whale_fog",
     "cost": 4,
@@ -6132,7 +6127,7 @@
   },
   "rz_checkpoint": {
     "id": "rz_checkpoint",
-    "name": "Checkpointed Timeline",
+    "name": "Yesterday Restored",
     "type": "spell",
     "artKey": "art_rz_checkpoint",
     "cost": 6,
@@ -6153,7 +6148,7 @@
   },
   "rz_emilia": {
     "id": "rz_emilia",
-    "name": "Emilia - Frozen Bond",
+    "name": "Queen of the Stopped Lake",
     "type": "minion",
     "artKey": "art_rz_emilia",
     "cost": 6,
@@ -6178,7 +6173,7 @@
   },
   "rz_true_plan": {
     "id": "rz_true_plan",
-    "name": "Subaru's True Plan",
+    "name": "The Long Plan",
     "type": "spell",
     "artKey": "art_rz_true_plan",
     "cost": 7,
@@ -6199,14 +6194,14 @@
   },
   "rz_satella": {
     "id": "rz_satella",
-    "name": "Satella - Witch of Envy",
+    "name": "The Hour That Ate the Sun",
     "type": "minion",
     "artKey": "art_rz_satella",
     "cost": 8,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Arrival:</b> All other minions become 1/1 and <b>Frozen</b>. <b>Memory (3)</b>: Add <b>Return by Death</b>.",
-    "textTH": "<b>ลงสนาม:</b> มินเนี่ยนอื่นทุกตัวเหลือ 1/1 และ<b>ถูกแช่แข็ง</b> <b>ความทรงจำ (3)</b>: ได้ <b>Return by Death</b>",
+    "text": "<b>Arrival:</b> All other minions become 1/1 and <b>Frozen</b>. <b>Memory (3)</b>: Add <b>Turn Back the Clock</b>.",
+    "textTH": "<b>ลงสนาม:</b> มินเนี่ยนอื่นทุกตัวเหลือ 1/1 และ<b>ถูกแช่แข็ง</b> <b>ความทรงจำ (3)</b>: ได้ <b>Turn Back the Clock</b>",
     "art": {
       "icon": "skull",
       "c1": "#c8b0ff",
@@ -6224,14 +6219,14 @@
   },
   "rz_reinhard": {
     "id": "rz_reinhard",
-    "name": "Reinhard - Sword Saint",
+    "name": "Noon, Blade of Day",
     "type": "minion",
     "artKey": "art_rz_reinhard",
     "cost": 8,
     "rarity": "legend",
     "cardClass": "returner",
-    "text": "<b>Parry</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Dragon Sword Reid</b>.",
-    "textTH": "<b>ปัดสวน</b> <b>จู่โจม</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Dragon Sword Reid</b>",
+    "text": "<b>Parry</b>, <b>Rush</b>. <b>Arrival:</b> If you've spent 4+ Memory, equip <b>Noonday Blade</b>.",
+    "textTH": "<b>ปัดสวน</b> <b>จู่โจม</b> <b>ลงสนาม:</b> ถ้าใช้ความทรงจำไปแล้ว 4+ ให้สวม <b>Noonday Blade</b>",
     "art": {
       "icon": "sword",
       "c1": "#fff0c0",
@@ -6251,7 +6246,7 @@
   },
   "rz_final_loop": {
     "id": "rz_final_loop",
-    "name": "Return by Death - Final Loop",
+    "name": "Thirteenth Strike",
     "type": "spell",
     "artKey": "art_rz_final_loop",
     "cost": 9,
@@ -6272,7 +6267,7 @@
   },
   "rz_tok_insignia": {
     "id": "rz_tok_insignia",
-    "name": "Stolen Insignia",
+    "name": "Stolen Cog",
     "type": "spell",
     "artKey": "art_rz_tok_insignia",
     "cost": 1,
@@ -6293,7 +6288,7 @@
   },
   "rz_tok_wisp": {
     "id": "rz_tok_wisp",
-    "name": "Spirit Wisp",
+    "name": "Candle Wisp",
     "type": "minion",
     "artKey": "art_rz_tok_wisp",
     "cost": 1,
@@ -6314,7 +6309,7 @@
   },
   "rz_tok_rbd": {
     "id": "rz_tok_rbd",
-    "name": "Return by Death",
+    "name": "Turn Back the Clock",
     "type": "spell",
     "artKey": "art_rz_tok_rbd",
     "cost": 2,
@@ -6335,7 +6330,7 @@
   },
   "rz_wpn_reid": {
     "id": "rz_wpn_reid",
-    "name": "Dragon Sword Reid",
+    "name": "Noonday Blade",
     "type": "weapon",
     "artKey": "art_rz_wpn_reid",
     "cost": 5,
@@ -6355,8 +6350,8 @@
   },
   "jjk_yuji": {
     "id": "jjk_yuji",
-    "name": "Yuji Itadori - Divergent Fist",
-    "nameTH": "ยูจิ อิทาโดริ - หมัดไสยเวทเหลื่อมเวลา",
+    "name": "Bellows Boy",
+    "nameTH": "เด็กสูบลมเตา",
     "type": "minion",
     "artKey": "jjk_yuji",
     "cost": 1,
@@ -6377,15 +6372,15 @@
   },
   "jjk_megumi": {
     "id": "jjk_megumi",
-    "name": "Megumi Fushiguro - Divine Dogs",
-    "nameTH": "เมงุมิ ฟุชิงุโระ - สุนัขศักดิ์สิทธิ์",
+    "name": "Keeper of Glass Hounds",
+    "nameTH": "ผู้ดูแลสุนัขแก้ว",
     "type": "minion",
     "artKey": "jjk_megumi",
     "cost": 2,
     "rarity": "common",
     "cardClass": "limitless",
-    "text": "<b>Arrival:</b> Summon a 1/1 Divine Dog with <b>Rush</b>.",
-    "textTH": "<b>ลงสนาม:</b> อัญเชิญสุนัขศักดิ์สิทธิ์ 1/1 ที่มี<b>จู่โจม</b>",
+    "text": "<b>Arrival:</b> Summon a 1/1 Glass Hound with <b>Rush</b>.",
+    "textTH": "<b>ลงสนาม:</b> อัญเชิญสุนัขแก้ว 1/1 ที่มี<b>จู่โจม</b>",
     "art": {
       "icon": "beast",
       "c1": "#b9c4ff",
@@ -6402,8 +6397,8 @@
   },
   "jjk_nobara": {
     "id": "jjk_nobara",
-    "name": "Nobara Kugisaki - Resonance",
-    "nameTH": "โนบาระ คุงิซากิ - สั่นพ้อง",
+    "name": "Needle Etcher",
+    "nameTH": "ช่างแกะลายเข็ม",
     "type": "minion",
     "artKey": "jjk_nobara",
     "cost": 2,
@@ -6427,15 +6422,15 @@
   },
   "jjk_infinity": {
     "id": "jjk_infinity",
-    "name": "Limitless: Infinity",
-    "nameTH": "ไร้ขีดจำกัด: มุเก็น",
+    "name": "Tempered Glass",
+    "nameTH": "กระจกนิรภัย",
     "type": "spell",
     "artKey": "jjk_infinity",
     "cost": 2,
     "rarity": "common",
     "cardClass": "limitless",
-    "text": "Gain 4 Armor, <b>Infinity</b> and 1 <b>Six Eyes</b>.",
-    "textTH": "รับเกราะ 4 <b>โล่มุเก็น</b> และ <b>Six Eyes</b> 1",
+    "text": "Gain 4 Armor, <b>Tempered Glass</b> and 1 <b>Lens</b>.",
+    "textTH": "รับเกราะ 4 <b>กระจกนิรภัย</b> และ <b>เลนส์</b> 1",
     "art": {
       "icon": "sunshield",
       "c1": "#9ff4ff",
@@ -6448,15 +6443,15 @@
   },
   "jjk_black_flash": {
     "id": "jjk_black_flash",
-    "name": "Black Flash",
-    "nameTH": "ประกายทมิฬ (โคคุเซ็น)",
+    "name": "Sudden Flare",
+    "nameTH": "ประกายวาบ",
     "type": "spell",
     "artKey": "jjk_black_flash",
     "cost": 2,
     "rarity": "rare",
     "cardClass": "limitless",
-    "text": "Deal 2 damage to an enemy. <b>Combo</b>, or if you attacked this turn: Deal 4 and gain 1 <b>Six Eyes</b>.",
-    "textTH": "ดาเมจ 2 ใส่ศัตรู <b>คอมโบ</b> หรือโจมตีไปแล้วเทิร์นนี้: ดาเมจ 4 แทน และรับ <b>Six Eyes</b> 1",
+    "text": "Deal 2 damage to an enemy. <b>Combo</b>, or if you attacked this turn: Deal 4 and gain 1 <b>Lens</b>.",
+    "textTH": "ดาเมจ 2 ใส่ศัตรู <b>คอมโบ</b> หรือโจมตีไปแล้วเทิร์นนี้: ดาเมจ 4 แทน และรับ <b>เลนส์</b> 1",
     "art": {
       "icon": "bolt",
       "c1": "#ff5a5a",
@@ -6471,15 +6466,15 @@
   },
   "jjk_blue": {
     "id": "jjk_blue",
-    "name": "Cursed Technique Lapse: Blue",
-    "nameTH": "ไสยเวทหมุนตาม: อาโอะ (น้ำเงิน)",
+    "name": "Cobalt Pour",
+    "nameTH": "เทแก้วโคบอลต์",
     "type": "spell",
     "artKey": "jjk_blue",
     "cost": 3,
     "rarity": "rare",
     "cardClass": "limitless",
-    "text": "Deal 3 damage to an enemy minion and 1 to its neighbors. Marks Blue.",
-    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรู และ 1 ใส่ตัวข้างเคียง (บันทึก Blue)",
+    "text": "Deal 3 damage to an enemy minion and 1 to its neighbors. Marks Cobalt.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรู และ 1 ใส่ตัวข้างเคียง (บันทึก Cobalt)",
     "art": {
       "icon": "nova",
       "c1": "#7fc4ff",
@@ -6494,15 +6489,15 @@
   },
   "jjk_maki": {
     "id": "jjk_maki",
-    "name": "Maki Zenin - Playful Cloud",
-    "nameTH": "มากิ เซนิน - ยูอุน",
+    "name": "Diamond Cutter",
+    "nameTH": "นักตัดเพชร",
     "type": "minion",
     "artKey": "jjk_maki",
     "cost": 3,
     "rarity": "rare",
     "cardClass": "limitless",
-    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Divine Shield</b>.",
-    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่ศักดิ์สิทธิ์</b>",
+    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Ward</b>.",
+    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่คุ้มภัย</b>",
     "art": {
       "icon": "lance",
       "c1": "#ff9a9a",
@@ -6516,8 +6511,8 @@
   },
   "jjk_inumaki": {
     "id": "jjk_inumaki",
-    "name": "Toge Inumaki - Don't Move!",
-    "nameTH": "โทเกะ อินุมากิ - จงหยุดนิ่ง!",
+    "name": "Hushing Chime",
+    "nameTH": "ระฆังแก้วสงัด",
     "type": "minion",
     "artKey": "jjk_inumaki",
     "cost": 3,
@@ -6541,15 +6536,15 @@
   },
   "jjk_rct": {
     "id": "jjk_rct",
-    "name": "Reverse Cursed Technique",
-    "nameTH": "ไสยเวทย้อนกลับ (RCT)",
+    "name": "Kiln Rest",
+    "nameTH": "พักข้างเตา",
     "type": "spell",
     "artKey": "jjk_rct",
     "cost": 3,
     "rarity": "common",
     "cardClass": "limitless",
-    "text": "Restore 6 Health to your Hero and unfreeze it. Spend 1 <b>Six Eyes</b>: Draw a card.",
-    "textTH": "ฟื้นฟูฮีโร่เรา 6 และล้างแช่แข็ง ใช้ <b>Six Eyes</b> 1: จั่วการ์ด 1 ใบ",
+    "text": "Restore 6 Health to your Hero and unfreeze it. Spend 1 <b>Lens</b>: Draw a card.",
+    "textTH": "ฟื้นฟูฮีโร่เรา 6 และล้างแช่แข็ง ใช้ <b>เลนส์</b> 1: จั่วการ์ด 1 ใบ",
     "art": {
       "icon": "heal",
       "c1": "#ffe9a0",
@@ -6562,8 +6557,8 @@
   },
   "jjk_nanami": {
     "id": "jjk_nanami",
-    "name": "Kento Nanami - Ratio 7:3",
-    "nameTH": "เคนโตะ นานามิ - วิชาสัดส่วน 7:3",
+    "name": "Master of Measures",
+    "nameTH": "ปรมาจารย์แห่งมาตรวัด",
     "type": "minion",
     "artKey": "jjk_nanami",
     "cost": 4,
@@ -6587,15 +6582,15 @@
   },
   "jjk_red": {
     "id": "jjk_red",
-    "name": "Cursed Technique Reversal: Red",
-    "nameTH": "ไสยเวทหมุนทวน: อากะ (แดง)",
+    "name": "Ruby Pour",
+    "nameTH": "เทแก้วทับทิม",
     "type": "spell",
     "artKey": "jjk_red",
     "cost": 4,
     "rarity": "rare",
     "cardClass": "limitless",
-    "text": "Deal 4 damage to an enemy minion and 2 to the enemy Hero. Marks Red.",
-    "textTH": "ดาเมจ 4 ใส่มินเนี่ยนศัตรู และ 2 ใส่ฮีโร่ศัตรู (บันทึก Red)",
+    "text": "Deal 4 damage to an enemy minion and 2 to the enemy Hero. Marks Ruby.",
+    "textTH": "ดาเมจ 4 ใส่มินเนี่ยนศัตรู และ 2 ใส่ฮีโร่ศัตรู (บันทึก Ruby)",
     "art": {
       "icon": "nova",
       "c1": "#ff7a6a",
@@ -6611,8 +6606,8 @@
   },
   "jjk_todo": {
     "id": "jjk_todo",
-    "name": "Aoi Todo - Boogie Woogie",
-    "nameTH": "อาโออิ โทโด - บูกี้วูกี้",
+    "name": "Mirror Juggler",
+    "nameTH": "นักโยนกระจก",
     "type": "minion",
     "artKey": "jjk_todo",
     "cost": 5,
@@ -6637,8 +6632,8 @@
   },
   "jjk_simple_domain": {
     "id": "jjk_simple_domain",
-    "name": "Falling Blossom Emotion",
-    "nameTH": "อารมณ์บุปผาร่วงโรย",
+    "name": "One-Way Mirror",
+    "nameTH": "กระจกด้านเดียว",
     "type": "spell",
     "artKey": "jjk_simple_domain",
     "cost": 4,
@@ -6663,8 +6658,8 @@
   },
   "jjk_02s_domain": {
     "id": "jjk_02s_domain",
-    "name": "0.2-Second Domain",
-    "nameTH": "กางอาณาเขต 0.2 วินาที",
+    "name": "Blink of the Furnace",
+    "nameTH": "พริบตาแห่งเตาหลอม",
     "type": "spell",
     "artKey": "jjk_02s_domain",
     "cost": 6,
@@ -6684,8 +6679,8 @@
   },
   "jjk_yuta": {
     "id": "jjk_yuta",
-    "name": "Yuta Okkotsu & Rika",
-    "nameTH": "ยูตะ อคคตสึ และ ริกะ",
+    "name": "Copyist and Reflection",
+    "nameTH": "ช่างลอกลายกับเงาสะท้อน",
     "type": "minion",
     "artKey": "jjk_yuta",
     "cost": 6,
@@ -6708,15 +6703,15 @@
   },
   "jjk_gojo_awakened": {
     "id": "jjk_gojo_awakened",
-    "name": "Honored One - Satoru Gojo",
-    "nameTH": "ผู้ทรงเกียรติหนึ่งเดียว - โกโจ",
+    "name": "Stained-Glass Giant",
+    "nameTH": "ยักษ์กระจกสี",
     "type": "minion",
     "artKey": "jjk_gojo_awakened",
     "cost": 7,
     "rarity": "legend",
     "cardClass": "limitless",
-    "text": "<b>Deflect</b>. <b>Spell Damage +2</b>. <b>Arrival:</b> Add Blue and Red to your hand.",
-    "textTH": "<b>ปัดสกิล</b> <b>พลังเวท +2</b> <b>ลงสนาม:</b> เพิ่ม Blue และ Red ขึ้นมือ",
+    "text": "<b>Deflect</b>. <b>Spell Damage +2</b>. <b>Arrival:</b> Add Cobalt and Ruby Pour to your hand.",
+    "textTH": "<b>ปัดสกิล</b> <b>พลังเวท +2</b> <b>ลงสนาม:</b> เพิ่ม Cobalt Pour และ Ruby Pour ขึ้นมือ",
     "art": {
       "icon": "sun",
       "c1": "#fff2c0",
@@ -6735,15 +6730,15 @@
   },
   "jjk_hollow_purple": {
     "id": "jjk_hollow_purple",
-    "name": "Hollow Technique: Purple",
-    "nameTH": "ไสยเวทไร้สภาพ: มุราซากิ (ม่วง)",
+    "name": "White Light Prism",
+    "nameTH": "ปริซึมแสงขาว",
     "type": "spell",
     "artKey": "jjk_hollow_purple",
     "cost": 8,
     "rarity": "legend",
     "cardClass": "limitless",
-    "text": "Deal 6 <b>Piercing</b> damage to ALL enemies. If you cast Blue and Red this match, deal 10 instead.",
-    "textTH": "ดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Blue และ Red ในแมตช์นี้ ดาเมจ 10 แทน",
+    "text": "Deal 6 <b>Piercing</b> damage to ALL enemies. If you cast Cobalt and Ruby this match, deal 10 instead.",
+    "textTH": "ดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Cobalt และ Ruby ในแมตช์นี้ ดาเมจ 10 แทน",
     "art": {
       "icon": "nova",
       "c1": "#e09aff",
@@ -6757,15 +6752,15 @@
   },
   "jjk_unlimited_void": {
     "id": "jjk_unlimited_void",
-    "name": "Domain Expansion: Unlimited Void",
-    "nameTH": "กางอาณาเขต: พรมแดนไร้เขตแดน",
+    "name": "Grand Kaleidoscope",
+    "nameTH": "มหาคาไลโดสโคป",
     "type": "spell",
     "artKey": "jjk_unlimited_void",
     "cost": 9,
     "rarity": "legend",
     "cardClass": "limitless",
-    "text": "<b>Domain</b> 10: Enemy cards cost (1) more. <b>Freeze</b> ALL enemy minions. +3 <b>Six Eyes</b>. Draw 2 cards.",
-    "textTH": "<b>อาณาเขต</b> 10: การ์ดศัตรูแพงขึ้น (1) <b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด ได้ <b>Six Eyes</b> 3 จั่ว 2 ใบ",
+    "text": "<b>Spectacle</b> 10: Enemy cards cost (1) more. <b>Freeze</b> their minions. +3 <b>Lenses</b>. Draw 2.",
+    "textTH": "<b>มหกรรม</b> 10: การ์ดศัตรูแพงขึ้น (1) <b>แช่แข็ง</b>มินเนี่ยนศัตรูทั้งหมด ได้ <b>เลนส์</b> 3 จั่ว 2 ใบ",
     "art": {
       "icon": "nova",
       "c1": "#c8f0ff",
@@ -6778,15 +6773,15 @@
   },
   "sk_finger": {
     "id": "sk_finger",
-    "name": "Sukuna's Finger",
-    "nameTH": "นิ้วของสุคุนะ",
+    "name": "Pinch of Hellspice",
+    "nameTH": "เครื่องเทศนรกหยิบมือ",
     "type": "spell",
     "artKey": "sk_finger",
     "cost": 1,
     "rarity": "common",
     "cardClass": "curseking",
-    "text": "Gain 1 <b>Cursed Finger</b>. Draw a card. Deal 1 damage to your Hero.",
-    "textTH": "รับ<b>นิ้วคำสาป</b> 1 จั่วการ์ด 1 ใบ คุณรับดาเมจ 1",
+    "text": "Gain 1 <b>Spice</b>. Draw a card. Deal 1 damage to your Hero.",
+    "textTH": "รับ<b>เครื่องเทศ</b> 1 จั่วการ์ด 1 ใบ คุณรับดาเมจ 1",
     "art": {
       "icon": "dagger",
       "c1": "#ff7a7a",
@@ -6799,15 +6794,15 @@
   },
   "sk_finger_bearer": {
     "id": "sk_finger_bearer",
-    "name": "Finger Bearer",
-    "nameTH": "คำสาปผู้ถือนิ้ว",
+    "name": "Spice Smuggler",
+    "nameTH": "ก็อบลินค้าเครื่องเทศเถื่อน",
     "type": "minion",
     "artKey": "sk_finger_bearer",
     "cost": 1,
     "rarity": "common",
     "cardClass": "curseking",
-    "text": "<b>Last Breath:</b> Gain 1 <b>Cursed Finger</b>.",
-    "textTH": "<b>เสียงสุดท้าย:</b> รับ<b>นิ้วคำสาป</b> 1",
+    "text": "<b>Last Breath:</b> Gain 1 <b>Spice</b>.",
+    "textTH": "<b>เสียงสุดท้าย:</b> รับ<b>เครื่องเทศ</b> 1",
     "art": {
       "icon": "hornskull",
       "c1": "#f0d8e0",
@@ -6823,8 +6818,8 @@
   },
   "sk_binding_vow": {
     "id": "sk_binding_vow",
-    "name": "Binding Vow",
-    "nameTH": "พันธสัญญาผูกมัด",
+    "name": "Burnt Tongue",
+    "nameTH": "ลิ้นพอง",
     "type": "spell",
     "artKey": "sk_binding_vow",
     "cost": 1,
@@ -6844,15 +6839,15 @@
   },
   "sk_dismantle": {
     "id": "sk_dismantle",
-    "name": "Dismantle (Kai)",
-    "nameTH": "ตัดเฉือน (ไค)",
+    "name": "Dice",
+    "nameTH": "หั่นเต๋า",
     "type": "spell",
     "artKey": "sk_dismantle",
     "cost": 2,
     "rarity": "common",
     "cardClass": "curseking",
-    "text": "Deal 2 damage to 2 random enemies. Marks Dismantle.",
-    "textTH": "ดาเมจ 2 ใส่ศัตรูแบบสุ่ม 2 เป้าหมาย (บันทึก Dismantle)",
+    "text": "Deal 2 damage to 2 random enemies. Marks Dice.",
+    "textTH": "ดาเมจ 2 ใส่ศัตรูแบบสุ่ม 2 เป้าหมาย (บันทึก Dice)",
     "art": {
       "icon": "blade",
       "c1": "#ff8a8a",
@@ -6866,8 +6861,8 @@
   },
   "sk_nue": {
     "id": "sk_nue",
-    "name": "Nue - Thunder Shikigami",
-    "nameTH": "นุเอะ - ชิกิงามิสายฟ้า",
+    "name": "Pantry Raven",
+    "nameTH": "อีกาเฝ้าครัว",
     "type": "minion",
     "artKey": "sk_nue",
     "cost": 2,
@@ -6892,15 +6887,15 @@
   },
   "sk_rabbit_escape": {
     "id": "sk_rabbit_escape",
-    "name": "Rabbit Escape",
-    "nameTH": "ฝูงกระต่ายเงา",
+    "name": "Runaway Dumplings",
+    "nameTH": "ซาลาเปาหนีเข่ง",
     "type": "spell",
     "artKey": "sk_rabbit_escape",
     "cost": 2,
     "rarity": "common",
     "cardClass": "curseking",
-    "text": "Summon three 1/1 Shadow Rabbits with <b>Taunt</b>.",
-    "textTH": "อัญเชิญกระต่ายเงา 1/1 ที่มี<b>ยั่วยุ</b> 3 ตัว",
+    "text": "Summon three 1/1 Runaway Dumplings with <b>Taunt</b>.",
+    "textTH": "อัญเชิญซาลาเปาหนีเข่ง 1/1 ที่มี<b>ยั่วยุ</b> 3 ตัว",
     "art": {
       "icon": "beast",
       "c1": "#e6f4ff",
@@ -6915,15 +6910,15 @@
   },
   "sk_cleave": {
     "id": "sk_cleave",
-    "name": "Cleave (Hachi)",
-    "nameTH": "ผ่าแยก (ฮาจิ)",
+    "name": "Slice",
+    "nameTH": "แล่",
     "type": "spell",
     "artKey": "sk_cleave",
     "cost": 3,
     "rarity": "rare",
     "cardClass": "curseking",
-    "text": "Deal 3 damage to an enemy minion and <b>Bleed 1</b>. If it is damaged, deal 6 instead. Marks Cleave.",
-    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูและ <b>เลือดออก 1</b> ถ้าบาดเจ็บอยู่ ดาเมจ 6 แทน (บันทึก Cleave)",
+    "text": "Deal 3 damage to an enemy minion and <b>Bleed 1</b>. If it is damaged, deal 6 instead. Marks Slice.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูและ <b>เลือดออก 1</b> ถ้าบาดเจ็บอยู่ ดาเมจ 6 แทน (บันทึก Slice)",
     "art": {
       "icon": "blade",
       "c1": "#ff9a90",
@@ -6938,15 +6933,15 @@
   },
   "sk_domain_amp": {
     "id": "sk_domain_amp",
-    "name": "Domain Amplification",
-    "nameTH": "การขยายอาณาเขตต้านเวท",
+    "name": "Palate Cleanser",
+    "nameTH": "ล้างปาก",
     "type": "spell",
     "artKey": "sk_domain_amp",
     "cost": 2,
     "rarity": "rare",
     "cardClass": "curseking",
-    "text": "<b>Silence</b> an enemy. Strip <b>Divine Shield</b>, <b>Infinity</b> and 4 Barrier. Deal 2 damage to it.",
-    "textTH": "<b>ใบ้</b>ศัตรู ล้าง<b>โล่ศักดิ์สิทธิ์</b> <b>โล่มุเก็น</b> และม่านพลัง 4 แล้วดาเมจ 2 ใส่เป้าหมาย",
+    "text": "<b>Silence</b> an enemy. Strip <b>Ward</b>, <b>Tempered Glass</b> and 4 Barrier. Deal 2 damage to it.",
+    "textTH": "<b>ใบ้</b>ศัตรู ล้าง<b>โล่คุ้มภัย</b> <b>กระจกนิรภัย</b> และม่านพลัง 4 แล้วดาเมจ 2 ใส่เป้าหมาย",
     "art": {
       "icon": "sunshield",
       "c1": "#8fe8ff",
@@ -6960,8 +6955,8 @@
   },
   "sk_uraume": {
     "id": "sk_uraume",
-    "name": "Uraume - Frost Calm",
-    "nameTH": "อุราอุเมะ - เยือกแข็งสงบนิ่ง",
+    "name": "Ice Box Attendant",
+    "nameTH": "คนเฝ้าตู้น้ำแข็ง",
     "type": "minion",
     "artKey": "sk_uraume",
     "cost": 4,
@@ -6986,8 +6981,8 @@
   },
   "sk_kamutoke": {
     "id": "sk_kamutoke",
-    "name": "Kamutoke - Thunder Vajra",
-    "nameTH": "คามุโทเคะ - วัชระสายฟ้า",
+    "name": "Sparking Ladle",
+    "nameTH": "กระบวยสายฟ้า",
     "type": "weapon",
     "artKey": "sk_kamutoke",
     "cost": 4,
@@ -7009,8 +7004,8 @@
   },
   "sk_kamutoke_forged": {
     "id": "sk_kamutoke_forged",
-    "name": "Kamutoke - Thunder Vajra",
-    "nameTH": "คามุโทเคะ - วัชระสายฟ้า",
+    "name": "Sparking Ladle",
+    "nameTH": "กระบวยสายฟ้า",
     "type": "weapon",
     "artKey": "sk_kamutoke",
     "cost": 4,
@@ -7034,15 +7029,15 @@
   },
   "sk_mahito": {
     "id": "sk_mahito",
-    "name": "Mahito - Idle Transfiguration",
-    "nameTH": "มาฮิโตะ - แปรเปลี่ยนวิญญาณ",
+    "name": "Pastry Moulder",
+    "nameTH": "ช่างนวดแป้ง",
     "type": "minion",
     "artKey": "sk_mahito",
     "cost": 4,
     "rarity": "epic",
     "cardClass": "curseking",
-    "text": "<b>Arrival:</b> Transform a damaged enemy minion into a 1/1 Transfigured Human.",
-    "textTH": "<b>ลงสนาม:</b> แปลงร่างมินเนี่ยนศัตรูที่บาดเจ็บเป็นมนุษย์ดัดแปลง 1/1",
+    "text": "<b>Arrival:</b> Transform a damaged enemy minion into a 1/1 Dough Man.",
+    "textTH": "<b>ลงสนาม:</b> แปลงร่างมินเนี่ยนศัตรูที่บาดเจ็บเป็นมนุษย์แป้งโด 1/1",
     "art": {
       "icon": "hornskull",
       "c1": "#c08aff",
@@ -7060,8 +7055,8 @@
   },
   "sk_hanami": {
     "id": "sk_hanami",
-    "name": "Hanami - Cursed Roots",
-    "nameTH": "ฮานามิ - รากไม้คำสาป",
+    "name": "Herb Garden Golem",
+    "nameTH": "โกเลมสวนสมุนไพร",
     "type": "minion",
     "artKey": "sk_hanami",
     "cost": 5,
@@ -7085,8 +7080,8 @@
   },
   "sk_jogo": {
     "id": "sk_jogo",
-    "name": "Jogo - Disaster Flames",
-    "nameTH": "โจโกะ - เพลิงพิบัติ",
+    "name": "Grease Fire",
+    "nameTH": "ไฟลุกกระทะ",
     "type": "minion",
     "artKey": "sk_jogo",
     "cost": 5,
@@ -7110,8 +7105,8 @@
   },
   "sk_agito": {
     "id": "sk_agito",
-    "name": "Merged Beast Agito",
-    "nameTH": "สัตว์อสูรหลอมรวม อากิโตะ",
+    "name": "Bottomless Stockpot",
+    "nameTH": "หม้อซุปไร้ก้น",
     "type": "minion",
     "artKey": "sk_agito",
     "cost": 6,
@@ -7137,15 +7132,15 @@
   },
   "sk_mahoraga": {
     "id": "sk_mahoraga",
-    "name": "Mahoraga - Eight-Handled Sword",
-    "nameTH": "มาโฮราก้า - แม่ทัพศักดิ์สิทธิ์",
+    "name": "Elder Sourdough",
+    "nameTH": "ซาวโดว์โบราณ",
     "type": "minion",
     "artKey": "sk_mahoraga",
     "cost": 7,
     "rarity": "legend",
     "cardClass": "curseking",
-    "text": "Whenever this survives damage, gain +2/+2 and <b>Divine Shield</b>.",
-    "textTH": "ทุกครั้งที่รอดจากดาเมจ รับ +2/+2 และ<b>โล่ศักดิ์สิทธิ์</b>",
+    "text": "Whenever this survives damage, gain +2/+2 and <b>Ward</b>.",
+    "textTH": "ทุกครั้งที่รอดจากดาเมจ รับ +2/+2 และ<b>โล่คุ้มภัย</b>",
     "art": {
       "icon": "golem",
       "c1": "#ffe9a8",
@@ -7158,15 +7153,15 @@
   },
   "sk_fuga": {
     "id": "sk_fuga",
-    "name": "Divine Flame: Furnace (Fuga)",
-    "nameTH": "เพลิงเทพ: เปิดเตา (ฟูกะ)",
+    "name": "Flambe for Everyone",
+    "nameTH": "ฟลอมเบ้ทั้งโต๊ะ",
     "type": "spell",
     "artKey": "sk_fuga",
     "cost": 7,
     "rarity": "legend",
     "cardClass": "curseking",
-    "text": "Deal 5 damage to ALL enemies. If you cast Dismantle and Cleave this match, deal 9 instead.",
-    "textTH": "ดาเมจ 5 ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Dismantle และ Cleave ในแมตช์นี้ ดาเมจ 9 แทน",
+    "text": "Deal 5 damage to ALL enemies. If you cast Dice and Slice this match, deal 9 instead.",
+    "textTH": "ดาเมจ 5 ใส่ศัตรูทั้งหมด ถ้าเคยร่ายทั้ง Dice และ Slice ในแมตช์นี้ ดาเมจ 9 แทน",
     "art": {
       "icon": "flame",
       "c1": "#ffb84a",
@@ -7181,15 +7176,15 @@
   },
   "sk_world_slash": {
     "id": "sk_world_slash",
-    "name": "World Cutting Slash",
-    "nameTH": "ฟันผ่ามิติ",
+    "name": "The Last Cut",
+    "nameTH": "มีดสุดท้าย",
     "type": "spell",
     "artKey": "sk_world_slash",
     "cost": 8,
     "rarity": "legend",
     "cardClass": "curseking",
-    "text": "Destroy an enemy minion. Deal 6 <b>Piercing</b> damage to the enemy Hero, even through <b>Infinity</b>.",
-    "textTH": "ทำลายมินเนี่ยนศัตรู 1 ตัว และดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ฮีโร่ศัตรู ทะลุแม้<b>โล่มุเก็น</b>",
+    "text": "Destroy an enemy minion. Deal 6 <b>Piercing</b> damage to the enemy Hero, even through <b>Tempered Glass</b>.",
+    "textTH": "ทำลายมินเนี่ยนศัตรู 1 ตัว และดาเมจ 6 แบบ<b>ทะลวง</b>ใส่ฮีโร่ศัตรู ทะลุแม้<b>กระจกนิรภัย</b>",
     "art": {
       "icon": "blade",
       "c1": "#ff9aa8",
@@ -7205,15 +7200,15 @@
   },
   "sk_malevolent_shrine": {
     "id": "sk_malevolent_shrine",
-    "name": "Domain Expansion: Malevolent Shrine",
-    "nameTH": "กางอาณาเขต: อารามสงฆ์ซ่อนมาร",
+    "name": "Grand Banquet",
+    "nameTH": "มหางานเลี้ยง",
     "type": "spell",
     "artKey": "sk_malevolent_shrine",
     "cost": 9,
     "rarity": "legend",
     "cardClass": "curseking",
-    "text": "<b>Domain</b> 12: Deal 3 damage (+1 per 2 <b>Cursed Fingers</b>) to ALL enemies. Repeats at your next 2 turn ends.",
-    "textTH": "<b>อาณาเขต</b> 12: ดาเมจ 3 (+1 ต่อ<b>นิ้วคำสาป</b> 2) ใส่ศัตรูทั้งหมด ซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
+    "text": "<b>Spectacle</b> 12: Deal 3 damage (+1 per 2 <b>Spice</b>) to ALL enemies. Repeats at your next 2 turn ends.",
+    "textTH": "<b>มหกรรม</b> 12: ดาเมจ 3 (+1 ต่อ<b>เครื่องเทศ</b> 2) ใส่ศัตรูทั้งหมด ซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
     "art": {
       "icon": "crown",
       "c1": "#ff6a6a",
@@ -7226,8 +7221,8 @@
   },
   "jjk_tok_divine_dog": {
     "id": "jjk_tok_divine_dog",
-    "name": "Divine Dog",
-    "nameTH": "สุนัขศักดิ์สิทธิ์",
+    "name": "Glass Hound",
+    "nameTH": "สุนัขแก้ว",
     "type": "minion",
     "artKey": "jjk_tok_divine_dog",
     "cost": 1,
@@ -7248,8 +7243,8 @@
   },
   "sk_tok_rabbit": {
     "id": "sk_tok_rabbit",
-    "name": "Shadow Rabbit",
-    "nameTH": "กระต่ายเงา",
+    "name": "Runaway Dumpling",
+    "nameTH": "ซาลาเปาหนีเข่ง",
     "type": "minion",
     "artKey": "sk_tok_rabbit",
     "cost": 1,
@@ -7270,8 +7265,8 @@
   },
   "sk_tok_transfigured": {
     "id": "sk_tok_transfigured",
-    "name": "Transfigured Human",
-    "nameTH": "มนุษย์ดัดแปลง",
+    "name": "Dough Man",
+    "nameTH": "มนุษย์แป้งโด",
     "type": "minion",
     "artKey": "sk_tok_transfigured",
     "cost": 1,
@@ -7291,8 +7286,8 @@
   },
   "tok_sl_shadow_infantry": {
     "id": "tok_sl_shadow_infantry",
-    "name": "Shadow Infantry",
-    "nameTH": "ทหารเงา",
+    "name": "Bone Fiddler",
+    "nameTH": "โครงกระดูกสีไวโอลิน",
     "type": "minion",
     "artKey": "tok_sl_shadow_infantry",
     "cost": 1,
@@ -7313,8 +7308,8 @@
   },
   "tok_sl_shadow_knight": {
     "id": "tok_sl_shadow_knight",
-    "name": "Shadow Knight",
-    "nameTH": "อัศวินเงา",
+    "name": "Grave Cellist",
+    "nameTH": "นักเชลโลสุสาน",
     "type": "minion",
     "artKey": "tok_sl_shadow_knight",
     "cost": 2,
@@ -7335,8 +7330,8 @@
   },
   "tok_sl_shadow_mage": {
     "id": "tok_sl_shadow_mage",
-    "name": "Shadow Mage",
-    "nameTH": "จอมเวทเงา",
+    "name": "Flute Phantom",
+    "nameTH": "ภูตขลุ่ย",
     "type": "minion",
     "artKey": "tok_sl_shadow_mage",
     "cost": 2,
@@ -7357,8 +7352,8 @@
   },
   "tok_sl_ice_bear": {
     "id": "tok_sl_ice_bear",
-    "name": "Shadow Ice Bear",
-    "nameTH": "หมีน้ำแข็งเงา",
+    "name": "Snare Ghoul",
+    "nameTH": "กูลกลองสแนร์",
     "type": "minion",
     "artKey": "tok_sl_ice_bear",
     "cost": 2,
@@ -7379,15 +7374,15 @@
   },
   "sl_daily_quest": {
     "id": "sl_daily_quest",
-    "name": "Daily Quest",
-    "nameTH": "เควสประจำวัน",
+    "name": "Daily Rehearsal",
+    "nameTH": "ซ้อมประจำวัน",
     "type": "spell",
     "artKey": "card_sl_daily_quest",
     "cost": 1,
     "rarity": "common",
     "cardClass": "shadowmonarch",
-    "text": "Draw a card. Gain 1 <b>Shadow Soul</b>. Your 2nd Daily Quest also restores 4 Health.",
-    "textTH": "จั่ว 1 ใบ รับ<b>วิญญาณเงา</b> 1 ใบที่ 2 ที่ใช้ในแมตช์ ฟื้นฟูฮีโร่ 4 ด้วย",
+    "text": "Draw a card. Gain 1 <b>Echo</b>. Your 2nd Daily Rehearsal also restores 4 Health.",
+    "textTH": "จั่ว 1 ใบ รับ<b>เสียงสะท้อน</b> 1 ใบที่ 2 ที่ใช้ในแมตช์ ฟื้นฟูฮีโร่ 4 ด้วย",
     "art": {
       "icon": "scroll",
       "c1": "#38bdf8",
@@ -7400,8 +7395,8 @@
   },
   "sl_kasaka_fang": {
     "id": "sl_kasaka_fang",
-    "name": "Kasaka's Venom Fang",
-    "nameTH": "เขี้ยวพิษคาซากะ",
+    "name": "Rusty Fiddle Bow",
+    "nameTH": "คันชักสนิม",
     "type": "weapon",
     "artKey": "card_sl_kasaka_fang",
     "cost": 2,
@@ -7421,8 +7416,8 @@
   },
   "sl_kasaka_fang_forged": {
     "id": "sl_kasaka_fang_forged",
-    "name": "Kasaka's Venom Fang",
-    "nameTH": "เขี้ยวพิษคาซากะ",
+    "name": "Rusty Fiddle Bow",
+    "nameTH": "คันชักสนิม",
     "type": "weapon",
     "artKey": "card_sl_kasaka_fang",
     "cost": 2,
@@ -7443,15 +7438,15 @@
   },
   "sl_shadow_infantry": {
     "id": "sl_shadow_infantry",
-    "name": "Shadow Extraction",
-    "nameTH": "สกัดเงา",
+    "name": "Call the Strings",
+    "nameTH": "เรียกวงเครื่องสาย",
     "type": "spell",
     "artKey": "card_sl_shadow_infantry",
     "cost": 2,
     "rarity": "common",
     "cardClass": "shadowmonarch",
-    "text": "Summon two 1/1 Shadow Infantry with <b>Rush</b>. If an enemy minion died this turn: 2/2 Knights.",
-    "textTH": "อัญเชิญทหารเงา 1/1 <b>จู่โจม</b> 2 ตัว ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ ได้อัศวิน 2/2 แทน",
+    "text": "Summon two 1/1 Bone Fiddlers with <b>Rush</b>. If an enemy minion died this turn: 2/2 Grave Cellists.",
+    "textTH": "อัญเชิญโครงกระดูกสีไวโอลิน 1/1 <b>จู่โจม</b> 2 ตัว ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ ได้นักเชลโล 2/2 แทน",
     "art": {
       "icon": "blade",
       "c1": "#a855f7",
@@ -7466,8 +7461,8 @@
   },
   "sl_stealth": {
     "id": "sl_stealth",
-    "name": "Stealth & Bloodlust",
-    "nameTH": "พรางตัว & จิตสังหาร",
+    "name": "Muted Passage",
+    "nameTH": "ท่อนเบาเสียง",
     "type": "spell",
     "artKey": "card_sl_stealth",
     "cost": 2,
@@ -7488,15 +7483,15 @@
   },
   "sl_shadow_exchange": {
     "id": "sl_shadow_exchange",
-    "name": "Shadow Exchange",
-    "nameTH": "สลับเงา",
+    "name": "Changing Seats",
+    "nameTH": "สลับที่นั่ง",
     "type": "spell",
     "artKey": "card_sl_shadow_exchange",
     "cost": 2,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "Return a friendly minion to your hand; it costs (2) less. Summon a 3/2 Shadow Mage.",
-    "textTH": "นำมินเนี่ยนเรากลับขึ้นมือ ค่ามานาลด 2 แล้วอัญเชิญจอมเวทเงา 3/2",
+    "text": "Return a friendly minion to your hand; it costs (2) less. Summon a 3/2 Flute Phantom.",
+    "textTH": "นำมินเนี่ยนเรากลับขึ้นมือ ค่ามานาลด 2 แล้วอัญเชิญภูตขลุ่ย 3/2",
     "art": {
       "icon": "sprite",
       "c1": "#a855f7",
@@ -7511,15 +7506,15 @@
   },
   "sl_vital_strike": {
     "id": "sl_vital_strike",
-    "name": "Vital Strike",
-    "nameTH": "แทงจุดตาย",
+    "name": "Sharp Note",
+    "nameTH": "โน้ตเสียงแหลม",
     "type": "spell",
     "artKey": "card_sl_vital_strike",
     "cost": 3,
     "rarity": "common",
     "cardClass": "shadowmonarch",
-    "text": "Deal 3 damage to an enemy. If it is undamaged, deal 4 and gain 1 <b>Shadow Soul</b>.",
-    "textTH": "ดาเมจ 3 ใส่ศัตรู ถ้าเป้าหมายเลือดเต็ม ดาเมจ 4 แทนและรับ<b>วิญญาณเงา</b> 1",
+    "text": "Deal 3 damage to an enemy. If it is undamaged, deal 4 and gain 1 <b>Echo</b>.",
+    "textTH": "ดาเมจ 3 ใส่ศัตรู ถ้าเป้าหมายเลือดเต็ม ดาเมจ 4 แทนและรับ<b>เสียงสะท้อน</b> 1",
     "art": {
       "icon": "blade",
       "c1": "#60a5fa",
@@ -7533,14 +7528,14 @@
   },
   "sl_knight_killer": {
     "id": "sl_knight_killer",
-    "name": "Knight Killer & Baruka's Dagger",
-    "nameTH": "ไนท์คิลเลอร์ & มีดบารูก้า",
+    "name": "Twin Drumsticks",
+    "nameTH": "ไม้กลองคู่",
     "type": "weapon",
     "artKey": "card_sl_knight_killer",
     "cost": 4,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "<b>Windfury</b>. +2 damage to <b>Taunt</b> minions and to a Hero with Armor. <b>Forge:</b> +4 instead.",
+    "text": "<b>Flurry</b>. +2 damage to <b>Taunt</b> minions and to a Hero with Armor. <b>Forge:</b> +4 instead.",
     "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +2 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ <b>หลอม:</b> เป็น +4",
     "art": {
       "icon": "blade",
@@ -7555,14 +7550,14 @@
   },
   "sl_knight_killer_forged": {
     "id": "sl_knight_killer_forged",
-    "name": "Knight Killer & Baruka's Dagger",
-    "nameTH": "ไนท์คิลเลอร์ & มีดบารูก้า",
+    "name": "Twin Drumsticks",
+    "nameTH": "ไม้กลองคู่",
     "type": "weapon",
     "artKey": "card_sl_knight_killer",
     "cost": 4,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "<b>Windfury</b>. +4 damage to <b>Taunt</b> minions and to a Hero with Armor.",
+    "text": "<b>Flurry</b>. +4 damage to <b>Taunt</b> minions and to a Hero with Armor.",
     "textTH": "<b>ตีเบิ้ล</b> ดาเมจ +4 ใส่มินเนี่ยน<b>ยั่วยุ</b>และฮีโร่ที่มีเกราะ",
     "art": {
       "icon": "blade",
@@ -7578,15 +7573,15 @@
   },
   "sl_tank": {
     "id": "sl_tank",
-    "name": "Tank, Shadow Alpha Bear",
-    "nameTH": "แทงก์ จ่าฝูงหมีเงา",
+    "name": "Timpani Ghoul",
+    "nameTH": "กูลกลองทิมปานี",
     "type": "minion",
     "artKey": "card_sl_tank",
     "cost": 3,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "<b>Taunt</b>. <b>Arrival:</b> Summon a 2/2 Shadow Ice Bear with <b>Taunt</b>.",
-    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> อัญเชิญหมีน้ำแข็งเงา 2/2 <b>ยั่วยุ</b>",
+    "text": "<b>Taunt</b>. <b>Arrival:</b> Summon a 2/2 Snare Ghoul with <b>Taunt</b>.",
+    "textTH": "<b>ยั่วยุ</b> <b>ลงสนาม:</b> อัญเชิญกูลกลองสแนร์ 2/2 <b>ยั่วยุ</b>",
     "art": {
       "icon": "beast",
       "c1": "#a855f7",
@@ -7604,15 +7599,15 @@
   },
   "sl_iron": {
     "id": "sl_iron",
-    "name": "Iron, Shadow Vanguard",
-    "nameTH": "ไอรอน แนวหน้าเงา",
+    "name": "Brass Sentinel",
+    "nameTH": "ยามเครื่องทองเหลือง",
     "type": "minion",
     "artKey": "card_sl_iron",
     "cost": 4,
     "rarity": "rare",
     "cardClass": "shadowmonarch",
-    "text": "<b>Taunt</b>. <b>Divine Shield</b>. Whenever this takes damage, gain 1 Armor.",
-    "textTH": "<b>ยั่วยุ</b> <b>โล่ศักดิ์สิทธิ์</b> ทุกครั้งที่ตัวนี้รับดาเมจ ฮีโร่เรารับเกราะ 1",
+    "text": "<b>Taunt</b>. <b>Ward</b>. Whenever this takes damage, gain 1 Armor.",
+    "textTH": "<b>ยั่วยุ</b> <b>โล่คุ้มภัย</b> ทุกครั้งที่ตัวนี้รับดาเมจ ฮีโร่เรารับเกราะ 1",
     "art": {
       "icon": "hammer",
       "c1": "#a855f7",
@@ -7627,8 +7622,8 @@
   },
   "sl_mutilate": {
     "id": "sl_mutilate",
-    "name": "Mutilate: Dagger Rush",
-    "nameTH": "มิวทิเลต มีดสั้นพายุ",
+    "name": "Staccato",
+    "nameTH": "สตักกาโต",
     "type": "spell",
     "artKey": "card_sl_mutilate",
     "cost": 5,
@@ -7648,15 +7643,15 @@
   },
   "sl_rulers_authority": {
     "id": "sl_rulers_authority",
-    "name": "Ruler's Authority",
-    "nameTH": "อำนาจแห่งผู้ปกครอง",
+    "name": "Grand Pause",
+    "nameTH": "หยุดทั้งวง",
     "type": "spell",
     "artKey": "card_sl_rulers_authority",
     "cost": 5,
     "rarity": "epic",
     "cardClass": "shadowmonarch",
-    "text": "Deal 3 damage to all enemy minions and <b>Freeze</b> them. Gain 2 <b>Shadow Souls</b>.",
-    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b> รับ<b>วิญญาณเงา</b> 2",
+    "text": "Deal 3 damage to all enemy minions and <b>Freeze</b> them. Gain 2 <b>Echoes</b>.",
+    "textTH": "ดาเมจ 3 ใส่มินเนี่ยนศัตรูทั้งหมดและ<b>แช่แข็ง</b> รับ<b>เสียงสะท้อน</b> 2",
     "art": {
       "icon": "sprite",
       "c1": "#a855f7",
@@ -7669,8 +7664,8 @@
   },
   "sl_tusk": {
     "id": "sl_tusk",
-    "name": "Tusk, High Orc Shaman",
-    "nameTH": "ทัสก์ ชาแมนไฮออร์ค",
+    "name": "Organist of Ash",
+    "nameTH": "นักออร์แกนเถ้าถ่าน",
     "type": "minion",
     "artKey": "card_sl_tusk",
     "cost": 5,
@@ -7694,15 +7689,15 @@
   },
   "sl_igris": {
     "id": "sl_igris",
-    "name": "Igris, Blood-Red Commander",
-    "nameTH": "อิกริส ผู้บัญชาการโลหิต",
+    "name": "First Violin",
+    "nameTH": "ไวโอลินมือหนึ่ง",
     "type": "minion",
     "artKey": "card_sl_igris",
     "cost": 5,
     "rarity": "legend",
     "cardClass": "shadowmonarch",
-    "text": "<b>Rush</b>. <b>Divine Shield</b>. <b>Arrival:</b> If you have 3 <b>Shadow Souls</b>, gain <b>Windfury</b>.",
-    "textTH": "<b>จู่โจม</b> <b>โล่ศักดิ์สิทธิ์</b> <b>ลงสนาม:</b> ถ้ามี<b>วิญญาณเงา</b> 3 ได้<b>ตีเบิ้ล</b>",
+    "text": "<b>Rush</b>. <b>Ward</b>. <b>Arrival:</b> If you have 3 <b>Echoes</b>, gain <b>Flurry</b>.",
+    "textTH": "<b>จู่โจม</b> <b>โล่คุ้มภัย</b> <b>ลงสนาม:</b> ถ้ามี<b>เสียงสะท้อน</b> 3 ได้<b>ตีเบิ้ล</b>",
     "art": {
       "icon": "blade",
       "c1": "#ef4444",
@@ -7720,8 +7715,8 @@
   },
   "sl_kaisel": {
     "id": "sl_kaisel",
-    "name": "Kaisel, Shadow Wyvern",
-    "nameTH": "ไคเซล ไวเวิร์นเงา",
+    "name": "Bellows Drake",
+    "nameTH": "มังกรหีบเพลง",
     "type": "minion",
     "artKey": "card_sl_kaisel",
     "cost": 6,
@@ -7745,8 +7740,8 @@
   },
   "sl_kamish_wrath": {
     "id": "sl_kamish_wrath",
-    "name": "Kamish's Wrath",
-    "nameTH": "โทสะแห่งคามิช",
+    "name": "Baton of Last Nights",
+    "nameTH": "บาตองแห่งคืนสุดท้าย",
     "type": "weapon",
     "artKey": "card_sl_kamish_wrath",
     "cost": 6,
@@ -7767,8 +7762,8 @@
   },
   "sl_kamish_wrath_forged": {
     "id": "sl_kamish_wrath_forged",
-    "name": "Kamish's Wrath",
-    "nameTH": "โทสะแห่งคามิช",
+    "name": "Baton of Last Nights",
+    "nameTH": "บาตองแห่งคืนสุดท้าย",
     "type": "weapon",
     "artKey": "card_sl_kamish_wrath",
     "cost": 6,
@@ -7790,8 +7785,8 @@
   },
   "sl_beru": {
     "id": "sl_beru",
-    "name": "Beru, Ant King",
-    "nameTH": "เบรู ราชามด",
+    "name": "The Locust Tenor",
+    "nameTH": "เทเนอร์ตั๊กแตน",
     "type": "minion",
     "artKey": "card_sl_beru",
     "cost": 8,
@@ -7813,15 +7808,15 @@
   },
   "sl_bellion": {
     "id": "sl_bellion",
-    "name": "Bellion, Grand Marshal",
-    "nameTH": "เบลเลียน จอมทัพใหญ่",
+    "name": "Choirmaster of Bones",
+    "nameTH": "หัวหน้าคณะประสานเสียงกระดูก",
     "type": "minion",
     "artKey": "card_sl_bellion",
     "cost": 9,
     "rarity": "legend",
     "cardClass": "shadowmonarch",
-    "text": "<b>Taunt</b>. <b>Lifesteal</b>. <b>Arrival:</b> Summon two 2/2 Shadow Knights. Your other minions get +2/+2.",
-    "textTH": "<b>ยั่วยุ</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> อัญเชิญอัศวินเงา 2/2 2 ตัว มินเนี่ยนเราตัวอื่นได้ +2/+2",
+    "text": "<b>Taunt</b>. <b>Lifesteal</b>. <b>Arrival:</b> Summon two 2/2 Grave Cellists. Your other minions get +2/+2.",
+    "textTH": "<b>ยั่วยุ</b> <b>ดูดเลือด</b> <b>ลงสนาม:</b> อัญเชิญนักเชลโลสุสาน 2/2 2 ตัว มินเนี่ยนเราตัวอื่นได้ +2/+2",
     "art": {
       "icon": "blade",
       "c1": "#a855f7",
@@ -7840,8 +7835,8 @@
   },
   "sl_monarchs_domain": {
     "id": "sl_monarchs_domain",
-    "name": "Monarch's Domain: ARISE!",
-    "nameTH": "อาณาเขตจักรพรรดิ: จงตื่นขึ้น!",
+    "name": "Midnight Symphony",
+    "nameTH": "ซิมโฟนีเที่ยงคืน",
     "type": "spell",
     "artKey": "card_sl_monarchs_domain",
     "cost": 9,
@@ -7865,7 +7860,7 @@
     "id": "neu_hornet",
     "cardClass": "neutral",
     "name": "Hornet",
-    "nameTH": "ฮอร์เน็ต",
+    "nameTH": "แตนยักษ์",
     "type": "minion",
     "cost": 1,
     "atk": 2,
@@ -7874,8 +7869,8 @@
     "tribe": "Insect",
     "elem": "wind",
     "artKey": "card_neu_hornet",
-    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Divine Shield</b>.",
-    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่ศักดิ์สิทธิ์</b>",
+    "text": "<b>Rush</b>. Attacks ignore Armor and <b>Ward</b>.",
+    "textTH": "<b>จู่โจม</b> โจมตีทะลุเกราะและ<b>โล่คุ้มภัย</b>",
     "rush": true,
     "pierceAttack": true,
     "art": {
@@ -7918,7 +7913,7 @@
     "id": "neu_kobold_archer",
     "cardClass": "neutral",
     "name": "Kobold Archer",
-    "nameTH": "โคโบลด์อาร์เชอร์",
+    "nameTH": "โคโบลด์นักธนู",
     "type": "minion",
     "cost": 2,
     "atk": 3,
@@ -7944,8 +7939,8 @@
   "neu_explosion": {
     "id": "neu_explosion",
     "cardClass": "neutral",
-    "name": "Explosion",
-    "nameTH": "เอ็กซ์โพลชัน",
+    "name": "Cinder Bat",
+    "nameTH": "ค้างคาวถ่านไฟ",
     "type": "minion",
     "cost": 3,
     "atk": 4,
@@ -7969,8 +7964,8 @@
   "neu_high_orc": {
     "id": "neu_high_orc",
     "cardClass": "neutral",
-    "name": "High Orc",
-    "nameTH": "ไฮออร์ค",
+    "name": "Orc Veteran",
+    "nameTH": "ออร์คเจนศึก",
     "type": "minion",
     "cost": 3,
     "atk": 4,
@@ -7998,8 +7993,8 @@
   "neu_injustice": {
     "id": "neu_injustice",
     "cardClass": "neutral",
-    "name": "Injustice",
-    "nameTH": "อินจัสทิส",
+    "name": "Vengeful Prisoner",
+    "nameTH": "นักโทษอาฆาต",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -8008,7 +8003,7 @@
     "tribe": "Undead",
     "elem": "shadow",
     "artKey": "card_neu_injustice",
-    "text": "<b>Rush</b>. <b>Windfury</b>.",
+    "text": "<b>Rush</b>. <b>Flurry</b>.",
     "textTH": "<b>จู่โจม</b> <b>ตีเบิ้ล</b>",
     "rush": true,
     "windfury": true,
@@ -8021,8 +8016,8 @@
   "neu_executioner": {
     "id": "neu_executioner",
     "cardClass": "neutral",
-    "name": "Executioner",
-    "nameTH": "เอ็กซีคิวชันเนอร์",
+    "name": "Headsman's Blade",
+    "nameTH": "ดาบเพชฌฆาต",
     "type": "minion",
     "cost": 5,
     "atk": 6,
@@ -8065,8 +8060,8 @@
   "neu_gazeti": {
     "id": "neu_gazeti",
     "cardClass": "neutral",
-    "name": "Gazeti",
-    "nameTH": "กาเซติ",
+    "name": "Hailstone Archer",
+    "nameTH": "พลธนูลูกเห็บ",
     "type": "minion",
     "cost": 3,
     "atk": 2,
@@ -8092,8 +8087,8 @@
   "neu_violy": {
     "id": "neu_violy",
     "cardClass": "neutral",
-    "name": "Violy",
-    "nameTH": "ไวโอลี",
+    "name": "Porcelain Violinist",
+    "nameTH": "ตุ๊กตากระเบื้องสีไวโอลิน",
     "type": "minion",
     "cost": 3,
     "atk": 2,
@@ -8138,8 +8133,8 @@
   "neu_ice_titan": {
     "id": "neu_ice_titan",
     "cardClass": "neutral",
-    "name": "Ice Titan",
-    "nameTH": "ไอซ์ไททัน",
+    "name": "Ice Colossus",
+    "nameTH": "ยักษ์น้ำแข็ง",
     "type": "minion",
     "cost": 5,
     "atk": 3,
@@ -8163,8 +8158,8 @@
   "neu_loli_ruri": {
     "id": "neu_loli_ruri",
     "cardClass": "neutral",
-    "name": "Loli Ruri",
-    "nameTH": "โลลิ รูริ",
+    "name": "Duchess of Thorns",
+    "nameTH": "ดัชเชสแห่งหนาม",
     "type": "minion",
     "cost": 5,
     "atk": 4,
@@ -8215,8 +8210,8 @@
   "jjk_panda": {
     "id": "jjk_panda",
     "cardClass": "limitless",
-    "name": "Panda - Gorilla Mode",
-    "nameTH": "แพนด้า - ร่างกอริลลา",
+    "name": "Recast Figurine",
+    "nameTH": "ตุ๊กตาแก้วหลอมใหม่",
     "type": "minion",
     "cost": 3,
     "atk": 3,
@@ -8237,8 +8232,8 @@
   "jjk_choso": {
     "id": "jjk_choso",
     "cardClass": "limitless",
-    "name": "Choso - Piercing Blood",
-    "nameTH": "โชโซ - โลหิตทะลวง",
+    "name": "Molten Thread",
+    "nameTH": "เส้นแก้วหลอม",
     "type": "minion",
     "cost": 4,
     "atk": 4,
@@ -8264,8 +8259,8 @@
   "jjk_miwa": {
     "id": "jjk_miwa",
     "cardClass": "limitless",
-    "name": "Kasumi Miwa - Simple Domain",
-    "nameTH": "คาสึมิ มิวะ - อาณาเขตอย่างง่าย",
+    "name": "Pane Bearer",
+    "nameTH": "คนแบกบานกระจก",
     "type": "minion",
     "cost": 2,
     "atk": 1,
@@ -8286,8 +8281,8 @@
   "jjk_shoko": {
     "id": "jjk_shoko",
     "cardClass": "limitless",
-    "name": "Shoko Ieiri - Healer",
-    "nameTH": "โชโกะ อิเอริ - ผู้รักษา",
+    "name": "Workshop Medic",
+    "nameTH": "หมอประจำโรงงาน",
     "type": "minion",
     "cost": 3,
     "atk": 2,
@@ -8312,8 +8307,8 @@
   "sk_totality": {
     "id": "sk_totality",
     "cardClass": "curseking",
-    "name": "Divine Dog: Totality",
-    "nameTH": "สุนัขหยก \"หุน\"",
+    "name": "Butcher's Hound",
+    "nameTH": "หมาคนขายเนื้อ",
     "type": "minion",
     "cost": 3,
     "atk": 4,
@@ -8333,8 +8328,8 @@
   "sk_piercing_ox": {
     "id": "sk_piercing_ox",
     "cardClass": "curseking",
-    "name": "Piercing Ox",
-    "nameTH": "วัวทะลวง",
+    "name": "Charging Roast",
+    "nameTH": "หมูหันพุ่งชน",
     "type": "minion",
     "cost": 4,
     "atk": 5,
@@ -8354,8 +8349,8 @@
   "sk_round_deer": {
     "id": "sk_round_deer",
     "cardClass": "curseking",
-    "name": "Round Deer",
-    "nameTH": "กวางกลม",
+    "name": "Kettle Walker",
+    "nameTH": "กาน้ำเดินได้",
     "type": "minion",
     "cost": 4,
     "atk": 2,
@@ -8380,8 +8375,8 @@
   "sk_max_elephant": {
     "id": "sk_max_elephant",
     "cardClass": "curseking",
-    "name": "Max Elephant",
-    "nameTH": "ช้างเต็มพิกัด",
+    "name": "Sink Leviathan",
+    "nameTH": "อสูรอ่างล้างจาน",
     "type": "minion",
     "cost": 5,
     "atk": 3,
@@ -8406,8 +8401,8 @@
   "sl_shadow_ant": {
     "id": "sl_shadow_ant",
     "cardClass": "shadowmonarch",
-    "name": "Shadow Ant",
-    "nameTH": "มดเงา",
+    "name": "Page Turner",
+    "nameTH": "ผีเปิดโน้ต",
     "type": "minion",
     "cost": 2,
     "atk": 3,
@@ -8431,8 +8426,8 @@
   "sl_greed": {
     "id": "sl_greed",
     "cardClass": "shadowmonarch",
-    "name": "Greed, Shadow General",
-    "nameTH": "กรีด นายพลเงา",
+    "name": "Bass of the Crypt",
+    "nameTH": "ดับเบิลเบสแห่งสุสาน",
     "type": "minion",
     "cost": 4,
     "atk": 5,
@@ -8453,8 +8448,8 @@
   "sl_jima": {
     "id": "sl_jima",
     "cardClass": "shadowmonarch",
-    "name": "Jima, Shadow Naga",
-    "nameTH": "จิมะ นาคเงา",
+    "name": "Drowned Harpist",
+    "nameTH": "นักพิณจมน้ำ",
     "type": "minion",
     "cost": 4,
     "atk": 2,
@@ -8479,8 +8474,8 @@
   "sl_shadow_giant": {
     "id": "sl_shadow_giant",
     "cardClass": "shadowmonarch",
-    "name": "Shadow Giant",
-    "nameTH": "ยักษ์เงา",
+    "name": "Giant Contrabass",
+    "nameTH": "คอนทราเบสยักษ์",
     "type": "minion",
     "cost": 6,
     "atk": 4,

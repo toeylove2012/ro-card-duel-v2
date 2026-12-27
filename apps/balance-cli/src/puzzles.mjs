@@ -11,7 +11,7 @@ const EGG = M('sw_peco_egg', 2, 2, { tag: 'egg' }); // leaves a 1/1 behind when 
 export const PUZZLES = [
   { name: 'kill the 3/2, not the 2/2 that leaves a 1/1', mine: [body(3, 4)], foe: [EGG, body(3, 2, { tag: 'big' })], right: (r) => !r.foe.big && r.foe.egg },
   { name: 'two equal 2/2: kill the one that leaves nothing', mine: [body(3, 4)], foe: [EGG, body(2, 2, { tag: 'plain' })], right: (r) => !r.foe.plain && r.foe.egg },
-  { name: 'a small one breaks the Divine Shield, the big one kills', mine: [body(5, 5), body(1, 1, { tag: 'small' })], foe: [body(5, 5, { shield: true, tag: 'wall', taunt: true })], right: (r) => !r.foe.wall },
+  { name: 'a small one breaks the Ward, the big one kills', mine: [body(5, 5), body(1, 1, { tag: 'small' })], foe: [body(5, 5, { shield: true, tag: 'wall', taunt: true })], right: (r) => !r.foe.wall },
   { name: 'the smallest attacker that is enough makes the kill', mine: [body(6, 6, { tag: 'big' }), body(2, 3, { tag: 'two' })], foe: [body(4, 2, { tag: 't', taunt: true })], right: (r) => !r.foe.t && r.hp[1] <= 24 },
   { name: 'trade away the 1/1, keep the 5/5 healthy', mine: [body(5, 5, { tag: 'big' }), body(1, 1, { tag: 'one' })], foe: [body(5, 1, { tag: 'glass' })], right: (r) => !r.foe.glass && r.mine.big && r.mine.big.hp === 5 },
   { name: 'spells on the threat, not on the harmless one', mine: [], hand: ['mg_light_b'], mana: 2, foe: [body(1, 3, { tag: 'low' }), body(4, 3, { tag: 'high' })], right: (r) => !r.foe.high },
@@ -20,7 +20,7 @@ export const PUZZLES = [
   { name: 'my own egg goes into the trade first', mine: [M('sw_peco_egg', 3, 3, { tag: 'egg' }), body(3, 3, { tag: 'plain' })], foe: [body(3, 3, { tag: 'foe' })], right: (r) => !r.foe.foe && r.mine.plain && !r.mine.egg },
   { name: 'Poison takes the giant, not the dwarf', mine: [M('th_dbl_atk', 2, 2)], foe: [body(8, 8, { tag: 'giant' }), body(2, 2, { tag: 'dwarf' })], right: (r) => !r.foe.giant },
   { name: 'the healer of the enemy dies first', mine: [body(5, 7)], foe: [body(5, 5, { lifesteal: true, tag: 'ls' }), body(5, 5, { tag: 'plain' })], right: (r) => !r.foe.ls },
-  { name: 'Windfury counts twice: it dies first', mine: [body(4, 4)], foe: [body(3, 4, { windfury: true, tag: 'wind' }), body(3, 4, { tag: 'plain' })], right: (r) => !r.foe.wind },
+  { name: 'Flurry counts twice: it dies first', mine: [body(4, 4)], foe: [body(3, 4, { windfury: true, tag: 'wind' }), body(3, 4, { tag: 'plain' })], right: (r) => !r.foe.wind },
   { name: 'do not run into the wall for nothing', mine: [body(4, 4, { tag: 'me' })], foe: [body(5, 9, { tag: 'rock' })], right: (r) => r.mine.me && r.hp[1] === 26 },
   { name: 'about to die: clear the board instead of the Hero', mine: [body(4, 4)], hp: [4, 30], foe: [body(4, 4, { tag: 'killer' })], right: (r) => !r.foe.killer },
   { name: 'freeze the big one', mine: [], hand: ['mg_cold_bolt'], mana: 1, foe: [body(1, 4, { tag: 'low' }), body(7, 7, { tag: 'high' })], right: (r) => r.foe.high.frozen },

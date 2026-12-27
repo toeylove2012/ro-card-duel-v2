@@ -1,5 +1,5 @@
 // The one place that decides what a blow does to the whole picture. Three tiers: light (6-7 damage: the board goes grey and dark for a beat), heavy
-// (8+, armour or a Divine Shield that breaks: a short negative, ink, cracks from the point that was hit) and lethal (the last blow of the match, stage/finish.js).
+// (8+, armour or a Ward that breaks: a short negative, ink, cracks from the point that was hit) and lethal (the last blow of the match, stage/finish.js).
 // Never two in a row: within COOL ms only a higher tier may follow. Nothing here puts a CSS filter on the board: #plate is a sheet between the board and the
 // effects, so the effects keep their colour, and only its opacity and blending change (a phone gets the dark sheet alone).
 const LOOK = { heavy: ['#ffffff', 450, 13], steel: ['#d6ecff', 280, 11], gold: ['#ffe89a', 230, 11] }; // colour, reach, how many cracks

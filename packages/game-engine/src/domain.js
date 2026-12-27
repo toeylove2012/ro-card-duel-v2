@@ -15,14 +15,14 @@ export const domainTax = (g, side) => { const d = g.players[foe(side)].domain; r
 export const shrineDamage = (p, base = 3) => base + (base > 2 ? Math.floor(p.fingers / 2) : 0); // the Hero Power's small Shrine does not grow
 
 function collapse(g, side, by) { // broken by the other side
-  const p = g.players[side]; p.domain = null; p.burnout = g.active === side ? 2 : 1; note(g, `${p.name}'s Domain is broken.`); emit(g, 'domain', { side, on: false, broken: true });
+  const p = g.players[side]; p.domain = null; p.burnout = g.active === side ? 2 : 1; note(g, `${p.name}'s Spectacle is broken.`); emit(g, 'domain', { side, on: false, broken: true });
   if (by !== null) draw(g, by);
 }
 // returns whether it stands open afterwards
 export function openDomain(g, side, id, barrier, dmg = 0) {
   const p = g.players[side], o = foe(side), rival = g.players[o].domain; let b = barrier;
   if (rival) {
-    emit(g, 'clash', { side, a: b, b: rival.barrier }); note(g, `Domain clash: ${b} against ${rival.barrier}.`); const left = rival.barrier - b; b = Math.max(0, -left);
+    emit(g, 'clash', { side, a: b, b: rival.barrier }); note(g, `Spectacles clash: ${b} against ${rival.barrier}.`); const left = rival.barrier - b; b = Math.max(0, -left);
     if (left > 0) { g.players[o].domain = { ...rival, barrier: left }; emit(g, 'barrier', { side: o, value: left, delta: left - rival.max }); } else collapse(g, o, left < 0 ? side : null);
     if (left >= 0) { p.burnout = 2; draw(g, o); return false; }
   }
@@ -43,6 +43,6 @@ export function domainTurnStart(g, side) { // the enemy's Unlimited Void stops t
 export function domainTurnEnd(g, side) {
   const p = g.players[side]; if (p.burnout > 0) p.burnout--;
   if (!p.domain || p.domain.cast === g.turn) return; const d = p.domain = { ...p.domain, left: p.domain.left - 1 };
-  if (d.id === 'shrine') { note(g, `Malevolent Shrine cuts again (${d.left} left).`); emit(g, 'shrine', { side, left: d.left }); withSource(g, nameOf(g, 'shrine'), () => shrineCut(g, side, spellBonus(g, side), d.dmg)); }
-  if (p.domain && d.left <= 0) { p.domain = null; note(g, `${p.name}'s Domain closes.`); emit(g, 'domain', { side, on: false, broken: false }); }
+  if (d.id === 'shrine') { note(g, `Grand Banquet cuts again (${d.left} left).`); emit(g, 'shrine', { side, left: d.left }); withSource(g, nameOf(g, 'shrine'), () => shrineCut(g, side, spellBonus(g, side), d.dmg)); }
+  if (p.domain && d.left <= 0) { p.domain = null; note(g, `${p.name}'s Spectacle closes.`); emit(g, 'domain', { side, on: false, broken: false }); }
 }

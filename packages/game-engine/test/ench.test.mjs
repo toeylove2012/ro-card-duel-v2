@@ -13,7 +13,7 @@ const rows = (m) => (m.ench || []).map((e) => [e.n, e.a, e.h, e.kw.join(), e.c])
 
 test('a buff names its card, in the order it came; the same card twice is one row; Silence clears the list', () => {
   const g = game(), m = put(g, 0, 'neu_golem'); assert.deepEqual(rows(m), []);
-  cast(g, 'ac_blessing', M(m)); cast(g, 'sig_enchant_deadly', M(m)); cast(g, 'ac_blessing', M(m)); const b = CARDS.ac_blessing.effect; assert.equal(rows(m).length, 2); assert.deepEqual([rows(m)[0][0], rows(m)[0][4], rows(m)[1][0], rows(m)[1][3]], ['Blessing', 2, 'Enchant Deadly Poison', 'poison']); assert.equal(rows(m)[0][1], b.atk * 2);
+  cast(g, 'ac_blessing', M(m)); cast(g, 'sig_enchant_deadly', M(m)); cast(g, 'ac_blessing', M(m)); const b = CARDS.ac_blessing.effect; assert.equal(rows(m).length, 2); assert.deepEqual([rows(m)[0][0], rows(m)[0][4], rows(m)[1][0], rows(m)[1][3]], ['Blessing', 2, 'Deadly Coating', 'poison']); assert.equal(rows(m)[0][1], b.atk * 2);
   E.silenceMinion(g, M(m)); assert.deepEqual(rows(m), []); cast(g, 'ac_blessing', M(m)); assert.equal(rows(m).length, 1);
 });
 test('a debuff, a duel and a buff got in hand are listed too; plain damage is not', () => {

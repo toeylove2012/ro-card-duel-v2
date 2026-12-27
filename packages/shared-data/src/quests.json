@@ -17,9 +17,9 @@
       "branches": [
         {
           "evolveTo": "knight",
-          "path": "Knight → Rune Knight",
-          "tag": "2-1 Offense & Armor",
-          "tagTH": "สาย 2-1 บุกทะลวง & เกราะ",
+          "path": "Knight → Dragonblade",
+          "tag": "Path A: Offense & Armor",
+          "tagTH": "สาย A บุกทะลวง & เกราะ",
           "sigs": [
             "sig_parry_aura",
             "sig_sonic_wave"
@@ -27,9 +27,9 @@
         },
         {
           "evolveTo": "crusader",
-          "path": "Crusader → Royal Guard",
-          "tag": "2-2 Holy Shield & Reflect",
-          "tagTH": "สาย 2-2 โล่สะท้อน & แทงก์ศักดิ์สิทธิ์",
+          "path": "Crusader → Lion Guard",
+          "tag": "Path B: Holy Shield & Reflect",
+          "tagTH": "สาย B โล่สะท้อน & แทงก์ศักดิ์สิทธิ์",
           "sigs": [
             "sig_grand_cross",
             "sig_reflect_shield"
@@ -38,7 +38,7 @@
       ]
     },
     "q_rune_knight": {
-      "name": "Rune Mastery",
+      "name": "Dragon's Lesson",
       "goal": 12,
       "track": [
         "damage_dealt"
@@ -51,7 +51,7 @@
       }
     },
     "q_royal_guard": {
-      "name": "Oath of the Royal Guard",
+      "name": "Oath of the Lion",
       "goal": 4,
       "track": [
         "play_minion",
@@ -81,8 +81,8 @@
         {
           "evolveTo": "wizard",
           "path": "Wizard → Warlock",
-          "tag": "2-1 Freeze & Quagmire",
-          "tagTH": "สาย 2-1 แช่แข็ง & โคลนดูด",
+          "tag": "Path A: Freeze & Mire",
+          "tagTH": "สาย A แช่แข็ง & โคลนดูด",
           "sigs": [
             "sig_quagmire",
             "sig_tetra_vortex"
@@ -91,8 +91,8 @@
         {
           "evolveTo": "sage",
           "path": "Sage → Sorcerer",
-          "tag": "2-2 Land Protector & Ice Control",
-          "tagTH": "สาย 2-2 แลนด์โปรเทกเตอร์ & คุมธาตุ",
+          "tag": "Path B: Ground & Ice Control",
+          "tagTH": "สาย B คุมพื้นที่ & คุมธาตุ",
           "sigs": [
             "sig_land_protector",
             "sig_diamond_dust"
@@ -101,7 +101,7 @@
       ]
     },
     "q_warlock": {
-      "name": "Arcane Transcendence",
+      "name": "Beyond the Tower",
       "goal": 6,
       "track": [
         "play_spell"
@@ -141,9 +141,9 @@
       "branches": [
         {
           "evolveTo": "assassin",
-          "path": "Assassin → Guillotine X",
-          "tag": "2-1 Deadly Poison & Katar",
-          "tagTH": "สาย 2-1 เคลือบพิษ & เบิร์สต์กาตาร์",
+          "path": "Assassin → Veilblade",
+          "tag": "Path A: Deadly Poison & Daggers",
+          "tagTH": "สาย A เคลือบพิษ & มีดคู่",
           "sigs": [
             "venom_knife_0",
             "sig_enchant_deadly"
@@ -151,9 +151,9 @@
         },
         {
           "evolveTo": "rogue",
-          "path": "Rogue → Shadow Chaser",
-          "tag": "2-2 Strip Weapon & Backstab",
-          "tagTH": "สาย 2-2 ปลดอาวุธ & ลอบแทง",
+          "path": "Rogue → Phantom",
+          "tag": "Path B: Strip Weapon & Backstab",
+          "tagTH": "สาย B ปลดอาวุธ & ลอบแทง",
           "sigs": [
             "sig_divest_weapon",
             "sig_backstab"
@@ -162,7 +162,7 @@
       ]
     },
     "q_guillotine": {
-      "name": "Shadow Execution",
+      "name": "Behind the Veil",
       "goal": 4,
       "track": [
         "play_card"
@@ -175,7 +175,7 @@
       }
     },
     "q_shadow_chaser": {
-      "name": "Phantom Plagiarism",
+      "name": "Borrowed Faces",
       "goal": 5,
       "track": [
         "play_card"
@@ -205,8 +205,8 @@
         {
           "evolveTo": "hunter",
           "path": "Hunter → Ranger",
-          "tag": "2-1 Snare Trap & Unlimit",
-          "tagTH": "สาย 2-1 กับดักขา & ยิงรัว",
+          "tag": "Path A: Snares & Rapid Shots",
+          "tagTH": "สาย A กับดักขา & ยิงรัว",
           "sigs": [
             "sig_ankle_snare",
             "sig_unlimit"
@@ -215,8 +215,8 @@
         {
           "evolveTo": "bard",
           "path": "Bard → Minstrel",
-          "tag": "2-2 Poem of Bragi & Sound AoE",
-          "tagTH": "สาย 2-2 บากิลดร่าย & คลื่นเสียง",
+          "tag": "Path B: Songs & Sound Waves",
+          "tagTH": "สาย B เพลงลดร่าย & คลื่นเสียง",
           "sigs": [
             "sig_bragi",
             "sig_metallic_sound"
@@ -225,7 +225,7 @@
       ]
     },
     "q_ranger": {
-      "name": "Way of the Ranger",
+      "name": "Way of the Wilds",
       "goal": 10,
       "track": [
         "damage_dealt"
@@ -238,7 +238,7 @@
       }
     },
     "q_minstrel": {
-      "name": "Ballad of Midgard",
+      "name": "Ballad of the Realm",
       "goal": 4,
       "track": [
         "play_spell",
@@ -267,9 +267,9 @@
       "branches": [
         {
           "evolveTo": "priest",
-          "path": "Priest → Arch Bishop",
-          "tag": "2-1 Lex Aeterna & Assumptio",
-          "tagTH": "สาย 2-1 เล็กซ์ & บัฟคุ้มครอง",
+          "path": "Priest → High Priest",
+          "tag": "Path A: Judgment & Shelter",
+          "tagTH": "สาย A ตราพิพากษา & บัฟคุ้มครอง",
           "sigs": [
             "sig_lex_aeterna",
             "sig_assumptio"
@@ -277,9 +277,9 @@
         },
         {
           "evolveTo": "monk",
-          "path": "Monk → Sura",
-          "tag": "2-2 Asura Strike & Tiger Cannon",
-          "tagTH": "สาย 2-2 หมัดอาชูร่า & ระเบิดปราณ",
+          "path": "Monk → Grandmaster",
+          "tag": "Path B: All-In Punch & Tiger's Roar",
+          "tagTH": "สาย B หมัดเทหมดหน้าตัก & ระเบิดปราณ",
           "sigs": [
             "sig_asura_strike",
             "sig_tiger_cannon"
@@ -288,7 +288,7 @@
       ]
     },
     "q_archbishop": {
-      "name": "Arch Bishop's Grace",
+      "name": "Grace of the High Altar",
       "goal": 5,
       "track": [
         "play_card"
@@ -301,7 +301,7 @@
       }
     },
     "q_sura": {
-      "name": "Way of the Sura",
+      "name": "The Last Lesson",
       "goal": 12,
       "track": [
         "damage_dealt"
@@ -328,9 +328,9 @@
       "branches": [
         {
           "evolveTo": "blacksmith",
-          "path": "Blacksmith → Mechanic",
-          "tag": "2-1 Meltdown & Forge Rush",
-          "tagTH": "สาย 2-1 ทำลายอาวุธ & เร่งตีบวก",
+          "path": "Blacksmith → Engineer",
+          "tag": "Path A: Meltdown & Forge Rush",
+          "tagTH": "สาย A ทำลายอาวุธ & เร่งตีบวก",
           "sigs": [
             "sig_meltdown",
             "mc_adren"
@@ -338,9 +338,9 @@
         },
         {
           "evolveTo": "alchemist",
-          "path": "Alchemist → Genetic",
-          "tag": "2-2 Acid Bomb & Homunculus",
-          "tagTH": "สาย 2-2 ปากรดเจาะเกราะ & โฮมุนคลูส",
+          "path": "Alchemist → Botanist",
+          "tag": "Path B: Acid & Helpers",
+          "tagTH": "สาย B ปากรดเจาะเกราะ & ผู้ช่วยขนฟู",
           "sigs": [
             "sig_acid_demo",
             "sig_homunculus"
@@ -349,7 +349,7 @@
       ]
     },
     "q_mechanic": {
-      "name": "Mado Gear License",
+      "name": "War Gear License",
       "goal": 6,
       "track": [
         "attack_or_buff"
@@ -362,7 +362,7 @@
       }
     },
     "q_genetic": {
-      "name": "Bioethics Mastery",
+      "name": "Seeds of Tomorrow",
       "goal": 4,
       "track": [
         "play_spell",
@@ -389,7 +389,7 @@
       }
     },
     "q_starglad": {
-      "name": "Book of Sun & Moon",
+      "name": "Book of Sun and Moon",
       "goal": 6,
       "track": [
         "attack"
@@ -403,9 +403,9 @@
       "branches": [
         {
           "evolveTo": "star_gladiator",
-          "path": "Star Gladiator → Star Emperor",
-          "tag": "2-1 Solar Heat & Kick",
-          "tagTH": "สาย 2-1 ไฟสุริยัน & เตะทะลวง",
+          "path": "Sunfist → Comet Lord",
+          "tag": "Path A: Solar Heat & Kick",
+          "tagTH": "สาย A ไฟสุริยัน & เตะทะลวง",
           "sigs": [
             "tk_fly_kick",
             "sig_solar_heat"
@@ -413,9 +413,9 @@
         },
         {
           "evolveTo": "soul_linker",
-          "path": "Soul Linker → Soul Reaper",
-          "tag": "2-2 Kaizel & Kaupe Soul",
-          "tagTH": "สาย 2-2 วิญญาณคุ้มครอง & คาฮี",
+          "path": "Spiritcaller → Soul Warden",
+          "tag": "Path B: Kaizel & Kaupe Soul",
+          "tagTH": "สาย B วิญญาณคุ้มครอง & คาฮี",
           "sigs": [
             "sig_kaizel",
             "sig_kaupe"
@@ -424,7 +424,7 @@
       ]
     },
     "q_staremp": {
-      "name": "Universe Alignment",
+      "name": "When Comets Align",
       "goal": 12,
       "track": [
         "damage_dealt"
@@ -437,7 +437,7 @@
       }
     },
     "q_soul_reaper": {
-      "name": "Reaper's Covenant",
+      "name": "Pact with the Quiet",
       "goal": 4,
       "track": [
         "play_spell",
@@ -457,7 +457,7 @@
         "play_spell",
         "play_shield"
       ],
-      "desc": "Cast Spells or Divine Shield 4 times",
+      "desc": "Cast Spells or Ward 4 times",
       "evolveTo": "kagerou",
       "reward": {
         "kind": "addCard",
@@ -465,7 +465,7 @@
       }
     },
     "q_rebellion": {
-      "name": "Desperado's Bounty",
+      "name": "Price on Your Head",
       "goal": 3,
       "track": [
         "play_spell"

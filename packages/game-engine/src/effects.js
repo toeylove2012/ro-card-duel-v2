@@ -62,7 +62,7 @@ const EFFECTS = {
     const pool = shuffle(g, discoverPool(g, side, e.pool || 'minion').slice());
     const choices = pool.slice(0, 3);
     if (!choices.length) return;
-    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover', ...(e.title ? {} : { titleTH: 'ค้นพบ' }) });
+    if (isHuman(g, side)) askPlayer(g, { type: 'discover', side, choices, title: e.title || 'Discover', ...(e.title ? {} : { titleTH: 'ค้นหา' }) });
     else if (p.hand.length < MAX_HAND) p.hand.push(mk(g, pick(g, choices)));
   },
   bragi({ g, e, side, p }) {
@@ -144,7 +144,7 @@ const EFFECTS = {
     addMods(g, e, side, p);
   },
   // Death Duel: this minion takes `steal` Attack and Health from an enemy minion for good, then the two trade blows until one falls. Nobody
-  // else can step in: no Taunt, no neighbours, no Dodge or Parry (nobody is caught off guard); Divine Shield, Poisonous and elements count.
+  // else can step in: no Taunt, no neighbours, no Dodge or Parry (nobody is caught off guard); Ward, Poisonous and elements count.
   deathDuel({ g, e, side, target, source }) {
     const a = source && findMinion(g, source.uid), b = target && target.kind === 'minion' && findMinion(g, target.uid); if (!a || !b || a.m.hp <= 0 || b.m.hp <= 0) return;
     const A = a.m, B = b.m, n = e.steal || 1; emit(g, 'duel', { a: MR(A), b: MR(B), steal: n, was: [[A.atk, A.hp], [B.atk, B.hp]] });

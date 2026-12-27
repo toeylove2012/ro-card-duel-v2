@@ -1,4 +1,4 @@
-// Everything shown on top of the board: Mulligan, Discover / Predict / job path, Graveyard, result screen, MVP card drop.
+// Everything shown on top of the board: Mulligan, Discover / Predict / job path, Graveyard, result screen, Overlord card drop.
 import { HEROES, L, esc, isTouch, portrait } from './shared.js';
 import { endingHTML } from './ending.js';
 import { stampsOf } from './deeds.js';
@@ -19,7 +19,7 @@ export function mountModals(M) {
     const left = info.nextAt ? formatCountdown(info.nextAt - Date.now()) : '';
     return `<div class="modal-sub">${L(`Weekly Run over · ${r.wins || 0} floor${r.wins === 1 ? '' : 's'} cleared.${left ? ` Next run in ${left}.` : ''}`, `จบการลงหอคอยประจำสัปดาห์ · ผ่าน ${r.wins || 0} ชั้น${left ? ` ลงรอบใหม่ได้อีกใน ${left}` : ''}`)}</div>`;
   }
-  // a Titan's three skills: spent ones are struck out, the last one is chained until the other two are used
+  // a Colossus's three skills: spent ones are struck out, the last one is chained until the other two are used
   const TITAN_ICO = {
     armor: '<path d="M32 6l20 7v16c0 14-8 23-20 29C20 52 12 43 12 29V13z" fill="none" stroke-width="4"/><path d="M36 10l-9 17 9 5-8 22"  fill="none" stroke-width="4"/>',
     quicken: '<path d="M8 54L46 16M40 10l14 14M18 54L52 22" fill="none" stroke-width="4"/><path d="M8 26h14M6 36h10" fill="none" stroke-width="3"/>',
@@ -43,7 +43,7 @@ export function mountModals(M) {
     if (g.over) {
       if (st.pendingFx) return ''; // the defeated hero's burst plays first
       const won = g.winner === 0;
-      if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
+      if (st.mvpDrop) return ''; // the Overlord card drop scene plays first, then this screen
       const stamps = opts.tutorial ? [] : stampsOf(st.deeds, { won, tier: (HEROES[g.players[0].heroId] || {}).tier || 1, cards });
       if (!st.endAt) stamps.forEach((_, i) => setTimeout(() => { if (!st.gone && SFX.stamp) SFX.stamp(i); }, 1250 + i * 200));
       st.endAt = st.endAt || Date.now(); // the entrance plays once; later re-renders (language, countdown) draw the finished screen
@@ -64,7 +64,7 @@ export function mountModals(M) {
     if (pd.type === 'branch') return `<div class="panel branch-panel"><div class="modal-title">${L('QUEST COMPLETE!', 'เควสต์สำเร็จ!')}</div><div class="modal-sub">${L('Choose your job path. Its Job Card goes to your hand; play it to change job.', 'เลือกสายอาชีพ แล้วรับการ์ดอาชีพสายนั้นขึ้นมือ ร่ายการ์ดเพื่อเปลี่ยนอาชีพ')}</div><div class="modal-timer" id="pendTimer"></div><div class="mrow">${pd.choices.map((b, i) => `<div class="pickb" data-branch="${i}"><img src="${portrait(b.evolveTo)}" alt=""><span><b>${esc(HEROES[b.evolveTo].name)}</b><small>${esc(b.path)}</small><small>${esc(isTH() && b.tagTH ? b.tagTH : b.tag)}</small></span></div>`).join('')}</div></div>`;
     return '';
   }
-  // ---------- MVP legendary card drop (Endless Tower) ----------
+  // ---------- Overlord legendary card drop (The Long Stair) ----------
   function showMvpDrop(cid) {
     if (!cards[cid]) { st.mvpDrop = null; return; } const r = st.reward || {};
     // viewport-level (outside the scaled stage): edge to edge on 21:9

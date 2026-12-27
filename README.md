@@ -1,4 +1,4 @@
-# RO Card Duel v2 — Modular WebGL + PWA + Online PvP Monorepo
+# Stairbound — Modular WebGL + PWA + Online PvP Monorepo
 
 Phase 1 scaffold extracted directly from the live `ro-card-duel.html` prototype:
 - **`packages/shared-data`**: 283 RO cards (including 23 Legendary Endless Tower MVP Cards), 10 playable classes, 23 ET MVPs, quests, Kafra pools, official Hearthstone drop rates & Pity Timers, Arcane Dust table, and normalized WebP asset manifest.

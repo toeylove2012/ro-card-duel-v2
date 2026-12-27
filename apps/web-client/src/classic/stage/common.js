@@ -4,11 +4,11 @@ import { isTH } from '../i18n.js';
 export const U = (e, t) => (isTH() ? t : e);
 
 export const LOCS = {
-  loc_prontera: { name: 'Prontera Sanctuary', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'env_prontera' },
-  loc_geffen: { name: 'Geffen Tower', icon: '&#10022;', border: '#c49cff', motes: ['#d8b4ff', '#7ec8ff'], art: 'board_geffen' },
-  loc_morroc: { name: 'Morroc Pyramid', icon: '&#9650;', border: '#ffba70', motes: ['#ffd08a', '#ff8642'], art: 'board_morroc' },
-  loc_payon: { name: 'Payon Forest', icon: '&#127807;', border: '#8ef5b4', motes: ['#9effbe', '#ffb8d9'], art: 'board_payon' },
-  loc_juperos: { name: 'Juperos Ruins', icon: '&#9889;', border: '#7ef2ff', motes: ['#8ef7ff', '#60b8ff'], art: 'board_juperos' }
+  loc_prontera: { name: 'Aldermere Cathedral', icon: '&#9962;', border: '#ffe58f', motes: ['#fff5b8', '#ffd15c'], art: 'env_prontera' },
+  loc_geffen: { name: 'Starglass Tower', icon: '&#10022;', border: '#c49cff', motes: ['#d8b4ff', '#7ec8ff'], art: 'board_geffen' },
+  loc_morroc: { name: 'Sunsear Pyramid', icon: '&#9650;', border: '#ffba70', motes: ['#ffd08a', '#ff8642'], art: 'board_morroc' },
+  loc_payon: { name: 'Lantern Woods', icon: '&#127807;', border: '#8ef5b4', motes: ['#9effbe', '#ffb8d9'], art: 'board_payon' },
+  loc_juperos: { name: 'Gearfall Ruins', icon: '&#9889;', border: '#7ef2ff', motes: ['#8ef7ff', '#60b8ff'], art: 'board_juperos' }
 };
 export const LOC_TINT = {
   loc_prontera: 'radial-gradient(ellipse 85% 90% at 50% 50%,rgba(255,236,155,.55),rgba(255,196,70,.24) 55%,rgba(30,22,8,.18) 100%)',

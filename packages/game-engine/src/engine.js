@@ -3,8 +3,8 @@
 //   state     constants, players, minions          turns    setup, mulligan, draw, turn flow
 //   combat    damage, summons, deaths, winner      quests   RO job quests and job change
 //   effects   one handler per card effect          actions  play / attack / power / Location / choices / Secrets
-//   sl        Sung Jinwoo (Shadow Souls, Arise!, the shadow army)
-//   jjk       Gojo (Six Eyes, Infinity, Purple) and Sukuna (Fingers, Fuga, Binding Vow, Shrine)
+//   sl        Sung Jinwoo (Echoes, Arise!, the shadow army)
+//   jjk       Gojo (Lenses, Infinity, Purple) and Sukuna (Fingers, Fuga, Binding Vow, Shrine)
 //   queries   costs, targets, what is playable     returner Memory, Predict and the Returner cards
 //   ai        opponent AI and look-ahead AUTO      forge    weapon refine        preview  what-if copies
 //   save      a running match as JSON and back

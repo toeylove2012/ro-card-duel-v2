@@ -5,7 +5,7 @@
       "selectable": true,
       "tier": 1,
       "name": "Swordsman",
-      "path": "Swordsman → Knight → Rune Knight",
+      "path": "Swordsman → Knight → Dragonblade",
       "tags": [
         "Armor",
         "Taunt",
@@ -59,7 +59,7 @@
       "name": "Knight",
       "nextQuest": "q_rune_knight",
       "power": {
-        "name": "Bowling Bash",
+        "name": "Sweeping Blow",
         "cost": 2,
         "text": "Deal 2 dmg.",
         "target": "any",
@@ -79,9 +79,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Rune Knight",
+      "name": "Dragonblade",
       "power": {
-        "name": "Dragon Breath",
+        "name": "Dragonfire",
         "cost": 2,
         "text": "Deal 2 dmg &amp; gain 2 Armor.",
         "target": "any",
@@ -203,7 +203,7 @@
       "selectable": true,
       "tier": 1,
       "name": "Thief",
-      "path": "Thief → Assassin → Guillotine X",
+      "path": "Thief → Assassin → Veilblade",
       "tags": [
         "Poisonous",
         "Stealth",
@@ -258,7 +258,7 @@
       "name": "Assassin",
       "nextQuest": "q_guillotine",
       "power": {
-        "name": "Katar Mastery",
+        "name": "Twin Daggers",
         "cost": 2,
         "text": "Give a friendly minion +2/+1.",
         "target": "friendlyMinion",
@@ -279,9 +279,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Guillotine X",
+      "name": "Veilblade",
       "power": {
-        "name": "Rolling Cutter",
+        "name": "Spinning Blades",
         "cost": 2,
         "text": "Deal 1 damage to ALL enemies.",
         "target": null,
@@ -331,7 +331,7 @@
         "neu_violy": 1
       },
       "power": {
-        "name": "Double Strafe",
+        "name": "Double Shot",
         "cost": 2,
         "text": "Fire 2 random arrows (1 dmg each).",
         "target": null,
@@ -356,7 +356,7 @@
       "name": "Hunter",
       "nextQuest": "q_ranger",
       "power": {
-        "name": "Blitz Beat",
+        "name": "Falcon Dive",
         "cost": 2,
         "text": "Summon a 2/1 Charge Falcon.",
         "target": null,
@@ -379,7 +379,7 @@
       "tier": 3,
       "name": "Ranger",
       "power": {
-        "name": "Arrow Storm",
+        "name": "Storm Volley",
         "cost": 2,
         "text": "Fire 4 random arrows (1 dmg each).",
         "target": null,
@@ -402,7 +402,7 @@
       "selectable": true,
       "tier": 1,
       "name": "Acolyte",
-      "path": "Acolyte → Priest → Arch Bishop",
+      "path": "Acolyte → Priest → High Priest",
       "tags": [
         "Heal",
         "Buff",
@@ -456,7 +456,7 @@
       "name": "Priest",
       "nextQuest": "q_archbishop",
       "power": {
-        "name": "Sanctuary",
+        "name": "Holy Ground",
         "cost": 2,
         "text": "Restore 4 Health.",
         "target": "any",
@@ -476,9 +476,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Arch Bishop",
+      "name": "High Priest",
       "power": {
-        "name": "Judex",
+        "name": "Light's Verdict",
         "cost": 2,
         "text": "Deal 2 dmg to enemy &amp; heal Hero 2.",
         "target": "enemy",
@@ -500,11 +500,11 @@
       "selectable": true,
       "tier": 1,
       "name": "Merchant",
-      "path": "Merchant → Blacksmith → Mechanic",
+      "path": "Merchant → Blacksmith → Engineer",
       "tags": [
-        "Collect Zeny",
-        "Spend Zeny",
-        "Mado Gear"
+        "Collect Crowns",
+        "Spend Crowns",
+        "War Gear"
       ],
       "startQuest": "q_blacksmith",
       "deck": {
@@ -530,7 +530,7 @@
       "power": {
         "name": "Overcharge",
         "cost": 2,
-        "text": "Deal 1 dmg &amp; gain +2 Zeny.",
+        "text": "Deal 1 dmg &amp; gain +2 Crowns.",
         "target": "any",
         "artKey": "mado",
         "effect": {
@@ -552,9 +552,9 @@
       "name": "Blacksmith",
       "nextQuest": "q_mechanic",
       "power": {
-        "name": "Weapon Perfect",
+        "name": "Perfect Edge",
         "cost": 2,
-        "text": "Give a friendly minion +1/+1 &amp; +2 Zeny.",
+        "text": "Give a friendly minion +1/+1 &amp; +2 Crowns.",
         "target": "friendlyMinion",
         "artKey": "mado",
         "effect": {
@@ -574,11 +574,11 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Mechanic",
+      "name": "Engineer",
       "power": {
-        "name": "Knuckle Boost",
+        "name": "Steam Fist",
         "cost": 2,
-        "text": "Deal 3 dmg &amp; gain +2 Zeny.",
+        "text": "Deal 3 dmg &amp; gain +2 Crowns.",
         "target": "any",
         "artKey": "mado",
         "effect": {
@@ -598,10 +598,10 @@
       "selectable": true,
       "tier": 1,
       "name": "Novice",
-      "path": "Novice → Super Novice",
+      "path": "Novice → Prodigy",
       "tags": [
         "Random Class Spells",
-        "Poring Swarm"
+        "Mossling Swarm"
       ],
       "startQuest": "q_supernovice",
       "deck": {
@@ -625,9 +625,9 @@
         "nv_ang_fury": 1
       },
       "power": {
-        "name": "Novice Luck",
+        "name": "Beginner's Luck",
         "cost": 2,
-        "text": "Summon a 1/1 Poring.",
+        "text": "Summon a 1/1 Mossling.",
         "target": null,
         "artKey": "poring",
         "effect": {
@@ -646,11 +646,11 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Super Novice",
+      "name": "Prodigy",
       "power": {
-        "name": "All-Class Spark",
+        "name": "Little of Everything",
         "cost": 2,
-        "text": "Summon a 1/1 Poring or add a random Spell.",
+        "text": "Summon a 1/1 Mossling or add a random Spell.",
         "target": null,
         "artKey": "poring",
         "effect": {
@@ -667,10 +667,10 @@
       "faction": "ro",
       "selectable": true,
       "tier": 1,
-      "name": "Taekwon",
-      "path": "Taekwon → Star Glad → Star Emp",
+      "name": "Striker",
+      "path": "Striker → Sunfist → Comet Lord",
       "tags": [
-        "Windfury Combo",
+        "Flurry Combo",
         "Kick Combo"
       ],
       "startQuest": "q_starglad",
@@ -716,10 +716,10 @@
       "faction": "ro",
       "selectable": false,
       "tier": 2,
-      "name": "Star Gladiator",
+      "name": "Sunfist",
       "nextQuest": "q_staremp",
       "power": {
-        "name": "Solar Warmth",
+        "name": "Sun's Warmth",
         "cost": 2,
         "text": "Deal 2 dmg. <b>Combo:</b> Deal 3.",
         "target": "any",
@@ -740,7 +740,7 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Star Emperor",
+      "name": "Comet Lord",
       "power": {
         "name": "Falling Stars",
         "cost": 2,
@@ -764,7 +764,7 @@
       "selectable": true,
       "tier": 1,
       "name": "Ninja",
-      "path": "Ninja → Kagerou / Oboro",
+      "path": "Ninja → Shadowmaster",
       "tags": [
         "Shadow Clones",
         "Ninjutsu",
@@ -813,9 +813,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Kagerou",
+      "name": "Shadowmaster",
       "power": {
-        "name": "Swirling Kunai",
+        "name": "Whirling Knives",
         "cost": 2,
         "text": "Deal 2 dmg &amp; summon 1/1 Stealth Clone.",
         "target": "any",
@@ -837,7 +837,7 @@
       "selectable": true,
       "tier": 1,
       "name": "Gunslinger",
-      "path": "Gunslinger → Rebellion",
+      "path": "Gunslinger → Outlaw",
       "tags": [
         "Collect Coins",
         "Rapid-Fire Barrage"
@@ -863,7 +863,7 @@
         "gs_round_t": 2
       },
       "power": {
-        "name": "Single Action",
+        "name": "Steady Shot",
         "cost": 2,
         "text": "Deal 1 dmg &amp; gain +2 Coins.",
         "target": "any",
@@ -884,7 +884,7 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Rebellion",
+      "name": "Outlaw",
       "power": {
         "name": "Rapid Fire",
         "cost": 2,
@@ -914,7 +914,7 @@
       "power": {
         "name": "Faith Shield",
         "cost": 2,
-        "text": "Give a friendly minion +1/+2 &amp; Divine Shield.",
+        "text": "Give a friendly minion +1/+2 &amp; Ward.",
         "target": "friendlyMinion",
         "artKey": "art_shield_wall",
         "effect": {
@@ -934,9 +934,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Royal Guard",
+      "name": "Lion Guard",
       "power": {
-        "name": "Ray of Genesis",
+        "name": "Lion's Radiance",
         "cost": 2,
         "text": "Deal 1 Holy AoE dmg &amp; restore 2 HP to your Hero.",
         "target": null,
@@ -985,7 +985,7 @@
       "tier": 3,
       "name": "Sorcerer",
       "power": {
-        "name": "Psychic Wave",
+        "name": "Mind Wave",
         "cost": 2,
         "text": "Deal 2 AoE dmg to enemy minions (scales with Spell Dmg).",
         "target": null,
@@ -1009,9 +1009,9 @@
       "name": "Rogue",
       "nextQuest": "q_shadow_chaser",
       "power": {
-        "name": "Mug &amp; Plagiarize",
+        "name": "Light Fingers",
         "cost": 2,
-        "text": "Deal 1 dmg &amp; add a random Spell from another RO class.",
+        "text": "Deal 1 dmg &amp; add a random Spell from another class.",
         "target": "any",
         "artKey": "sig_shadow_clone",
         "effect": {
@@ -1030,11 +1030,11 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Shadow Chaser",
+      "name": "Phantom",
       "power": {
-        "name": "Shadow Plagiarism",
+        "name": "Copycat",
         "cost": 2,
-        "text": "Deal 2 dmg &amp; add a random Spell from another RO class.",
+        "text": "Deal 2 dmg &amp; add a random Spell from another class.",
         "target": "any",
         "artKey": "sig_assassin_cross",
         "effect": {
@@ -1079,7 +1079,7 @@
       "tier": 3,
       "name": "Minstrel",
       "power": {
-        "name": "Encore Melody",
+        "name": "One More Song",
         "cost": 2,
         "text": "Give all friendly minions +1/+1 &amp; draw a card.",
         "target": null,
@@ -1104,7 +1104,7 @@
       "name": "Monk",
       "nextQuest": "q_sura",
       "power": {
-        "name": "Finger Offensive",
+        "name": "Spirit Bullets",
         "cost": 2,
         "text": "Deal 2 damage to any target.",
         "target": "any",
@@ -1124,9 +1124,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Sura",
+      "name": "Grandmaster",
       "power": {
-        "name": "Gate of Hell",
+        "name": "Last Gate",
         "cost": 2,
         "text": "Deal 3 dmg to an enemy &amp; gain 1 Armor.",
         "target": "enemy",
@@ -1150,9 +1150,9 @@
       "name": "Alchemist",
       "nextQuest": "q_genetic",
       "power": {
-        "name": "Acid Terror",
+        "name": "Acid Splash",
         "cost": 2,
-        "text": "Deal 2 Poison dmg &amp; gain +2 Zeny.",
+        "text": "Deal 2 Poison dmg &amp; gain +2 Crowns.",
         "target": "any",
         "artKey": "poison",
         "effect": {
@@ -1172,11 +1172,11 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Genetic",
+      "name": "Botanist",
       "power": {
-        "name": "Cart Cannon",
+        "name": "Pumpkin Cannon",
         "cost": 2,
-        "text": "Deal 2 AoE dmg to enemy minions &amp; gain +2 Zeny.",
+        "text": "Deal 2 AoE dmg to enemy minions &amp; gain +2 Crowns.",
         "target": null,
         "artKey": "art_cart_homun",
         "effect": {
@@ -1195,10 +1195,10 @@
       "faction": "ro",
       "selectable": false,
       "tier": 2,
-      "name": "Soul Linker",
+      "name": "Spiritcaller",
       "nextQuest": "q_soul_reaper",
       "power": {
-        "name": "Esma",
+        "name": "Spirit Spark",
         "cost": 2,
         "text": "Deal 2 dmg to enemy (scales with Spell Dmg) &amp; heal Hero 1.",
         "target": "enemy",
@@ -1220,9 +1220,9 @@
       "faction": "ro",
       "selectable": false,
       "tier": 3,
-      "name": "Soul Reaper",
+      "name": "Soul Warden",
       "power": {
-        "name": "Espa",
+        "name": "Quiet Harvest",
         "cost": 2,
         "text": "Deal 3 dmg to enemy (scales with Spell Dmg) &amp; heal Hero 2.",
         "target": "enemy",
@@ -1248,15 +1248,15 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Eddga",
+      "name": "Rakta, Ember Tiger",
       "etFloor": 4,
       "etFloorLabel": "4F",
       "etSec": 1,
-      "etSource": "Endless Cellar 4F",
+      "etSource": "The Long Stair 4F",
       "etTier": "Entry",
       "etTierTH": "ชั้นเริ่มต้น",
-      "p2Name": "Power Up! (Endure & Heal)",
-      "p2NameTH": "Power Up! (อึด + ฮีล)",
+      "p2Name": "Inferno Pounce",
+      "p2NameTH": "Inferno Pounce",
       "p2Desc": "Heals +3 HP, gains +4 Armor & buffs allies +2/+2.",
       "p2DescTH": "ฟื้นฟู +3 HP, รับ +4 เกราะ และบัฟลูกน้อง +2/+2",
       "p2Effect": {
@@ -1286,9 +1286,9 @@
         "neu_kobold_archer": 2
       },
       "power": {
-        "name": "Magnum Break &amp; Bigfoot",
+        "name": "Bonfire Pounce",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE Fire dmg.",
+        "text": "Summon a 2/2 <b>Taunt Old Bear</b> &amp; deal 1 AoE Fire dmg.",
         "target": null,
         "artKey": "art_bigfoot_savage",
         "effect": {
@@ -1305,9 +1305,9 @@
         }
       },
       "phase2Power": {
-        "name": "Inferno Magnum EX",
+        "name": "Inferno Pounce",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE Fire dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Old Bear</b> &amp; deal 1 AoE Fire dmg.",
         "target": null,
         "artKey": "sig_eddga_wolf",
         "effect": {
@@ -1332,15 +1332,15 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Golden Thief Bug",
+      "name": "Gilded Scarab",
       "etFloor": 5,
       "etFloorLabel": "5F",
       "etSec": 1,
-      "etSource": "Endless Tower 5F",
+      "etSource": "The Long Stair 5F",
       "etTier": "Entry",
       "etTierTH": "ชั้นเริ่มต้น",
-      "p2Name": "Golden Shell & Magic Guard",
-      "p2NameTH": "เกราะทองกันเวท (GTB Shell)",
+      "p2Name": "Untouchable Gold",
+      "p2NameTH": "Untouchable Gold",
       "p2Desc": "Gains +5 Armor, Silences enemy minions & buffs allies +1/+2.",
       "p2DescTH": "รับ +5 เกราะ, ใบ้มินเนี่ยนศัตรูทั้งหมด และบัฟลูกน้อง +1/+2",
       "p2Effect": {
@@ -1372,7 +1372,7 @@
       "power": {
         "name": "Golden Carapace",
         "cost": 2,
-        "text": "Gain <b>3 Armor</b> &amp; summon a 2/2 <b>Taunt Bigfoot</b>.",
+        "text": "Gain <b>3 Armor</b> &amp; summon a 2/2 <b>Taunt Old Bear</b>.",
         "target": null,
         "artKey": "art_gtb",
         "effect": {
@@ -1388,9 +1388,9 @@
         }
       },
       "phase2Power": {
-        "name": "Golden Immunity EX",
+        "name": "Untouchable Gold",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Gain <b>3 Armor</b> &amp; summon a 2/2 <b>Taunt Bigfoot</b>.",
+        "text": "<b>PHASE 2:</b> Gain <b>3 Armor</b> &amp; summon a 2/2 <b>Taunt Old Bear</b>.",
         "target": null,
         "artKey": "art_gtb",
         "effect": {
@@ -1414,15 +1414,15 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Mistress",
+      "name": "Queen of Wasps",
       "etFloor": 10,
       "etFloorLabel": "10F",
       "etSec": 1,
-      "etSource": "Endless Tower 10F",
+      "etSource": "The Long Stair 10F",
       "etTier": "Entry",
       "etTierTH": "ชั้นเริ่มต้น",
-      "p2Name": "Jupitel Thunder & Heal",
-      "p2NameTH": "จูปิเทลธันเดอร์ + ฮีล",
+      "p2Name": "Queen's Tempest",
+      "p2NameTH": "Queen's Tempest",
       "p2Desc": "Heals +4 HP & deals 2 Wind AoE dmg to enemy minions.",
       "p2DescTH": "ฟื้นฟู +4 HP และยิงสายฟ้า AoE 2 ดาเมจลมใส่มินเนี่ยนศัตรู",
       "p2Effect": {
@@ -1448,7 +1448,7 @@
         "ar_warg": 2
       },
       "power": {
-        "name": "Jupitel Swarm",
+        "name": "Lightning Swarm",
         "cost": 2,
         "text": "Deal 1 AoE Wind dmg &amp; gain 2 Armor.",
         "target": null,
@@ -1466,7 +1466,7 @@
         }
       },
       "phase2Power": {
-        "name": "Queen Tempest EX",
+        "name": "Queen's Tempest",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 2 AoE Wind dmg &amp; restore 1 HP.",
         "target": null,
@@ -1492,15 +1492,15 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Maya & Phreeoni",
+      "name": "Antlion Empress",
       "etFloor": 15,
       "etFloorLabel": "15F",
       "etSec": 1,
-      "etSource": "Endless Tower 15F",
+      "etSource": "The Long Stair 15F",
       "etTier": "Entry",
       "etTierTH": "ชั้นเริ่มต้น",
-      "p2Name": "Brandish Spear & Ant Swarm",
-      "p2NameTH": "แทงหอกกวาด + กองทัพมด",
+      "p2Name": "Empress's Wrath",
+      "p2NameTH": "Empress's Wrath",
       "p2Desc": "Gains +3 Armor, deals 2 AoE dmg & buffs allies +1/+2.",
       "p2DescTH": "รับ +3 เกราะ, ทำดาเมจ AoE 2 และบัฟลูกน้อง +1/+2",
       "p2Effect": {
@@ -1530,9 +1530,9 @@
         "th_ench_p": 2
       },
       "power": {
-        "name": "Ant Hell Ambush",
+        "name": "Sand Trap Ambush",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b>.",
+        "text": "Summon a 2/2 <b>Taunt Old Bear</b>.",
         "target": null,
         "artKey": "art_maya",
         "effect": {
@@ -1547,9 +1547,9 @@
         }
       },
       "phase2Power": {
-        "name": "Queen Brandish EX",
+        "name": "Empress's Wrath",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Old Bear</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "art_maya",
         "effect": {
@@ -1574,17 +1574,17 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Drake",
+      "name": "Captain Drownbeard",
       "etFloor": 20,
       "etFloorLabel": "20F",
       "etSec": 1,
-      "etSource": "Endless Tower 20F",
+      "etSource": "The Long Stair 20F",
       "etTier": "Entry",
       "etTierTH": "ชั้นเริ่มต้น",
-      "p2Name": "Water Ball & Sunken Crew",
-      "p2NameTH": "วอเตอร์บอล & ลูกเรือผีดิบ",
+      "p2Name": "Tide of the Drowned",
+      "p2NameTH": "Tide of the Drowned",
       "p2Desc": "Deals 2 Water AoE dmg, gains +3 Armor & summons a 2/2 Stealth Illusion.",
-      "p2DescTH": "ยิง Water Ball 2 ดาเมจน้ำทั้งกระดาน, รับ +3 เกราะ และเรียกลูกเรือผี 2/2",
+      "p2DescTH": "ยิงคลื่นน้ำ 2 ดาเมจน้ำทั้งกระดาน, รับ +3 เกราะ และเรียกลูกเรือผี 2/2",
       "p2Effect": {
         "aoe": 2,
         "armor": 3,
@@ -1611,7 +1611,7 @@
       "power": {
         "name": "Ghost Ship Volley",
         "cost": 2,
-        "text": "Deal 1 AoE Water dmg, summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 1 Armor.",
+        "text": "Deal 1 AoE Water dmg, summon a 2/1 <b>Goat Imp</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_khalitzburg",
         "effect": {
@@ -1628,9 +1628,9 @@
         }
       },
       "phase2Power": {
-        "name": "Sunken Water Ball EX",
+        "name": "Tide of the Drowned",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 2 AoE Water dmg &amp; summon a 2/1 <b>Baphomet Jr.</b>",
+        "text": "<b>PHASE 2:</b> Deal 2 AoE Water dmg &amp; summon a 2/1 <b>Goat Imp</b>",
         "target": null,
         "artKey": "art_khalitzburg",
         "effect": {
@@ -1654,17 +1654,17 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Moonlight Flower",
+      "name": "Lady of Foxfires",
       "etFloor": 25,
       "etFloorLabel": "25F",
       "etSec": 1,
-      "etSource": "Endless Tower 25F",
+      "etSource": "The Long Stair 25F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Full Strip & Nine-Tail Frenzy",
-      "p2NameTH": "Full Strip & กองทัพจิ้งจอก",
-      "p2Desc": "Strips your Weapon, heals +3 HP, buffs allies +1/+1 & summons a 2/2 Charge Nine Tail.",
-      "p2DescTH": "ปลดอาวุธผู้เล่น (Full Strip), ฮีล +3 HP, บัฟลูกน้อง +1/+1 และเรียกลูกน้อง Charge 2/2",
+      "p2Name": "Thousand Lanterns",
+      "p2NameTH": "Thousand Lanterns",
+      "p2Desc": "Strips your Weapon, heals +3 HP, buffs allies +1/+1 & summons a 2/2 Charge Ember Fox.",
+      "p2DescTH": "ปลดอาวุธผู้เล่น, ฮีล +3 HP, บัฟลูกน้อง +1/+1 และเรียกลูกน้อง Charge 2/2",
       "p2Effect": {
         "stripWeapon": true,
         "heal": 3,
@@ -1693,9 +1693,9 @@
         "wpn_sun_moon": 2
       },
       "power": {
-        "name": "Foxfire &amp; Nine Tail",
+        "name": "Foxfire Dance",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Charge Nine Tail</b> &amp; gain 1 Armor.",
+        "text": "Summon a 2/2 <b>Charge Ember Fox</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_moonlight_flower",
         "effect": {
@@ -1711,9 +1711,9 @@
         }
       },
       "phase2Power": {
-        "name": "Nine-Tail Frenzy EX",
+        "name": "Thousand Lanterns",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Nine Tail</b> &amp; deal 1 AoE Fire dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Ember Fox</b> &amp; deal 1 AoE Fire dmg.",
         "target": null,
         "artKey": "art_moonlight_flower",
         "effect": {
@@ -1738,15 +1738,15 @@
       "bossHp": 30,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP White Lady",
+      "name": "The Pale Widow",
       "etFloor": 30,
       "etFloorLabel": "30F",
       "etSec": 2,
-      "etSource": "Endless Tower 30F",
+      "etSource": "The Long Stair 30F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Sanctuary & Wind Fan",
-      "p2NameTH": "แซงชัวรี & พัดวายุ",
+      "p2Name": "White Silk Shroud",
+      "p2NameTH": "White Silk Shroud",
       "p2Desc": "Heals +5 HP, gains +3 Armor & buffs allies +1/+2.",
       "p2DescTH": "ฟื้นฟู +5 HP, รับ +3 เกราะ และบัฟลูกน้อง +1/+2",
       "p2Effect": {
@@ -1776,9 +1776,9 @@
         "ac_resurrect": 2
       },
       "power": {
-        "name": "Bacsojin Blessing",
+        "name": "Widow's Blessing",
         "cost": 2,
-        "text": "Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
+        "text": "Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Ward Dawn Maiden</b>.",
         "target": null,
         "artKey": "art_miyabi_ningyo",
         "effect": {
@@ -1795,9 +1795,9 @@
         }
       },
       "phase2Power": {
-        "name": "Divine Sanctuary EX",
+        "name": "White Silk Shroud",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Divine Shield Valkyrie</b>.",
+        "text": "<b>PHASE 2:</b> Restore 3 HP, gain 3 Armor &amp; summon a 1/1 <b>Ward Dawn Maiden</b>.",
         "target": null,
         "artKey": "art_miyabi_ningyo",
         "effect": {
@@ -1822,15 +1822,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Turtle General",
+      "name": "General Stoneback",
       "etFloor": 35,
       "etFloorLabel": "35F",
       "etSec": 2,
-      "etSource": "Endless Tower 35F",
+      "etSource": "The Long Stair 35F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Sonic Blow & Water Ball",
-      "p2NameTH": "โซนิกโบลว์ & วอเตอร์บอล",
+      "p2Name": "General's Charge",
+      "p2NameTH": "General's Charge",
       "p2Desc": "Deals 1 Water AoE dmg, gains +3 Armor & buffs allies +1/+1.",
       "p2DescTH": "ดาเมจน้ำ 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, รับ +3 เกราะ และบัฟลูกน้อง +1/+1",
       "p2Effect": {
@@ -1878,7 +1878,7 @@
         }
       },
       "phase2Power": {
-        "name": "General Cleave EX",
+        "name": "General's Charge",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Gain <b>2 Armor</b> &amp; deal 1 AoE Water dmg.",
         "target": null,
@@ -1904,15 +1904,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Samurai Specter",
+      "name": "The Nameless Ronin",
       "etFloor": 40,
       "etFloorLabel": "40F",
       "etSec": 2,
-      "etSource": "Endless Tower 40F",
+      "etSource": "The Long Stair 40F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Soul Breaker & Judgement",
-      "p2NameTH": "โซลเบรกเกอร์ & ดาบวิญญาณ",
+      "p2Name": "Last Duel",
+      "p2NameTH": "Last Duel",
       "p2Desc": "Deals 1 Shadow AoE dmg & gains +1 Armor.",
       "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +1 เกราะ",
       "p2Effect": {
@@ -1938,7 +1938,7 @@
         "th_clone": 2
       },
       "power": {
-        "name": "Incantation Slash",
+        "name": "Cursed Draw",
         "cost": 2,
         "text": "Summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -1955,7 +1955,7 @@
         }
       },
       "phase2Power": {
-        "name": "Cursed Katana EX",
+        "name": "Last Duel",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -1981,15 +1981,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Osiris",
+      "name": "Osiris",
       "etFloor": 45,
       "etFloorLabel": "45F",
       "etSec": 2,
-      "etSource": "Endless Tower 45F",
+      "etSource": "The Long Stair 45F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Quagmire & Ancient Curse",
-      "p2NameTH": "โคลนดูด Quagmire & คำสาปฟาโรห์",
+      "p2Name": "Wrath of the Wrapped",
+      "p2NameTH": "Wrath of the Wrapped",
       "p2Desc": "Freezes your minions (-1 ATK) & gains +3 Armor.",
       "p2DescTH": "แช่แข็งมินเนี่ยนผู้เล่นทุกตัว (-1 ATK) และรับ +3 เกราะ",
       "p2Effect": {
@@ -2017,7 +2017,7 @@
       "power": {
         "name": "Pyramid Curse",
         "cost": 2,
-        "text": "Summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 3 Armor.",
+        "text": "Summon a 2/1 <b>Goat Imp</b> &amp; gain 3 Armor.",
         "target": null,
         "artKey": "art_osiris",
         "effect": {
@@ -2033,9 +2033,9 @@
         }
       },
       "phase2Power": {
-        "name": "Mummy Wrath EX",
+        "name": "Wrath of the Wrapped",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg, summon a 2/1 <b>Baphomet Jr.</b> &amp; gain 2 Armor.",
+        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg, summon a 2/1 <b>Goat Imp</b> &amp; gain 2 Armor.",
         "target": null,
         "artKey": "art_osiris",
         "effect": {
@@ -2060,15 +2060,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Pharaoh & Amon Ra",
+      "name": "Pharaoh of Ash",
       "etFloor": 50,
       "etFloorLabel": "50F",
       "etSec": 2,
-      "etSource": "Endless Tower 50F",
+      "etSource": "The Long Stair 50F",
       "etTier": "Mid",
       "etTierTH": "ชั้นกลาง",
-      "p2Name": "Meteor & Sphinx Guard",
-      "p2NameTH": "เมเทโอ & องครักษ์สฟิงซ์",
+      "p2Name": "Burning Sun",
+      "p2NameTH": "Burning Sun",
       "p2Desc": "Deals 1 Fire AoE dmg & gains +3 Armor.",
       "p2DescTH": "ดาเมจไฟ 1 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +3 เกราะ",
       "p2Effect": {
@@ -2094,7 +2094,7 @@
         "ac_adoramus": 2
       },
       "power": {
-        "name": "Sphinx Judgement",
+        "name": "Judgement of Sand",
         "cost": 2,
         "text": "Deal 1 AoE Fire dmg &amp; gain 2 Armor.",
         "target": null,
@@ -2112,7 +2112,7 @@
         }
       },
       "phase2Power": {
-        "name": "Amon Ra Inferno EX",
+        "name": "Burning Sun",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Fire dmg &amp; gain <b>2 Armor</b>.",
         "target": null,
@@ -2138,15 +2138,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Evil Snake Lord",
+      "name": "Serpent Oracle",
       "etFloor": 55,
       "etFloorLabel": "55F",
       "etSec": 3,
-      "etSource": "Endless Tower 55F",
+      "etSource": "The Long Stair 55F",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Storm Gust & Frostbite",
-      "p2NameTH": "สตอร์มกัสต์ & เหมันต์พิษ",
+      "p2Name": "Winter of Scales",
+      "p2NameTH": "Winter of Scales",
       "p2Desc": "Freezes your minions (-1 ATK), deals 1 Water AoE dmg & gains +3 Armor.",
       "p2DescTH": "แช่แข็งมินเนี่ยนผู้เล่นทุกตัว (-1 ATK), ดาเมจน้ำ 1 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +3 เกราะ",
       "p2Effect": {
@@ -2173,7 +2173,7 @@
         "mg_soul_str": 2
       },
       "power": {
-        "name": "Kunlun Blizzard",
+        "name": "Mountain Blizzard",
         "cost": 2,
         "text": "Deal 1 AoE Water dmg &amp; gain 2 Armor.",
         "target": null,
@@ -2191,7 +2191,7 @@
         }
       },
       "phase2Power": {
-        "name": "Serpent Storm Gust EX",
+        "name": "Winter of Scales",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Water dmg &amp; gain <b>1 Armor</b>.",
         "target": null,
@@ -2217,15 +2217,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Doppelganger",
+      "name": "Doppelganger",
       "etFloor": 60,
       "etFloorLabel": "60F",
       "etSec": 3,
-      "etSource": "Endless Tower 60F",
+      "etSource": "The Long Stair 60F",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Two-Hand Quicken & Spiral",
-      "p2NameTH": "เร่งความเร็วดาบสองมือ & สไปรัล",
+      "p2Name": "Crimson Double",
+      "p2NameTH": "Crimson Double",
       "p2Desc": "Deals 1 Shadow AoE dmg, gains +3 Armor & buffs allies +1/+1.",
       "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, รับ +3 เกราะ และบัฟลูกน้อง +1/+1",
       "p2Effect": {
@@ -2255,9 +2255,9 @@
         "th_v_dust": 2
       },
       "power": {
-        "name": "Shadow Quicken",
+        "name": "Shadow Tempo",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Charge Nine Tail</b>.",
+        "text": "Summon a 2/2 <b>Charge Ember Fox</b>.",
         "target": null,
         "artKey": "art_doppelganger",
         "effect": {
@@ -2272,9 +2272,9 @@
         }
       },
       "phase2Power": {
-        "name": "Crimson Doppel EX",
+        "name": "Crimson Double",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Nine Tail</b>.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Charge Ember Fox</b>.",
         "target": null,
         "artKey": "art_doppelganger",
         "effect": {
@@ -2297,15 +2297,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Atroce",
+      "name": "Red-Moon Wolf",
       "etFloor": 65,
       "etFloorLabel": "65F",
       "etSec": 3,
-      "etSource": "Endless Tower 65F",
+      "etSource": "The Long Stair 65F",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Pulse Strike & Fury",
-      "p2NameTH": "พัลส์สไตรก์ & คลั่งโลหิต",
+      "p2Name": "Moonlit Fury",
+      "p2NameTH": "Moonlit Fury",
       "p2Desc": "Deals 1 Shadow AoE dmg, gains +3 Armor & buffs allies +1/+1.",
       "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, รับ +3 เกราะ และบัฟลูกน้อง +1/+1",
       "p2Effect": {
@@ -2335,9 +2335,9 @@
         "sw_charge_atk": 2
       },
       "power": {
-        "name": "Dark Wolf Fang",
+        "name": "Dark Fang",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain 2 Armor.",
+        "text": "Summon a 2/2 <b>Taunt Old Bear</b> &amp; gain 2 Armor.",
         "target": null,
         "artKey": "sig_eddga_wolf",
         "effect": {
@@ -2353,9 +2353,9 @@
         }
       },
       "phase2Power": {
-        "name": "Pulse Fury EX",
+        "name": "Moonlit Fury",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; deal 1 AoE Shadow dmg.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Old Bear</b> &amp; deal 1 AoE Shadow dmg.",
         "target": null,
         "artKey": "sig_eddga_wolf",
         "effect": {
@@ -2380,15 +2380,15 @@
       "bossHp": 40,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Orc Hero & Orc Lord",
+      "name": "Warchief Ugarth",
       "etFloor": 70,
       "etFloorLabel": "70F",
       "etSec": 3,
-      "etSource": "Endless Tower 70F",
+      "etSource": "The Long Stair 70F",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Earthquake & Spiral Pierce",
-      "p2NameTH": "แผ่นดินไหว & สไปรัลเพียร์ซ",
+      "p2Name": "Earth-Shaking Stomp",
+      "p2NameTH": "Earth-Shaking Stomp",
       "p2Desc": "Deals 1 Earth AoE dmg, gains +3 Armor & buffs allies +1/+1.",
       "p2DescTH": "ดาเมจดิน 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, รับ +3 เกราะ และบัฟลูกน้อง +1/+1",
       "p2Effect": {
@@ -2420,7 +2420,7 @@
       "power": {
         "name": "Orcish Warcry",
         "cost": 2,
-        "text": "Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain 1 Armor.",
+        "text": "Summon a 2/2 <b>Taunt Old Bear</b> &amp; gain 1 Armor.",
         "target": null,
         "artKey": "art_orc_hero",
         "effect": {
@@ -2436,9 +2436,9 @@
         }
       },
       "phase2Power": {
-        "name": "Chieftain Quake EX",
+        "name": "Earth-Shaking Stomp",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Bigfoot</b> &amp; gain <b>1 Armor</b>.",
+        "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Taunt Old Bear</b> &amp; gain <b>1 Armor</b>.",
         "target": null,
         "artKey": "art_orc_hero",
         "effect": {
@@ -2462,15 +2462,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Dark Lord",
+      "name": "Lord of the Last Candle",
       "etFloor": 75,
       "etFloorLabel": "75F-A",
       "etSec": 3,
-      "etSource": "Endless Tower 75F (A)",
+      "etSource": "The Long Stair 75F (A)",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Hell's Judgement & Meteor Storm",
-      "p2NameTH": "Hell's Judgement & เมเทโอสตอร์ม",
+      "p2Name": "All Candles Out",
+      "p2NameTH": "All Candles Out",
       "p2Desc": "Deals 2 Fire AoE dmg, deals 1 dmg to your Hero, gains +3 Armor & summons a 2/2 Stealth Dark Illusion.",
       "p2DescTH": "ดาเมจไฟ 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่, รับ +3 เกราะ และเรียก Dark Illusion 2/2 พรางตัว",
       "p2Effect": {
@@ -2498,7 +2498,7 @@
         "th_venom_k": 2
       },
       "power": {
-        "name": "Meteor &amp; Illusion",
+        "name": "Falling Stars of Night",
         "cost": 2,
         "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; deal 1 AoE dmg.",
         "target": null,
@@ -2516,7 +2516,7 @@
         }
       },
       "phase2Power": {
-        "name": "Hell's Meteor EX",
+        "name": "All Candles Out",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -2541,15 +2541,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Baphomet",
+      "name": "Baphomet",
       "etFloor": 75,
       "etFloorLabel": "75F-B",
       "etSec": 3,
-      "etSource": "Endless Tower 75F (B)",
+      "etSource": "The Long Stair 75F (B)",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Earthquake & Power Up!",
-      "p2NameTH": "Earthquake & Power Up!",
+      "p2Name": "Horned Verdict, Final",
+      "p2NameTH": "Horned Verdict, Final",
       "p2Desc": "Deals 1 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ดาเมจมืด 1 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -2576,9 +2576,9 @@
         "mg_fire_ball": 2
       },
       "power": {
-        "name": "Hell's Judgement",
+        "name": "Horned Verdict",
         "cost": 2,
-        "text": "Summon a 2/1 <b>Baphomet Jr.</b> &amp; deal 1 AoE dmg.",
+        "text": "Summon a 2/1 <b>Goat Imp</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "art_baphomet_true",
         "effect": {
@@ -2594,9 +2594,9 @@
         }
       },
       "phase2Power": {
-        "name": "Hell's Judgement EX",
+        "name": "Horned Verdict, Final",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; summon a 2/1 <b>Baphomet Jr.</b>",
+        "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; summon a 2/1 <b>Goat Imp</b>",
         "target": null,
         "artKey": "art_baphomet_true",
         "effect": {
@@ -2620,15 +2620,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Fallen Bishop Hibram",
+      "name": "The Fallen Bishop",
       "etFloor": 80,
       "etFloorLabel": "80F",
       "etSec": 4,
-      "etSource": "Endless Tower 80F",
+      "etSource": "The Long Stair 80F",
       "etTier": "High",
       "etTierTH": "ชั้นสูง",
-      "p2Name": "Grand Darkness & Curse",
-      "p2NameTH": "แกรนด์ดาร์กเนส & คำสาปสังฆราช",
+      "p2Name": "Fallen Judgement",
+      "p2NameTH": "Fallen Judgement",
       "p2Desc": "Silences your minions, deals 2 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ใบ้มินเนี่ยนผู้เล่นทุกตัว, ดาเมจมืด 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -2656,7 +2656,7 @@
         "ac_angelus": 2
       },
       "power": {
-        "name": "Dark Grand Cross",
+        "name": "Black Mass",
         "cost": 3,
         "text": "Deal 1 AoE Shadow dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -2674,7 +2674,7 @@
         }
       },
       "phase2Power": {
-        "name": "Fallen Judgement EX",
+        "name": "Fallen Judgement",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; restore 2 HP.",
         "target": null,
@@ -2700,15 +2700,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Ifrit",
+      "name": "Ifrit",
       "etFloor": 85,
       "etFloorLabel": "85F",
       "etSec": 4,
-      "etSource": "Endless Tower 85F",
+      "etSource": "The Long Stair 85F",
       "etTier": "Legend",
       "etTierTH": "ชั้นตำนาน",
-      "p2Name": "Earthquake & Full Strip!",
-      "p2NameTH": "แผ่นดินไหวไฟ & ปลดอาวุธ!",
+      "p2Name": "Cataclysm",
+      "p2NameTH": "Cataclysm",
       "p2Desc": "Destroys your Weapon, deals 2 Fire AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ทำลายอาวุธผู้เล่น, ดาเมจไฟ 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -2754,7 +2754,7 @@
         }
       },
       "phase2Power": {
-        "name": "Ifrit Cataclysm EX",
+        "name": "Cataclysm",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 2 AoE Fire dmg &amp; gain 1 Armor.",
         "target": null,
@@ -2780,15 +2780,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Valkyrie Randgris",
+      "name": "Valkyrie of Dawn",
       "etFloor": 90,
       "etFloorLabel": "90F",
       "etSec": 4,
-      "etSource": "Endless Tower 90F",
+      "etSource": "The Long Stair 90F",
       "etTier": "Legend",
       "etTierTH": "ชั้นตำนาน",
-      "p2Name": "Assumptio, Dispell & Earthquake!",
-      "p2NameTH": "Assumptio, Dispell & แผ่นดินไหว!",
+      "p2Name": "Wrath of the Hall",
+      "p2NameTH": "Wrath of the Hall",
       "p2Desc": "Destroys your Locations, Silences your minions, deals 2 Holy AoE dmg & gains +3 Armor.",
       "p2DescTH": "ทำลายสถานที่ของผู้เล่น, ใบ้มินเนี่ยนผู้เล่นทุกตัว, ดาเมจศักดิ์สิทธิ์ 2 ใส่มินเนี่ยนผู้เล่นทุกตัว และรับ +3 เกราะ",
       "p2Effect": {
@@ -2816,9 +2816,9 @@
         "ac_judex_s": 2
       },
       "power": {
-        "name": "Odin's Judgement",
+        "name": "Spear of Judgement",
         "cost": 3,
-        "text": "Summon a 1/1 <b>Divine Shield Valkyrie</b> &amp; deal 1 AoE dmg.",
+        "text": "Summon a 1/1 <b>Ward Dawn Maiden</b> &amp; deal 1 AoE dmg.",
         "target": null,
         "artKey": "sig_valkyrie",
         "effect": {
@@ -2834,9 +2834,9 @@
         }
       },
       "phase2Power": {
-        "name": "Odin's Wrath EX",
+        "name": "Wrath of the Hall",
         "cost": 2,
-        "text": "<b>PHASE 2:</b> Summon a 1/1 <b>Divine Shield Valkyrie</b>.",
+        "text": "<b>PHASE 2:</b> Summon a 1/1 <b>Ward Dawn Maiden</b>.",
         "target": null,
         "artKey": "sig_valkyrie",
         "effect": {
@@ -2859,15 +2859,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Beelzebub",
+      "name": "Beelzebub",
       "etFloor": 95,
       "etFloorLabel": "95F",
       "etSec": 4,
-      "etSource": "Endless Tower 95F",
+      "etSource": "The Long Stair 95F",
       "etTier": "Legend",
       "etTierTH": "ชั้นตำนาน",
-      "p2Name": "True Fly Form & Hell's Judgement!",
-      "p2NameTH": "ร่างแมลงวันแท้จริง & Hell's Judgement!",
+      "p2Name": "Lord of the Flies",
+      "p2NameTH": "Lord of the Flies",
       "p2Desc": "Silences your minions, deals 2 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ใบ้มินเนี่ยนผู้เล่นทุกตัว, ดาเมจมืด 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -2895,7 +2895,7 @@
         "ac_impos": 2
       },
       "power": {
-        "name": "Hell Fly Swarm",
+        "name": "Fly Swarm",
         "cost": 2,
         "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 3 Armor.",
         "target": null,
@@ -2913,7 +2913,7 @@
         }
       },
       "phase2Power": {
-        "name": "Lord of the Flies EX",
+        "name": "Lord of the Flies",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Shadow dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -2939,15 +2939,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Entweihen Crothen",
+      "name": "The Thorn Lich",
       "etFloor": 100,
       "etFloorLabel": "100F",
       "etSec": 4,
-      "etSource": "Endless Tower 100F",
+      "etSource": "The Long Stair 100F",
       "etTier": "Legend",
       "etTierTH": "ชั้นตำนาน",
-      "p2Name": "Thorn Magic & Dark Meteor!",
-      "p2NameTH": "หนามแห่งความตาย & เมเทโอมืด!",
+      "p2Name": "Thorn Apocalypse",
+      "p2NameTH": "Thorn Apocalypse",
       "p2Desc": "Destroys your Locations, deals 2 Shadow AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ทำลายสถานที่ของผู้เล่น, ดาเมจมืด 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -2975,7 +2975,7 @@
         "ac_aqua": 2
       },
       "power": {
-        "name": "Crothen Thorns",
+        "name": "Creeping Thorns",
         "cost": 2,
         "text": "Deal 1 AoE Shadow dmg &amp; gain 2 Armor.",
         "target": null,
@@ -2993,7 +2993,7 @@
         }
       },
       "phase2Power": {
-        "name": "Thorn Apocalypse EX",
+        "name": "Thorn Apocalypse",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 2 AoE Shadow dmg &amp; gain <b>1 Armor</b>.",
         "target": null,
@@ -3019,15 +3019,15 @@
       "bossHp": 50,
       "bossArmor": 0,
       "tier": 3,
-      "name": "MVP Naght Sieger",
+      "name": "Blade of Nightfall",
       "etFloor": 101,
       "etFloorLabel": "101F",
       "etSec": 4,
-      "etSource": "Endless Tower 101F (Final)",
+      "etSource": "The Long Stair 101F (Final)",
       "etTier": "Legend",
       "etTierTH": "บอสใหญ่สุด",
-      "p2Name": "Twin Edge Calamity!",
-      "p2NameTH": "ดาบคู่พิฆาต (Twin Edge Calamity)!",
+      "p2Name": "Violet Nightfall",
+      "p2NameTH": "Violet Nightfall",
       "p2Desc": "Destroys your Weapon, destroys your Locations, deals 2 Fire AoE dmg, deals 1 dmg to your Hero & gains +3 Armor.",
       "p2DescTH": "ทำลายอาวุธผู้เล่น, ทำลายสถานที่ของผู้เล่น, ดาเมจไฟ 2 ใส่มินเนี่ยนผู้เล่นทุกตัว, ดาเมจ 1 ใส่ฮีโร่ และรับ +3 เกราะ",
       "p2Effect": {
@@ -3056,7 +3056,7 @@
         "th_v_dust": 2
       },
       "power": {
-        "name": "Twin Edge of Naght",
+        "name": "Twin Edges",
         "cost": 2,
         "text": "Summon a 2/2 <b>Stealth Dark Illusion</b> &amp; gain 1 Armor.",
         "target": null,
@@ -3074,7 +3074,7 @@
         }
       },
       "phase2Power": {
-        "name": "Violet Fear Calamity EX",
+        "name": "Violet Nightfall",
         "cost": 2,
         "text": "<b>PHASE 2:</b> Deal 1 AoE Fire dmg &amp; summon a 2/2 <b>Stealth Dark Illusion</b>.",
         "target": null,
@@ -3096,10 +3096,10 @@
       "faction": "rezero",
       "selectable": true,
       "tier": 1,
-      "name": "Subaru Natsuki",
-      "className": "Returner",
-      "classNameTH": "ผู้ย้อนกลับ",
-      "path": "Returner · Re:Zero",
+      "name": "Maud Merriwick",
+      "className": "Clockwright",
+      "classNameTH": "ช่างนาฬิกา",
+      "path": "Clockwright",
       "tags": [
         "Memory",
         "Predict",
@@ -3130,7 +3130,7 @@
         "rz_wilhelm": 1
       },
       "power": {
-        "name": "Remember",
+        "name": "Rewind",
         "cost": 2,
         "text": "Look at the top 2 cards of your deck. Put one on top and the other on the bottom. If a friendly minion died since your last turn, draw the chosen card instead and take 1 damage.",
         "textTH": "ดูการ์ด 2 ใบบนสุดของเด็ค วางใบหนึ่งไว้บนสุดและอีกใบไว้ล่างสุด ถ้ามีมินเนี่ยนฝั่งเราตายตั้งแต่เทิร์นที่แล้วของคุณ ให้จั่วใบที่เลือกแทนและรับดาเมจ 1",
@@ -3143,23 +3143,25 @@
           "icon": "clock",
           "c1": "#c0d0ff",
           "c2": "#101a40"
-        }
+        },
+        "nameTH": "หมุนเวลากลับ"
       },
-      "returner": true
+      "returner": true,
+      "nameTH": "มอด เมอร์ริวิก"
     },
     "limitless": {
       "faction": "jjk",
       "selectable": true,
       "tier": 1,
-      "name": "Satoru Gojo",
-      "nameTH": "โกโจ ซาโตรุ",
-      "className": "Limitless",
-      "classNameTH": "ไร้ขีดจำกัด",
-      "path": "Limitless · Jujutsu Kaisen",
+      "name": "Lio Vetrano",
+      "nameTH": "ลีโอ เวทราโน",
+      "className": "Glasswright",
+      "classNameTH": "ช่างเป่าแก้ว",
+      "path": "Glasswright",
       "tags": [
-        "Six Eyes",
-        "Infinity",
-        "Blue + Red → Purple"
+        "Lenses",
+        "Tempered Glass",
+        "Cobalt + Ruby → Prism"
       ],
       "limitless": true,
       "deck": {
@@ -3185,11 +3187,11 @@
         "neu_explosion": 1
       },
       "power": {
-        "name": "Six Eyes",
-        "nameTH": "ดวงตาริคุกัน",
+        "name": "Set the Lens",
+        "nameTH": "ตั้งเลนส์",
         "cost": 2,
-        "text": "Deal 1 damage to an enemy. Gain 1 <b>Six Eyes</b>.",
-        "textTH": "ดาเมจ 1 ใส่ศัตรู รับ <b>Six Eyes</b> 1",
+        "text": "Deal 1 damage to an enemy. Gain 1 <b>Lens</b>.",
+        "textTH": "ดาเมจ 1 ใส่ศัตรู รับ <b>เลนส์</b> 1",
         "target": "enemy",
         "artKey": "art_jjk_six_eyes",
         "effect": {
@@ -3202,11 +3204,11 @@
         }
       },
       "domainPower": {
-        "name": "Domain Expansion",
-        "nameTH": "กางอาณาเขต",
+        "name": "Kaleidoscope",
+        "nameTH": "คาไลโดสโคป",
         "cost": 4,
-        "text": "<b>Domain</b> 4: Enemy cards cost (1) more. Each enemy turn, <b>Freeze</b> their strongest minion.",
-        "textTH": "<b>อาณาเขต</b> 4: การ์ดศัตรูแพงขึ้น (1) ทุกเทิร์นศัตรู <b>แช่แข็ง</b>มินเนี่ยนที่โจมตีสูงสุด",
+        "text": "<b>Spectacle</b> 4: Enemy cards cost (1) more. Each enemy turn, <b>Freeze</b> their strongest minion.",
+        "textTH": "<b>มหกรรม</b> 4: การ์ดศัตรูแพงขึ้น (1) ทุกเทิร์นศัตรู <b>แช่แข็ง</b>มินเนี่ยนที่โจมตีสูงสุด",
         "target": null,
         "needs": "domainCharge",
         "at": 5,
@@ -3225,15 +3227,15 @@
       "faction": "jjk",
       "selectable": true,
       "tier": 1,
-      "name": "Ryomen Sukuna",
-      "nameTH": "เรียวเม็ง สุคุนะ",
-      "className": "King of Curses",
-      "classNameTH": "ราชาคำสาป",
-      "path": "King of Curses · Jujutsu Kaisen",
+      "name": "Barbazza",
+      "nameTH": "บาร์บาซซา",
+      "className": "Infernal Chef",
+      "classNameTH": "เชฟปีศาจ",
+      "path": "Infernal Chef",
       "tags": [
-        "Cursed Fingers",
-        "Dismantle + Cleave → Fuga",
-        "Binding Vow"
+        "Spice",
+        "Dice + Slice → Flambe",
+        "Burnt Tongue"
       ],
       "curseking": true,
       "deck": {
@@ -3257,8 +3259,8 @@
         "sk_malevolent_shrine": 1
       },
       "power": {
-        "name": "Dismantle",
-        "nameTH": "ไค (ตัดเฉือน)",
+        "name": "Quick Chop",
+        "nameTH": "สับไว",
         "cost": 2,
         "text": "Deal 1 damage to an enemy, or 2 if it is damaged.",
         "textTH": "ดาเมจ 1 ใส่ศัตรู ถ้าบาดเจ็บอยู่ ดาเมจ 2 แทน",
@@ -3274,11 +3276,11 @@
         }
       },
       "domainPower": {
-        "name": "Domain Expansion",
-        "nameTH": "กางอาณาเขต",
+        "name": "Banquet",
+        "nameTH": "งานเลี้ยง",
         "cost": 4,
-        "text": "<b>Domain</b> 7: Deal 2 damage to ALL enemies, again at the end of your next 2 turns.",
-        "textTH": "<b>อาณาเขต</b> 7: ดาเมจ 2 ใส่ศัตรูทั้งหมด และซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
+        "text": "<b>Spectacle</b> 7: Deal 2 damage to ALL enemies, again at the end of your next 2 turns.",
+        "textTH": "<b>มหกรรม</b> 7: ดาเมจ 2 ใส่ศัตรูทั้งหมด และซ้ำตอนจบเทิร์นเราอีก 2 เทิร์น",
         "target": null,
         "needs": "domainCharge",
         "at": 5,
@@ -3297,15 +3299,15 @@
       "faction": "sl",
       "selectable": true,
       "tier": 1,
-      "name": "Sung Jinwoo",
-      "nameTH": "ซอง จินอู",
-      "className": "Shadow Monarch",
-      "classNameTH": "จักรพรรดิเงา",
-      "path": "Shadow Monarch · Solo Leveling",
+      "name": "Severin Dirge",
+      "nameTH": "เซเวริน เดิร์จ",
+      "className": "Grave Conductor",
+      "classNameTH": "วาทยกรสุสาน",
+      "path": "Grave Conductor",
       "tags": [
-        "Shadow Souls",
-        "Arise!",
-        "Shadow Army"
+        "Echoes",
+        "Downbeat",
+        "Ghost Orchestra"
       ],
       "shadowmonarch": true,
       "deck": {
@@ -3332,11 +3334,11 @@
         "neu_injustice": 1
       },
       "power": {
-        "name": "Arise!",
-        "nameTH": "จงตื่นขึ้น!",
+        "name": "Downbeat",
+        "nameTH": "ให้จังหวะ",
         "cost": 2,
-        "text": "Summon a 1/1 Shadow Infantry with Rush. If an enemy minion died this turn, or for 1 Shadow Soul: a 2/2 Knight.",
-        "textTH": "อัญเชิญทหารเงา 1/1 จู่โจม ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ หรือจ่ายวิญญาณเงา 1 ได้อัศวินเงา 2/2 แทน",
+        "text": "Summon a 1/1 Bone Fiddler with Rush. If an enemy minion died this turn, or for 1 Echo: a 2/2 Grave Cellist.",
+        "textTH": "อัญเชิญโครงกระดูกสีไวโอลิน 1/1 จู่โจม ถ้ามินเนี่ยนศัตรูตายเทิร์นนี้ หรือจ่ายเสียงสะท้อน 1 ได้นักเชลโลสุสาน 2/2 แทน",
         "target": null,
         "artKey": "art_sl_arise",
         "effect": {

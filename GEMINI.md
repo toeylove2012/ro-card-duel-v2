@@ -1,13 +1,16 @@
-# GEMINI.md — Project Rules (RO Card Duel v2)
+# GEMINI.md — Project Rules (Stairbound)
 
 These rules are locked. Read them before changing anything in this repo.
 See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 
-## 1. Ragnarok Online data: never guess
+## 1. Stairbound: a world of its own
 
-- Do NOT guess any Ragnarok Online data: skills, monsters, cards, Endless Tower (ET) floors/bosses, drop rates, elements, stats.
-- Always look it up in an official or well-established RO database first (for example iRO Wiki, divine-pride, rateMyServer / RODB), then cite or note the source in the commit or PR.
-- If it cannot be verified, say so and leave the value unchanged. Do not invent a plausible number.
+- The game is **Stairbound**. Nothing a player reads, sees or hears may come from Ragnarok Online, Hearthstone, an anime or any other work: no name, character, place, skill name, look or line. A renamed look-alike is not enough, the design itself has to be ours.
+- Mechanics, numbers and ids are unchanged. Ids and code names (`jjk_`, `sk_`, `rz_`, `sl_`, `mvp_card_`, `loc_prontera`, the save keys `ro_*`) stay because saves point at them. Never show an id to the player.
+- New names: `packages/shared-data/src/cards.json`, `heroes.json`, `quests.json`. Four guest trades: Clockwright (returner), Glasswright (limitless), Infernal Chef (curseking), Grave Conductor (shadowmonarch). Words: Crowns, Overlord, The Long Stair, Ward, Flurry, Edge, Strain, Find, Colossus, Lenses, Tempered Glass, Spice, Echoes, Spectacle.
+- Boards: `board_aldermere`, `board_candlewick_court`, `board_the_long_stair` (each with `_pc`). A new board needs its line in `heroSlot.js`, its four places in `boardToys.js` SPOTS, its four props in `wreck.js` PROPS, then `python3 tools/make_shatter_art.py` (the broken props are made out of the painting) and `node tools/media_lock.mjs`.
+- New pictures: `tools/new_art.json` says which old picture each `ow_*.png` replaces; `python3 tools/take_new_art.py <folder>` puts a batch in, then `python3 tools/make_motion_maps.py` and `node tools/media_lock.mjs`. They go to `public/assets/ow/` (small) and `public/assets/ow/hd/`. `test/own-world.test.mjs` fails when an old name comes back.
+- Older sections of this file still use the old names. Read them as code names.
 
 ## 2. Locked gameplay and UI rules
 

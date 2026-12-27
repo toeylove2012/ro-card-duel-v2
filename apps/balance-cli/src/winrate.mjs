@@ -1,6 +1,6 @@
 // Win rates by deck. Every match is played by the look-ahead AI (the AUTO brain) for the player's side.
 //   node apps/balance-cli/src/winrate.mjs starters [games per pair]   every starter deck against every other, both going first equally often
-//   node apps/balance-cli/src/winrate.mjs bosses [games per pair]     every starter deck against every Endless Tower boss (the boss uses its own AI, as in the game)
+//   node apps/balance-cli/src/winrate.mjs bosses [games per pair]     every starter deck against every The Long Stair boss (the boss uses its own AI, as in the game)
 // Options: --only=boss_a,boss_b   --json
 import { fork } from 'node:child_process';
 import { CORES } from './cores.mjs';

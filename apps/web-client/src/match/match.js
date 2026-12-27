@@ -60,7 +60,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const picOf = (id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }, once = (l) => [...new Set(l.filter(Boolean))]; // a Job Card shows its class portrait
   const ids = (l) => l.map((c) => c.id), plan = matchLoadout({ decks: [ids(me.deck).reverse(), ids(foe.deck).reverse()], hands: [ids(me.hand), ids(foe.hand)], cards, quests: g.quests, jobCardId: E.jobCardId });
   const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback.webp'), ...skinImages(asset), ...Object.values(STATE_ART).map((f) => asset('/assets/ui/state/' + f)), ...Object.values(BOARD_ART).map((f) => asset('/assets/ui/board/' + f)), ...CHARMS.map((k) => SIGNS[k]), ...['el_fire', 'el_water', 'el_wind', 'el_holy', 'el_shadow'].map((n) => asset(`/assets/frames/mf_${n}.webp`)), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
-  const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once([...plan.made.map(picOf), ...([...me.deck, ...me.hand, ...foe.deck, ...foe.hand].some((c) => (cards[c.id] || {}).forge) ? [asset(HAMMER)] : []), ...(PROPS[board] ? [...Object.keys(PROPS[board]).map((k) => `wreck_${k}`), 'crew_poring', 'crew_hammer'].map((n) => asset(`/assets/toys/${n}.webp`)) : []), ...([me, foe].some((p) => p.heroId === 'shadowmonarch') ? ['atlas', 'arise', 'monarchs_domain'].map((n) => asset(`/assets/vfx/vfx_sl_${n}.webp`)) : [])]).filter((u) => !must.includes(u) && !deckPics.includes(u));
+  const deckPics = once([...power, ...plan.deck.map(picOf)]).filter((u) => !must.includes(u)), rest = once([...plan.made.map(picOf), ...([...me.deck, ...me.hand, ...foe.deck, ...foe.hand].some((c) => (cards[c.id] || {}).forge) ? [asset(HAMMER)] : []), ...(PROPS[board] ? [...Object.keys(PROPS[board]).map((k) => `wreck_${k}`), 'crew_mossling', 'crew_hammer'].map((n) => asset(`/assets/toys/${n}.webp`)) : []), ...([me, foe].some((p) => p.heroId === 'shadowmonarch') ? ['atlas', 'arise', 'monarchs_domain'].map((n) => asset(`/assets/vfx/vfx_sl_${n}.webp`)) : [])]).filter((u) => !must.includes(u) && !deckPics.includes(u));
   holdMatch([...must, ...deckPics, ...rest]); const loading = runLoadout({ must, deck: deckPics, rest }, (u) => loadOne(u));
   loading.ready.then(() => { st.mullReady = true; if (!st.gone) render(); });
   // cards the opponent holds (also those made during the match) and both next draws: their pictures go first, so nothing is ever turned over black
@@ -71,12 +71,12 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     rh.innerHTML = `<div class="rh-phone"><i></i></div><b id="rhTitle"></b><span id="rhSub"></span><button id="rhGo" type="button"></button>`;
     document.body.appendChild(rh); rh.querySelector('#rhGo').onclick = () => { rh.classList.add('dismissed'); goLandscape(); };
   }
-  { const rh = document.getElementById('roRotate'); rh.querySelector('#rhTitle').textContent = L('Rotate your phone', 'หมุนโทรศัพท์เป็นแนวนอน'); rh.querySelector('#rhSub').textContent = L('RO Card Duel plays best in landscape.', 'RO Card Duel เล่นได้ดีที่สุดในแนวนอน'); rh.querySelector('#rhGo').textContent = L('Continue anyway', 'เล่นต่อแบบนี้'); }
+  { const rh = document.getElementById('roRotate'); rh.querySelector('#rhTitle').textContent = L('Rotate your phone', 'หมุนโทรศัพท์เป็นแนวนอน'); rh.querySelector('#rhSub').textContent = L('Stairbound plays best in landscape.', 'Stairbound เล่นได้ดีที่สุดในแนวนอน'); rh.querySelector('#rhGo').textContent = L('Continue anyway', 'เล่นต่อแบบนี้'); }
   box.style.display = 'none';
   g.players[0].goldenHero = !!mastery.golden; // cosmetic: golden Hero Power tokens + golden Job (hero) cards
   const S = mountStage({ parent: document.body, E, cards, heroes: HEROES, quests: questsData.QUESTS, asset, manifest, sfx: SFX });
   S.setMastery(mastery);
-  // battlefield board: Endless Tower > Lugunica (either side plays the Returner) > Prontera
+  // battlefield board: The Long Stair > Lugunica (either side plays the Returner) > Prontera
   S.setBoard(board);
   st.timer = !coachT && (S.timerOn() || !!opts.pvp); S.onTimer = (on) => { st.timer = !coachT && (on || !!opts.pvp); if (!st.timer) S.fuse(null); else st.left = TURN_SECONDS; render(); };
   primeAudio(); S.setMute(isMuted());

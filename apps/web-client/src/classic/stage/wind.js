@@ -1,4 +1,4 @@
-// Windfury: torrents of wind that sweep across the portrait (a minion's also onto its frame), two at a time at most. Each is one straight, soft, see-through band along a line the
+// Flurry: torrents of wind that sweep across the portrait (a minion's also onto its frame), two at a time at most. Each is one straight, soft, see-through band along a line the
 // user drew: it shoots from the left rim to the right one, stays a moment, then its tail follows. The picture behind it is bent a little and light breaks at its edges.
 // (Not thin hard strokes, those looked like cat scratches; not curling ribbons, those looked like worms.)
 // One loop draws every `.m-wind` canvas at 30 frames a second, from the clock alone: a redraw of the board never makes the wind jump.
@@ -49,5 +49,5 @@ function tick() {
   const now = performance.now(), calm = still(); if (now - last > 30 || now < last) { last = now; for (const c of all) draw(c, calm ? 1000 * (NEXT + GO + .02) : now); }
   if (calm) { on = false; return; } requestAnimationFrame(tick);
 }
-/** Call after the board was drawn: starts the loop if some minion or hero has Windfury. It ends by itself when none is left. */
+/** Call after the board was drawn: starts the loop if some minion or hero has Flurry. It ends by itself when none is left. */
 export function windUp() { if (!on && document.querySelector('.m-wind')) { on = true; last = 0; requestAnimationFrame(tick); } }

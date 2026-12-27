@@ -49,7 +49,7 @@ function towerSummary(s) {
   const nb = next && HEROES[next];
   return `<div class="hp-tower"><div class="hp-tw-row"><b>${ic('tower')} ${L('Cleared', 'ผ่านแล้ว')}</b><span>${cleared} / ${list.length}</span></div>
     <div class="hp-tw-bar"><i style="width:${(100 * cleared) / list.length}%"></i></div>
-    ${nb ? `<div class="hp-tw-next"><img src="${portrait(next)}" alt=""><div><small>${L('Next boss', 'บอสชั้นถัดไป')}</small><b>${esc(nb.etFloorLabel || nb.etFloor + 'F')} · ${esc(nb.name)}</b></div></div>` : `<div class="hp-tw-next done">★ ${L('All 23 MVPs cleared!', 'ปราบ MVP ครบทั้ง 23 ตัวแล้ว!')}</div>`}</div>`;
+    ${nb ? `<div class="hp-tw-next"><img src="${portrait(next)}" alt=""><div><small>${L('Next boss', 'บอสชั้นถัดไป')}</small><b>${esc(nb.etFloorLabel || nb.etFloor + 'F')} · ${esc(nb.name)}</b></div></div>` : `<div class="hp-tw-next done">★ ${L('All 23 MVPs cleared!', 'ปราบ Overlord ครบทั้ง 23 ตัวแล้ว!')}</div>`}</div>`;
 }
 
 // =====================================================================================
@@ -82,13 +82,13 @@ export function mountPlayScreen(box, ctx) {
         <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">${ic('book')} ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">${ic('quest')}${!journalSeen() && loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
       </section>
       <section class="hp-right">
-        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">${ic('sword')} ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">${ic('tower')} ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
+        <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">${ic('sword')} ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">${ic('tower')} ${L('The Long Stair', 'หอคอยไร้สิ้นสุด')}</button></div>
         <div class="hp-mid">${sel ? `<div class="hp-hero${m.golden ? ' golden' : ''}"><span class="hp-arch"><img src="${portrait(sel.classId)}" alt=""></span>
           <span class="hp-pw" title="${esc(h.power?.name || '')}"><img src="${powerArt(sel.classId)}" alt=""></span></div>
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.className ? `${h.name} · ${L(h.className, h.classNameTH || h.className)}` : h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
-        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">${ic('robot')} AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b> <u aria-hidden="true">&#8644;</u></button>` : ''}</div>
+        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">${ic('robot')} AI: <b>${ctx.getDiff() === 'mvp' ? L('Overlord (Hard)', 'Overlord (โหด)') : L('Normal', 'ปกติ')}</b> <u aria-hidden="true">&#8644;</u></button>` : ''}</div>
         <button id="hpPlay" class="hp-play" ${ready ? '' : 'disabled'}>${L('Play', 'เล่น')}</button>
       </section></div>`;
     box.querySelectorAll('.hp-deck[data-deck]').forEach((el) => {
@@ -219,7 +219,7 @@ export function mountCollectionBook(box, ctx) {
       <div class="hb-sidefoot"><span>${list.length}/${MAX_DECKS} ${L('Decks', 'เด็ค')}</span></div>`;
   }
   const MSG = () => ({ full: L('Deck is full (30/30)', 'เด็คเต็ม 30/30 แล้ว'), legendMax: L('Only 1 copy of a Legendary', 'Legendary ใส่ได้ 1 ใบ'), copyMax: L('Max 2 copies per card', 'ใส่ได้ 2 ใบต่อการ์ด'),
-    class: L('That card is not for this class', 'การ์ดนี้ใช้กับคลาสนี้ไม่ได้'), mvpLocked: L('MVP cards must drop from the Tower (0.01%) first', 'การ์ด MVP ต้องดรอปจากหอคอย (0.01%) ก่อน'),
+    class: L('That card is not for this class', 'การ์ดนี้ใช้กับคลาสนี้ไม่ได้'), mvpLocked: L('Overlord cards must drop from the Tower (0.01%) first', 'การ์ด Overlord ต้องดรอปจากหอคอย (0.01%) ก่อน'),
     importFail: L('Import failed: invalid code, wrong class or not 30 cards', 'Import ไม่สำเร็จ: โค้ดผิด คนละคลาส หรือไม่ครบ 30 ใบ'),
     filled: L('Auto-filled', 'เติมการ์ดให้ครบแล้ว'), starter: L('Starter Original loaded (30/30)', 'โหลดเด็คต้นฉบับแล้ว (30/30)') });
   // cards per Mana cost, 0 to 7+

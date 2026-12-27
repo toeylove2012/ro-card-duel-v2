@@ -187,14 +187,14 @@ test('breakable scenery: what breaks, when the crew comes, and that a new blow d
   assert.deepEqual([[2, false], [3, false], [5, false], [2, true], [4, true], [8, false]].map(([a, s]) => W.blowOf(a, s)), [0, 1, 2, 2, 3, 3]);
   const s = W.wreckState(['lantern', 'fountain']); assert.deepEqual(s.hit(1), []); assert.equal(s.turn(), null); assert.deepEqual(s.hit(2), ['lantern']); assert.deepEqual(s.hit(2), ['fountain']); assert.deepEqual(s.hit(3), []);
   assert.equal(s.turn(), null); assert.equal(s.turn(), 'lantern'); assert.equal(s.turn(), null, 'one job at a time'); s.flee(); assert.ok(s.broken('lantern')); assert.ok(s.turn()); s.mended(); assert.ok(s.turn()); s.mended(); assert.ok(!s.broken('lantern') && !s.broken('fountain')); assert.equal(s.turn(), null);
-  for (const f of ['wreck_fountain', 'crew_poring', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
+  for (const f of ['wreck_ald_fountain', 'crew_mossling', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
   // every board: each clickable place has one prop that can break, with its picture; and each place knows a tap, a run of taps and a tap in ruins
   const toys = fs.readFileSync(new URL('src/classic/stage/boardToys.js', client), 'utf8'), rec = fs.readFileSync(new URL('src/classic/fx/recipes.js', client), 'utf8'), snd = fs.readFileSync(new URL('src/match/sound.js', client), 'utf8');
-  const SPOTS = { prontera: ['water', 'gate', 'book', 'flowers'], lugunica: ['apple', 'rose', 'candle', 'sack'], endless_tower: ['brazier', 'gems', 'rubble', 'rune_lantern'] };
+  const SPOTS = { aldermere: ['water', 'rose', 'rune_lantern', 'brazier'], candlewick_court: ['book', 'gate', 'gems', 'rubble'], the_long_stair: ['bell', 'gems', 'brazier', 'gate'] };
   for (const [b, ks] of Object.entries(SPOTS)) { for (const k of ks) { const p = W.propAt(b, k); assert.ok(p, `${b} ${k}`); assert.ok(fs.existsSync(new URL(`public/assets/toys/wreck_${p}.webp`, client)), p); assert.match(toys, new RegExp(`k: '${k}', x:`)); assert.match(rec, new RegExp(`kind === '${k}_b'`)); } assert.equal(Object.values(W.PROPS[b]).filter((p) => p.spotKey).length, 4, b); }
   for (const [b, ps] of Object.entries(W.PROPS)) for (const [k, p] of Object.entries(ps)) { const [x, y, w] = p.box || [p.x, p.y, 0]; assert.ok(p.x >= x && p.x <= x + (w || 1) && p.y >= y && p.y <= y + (w || 1), `${b} ${k}: it breaks where its picture is`); if (p.mendSfx) assert.match(snd, new RegExp(`\\b${p.mendSfx}: \\(a, t`), p.mendSfx); }
-  assert.doesNotMatch(toys + JSON.stringify(W.PROPS), /toy_lantern|toy_poring|"lantern":/, 'the lantern and the pink Poring were taken off the boards');
-  assert.equal(W.propAt('prontera', 'gems'), null); assert.match(fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'), /X\.toys\.settle\(spec\[k\]\.spotKey\)/, 'a blown-out candle does not hang over the ruins');
+  assert.doesNotMatch(toys + JSON.stringify(W.PROPS), /toy_lantern|toy_poring|"lantern":/, 'the lantern and the pink Mossling were taken off the boards');
+  assert.equal(W.propAt('aldermere', 'book'), null); for (const f of ['src/match/match.js', 'src/classic/stage/wreck.js']) for (const m of fs.readFileSync(new URL(f, client), 'utf8').matchAll(/'(crew_\w+)'/g)) assert.ok(fs.existsSync(new URL(`public/assets/toys/${m[1]}.webp`, client)), `${f}: ${m[1]}`); assert.match(fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'), /X\.toys\.settle\(spec\[k\]\.spotKey\)/, 'a blown-out candle does not hang over the ruins');
 });
 
 test('a keyword sign carries its own size: pages without classic.css (My Collection) showed it as wide as its box', async () => {
@@ -265,9 +265,9 @@ test('presence: a light blow does not move a healthy Hero, and what a won match 
 
 test('the enemy answers low Health when it can be heard, and only Brutes and Insects growl', async () => {
   const A = await import(new URL('src/classic/stage/aura.js', client)), tribe = (re) => { const c = Object.values(D.CARDS).find((x) => x.type === 'minion' && re.test(x.name)); return c && (c.tribe || c.race); };
-  const NAMES = { boss_gtb: 'Golden Thief Bug', boss_maya: 'Maya', boss_orc_hero: 'Orc Hero', boss_pharaoh: 'Pharaoh', boss_baphomet: 'Baphomet', boss_doppel: 'Doppelganger' };
+  const NAMES = { boss_pharaoh: 'Pharaoh', boss_baphomet: 'Baphomet', boss_doppel: 'Doppelganger' };
   const bosses = Object.entries(D.HEROES).filter(([id]) => /^boss_/.test(id)); assert.equal(bosses.length, 23);
-  for (const [id, h] of bosses) { const n = NAMES[id] || h.name.replace(/^MVP /, ''), r = tribe(new RegExp('^' + n)); assert.ok(r, `${id} ${n}`); assert.equal(A.BEASTS.has(id), ['Brute', 'Insect'].includes(r), `${id} is ${r}`); }
+  for (const [id, h] of bosses) { const n = NAMES[id] || h.name.replace(/^Overlord /, ''), r = tribe(new RegExp('^' + n)); assert.ok(r, `${id} ${n}`); assert.equal(A.BEASTS.has(id), ['Brute', 'Insect'].includes(r), `${id} is ${r}`); }
   const was = globalThis.document, V = { SPEED: 1, closeUp: false, lastG: { players: [{ heroId: 'magician', maxHp: 30 }, { heroId: 'boss_eddga', maxHp: 30 }] } }, made = [];
   const node = () => ({ style: {}, classList: { toggle() {} }, appendChild() {}, remove() {}, animate: () => ({ finished: new Promise(() => {}) }) }); globalThis.document = { querySelector: () => null, createElement: () => { const n = node(); made.push(n); return n; } };
   try {
@@ -279,7 +279,7 @@ test('the enemy answers low Health when it can be heard, and only Brutes and Ins
 test('the repair crew never waits for an aim that belongs to another board or to a crew that ran', () => {
   const src = fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'); for (const f of [/setBoard\(key\) \{[\s\S]*?crew = \[\]/, /function flee\(\) \{[^}]*?st\.flee\(\)/]) assert.match(src.match(f)[0], /stare\(false\)/);
 });
-test('a Hero Power is a card like the others: the painted frame of its class, the MVP frame for a boss', async () => {
+test('a Hero Power is a card like the others: the painted frame of its class, the Overlord frame for a boss', async () => {
   const K = await import(new URL('src/classic/cardSkin.js', client)), g = { heroes: D.HEROES, quests: D.QUESTS }, skin = (id) => K.skinOf(K.powerCard(D.HEROES[id].power, id, g));
   for (const [id, want] of [['shadowmonarch', 'shadowmonarch'], ['novice', 'novice'], ['knight', 'swordsman'], ['rune_knight', 'swordsman'], ['royal_guard', 'swordsman'], ['shadow_chaser', 'thief'], ['genetic', 'merchant'], ['boss_eddga', 'mvp']]) assert.equal(skin(id), want, id);
   for (const id of Object.keys(D.HEROES)) assert.notEqual(skin(id), 'neutral', id);

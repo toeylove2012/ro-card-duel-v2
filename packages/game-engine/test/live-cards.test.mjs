@@ -33,7 +33,7 @@ test('live numbers: every number is found in the English and the Thai text', () 
     const nums = E.liveNumbers(g, 0, d); if (!nums.length) continue;
     for (const [lang, txt] of [['EN', d.text || ''], ['TH', (setLangRaw('th'), d.textTH || thCardText(d.text || ''))]]) {
       const out = liveText(txt, nums), n = (out.match(/class="n-up"/g) || []).length;
-      if (/n-up">\d+<\/b>(?:<\/b>)?\s*(ตัว|ใบ|cards?|HP|Health|Armor|Zeny|Coins?|Mana)/.test(out)) missing.push(`${id} ${lang}: wrong number in "${out}"`);
+      if (/n-up">\d+<\/b>(?:<\/b>)?\s*(ตัว|ใบ|cards?|HP|Health|Armor|Crowns|Coins?|Mana)/.test(out)) missing.push(`${id} ${lang}: wrong number in "${out}"`);
       if (n !== nums.length) missing.push(`${id} ${lang}: ${n}/${nums.length} "${txt}"`);
     }
     setLangRaw('en');
@@ -74,7 +74,7 @@ test('line breaks: no Thai word is cut in half, and the text itself is unchanged
 });
 test('card text: the Thai text has no half-translated English and no broken tags', () => {
   const names = new Set([...Object.values(CARDS), ...Object.values(HEROES)].flatMap((d) => `${d.name} ${(d.power && d.power.name) || ''}`.split(/[^A-Za-z']+/)));
-  const ok = /^(Zeny|Coins?|RO|HP|MVP|VIT|ATK|Mado|Boss|Lv|by)$/i, bad = [];
+  const ok = /^(Crowns|Coins?|RO|HP|Overlord|VIT|ATK|Mado|Boss|Lv|by)$/i, bad = [];
   for (const [id, t] of thaiTexts()) {
     const left = (t.replace(/\([^)]*\)/g, ' ').replace(/<[^>]+>|&[a-z]+;/g, ' ').match(/[A-Za-z']{2,}/g) || []).filter((w) => !ok.test(w) && !names.has(w));
     if (left.length || (t.match(/<b>/g) || []).length !== (t.match(/<\/b>/g) || []).length) bad.push(`${id}: ${t}`);

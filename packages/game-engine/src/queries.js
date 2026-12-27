@@ -5,7 +5,7 @@ import { memoryActive } from './returner.js';
 import { MAX_BOARD, foe, R, MR, liveMinions } from './state.js';
 
 // ---------- queries ----------
-// before Binding Vow and Six Eyes, which are used up by the spell they make cheaper
+// before Binding Vow and Lenses, which are used up by the spell they make cheaper
 export function plainCost(g, side, card) {
   const c = g.cards[card.id]; const p = g.players[side];
   const mod = (card.costMod || 0) + (card.tmpCostMod && card.tmpCostTurn === g.turn ? card.tmpCostMod : 0);

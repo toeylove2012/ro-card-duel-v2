@@ -1,4 +1,4 @@
-// The MVP card drop: two joys, one after the other. 1) the boss falls, a pillar of lava light, the black stone MVP card turns over: "MVP CARD DROP!".
+// The Overlord card drop: two joys, one after the other. 1) the boss falls, a pillar of lava light, the black stone Overlord card turns over: "Overlord CARD DROP!".
 // 2) only when the second roll says golden: everything has gone quiet and the button is already there, then the card trembles, gold light cracks
 // the stone frame, one beat of silence, and the frame bursts to show the golden card. A normal drop never teases: it simply ends at (1).
 // Self-contained (no match needed), so the ?demo=mvp page plays the very same scene.
@@ -56,7 +56,7 @@ export function playMvpDrop(host, { card, goldCard, name, boss, golden = false, 
   const note = demo ? '' : upgraded ? L(`Replaces your normal copy: +${dust} Arcane Dust`, `แทนใบธรรมดาที่มีอยู่: ได้ +${dust} Arcane Dust`) : dust ? L(`Already owned (max 1): +${dust} Arcane Dust`, `มีครบแล้ว (สูงสุด 1 ใบ): ได้ +${dust} Arcane Dust`) : L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว');
   ov.innerHTML = `<div class="md-scene"><div class="md-bg"></div><div class="md-bg g"></div><canvas class="md-fx b"></canvas>
     <div class="md-slot"><div class="md-tilt"><div class="md-goldcard"></div><div class="md-flip"><div class="md-face back" style="background-image:url('${asset('/assets/cardback.webp')}')"></div><div class="md-face front">${face(card)}</div></div></div></div><canvas class="md-fx f"></canvas>
-    <div class="md-title l"><b>${L('MVP CARD DROP!', 'ดรอปการ์ด MVP!')}</b><small>${esc(name === boss || !boss ? name : `${name} · ${boss}`)} · ${pct()}</small></div>
+    <div class="md-title l"><b>${L('Overlord CARD DROP!', 'ดรอปการ์ด Overlord!')}</b><small>${esc(name === boss || !boss ? name : `${name} · ${boss}`)} · ${pct()}</small></div>
     <div class="md-title g"><b>${L('IT’S GOLDEN!!', 'สีทองด้วย!!')}</b><small>${esc(name)} · ${L(`1 in ${oneIn()}`, `1 ใน ${oneIn()}`)}</small></div></div>
     <div class="md-foot"><div class="md-note">${demo ? '' : `&#10004; ${golden ? L('Saved to your collection', 'บันทึกเข้าคอลเลกชันแล้ว') : note}`}</div><button class="md-collect" type="button">${button || L('Collect', 'เก็บเข้าคอลเลกชัน')}</button></div>`;
   host.appendChild(ov); if (SFX.cue) SFX.cue('quake', { vol: 0.8, jitter: 0 });

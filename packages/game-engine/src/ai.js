@@ -22,7 +22,7 @@ function duelGain(d, m) {
   while (i-- && a > 0 && b > 0 && (x > 0 || y > 0)) { if (sh) sh = false; else b -= x; a -= y; }
   return (b <= 0 ? AI.value(m) + 2 : 0) - (a <= 0 ? d.atk * 1.5 + d.hp : 0) + (a > 0 ? a - d.hp : 0) * 0.8;
 }
-// a Titan's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
+// a Colossus's skill costs nothing and is never worth saving: use it first. Order: strip Armor while there is some, else power up; the big one comes last by rule
 export function titanStep(g, side) {
   for (const m of g.players[side].board) {
     if (!titanReady(g, m)) continue;
@@ -375,8 +375,8 @@ export function rzEval(c, side) {
     + W.memory * me.memory + W.spent * Math.min(me.totalMemorySpent, 12) + (me.weapon ? W.weapon * me.weapon.atk * me.weapon.durability + ((c.cards[me.weapon.id] || {}).lifesteal ? 2 : 0) + ((c.cards[me.weapon.id] || {}).text || '').includes('After your Hero attacks') * 2 : 0) + danger
     - 1.6 * (me.overload || 0) + 1.6 * (en.overload || 0) + rzClassResources(c, me) + jjkResources(me, en) + slResources(c, me, side) + me.hand.reduce((s, h) => s + (h.atkBuff || 0) * 0.7 + (h.hpBuff || 0) * 0.6, 0);
 }
-const purse = (n) => Math.min(n || 0, 6) * 1.25 + Math.max(0, (n || 0) - 6) * 0.2; // Zeny and Coins pay for the strong half of a card; a full purse is worth little more
-// class resources the generic board/hand terms do not see: RO Job Quest + job change, Zeny/Coins, Secrets
+const purse = (n) => Math.min(n || 0, 6) * 1.25 + Math.max(0, (n || 0) - 6) * 0.2; // Crowns and Coins pay for the strong half of a card; a full purse is worth little more
+// class resources the generic board/hand terms do not see: Job Quest + job change, Crowns/Coins, Secrets
 function rzClassResources(c, me) {
   let v = (me.secrets || []).reduce((n, x) => n + 5.2 + 1.8 * Math.max(0, c.cards[x.id].cost - 2), 0) + purse(me.zeny) + purse(me.coins);
   if (me.quest) { const q = c.quests[me.quest.id]; v += 4 + (q && q.goal ? (3 * me.quest.progress) / q.goal : 0); }
@@ -408,7 +408,7 @@ export function rzCandidates(g, side) { // every legal move (also read by apps/b
   const tgts = (spec) => validTargets(g, side, spec); // 16 at most: two full boards and two Heroes
   const same = (a, b) => { if (a.id !== b.id) return false; for (const k in a) if (k !== 'uid' && a[k] !== b[k]) return false; for (const k in b) if (!(k in a)) return false; return true; };
   p.hand.forEach((inst, i) => {
-    if (!g.cards[inst.id].outcast) for (let j = 0; j < i; j++) if (same(p.hand[j], inst)) return; // the second copy of a card is the same move (only Outcast cares where it is held)
+    if (!g.cards[inst.id].outcast) for (let j = 0; j < i; j++) if (same(p.hand[j], inst)) return; // the second copy of a card is the same move (only Edge cares where it is held)
     if (!canPlay(g, side, i)) return;
     const spec = needsTarget(g, side, i);
     if (spec) tgts(spec).forEach((t) => acts.push({ type: 'play', i, target: t }));

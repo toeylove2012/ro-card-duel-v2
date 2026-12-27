@@ -8,7 +8,7 @@ import { CARDS, HEROES, DECKS, QUESTS, KAFRA_POOLS } from '../../../packages/sha
 import { STARTER_CLASSES, DECK_STYLES, buildRecommended } from '../../../packages/shared-data/src/starterDecks.js';
 import * as E from '../../../packages/game-engine/src/index.js';
 const [, , mode = 'stats', arg] = process.argv, REC = buildRecommended(HEROES, DECKS), flat = (r) => Object.entries(r).flatMap(([id, n]) => Array(n).fill(id));
-const DRAWBACK = /Your Hero loses|Take \d|Discard|damage to your Hero|Overload|can't attack/i;
+const DRAWBACK = /Your Hero loses|Take \d|Discard|damage to your Hero|Strain|can't attack/i;
 if (mode === 'stats') {
   const rows = Object.values(CARDS).filter((c) => c.type === 'minion' && !c.token && !c.mvpDrop && c.cost > 0 && (!arg || c.cardClass === arg)).map((c) => { const parts = (c.text || '').replace(/<[^>]+>/g, '').split(/(?<=\.)\s+/).filter(Boolean), good = parts.filter((t) => !DRAWBACK.test(t)).length; return { c, over: c.atk + c.hp - (2 * c.cost + 1) + good, good }; }).filter((r) => r.over >= 3).sort((a, b) => b.over - a.over);
   for (const { c, over } of rows) console.log(`+${over}  ${c.id.padEnd(22)} ${c.cost} Mana ${c.atk}/${c.hp}  ${(c.text || '').replace(/<[^>]+>/g, '')}`); console.log(`${rows.length} minions are 3 or more above the vanilla line`);

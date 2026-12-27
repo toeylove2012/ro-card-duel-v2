@@ -12,7 +12,7 @@ export function mountPreview(X) {
   const { E, cardArtImg, cards, quests, $, CARD_H, CARD_W, DESK, S, cardInner, deskMode, handFace, stage, stagePt, V } = X;
 
   // ---------- hover / long-press tooltips (Hero Power, minions, hand, quests, tokens & rewards) ----------
-  // live minion state flags: these override the printed card (a popped Divine Shield, a granted Taunt, ...)
+  // live minion state flags: these override the printed card (a popped Ward, a granted Taunt, ...)
   const LIVE_KEYS = ['taunt', 'shield', 'charge', 'rush', 'lifesteal', 'cleave', 'thorns', 'block', 'dodge', 'parry', 'deflect', 'poison', 'stealth', 'windfury', 'spellDmg', 'spellGrow', 'reborn', 'elusive', 'overheal'];
   // one extractor for hand + board: printed keywords, then the minion's current state on top
   function minionKeywords(m, d) {
@@ -43,7 +43,7 @@ export function mountPreview(X) {
     return out.slice(0, 3);
   }
   const previewContent = (g, el) => { const r = rawContent(g, el); if (r && r.tips) r.tips = keepWords(r.tips); return r; };
-  // a Titan's skills, on the board with what is spent, in hand as a list
+  // a Colossus's skills, on the board with what is spent, in hand as a list
   const titanTips = (d, m) => (d.titan && !(m && m.silenced) ? kwTip('titan') + d.titan.map((s, k) => { const used = m && m.titanUsed & (1 << k); return `<div${used ? ' class="kw-struck"' : ''}><b>${s.last ? '◆ ' : '◇ '}${s.name}</b>${used ? ` (${U('used', 'ใช้แล้ว')})` : ''}: ${isTH() ? s.textTH : s.text}${s.last ? ` <small>${U('Opens after the other two.', 'ใช้ได้หลังใช้อีก 2 สกิลครบ')}</small>` : ''}</div>`; }).join('') : '');
   // What it carries, as Hearthstone lists enchantments: below the card, one row for each thing that was done to it, in the order it came
   // (engine: m.ench), with the picture and name of the card it came from; what will wear off or hurt it stands after them.

@@ -60,11 +60,11 @@ test('simultaneous deaths: all bodies leave first, then Deathrattles use the fre
   assert.equal(g.players[1].board.length, 4); assert.ok(g.players[1].board.every((m) => m.id === 'tok_poring'));
   const t = types(g); assert.ok(t.lastIndexOf('die') < t.indexOf('deathrattle'));
 });
-test('Silence removes Charge and the extra Windfury attack', () => {
+test('Silence removes Charge and the extra Flurry attack', () => {
   const g = setup(); const c = put(g, 1, { hp: 3, charge: true, sick: true, windfury: true, attacks: 2 });
   play(g, 'ac_lex_div', ref(c)); assert.equal(c.charge, false); assert.equal(c.attacks, 1); assert.equal(c.windfury, false);
 });
-test('Windfury gives exactly one more attack', () => {
+test('Flurry gives exactly one more attack', () => {
   const g = setup(); const m = put(g, 0, { atk: 1, hp: 9 }); put(g, 1, { hp: 40 });
   assert.ok(swing(g, m, hero(1))); assert.equal(E.minionCanAttack(g, m), false);
   play(g, 'sw_twohand', ref(m)); assert.equal(m.attacks, 1); assert.ok(swing(g, m, hero(1))); assert.equal(E.minionCanAttack(g, m), false);
@@ -119,7 +119,7 @@ test('cards and powers that say Freeze do Freeze; follow-up arrows deal the prin
   let g = setup(); let m = put(g, 1, { hp: 9 }), other = put(g, 1, { hp: 9, shield: true });
   play(g, 'mg_storm_g'); assert.ok(m.frozen && other.frozen); assert.equal(m.hp, 6); assert.equal(other.hp, 9);
   for (const id of ['mg_cold_bolt', 'nj_watery', 'sig_ankle_snare']) { g = setup(); m = put(g, 1, { hp: 9 }); play(g, id, ref(m)); assert.ok(m.frozen, id); }
-  g = setup(); m = put(g, 1, { hp: 30 }); give(g, 0, 'nv_por_bud'); give(g, 0, 'ar_fas'); give(g, 0, 'nv_por_bud'); E.playCard(g, 0, 1, ref(m)); // in the middle of the hand: no Outcast assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
+  g = setup(); m = put(g, 1, { hp: 30 }); give(g, 0, 'nv_por_bud'); give(g, 0, 'ar_fas'); give(g, 0, 'nv_por_bud'); E.playCard(g, 0, 1, ref(m)); // in the middle of the hand: no Edge assert.equal((30 - m.hp) + (30 - g.players[1].hp), 6); // 4 + 1 + 1
   g = setup(); play(g, 'sig_unlimit'); assert.equal(g.players[1].hp, 27);
 });
 test('a Deathrattle summons where its minion stood, in order, also when neighbours die together', () => {
@@ -142,7 +142,7 @@ test('the aim preview shows the Health everyone will have, and stays silent abou
   assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0], [t.uid, 3, 0]]);
   a.atk = 20; assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0], [t.uid, 0, 0]], 'a kill reads 0');
   a.atk = 6; g.players[1].armor = 4; assert.deepEqual(see({ type: 'attack', from: ref(a), target: hero(1) }), [['hero1', 28, 0]], 'Armor first');
-  t.shield = true; assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0]], 'Divine Shield: no change');
+  t.shield = true; assert.deepEqual(see({ type: 'attack', from: ref(a), target: ref(t) }), [[a.uid, 3, 0]], 'Ward: no change');
   assert.equal(t.hp, 9); assert.equal(other.hp, 4);
 });
 test('every Legendary minion has its own entrance', async () => {
@@ -152,7 +152,7 @@ test('every Legendary minion has its own entrance', async () => {
   assert.ok(kinds.size >= 8, [...kinds].join());
 });
 
-// ---------- Reborn, Elusive, Overload, Outcast, Overheal ----------
+// ---------- Reborn, Elusive, Strain, Edge, Overheal ----------
 test('Reborn: back once with 1 Health, in its own place, after its Last Breath; Silence removes it', () => {
   const g = setup(); put(g, 1, { hp: 9 }); const m = put(g, 1, { hp: 2, reborn: true, id: 'tk_sol_bar', dr: { kind: 'summon', token: 'tok_poring', n: 1 } }, 'tk_sol_bar'); put(g, 1, { hp: 9 });
   play(g, 'mg_fire_ball'); const b = g.players[1].board; assert.deepEqual(b.map((x) => x.id), [VANILLA, 'tok_poring', 'tk_sol_bar', VANILLA]);
@@ -166,18 +166,18 @@ test('Elusive: no Spell or Hero Power can aim at it, attacks and Arrivals can', 
   assert.ok(play(g, 'mc_hammer_f', ref(m))); assert.equal(m.hp, 7); assert.ok(swing(g, a, ref(m))); assert.equal(m.hp, 5);
   play(g, 'mg_fire_ball'); assert.equal(m.hp, 3, 'an area spell still hits it');
 });
-test('Overload: the Mana is locked for the next turn only', () => {
+test('Strain: the Mana is locked for the next turn only', () => {
   const g = setup(); play(g, 'mg_storm_g'); const p = g.players[0], n = CARDS.mg_storm_g.overload; assert.equal(p.overload, n);
   E.endTurn(g); E.endTurn(g); assert.equal(p.overloaded, n); assert.equal(p.mana, p.maxMana - n); E.endTurn(g); E.endTurn(g); assert.equal(p.mana, p.maxMana);
 });
-test('Outcast: only from either end of the hand', () => {
+test('Edge: only from either end of the hand', () => {
   const at = (i) => { const g = setup(), p = g.players[0]; ['nv_por_bud', 'nv_por_bud', 'nv_por_bud'].forEach((id) => give(g, 0, id)); p.hand.splice(i, 0, { uid: g.uid++, id: 'ar_f_scout' }); E.playCard(g, 0, i, null); return p.hand.length; };
   assert.equal(at(0), 5); assert.equal(at(3), 5); assert.equal(at(1), 4);
 });
 test('Overheal: healing past full Health triggers it', () => {
   const g = setup(), p = g.players[0], m = put(g, 0, { hp: 4, overheal: CARDS.ac_pneuma.overheal }); m.hp = 2; E.heal(g, ref(m), 2, 0); assert.equal(p.armor, 0); E.heal(g, ref(m), 1, 0); assert.equal(p.armor, 2);
 });
-test('empty deck: fatigue grows by one each draw, but costs the climber at most 3 in the Endless Tower', () => {
+test('empty deck: fatigue grows by one each draw, but costs the climber at most 3 in the Long Stair', () => {
   const run = (opp) => { const g = newGame('archer', opp, 3); return [0, 1].map((s) => { const p = g.players[s]; p.deck = []; p.hp = p.maxHp = 99; p.armor = 0; const d = []; for (let i = 0; i < 4; i++) { const b = p.hp; E.draw(g, s); d.push(b - p.hp); } return d; }); };
   assert.deepEqual(run('magician'), [[1, 2, 3, 4], [1, 2, 3, 4]]); assert.deepEqual(run('boss_eddga'), [[1, 2, 3, 3], [1, 2, 3, 4]]);
 });
@@ -191,11 +191,11 @@ test('RO jobs: a 2nd job starts the quest of its 3rd job by itself, and every 2n
 });
 
 // ---------- Block X and Thorns X ----------
-test('Block X: the first attack against it each turn deals X less, before Divine Shield; spells and other damage are not attacks', () => {
+test('Block X: the first attack against it each turn deals X less, before Ward; spells and other damage are not attacks', () => {
   const g = setup(); const wall = put(g, 1, { atk: 0, hp: 20, block: 2 }), hits = [put(g, 0, { atk: 5, hp: 20 }), put(g, 0, { atk: 5, hp: 20 }), put(g, 0, { atk: 5, hp: 20 })];
   swing(g, hits[0], ref(wall)); assert.equal(wall.hp, 17); swing(g, hits[1], ref(wall)); assert.equal(wall.hp, 12); // only the first one
   g.turn++; dealDamage(g, ref(wall), 3, 0, {}); assert.equal(wall.hp, 9); swing(g, hits[2], ref(wall)); assert.equal(wall.hp, 6); // damage that is no attack neither is lowered nor uses it up; a new turn brings it back
-  const low = put(g, 1, { atk: 0, hp: 5, block: 2, shield: true }), weak = put(g, 0, { atk: 2, hp: 9, poison: true }), next = put(g, 0, { atk: 2, hp: 9 }); swing(g, weak, ref(low)); assert.ok(low.shield && low.hp === 5); swing(g, next, ref(low)); assert.ok(!low.shield && low.hp === 5); // all of it stopped: Divine Shield stays and Poisonous does nothing
+  const low = put(g, 1, { atk: 0, hp: 5, block: 2, shield: true }), weak = put(g, 0, { atk: 2, hp: 9, poison: true }), next = put(g, 0, { atk: 2, hp: 9 }); swing(g, weak, ref(low)); assert.ok(low.shield && low.hp === 5); swing(g, next, ref(low)); assert.ok(!low.shield && low.hp === 5); // all of it stopped: Ward stays and Poisonous does nothing
   const mine = put(g, 0, { atk: 1, hp: 9, block: 2 }), foe = put(g, 1, { atk: 3, hp: 9 }); swing(g, mine, ref(foe)); assert.equal(mine.hp, 6); // striking first is not being attacked
   silenceMinion(g, ref(wall)); assert.equal(wall.block, 0);
 });

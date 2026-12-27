@@ -39,7 +39,7 @@ export const STAGE_INNER = `  <div id="shaker">
     <div id="deckForge" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 32 32"><path d="M4 9h22c0 5-4 7-8 7v4c3 1 5 2 6 5H8c1-3 3-4 6-5v-4C8 16 5 13 4 9z"/></svg><b id="dfTitle"></b></div>
     <div id="forgeDropZone" aria-hidden="true">
       <div class="fdz-ico">&#9874;</div>
-      <div class="fdz-title" id="fdzTitle">RO FORGE</div>
+      <div class="fdz-title" id="fdzTitle">FORGE</div>
       <div class="fdz-sub" id="fdzSub">Drop to Refine (1 Mana)</div>
     </div>
     <div id="hand" class="docked"></div>

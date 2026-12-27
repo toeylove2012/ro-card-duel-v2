@@ -2,7 +2,7 @@
 // Usage: serve a build (vite preview / any static server) and run
 //   QA_URL=http://localhost:4173/ node apps/web-client/qa/mobile-qa.mjs
 // PLAYWRIGHT=/path/to/playwright/index.mjs overrides where Playwright is loaded from.
-// Checks at 915x412 (20:9), 844x390 (19.5:9) and 667x375 (phone landscape) on Hub, Choose Your Deck, Endless Tower, My Collection
+// Checks at 915x412 (20:9), 844x390 (19.5:9) and 667x375 (phone landscape) on Hub, Choose Your Deck, The Long Stair, My Collection
 // (+ deck edit) and an active match (+ the ⚙ drawer), plus a 1280x720 desktop pass (QA_DESKTOP=0 skips it):
 //   1. no overlapping interactive controls (and the named hot spots: toolbar vs enemy hand,
 //      deck-count badge vs NEW!/element icon, the Tower Go label inside its circle)
@@ -107,7 +107,7 @@ async function uxChecks(page, vp) {
   }
   // ...and afterwards it has glided into its new slot (the board re-centred)
   { const wAfter = await relBox(`.minion[data-uid="${w}"]`); if (wAfter && Math.abs(wAfter.x - wBefore.x) < 2) fail(vp, 'death', 'survivor never glided into its new slot'); }
-  // Windfury: a swirling aura on the frame, no small icon
+  // Flurry: a swirling aura on the frame, no small icon
   { const wf = await page.evaluate(() => { const T = window.__T, m = T.g.players[1].board[0]; if (!m) return null; m.windfury = true; T.render(); const e = document.querySelector(`.minion[data-uid="${m.uid}"]`); const r = { aura: !!e.querySelector('.m-wind'), icon: !!e.querySelector('.mi-wind') }; m.windfury = false; T.render(); return r; });
     if (wf && (!wf.aura || wf.icon)) fail(vp, 'windfury', `aura ${wf.aura}, icon ${wf.icon}`); }
   // hand cards carry no persistent will-change (Chrome would keep a blurry 1x bitmap for the first hover zoom)
@@ -408,7 +408,7 @@ for (const vp of VIEWPORTS) {
       if (r && !(r.above && r.clear && r.under)) fail(vp, 'board', `the rows cover each other: ${JSON.stringify(r)}`); else if (r) console.log(`  ${vp.width}x${vp.height} board: charms of the upper row stay clear of the shields below`); }
     // long-press a minion on the board: the inspect card is big (>= 40% of the screen even above its longest list) and fully on screen
     { const m = await boxOf(page, '#board-0 .minion, #board-1 .minion');
-      if (m) { await page.evaluate(() => { for (const p of __T.g.players) for (const q of p.board) if (!q.isLocation) { q.ench = ['Blessing', 'Enchant Deadly Poison', 'Doppelganger', '*hand', 'Medusa', 'Gloria', 'Ghoul', 'Blessing'].map((n) => ({ n, a: 1, h: 1, kw: [], c: 1 })); q.frozen = true; } }); // the longest list there can be
+      if (m) { await page.evaluate(() => { for (const p of __T.g.players) for (const q of p.board) if (!q.isLocation) { q.ench = ['Blessing', 'Deadly Coating', 'Doppelganger', '*hand', 'Medusa', 'Gloria', 'Ghoul', 'Blessing'].map((n) => ({ n, a: 1, h: 1, kw: [], c: 1 })); q.frozen = true; } }); // the longest list there can be
         await touch('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]); await page.waitForTimeout(650); await touch('touchEnd', []); await page.waitForTimeout(250);
         const pb = await page.evaluate(() => { const b = document.getElementById('pvBig'), c = b && b.querySelector('.card'); if (!c || !b.classList.contains('on')) return null; const r = c.getBoundingClientRect(), q = b.getBoundingClientRect(); return { h: r.height, rows: b.querySelectorAll('.pv-ench .en').length, under: (() => { const e = b.querySelector('.pv-ench'), t = b.querySelector('.pb-tips'); if (!e) return false; const v = e.getBoundingClientRect(); return v.top >= r.bottom - 2 && (!t || t.getBoundingClientRect().left >= r.right - 2); })(), in: q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight }; });
         if (!pb || pb.h < vp.height * 0.4 || !pb.in || pb.rows !== 4 || !pb.under) fail(vp, 'touch', `long-press inspect of a minion: ${JSON.stringify(pb)}`);
@@ -433,7 +433,7 @@ for (const vp of VIEWPORTS) {
       await page.evaluate(() => { const T = window.__T, g = T.g, E = T.E; if (T.st.mull) return; const en = g.players[1], P = g.players[0]; const was = g.active; en.board = []; en.secrets = []; /* the bot may have put down a Taunt with Block 2 or a trap: the hit would land and take nothing */ g.active = 1; en.mana = 10; en.hand.unshift({ uid: 99902, id: 'sw_peco' }); E.playCard(g, 1, 0, null); g.events.length = 0; g.active = was; P.hand.unshift({ uid: 99901, id: 'rz_felt' }); P.mana = Math.max(P.mana, 2); P.maxMana = Math.max(P.maxMana, 2); T.render(); });
       await page.waitForTimeout(400);
       if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
-      const felt = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.55, innerHeight - 14)]; });
+      const felt = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Pocketwatch/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.55, innerHeight - 14)]; });
       const bd = await boxOf(page, '#board-0');
       const dragTo = async (a, b) => { await touch('touchStart', [a]); for (let i = 1; i <= 14; i++) { await touch('touchMove', [[a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]]); await page.waitForTimeout(16); } await touch('touchEnd', []); };
       if (felt) await dragTo(felt, [bd.x + bd.w * 0.6, bd.y + bd.h / 2]);
@@ -452,11 +452,11 @@ for (const vp of VIEWPORTS) {
       await page.evaluate(() => { const T = window.__T; T.g.players[0].hand.unshift({ uid: 99903, id: 'rz_echidna' }); T.render(); });
       await page.waitForTimeout(300);
       if (!(await page.evaluate(() => document.getElementById('hand').classList.contains('expanded')))) { const h = await boxOf(page, '#hand .card[data-hand]'); await tap(h.x + h.w / 2, Math.min(h.y + h.h / 2, vp.height - 10)); await page.waitForTimeout(450); }
-      const ec = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Echidna/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.6, innerHeight - 14)]; });
+      const ec = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Archivist/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height * 0.6, innerHeight - 14)]; });
       if (ec) { await tap(ec[0], ec[1]); await page.waitForTimeout(400); }
       const pt = await page.evaluate(() => { const t = document.querySelector('#handPeek.on .peek-tips'); if (!t) return null; const r = t.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
         return { struck: t.querySelectorAll('.kw-struck').length, text: t.textContent, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, mana: hit(r, document.getElementById('hudMana').getBoundingClientRect()), rail: hit(r, document.getElementById('hudRail').getBoundingClientRect()), card: hit(r, document.querySelector('#handPeek .pk-card').getBoundingClientRect()) }; });
-      if (!pt) fail(vp, 'peek', 'Peek on Echidna shows no keyword notes');
+      if (!pt) fail(vp, 'peek', 'Peek on the Archivist shows no keyword notes');
       else { if (!/ความทรงจำ/.test(pt.text) || !/สัญญา/.test(pt.text)) fail(vp, 'peek', `Peek notes miss Memory / Contract in Thai: "${pt.text.slice(0, 120)}"`); if (pt.struck) fail(vp, 'peek', `${pt.struck} keyword notes are shown as struck out on a card in hand`); if (!pt.in || pt.mana || pt.rail || pt.card) fail(vp, 'peek', `Peek notes placement: ${JSON.stringify({ ...pt, text: undefined })}`); }
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${vp.width}_peek-tips.png` });
       await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height * 0.3)); await page.waitForTimeout(400);
@@ -490,7 +490,7 @@ for (const vp of VIEWPORTS) {
     await page.mouse.up(); await page.waitForTimeout(250);
     const after = await page.evaluate(() => ({ on: document.getElementById('handPeek').classList.contains('on'), open: document.getElementById('hand').classList.contains('expanded') }));
     if (!after.on || !after.open) fail(vp, 'match', `after the peek: peek ${after.on ? 'shown' : 'hidden'}, hand ${after.open ? 'open' : 'folded'} (want: peek stays, hand open)`); }
-  // a peek with a token card and notes beside it: nothing of it is cut off, by the window or by its own box (Bellion's Shadow Knight was, on the left and below)
+  // a peek with a token card and notes beside it: nothing of it is cut off, by the window or by its own box (Bellion's Grave Cellist was, on the left and below)
   { const cut = await page.evaluate(async () => { const T = window.__T, P = T.g.players[0], was = P.hand, out = [], wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       P.hand = ['neu_golem', 'sl_bellion', 'mg_jupitel', 'sl_bellion'].map((id, i) => ({ uid: 9900 + i, id })); T.render(); await wait(500);
       for (const i of [1, 3]) { const r = document.querySelector(`#hand .card[data-hand="${i}"]`).getBoundingClientRect(); T.S.peekOff(); for (const f of [0.5, 0.3, 0.15, 0.75]) if (T.S.peeked() !== i) { T.S.peekOff(); T.S.peekAt(r.left + r.width * f, Math.min(innerHeight - 8, r.top + 30)); } await wait(220);
@@ -600,7 +600,7 @@ if (process.env.QA_DESKTOP !== '0') {
   for (const k of ['play', 'back', 'coll', 'modes', 'hero']) if (!book[k]) fail(vp, 'choose-deck', `${k} is not fully on screen`);
   // Starter Originals: Swordsman + Returner ready on a fresh save; 1 click from an empty slot; Load Starter Original in My Collection
   { const st = await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].map((d) => ({ t: d.querySelector('.hp-dname').textContent, n: d.querySelector('.hp-count').textContent, s: !!d.querySelector('.hp-starter') })));
-    for (const nm of ['Starter Swordsman', 'Starter Returner']) { const x = st.find((d) => d.t === nm); if (!x || x.n !== '30/30' || !x.s) fail(vp, 'starter', `${nm} is not a ready 30/30 Starter deck (${JSON.stringify(x)})`); }
+    for (const nm of ['Starter Swordsman', 'Starter Clockwright']) { const x = st.find((d) => d.t === nm); if (!x || x.n !== '30/30' || !x.s) fail(vp, 'starter', `${nm} is not a ready 30/30 Starter deck (${JSON.stringify(x)})`); }
     await page.click('[data-newslot]'); await page.click('.cs-arch[data-id="ninja"]'); await page.click('#csStarter'); await page.waitForTimeout(600);
     const sel = await page.evaluate(() => { const d = document.querySelector('.hp-deck.sel'); return d && { t: d.querySelector('.hp-dname').textContent, n: d.querySelector('.hp-count').textContent, s: !!d.querySelector('.hp-starter'), play: !document.getElementById('hpPlay').disabled }; });
     if (!sel || sel.t !== 'Starter Ninja' || sel.n !== '30/30' || !sel.s || !sel.play) fail(vp, 'starter', `1-click Starter Ninja from an empty slot: ${JSON.stringify(sel)}`);
@@ -660,7 +660,7 @@ if (process.env.QA_DESKTOP !== '0') {
       for (let k = 0; k < 3; k++) { const i = P.hand.findIndex((c, j) => g.cards[c.id].type === 'minion' && E.canPlay(g, 0, j) && !E.needsTarget(g, 0, j)); if (i < 0) break; E.playCard(g, 0, i, null); while (g.pending) E.resolvePending(g, E.aiPendingChoice(g)); }
       g.events.length = 0; P.hand.length = Math.min(P.hand.length, 8); P.hand.push({ uid: 99904, id: 'rz_felt' }); T.render(); });
     await page.waitForTimeout(600);
-    const fc = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Felt/.test(x.textContent)); const r = e.getBoundingClientRect(); for (let fx = 0.85; fx > 0.1; fx -= 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.4, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return [x, y]; } return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+    const fc = await page.evaluate(() => { const e = [...document.querySelectorAll('#hand .card[data-hand]')].find((x) => /Pocketwatch/.test(x.textContent)); const r = e.getBoundingClientRect(); for (let fx = 0.85; fx > 0.1; fx -= 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * 0.4, t = document.elementFromPoint(x, y); if (t && t.closest('.card') === e) return [x, y]; } return [r.left + r.width / 2, r.top + r.height * 0.4]; });
     await page.mouse.move(5, 5); await page.waitForTimeout(100); await page.mouse.move(fc[0], fc[1], { steps: 8 }); await page.waitForTimeout(600);
     const pv = await page.evaluate(() => { const p = document.querySelector('#preview.pv-hand.on'); if (!p) return null; const r = p.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
       return { minions: [...document.querySelectorAll('#board-0 .minion')].filter((m) => hit(r, m.getBoundingClientRect())).length, n: document.querySelectorAll('#board-0 .minion').length, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
@@ -705,7 +705,7 @@ if (process.env.QA_BOARDS !== '0') {
   for (const vp of (process.env.QA_BOARD_VIEWPORTS || '915x412,844x390,1280x720').split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { width: w, height: h }; })) {
     const phone = vp.height <= 520;
     const ctx = await b.newContext(phone ? { viewport: vp, isMobile: true, hasTouch: true } : { viewport: vp });
-    for (const key of ['prontera', 'endless_tower', 'lugunica']) {
+    for (const key of ['aldermere', 'the_long_stair', 'candlewick_court']) {
       const page = await ctx.newPage(); await returning(page);
       page.on('pageerror', (e) => fail(vp, 'board ' + key, 'JS error: ' + e.message));
       await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
@@ -722,17 +722,16 @@ if (process.env.QA_BOARDS !== '0') {
           h1: ctr(document.getElementById('hero-1')), h0: ctr(document.getElementById('hero-0')), et: ctr(document.getElementById('endTurn')),
           a1: at(800, 175), a0: at(800, 765), ov: at(1375, 455), k };
       });
-      const tag = 'board ' + key, tol = Math.max(4, 8 * r.k), tolH = phone ? 40 * r.k : tol; // phones: heroes are Hearthstone's size and sit a little nearer the screen edge than the alcove's centre
+      const tag = 'board ' + key;
       if (r.board !== key || !r.img.includes('board_' + key)) fail(vp, tag, `wrong board (${r.board}, ${r.img.slice(-40)})`);
       if (r.bg.l > 0.5 || r.bg.r < vp.width - 0.5) fail(vp, tag, `side bars: board spans x ${r.bg.l.toFixed(1)}..${r.bg.r.toFixed(1)} of ${vp.width}`);
       if (vp.width / vp.height >= 16 / 9 - 0.01 && (Math.abs(r.bg.t) > 0.5 || Math.abs(r.bg.b - vp.height) > 0.5)) fail(vp, tag, `board is cropped vertically (y ${r.bg.t.toFixed(1)}..${r.bg.b.toFixed(1)})`);
-      const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-      if (d(r.h1, r.a1) > tolH) fail(vp, tag, `enemy Hero is ${d(r.h1, r.a1).toFixed(1)}px off its alcove`);
-      if (d(r.h0, r.a0) > tolH) fail(vp, tag, `your Hero is ${d(r.h0, r.a0).toFixed(1)}px off its alcove`);
-      if (d(r.et, r.ov) > tol) fail(vp, tag, `END TURN is ${d(r.et, r.ov).toFixed(1)}px off the oval`);
+      // the platforms of the new boards stand in the middle; the Heroes (heroSlot.js) stand on them, END TURN keeps clear of both decks
+      for (const [n, h] of [['enemy Hero', r.h1], ['your Hero', r.h0]]) if (Math.abs(h.x - r.a1.x) > 4 * r.k + 1) fail(vp, tag, `${n} is ${Math.abs(h.x - r.a1.x).toFixed(1)}px beside its platform`);
+      const et = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(), e = b('#endTurn'); return ['#deck-0', '#deck-1', '#power-0', '#power-1'].filter((q) => { const o = b(q); return Math.min(o.right, e.right) - Math.max(o.left, e.left) > 1 && Math.min(o.bottom, e.bottom) - Math.max(o.top, e.top) > 1; }); }); if (et.length) fail(vp, tag, `END TURN lies over ${et}`);
       if (phone) { const tall = await page.evaluate(() => { const e = document.getElementById('endTurn'), b = e.getBoundingClientRect(), x = b.left + b.width / 2; let n = 0; for (let y = b.top - 30; y < b.bottom + 30; y++) { const t = document.elementFromPoint(x, y); if (t && e.contains(t)) n++; } return n; }); if (tall < 44) fail(vp, tag, `END TURN's touch area is ${tall}px tall (< 44)`); }
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/board_${key}_${vp.width}.png` });
-      console.log(`  ${vp.width}x${vp.height} ${key}: board x ${r.bg.l.toFixed(0)}..${r.bg.r.toFixed(0)}, y ${r.bg.t.toFixed(0)}..${r.bg.b.toFixed(0)}; hero/oval offsets ${d(r.h1, r.a1).toFixed(1)} / ${d(r.h0, r.a0).toFixed(1)} / ${d(r.et, r.ov).toFixed(1)}px`);
+      console.log(`  ${vp.width}x${vp.height} ${key}: board x ${r.bg.l.toFixed(0)}..${r.bg.r.toFixed(0)}, y ${r.bg.t.toFixed(0)}..${r.bg.b.toFixed(0)}`);
       await page.close();
     }
     await ctx.close();

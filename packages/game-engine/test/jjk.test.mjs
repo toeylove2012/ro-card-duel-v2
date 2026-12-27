@@ -18,11 +18,11 @@ const full = (g) => { for (const p of g.players) p.mana = 10; };
 const costOf = (g, side, id) => E.effectiveCost(g, side, { uid: 0, id });
 
 // ---------- Gojo ----------
-test('Gojo: the Hero Power deals 1 and gains a Six Eyes, up to 3', () => {
+test('Gojo: the Hero Power deals 1 and gains a Lenses, up to 3', () => {
   const g = game();
   g.players[0].domainUsed = true; for (let i = 1; i <= 4; i++) { g.players[0].powerUsed = false; assert.ok(E.usePower(g, 0, H(1))); assert.equal(g.players[1].hp, 30 - i); assert.equal(g.players[0].sixEyes, Math.min(3, i)); full(g); }
 });
-test('Gojo: a Limitless spell spends one Six Eyes for (1) off; Reverse Cursed Technique spends it to draw', () => {
+test('Gojo: a Limitless spell spends one Lenses for (1) off; Reverse Cursed Technique spends it to draw', () => {
   const g = game(), p = g.players[0], foe = put(g, 1); p.sixEyes = 2;
   assert.equal(costOf(g, 0, 'jjk_blue'), 2); assert.equal(costOf(g, 0, 'jjk_rct'), 3); assert.equal(costOf(g, 0, 'jjk_yuji'), 1, 'minions are not discounted');
   cast(g, 'jjk_blue', M(foe)); assert.deepEqual([p.mana, p.sixEyes], [8, 1]);
@@ -34,7 +34,7 @@ test('Gojo: Infinity gives 4 Armor and negates exactly one hit to the Hero, what
   assert.equal(E.dealDamage(g, H(0), 25, 1, {}), 0); assert.deepEqual([p.hp, p.armor, p.infinityShield], [30, 4, false]);
   E.dealDamage(g, H(0), 6, 1, {}); assert.deepEqual([p.hp, p.armor], [28, 0]);
 });
-test('Gojo: Hollow Purple hits everyone for 6, and for 10 once Blue AND Red were cast; it pierces Armor and Divine Shield', () => {
+test('Gojo: White Light Prism hits everyone for 6, and for 10 once Blue AND Red were cast; it pierces Armor and Ward', () => {
   for (const [blue, red, dmg] of [[0, 0, 6], [1, 0, 6], [0, 1, 6], [1, 1, 10]]) {
     const g = game(), p = g.players[0], foe = put(g, 1, { hp: 40, maxHp: 40 });
     if (blue) { cast(g, 'jjk_blue', M(foe)); full(g); } if (red) { cast(g, 'jjk_red', M(foe)); full(g); }
@@ -43,10 +43,10 @@ test('Gojo: Hollow Purple hits everyone for 6, and for 10 once Blue AND Red were
     assert.deepEqual([hp - foe.hp, face - g.players[1].hp, g.players[1].armor], [dmg, dmg, 5], `blue ${blue} red ${red}`);
   }
 });
-test('Gojo: Hollow Purple does not pierce Infinity (only World Cutting Slash and Domain Amplification do)', () => {
+test('Gojo: White Light Prism does not pierce Infinity (only World Cutting Slash and Domain Amplification do)', () => {
   const g = game('limitless', 'limitless'); g.players[1].infinityShield = true; cast(g, 'jjk_hollow_purple'); assert.deepEqual([g.players[1].hp, g.players[1].infinityShield], [30, false]);
 });
-test('Gojo: Unlimited Void opens a Domain: freezes the row, +3 Six Eyes, draws 2; enemy cards cost (1) more and their strongest minion is stopped', () => {
+test('Gojo: Unlimited Void opens a Domain: freezes the row, +3 Lenses, draws 2; enemy cards cost (1) more and their strongest minion is stopped', () => {
   const g = game(), a = put(g, 1, { atk: 5 }), b = put(g, 1, { atk: 2 }), p = g.players[0], o = g.players[1]; o.hand = [{ uid: g.uid++, id: 'neu_golem' }]; cast(g, 'jjk_unlimited_void');
   assert.deepEqual([a.frozen, b.frozen, p.sixEyes, p.hand.length, p.domain.barrier, p.domain.left], [true, true, 3, 2, 10, 2]); assert.equal(E.effectiveCost(g, 1, o.hand[0]), 5); E.endTurn(g); E.endTurn(g); assert.deepEqual([a.frozen, b.frozen, p.domain.left], [false, false, 2]);
   E.endTurn(g); assert.deepEqual([a.frozen, b.frozen, p.domain.left], [true, false, 1], 'only the strongest'); E.endTurn(g); E.endTurn(g); assert.equal(p.domain, null); assert.equal(p.burnout, 0, 'out of time: no burnout'); assert.equal(E.effectiveCost(g, 1, o.hand[0]), 4);
@@ -93,7 +93,7 @@ test('Gojo: the minions do what they say', () => {
   g = game(); foe = put(g, 1, { taunt: true }); cast(g, 'jjk_inumaki', M(foe)); assert.deepEqual([foe.frozen, foe.taunt, g.players[0].hp], [true, false, 29]); E.endTurn(g); assert.equal(foe.taunt, false); E.endTurn(g); assert.equal(foe.taunt, true);
   g = game(); cast(g, 'jjk_gojo_awakened'); assert.deepEqual(g.players[0].hand.map((c) => c.id), ['jjk_blue', 'jjk_red']); assert.equal(g.players[0].board[0].deflect, true); assert.equal(E.spellBonus(g, 0), 2);
   g = game(); cast(g, 'jjk_yuta'); const c = g.players[0].hand[0]; assert.equal(CARDS[c.id].cardClass, 'curseking'); assert.equal(CARDS[c.id].type, 'spell'); assert.equal(costOf(g, 0, c.id) - E.effectiveCost(g, 0, c), Math.min(2, CARDS[c.id].cost));
-  g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: 'limitless', hero1: 'boss_eddga', seed: 3 }); g.players[0].hand = []; full(g); cast(g, 'jjk_yuta'); assert.equal(CARDS[g.players[0].hand[0].id].type, 'spell', 'an MVP boss has no class: its deck is copied from');
+  g = E.createGame({ cards: CARDS, heroes: HEROES, quests: QUESTS, kafra: KAFRA_POOLS, hero0: 'limitless', hero1: 'boss_eddga', seed: 3 }); g.players[0].hand = []; full(g); cast(g, 'jjk_yuta'); assert.equal(CARDS[g.players[0].hand[0].id].type, 'spell', 'an Overlord boss has no class: its deck is copied from');
 });
 
 // ---------- Sukuna ----------
@@ -101,7 +101,7 @@ const suk = (seed) => game('curseking', 'limitless', seed);
 test('Sukuna: the Hero Power deals 1, or 2 to a damaged target', () => {
   const g = suk(), a = put(g, 1), b = put(g, 1, { hp: 10 }); E.usePower(g, 0, M(a)); assert.equal(a.hp, 19); g.players[0].powerUsed = false; E.usePower(g, 0, M(b)); assert.equal(b.hp, 8);
 });
-test('Sukuna: Cursed Fingers come from the spell and Finger Bearers, up to 5', () => {
+test('Sukuna: Spice come from the spell and Finger Bearers, up to 5', () => {
   const g = suk(), p = g.players[0]; cast(g, 'sk_finger'); assert.deepEqual([p.fingers, p.hp, p.hand.length], [1, 29, 1]);
   const m = body(g, 0, 'sk_finger_bearer'); E.dealDamage(g, M(m), 9, 1, {}); E.resolveDeaths(g); assert.equal(p.fingers, 2); E.gainFingers(g, 0, 9); assert.equal(p.fingers, 5);
 });
@@ -120,20 +120,20 @@ test('Sukuna: Dismantle picks two different enemies; Cleave hits for 3 and Bleed
   for (let s = 1; s < 12; s++) { const g = suk(s), a = put(g, 1), b = put(g, 1); cast(g, 'sk_dismantle'); assert.deepEqual([20 - a.hp, 20 - b.hp, 30 - g.players[1].hp].sort(), [0, 2, 2]); }
   const g = suk(), a = put(g, 1); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [17, 1]); cast(g, 'sk_cleave', M(a)); assert.deepEqual([a.hp, a.bleed], [11, 1]);
 });
-test('Sukuna: Mahoraga gains +2/+2 and Divine Shield each time it survives damage, and not once silenced', () => {
+test('Sukuna: Mahoraga gains +2/+2 and Ward each time it survives damage, and not once silenced', () => {
   const g = suk(), m = body(g, 0, 'sk_mahoraga'), a = CARDS.sk_mahoraga.atk; E.dealDamage(g, M(m), 3, 1, {}); assert.deepEqual([m.atk, m.hp, m.maxHp, m.shield], [a + 2, 7, 10, true]);
   E.dealDamage(g, M(m), 5, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [a + 2, 7, false], 'the shield took it'); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.hp, m.shield], [a + 4, 8, true]);
   E.silenceMinion(g, M(m)); E.dealDamage(g, M(m), 1, 1, {}); assert.deepEqual([m.atk, m.shield], [a, false]); const k = body(g, 0, 'sk_mahoraga'); E.dealDamage(g, M(k), 8, 1, {}); assert.ok(k.hp <= 0 && !k.shield, 'a killing blow is not survived');
 });
-test('Sukuna: World Cutting Slash goes through Infinity, Divine Shield and Armor', () => {
+test('Sukuna: World Cutting Slash goes through Infinity, Ward and Armor', () => {
   const g = suk(), foe = put(g, 1, { shield: true, hp: 30 }), o = g.players[1]; o.infinityShield = true; o.armor = 9; cast(g, 'sk_world_slash', M(foe));
   assert.equal(o.board.length, 0); assert.deepEqual([o.hp, o.armor, o.infinityShield], [24, 9, true]); full(g); cast(g, 'sk_world_slash'); assert.equal(o.hp, 18, 'playable on an empty board');
 });
-test('Sukuna: Domain Amplification silences, tears Divine Shield and Infinity, then deals 2', () => {
+test('Sukuna: Domain Amplification silences, tears Ward and Infinity, then deals 2', () => {
   const g = suk(), foe = put(g, 1, { shield: true, taunt: true, hp: 4, maxHp: 4 }), o = g.players[1]; o.infinityShield = true; cast(g, 'sk_domain_amp', M(foe)); assert.deepEqual([foe.taunt, foe.shield, foe.hp, o.infinityShield], [false, false, 2, false]);
   o.infinityShield = true; cast(g, 'sk_domain_amp', H(1)); assert.deepEqual([o.hp, o.infinityShield], [28, false]);
 });
-test('Sukuna: Malevolent Shrine cuts now and at the end of the next 2 own turns, +1 per 2 Fingers', () => {
+test('Sukuna: Grand Banquet cuts now and at the end of the next 2 own turns, +1 per 2 Fingers', () => {
   const g = suk(), foe = put(g, 1, { hp: 40, maxHp: 40 }), p = g.players[0]; p.fingers = 2; cast(g, 'sk_malevolent_shrine'); assert.deepEqual([foe.hp, g.players[1].hp, p.domain.left], [36, 26, 2]);
   E.endTurn(g); assert.equal(foe.hp, 36, 'not on the turn it was cast'); E.endTurn(g); p.fingers = 4; E.endTurn(g); assert.deepEqual([foe.hp, p.domain.left], [31, 1]); E.endTurn(g); E.endTurn(g); assert.deepEqual([foe.hp, p.domain], [26, null]); E.endTurn(g); E.endTurn(g); assert.equal(foe.hp, 26);
   const h = suk(); h.players[0].domain = { id: 'shrine', barrier: 5, max: 5, left: 1, cast: -1, dmg: 3 }; h.players[1].hp = 3; E.endTurn(h); assert.deepEqual([h.over, h.winner, h.active], [true, 0, 0], 'an echo can win the duel');

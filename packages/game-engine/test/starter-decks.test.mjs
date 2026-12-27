@@ -11,7 +11,7 @@ test('starter: a Starter Original exists for all 14 playable classes', () => {
   for (const k of Object.keys(HEROES)) if (HEROES[k].selectable) assert.ok(STARTER_CLASSES.includes(k), `selectable class ${k} has no Starter Original`);
 });
 
-test('starter: every recipe is 30 legal cards (class or Neutral, 1 Legendary / 2 others, no MVP drops)', () => {
+test('starter: every recipe is 30 legal cards (class or Neutral, 1 Legendary / 2 others, no Overlord drops)', () => {
   for (const k of STARTER_CLASSES) {
     assert.equal(recipeCount(R[k]), 30, k);
     assert.deepEqual(validateStarterRecipe(k, R[k], CARDS), [], k);

@@ -116,7 +116,7 @@ export function mountCompactHud(X) {
     }
     syncReveal(); layoutCompactHand(); if (V.lastG) renderHand(V.lastG, V.lastSt || {}, V.lastActive);
   }
-  // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, MVP drop) covers the board
+  // hide the HUD while a modal (mulligan, discover, game over, graveyard, Forge, Overlord drop) covers the board
   const syncModalOpen = () => { const on = !!($('#clsModal').firstChild || !$('#refineModal').classList.contains('hidden') || rootEl.querySelector('#mvpDrop')); rootEl.classList.toggle('modal-open', on); if (on) { hidePreview(); peekOff(); setElemPop(false); } };
   const modalObs = new MutationObserver(syncModalOpen);
   modalObs.observe($('#clsModal'), { childList: true }); modalObs.observe($('#refineModal'), { attributes: true, attributeFilter: ['class'] }); modalObs.observe(stage, { childList: true }); modalObs.observe(rootEl, { childList: true });

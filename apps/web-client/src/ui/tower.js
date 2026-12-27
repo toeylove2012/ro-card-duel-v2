@@ -1,4 +1,4 @@
-// Endless Tower as a Hearthstone Solo Adventure (Book of Mercenaries style):
+// The Long Stair as a Hearthstone Solo Adventure (Book of Mercenaries style):
 // left = featured showcase + parchment description, right = "Choose a Wing / Floor" banners -> boss list,
 // big glowing Choose / Battle button + Back. Wings follow the game's own ET sections (etSec) and floors.
 import heroesData from '@shared/heroes.json';
@@ -19,7 +19,7 @@ const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');
 const portrait = (id) => asset(manifest.PORTRAITS[id] || manifest.PORTRAITS.swordsman);
 const L = (en, th) => (isTH() ? th : en);
 const esc = (s) => String(s ?? '').replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const bossName = (k) => String(HEROES[k]?.name || k).replace(/^MVP\s+/i, '');
+const bossName = (k) => String(HEROES[k]?.name || k).replace(/^Overlord\s+/i, '');
 const MILESTONES = [25, 50, 75, 100, 101]; // same list recordMatchEconomy uses for the 50 Gold first clear
 const WING_META = {
   1: { en: 'Lower Tower', th: 'หอคอยชั้นล่าง', c: '#3f8a3a' },
@@ -71,7 +71,7 @@ export function mountTowerScreen(box, ctx) {
     const first = MILESTONES.includes(h.etFloor) ? 50 : 25;
     const others = wing.bosses.filter((k) => k !== boss).slice(0, 5);
     const p2n = isTH() ? h.p2NameTH || h.p2Name : h.p2Name, p2d = isTH() ? h.p2DescTH || h.p2Desc : h.p2Desc;
-    box.innerHTML = `<div class="et-screen meta-stage bg-tower${entering(box, '.et-screen')}">${topbar({ title: L('Endless Tower', 'หอคอยไร้สิ้นสุด'), icon: 'tower', s, back: 'etBack', lang: 'etLang', show: ['gold'] })}
+    box.innerHTML = `<div class="et-screen meta-stage bg-tower${entering(box, '.et-screen')}">${topbar({ title: L('The Long Stair', 'หอคอยไร้สิ้นสุด'), icon: 'tower', s, back: 'etBack', lang: 'etLang', show: ['gold'] })}
       <section class="et-page et-left">
         <header class="et-head"><h2>${auto ? L('Weekly Run', 'ลงหอคอยประจำสัปดาห์') : esc(bossName(boss))}</h2><span class="et-sub">${esc(wing.name)} · ${esc(h.etFloorLabel)}</span></header>
         <div class="et-show" style="--wc:${wing.color}">
@@ -80,14 +80,14 @@ export function mountTowerScreen(box, ctx) {
           ${BOSS_TO_MVP_CARD[boss] ? `<span class="et-drop${mvpOwned(boss) ? ' got' : ''}" title="${esc(cards[BOSS_TO_MVP_CARD[boss]].name)}"><span class="et-dropcard"><span class="rfx" style="--z:var(--dz)">${CM.cardHTML(cards[BOSS_TO_MVP_CARD[boss]], {}, '')}</span></span><b>${mvpOwned(boss) ? L('Collected', 'ได้แล้ว') : L(`${pct} drop`, `ดรอป ${pct}`)}</b></span>` : ''}
         </div>
         <div class="et-parch">
-          ${auto ? `<p>${L(`Once every ${days} days: climb floor after floor, starting from the first boss you have not cleared, until you lose. Gold and MVP card drops come only from this run. You can switch on AUTO in a fight and it keeps climbing for you. Leaving a fight ends the run; if the app closes, you can continue that fight.`, `ลงได้ ${days} วันต่อครั้ง: ไต่ทีละชั้นต่อเนื่อง เริ่มจากบอสตัวแรกที่ยังไม่ผ่าน จนกว่าจะแพ้ Gold และการ์ด MVP ได้จากการลงหอคอยนี้เท่านั้น เปิด AUTO ระหว่างสู้ได้ บอทจะไต่ต่อให้ ถ้ากดออกกลางคัน รอบนี้จะจบทันที แต่ถ้าแอปปิดไปเอง กลับมาสู้ต่อได้`)}</p>
+          ${auto ? `<p>${L(`Once every ${days} days: climb floor after floor, starting from the first boss you have not cleared, until you lose. Gold and Overlord card drops come only from this run. You can switch on AUTO in a fight and it keeps climbing for you. Leaving a fight ends the run; if the app closes, you can continue that fight.`, `ลงได้ ${days} วันต่อครั้ง: ไต่ทีละชั้นต่อเนื่อง เริ่มจากบอสตัวแรกที่ยังไม่ผ่าน จนกว่าจะแพ้ Gold และการ์ด Overlord ได้จากการลงหอคอยนี้เท่านั้น เปิด AUTO ระหว่างสู้ได้ บอทจะไต่ต่อให้ ถ้ากดออกกลางคัน รอบนี้จะจบทันที แต่ถ้าแอปปิดไปเอง กลับมาสู้ต่อได้`)}</p>
             <p class="et-run-state"><b>${run.state === 'active' ? L('Run in progress', 'กำลังลงหอคอย') : run.state === 'ready' ? L('A new run is ready', 'พร้อมเริ่มรอบใหม่') : L('Run used this week', 'ใช้รอบของสัปดาห์นี้แล้ว')}</b> · ${esc(runSub)}</p>`
             : `<p><b>${esc(bossName(boss))}</b> · ${esc(h.etSource || h.etFloorLabel)} · ${L('Health', 'พลังชีวิต')} ${h.bossHp || 30}${h.bossArmor ? ` · ${L('Armor', 'เกราะ')} ${h.bossArmor}` : ''}</p>
-          <p class="et-p2"><b>${L('Phase 2', 'เฟส 2')}</b> — ${L('at half Health the MVP powers up', 'เมื่อพลังชีวิตเหลือครึ่งหนึ่ง MVP จะเพิ่มพลัง')}: <b>${esc(p2n || '')}</b>${p2d ? ` · ${esc(p2d)}` : ''}${h.phase2Power ? ` ${L('Hero Power becomes', 'สกิลฮีโร่เปลี่ยนเป็น')} <b>${esc(h.phase2Power.name)}</b>.` : ''}</p>`}
+          <p class="et-p2"><b>${L('Phase 2', 'เฟส 2')}</b> — ${L('at half Health the Overlord powers up', 'เมื่อพลังชีวิตเหลือครึ่งหนึ่ง Overlord จะเพิ่มพลัง')}: <b>${esc(p2n || '')}</b>${p2d ? ` · ${esc(p2d)}` : ''}${h.phase2Power ? ` ${L('Hero Power becomes', 'สกิลฮีโร่เปลี่ยนเป็น')} <b>${esc(h.phase2Power.name)}</b>.` : ''}</p>`}
           <p class="et-rule">${L(`Tower rule: when your deck runs out, each draw costs you no more than ${GAME_RULES.TOWER_FATIGUE_CAP} damage.`, `กฎหอคอย: เมื่อเด็คหมด จั่วแต่ละครั้งเสียเลือดไม่เกิน ${GAME_RULES.TOWER_FATIGUE_CAP}`)}</p>
           <div class="et-stats"><span>${L('Cleared', 'ผ่านแล้ว')} <b>${cleared} / ${all.length}</b></span><span>${esc(wing.name)} <b>${wCleared} / ${wing.bosses.length}</b></span></div>
           <div class="et-track" aria-hidden="true">${all.map((k) => `<i class="${done[k] ? 'done' : ''}${k === boss ? ' now' : ''}${MILESTONES.includes(HEROES[k].etFloor) ? ' ms' : ''}"></i>`).join('')}</div>
-          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} MVP Legendary Card Drop`, `ลุ้นดรอปการ์ด MVP ระดับตำนาน ${pct}`)}` : L('Practice fight — counts only for the daily boss quest (other rewards come from the Weekly Run)', 'โหมดซ้อม — นับเฉพาะเควสต์ปราบบอสประจำวัน (รางวัลอื่นได้จากการลงหอคอยประจำสัปดาห์)')}</div>
+          <div class="et-reward"><b>${L('Rewards', 'ของรางวัล')}:</b> ${auto ? `${L('Gold per floor (first clear 25/50, repeat 5)', 'Gold ต่อชั้น (ผ่านครั้งแรก 25/50, ซ้ำ 5)')} + ${L(`${pct} Overlord Legendary Card Drop`, `ลุ้นดรอปการ์ด Overlord ระดับตำนาน ${pct}`)}` : L('Practice fight — counts only for the daily boss quest (other rewards come from the Weekly Run)', 'โหมดซ้อม — นับเฉพาะเควสต์ปราบบอสประจำวัน (รางวัลอื่นได้จากการลงหอคอยประจำสัปดาห์)')}</div>
         </div>
       </section>
       <section class="et-page et-right">
@@ -98,7 +98,7 @@ export function mountTowerScreen(box, ctx) {
               <button type="button" class="et-banner" data-wing="${w.sec}"><span class="et-bn">${esc(w.name)}</span><span class="et-br">${esc(w.from)}–${esc(w.to)}</span><span class="et-bc">${wc === w.bosses.length ? '&#10004; ' : ''}${wc}/${w.bosses.length}</span><i class="et-caret">${on ? '&#9650;' : '&#9660;'}</i></button>
               ${on ? `<div class="et-list">${w.bosses.map((k) => `<button type="button" class="et-boss${k === boss ? ' sel' : ''}${done[k] ? ' done' : ''}" data-boss="${k}">
                 <span class="et-bf">${esc(HEROES[k].etFloorLabel)}</span><img src="${portrait(k)}" alt=""><span class="et-bname">${esc(bossName(k))}</span>
-                <span class="et-bst">${done[k] ? `<i class="ok" title="${L('Cleared', 'ผ่านแล้ว')}">&#10004;</i>` : ''}<i class="mvp${mvpOwned(k) ? ' got' : ''}" title="${mvpOwned(k) ? L('MVP card dropped', 'ดรอปการ์ด MVP แล้ว') : L('MVP card not dropped', 'ยังไม่ดรอปการ์ด MVP')}">${ic('crown')}</i></span></button>`).join('')}</div>` : ''}
+                <span class="et-bst">${done[k] ? `<i class="ok" title="${L('Cleared', 'ผ่านแล้ว')}">&#10004;</i>` : ''}<i class="mvp${mvpOwned(k) ? ' got' : ''}" title="${mvpOwned(k) ? L('Overlord card dropped', 'ดรอปการ์ด Overlord แล้ว') : L('Overlord card not dropped', 'ยังไม่ดรอปการ์ด Overlord')}">${ic('crown')}</i></span></button>`).join('')}</div>` : ''}
             </div>`; }).join('')}
           <div class="et-wing auto${auto ? ' open' : ''}" style="--wc:#b8862c"><button type="button" class="et-banner" data-wing="auto"><span class="et-bn">${ic('sword')} ${L('Weekly Run', 'ลงหอคอยประจำสัปดาห์')}</span><span class="et-br">${esc(runSub)}</span></button></div>
         </div>

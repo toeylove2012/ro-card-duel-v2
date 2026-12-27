@@ -35,7 +35,7 @@ button{font-family:inherit;cursor:pointer}
 .hero.dead .hero-frame{filter:grayscale(1) brightness(.42)}
 @keyframes targetRing{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.35;transform:scale(1.07)}}
 
-/* ---------- Class Resource Badge (Zeny / Coins / Spell Power) ---------- */
+/* ---------- Class Resource Badge (Crowns / Coins / Spell Power) ---------- */
 .res-badge{position:absolute;padding:4px 11px;border-radius:14px;background:linear-gradient(180deg,#2d2010f0,#140e07f5);border:2px solid #ffd55a;box-shadow:0 4px 14px #000c;font:800 12px/1.2 system-ui,'Noto Sans Thai',sans-serif;color:#ffe999;display:none;align-items:center;gap:6px;z-index:9;white-space:nowrap}
 .res-badge.on{display:flex}
 .res-badge.coins{border-color:#ff9e5a;color:#ffd0a0}
@@ -306,7 +306,7 @@ button{font-family:inherit;cursor:pointer}
 #deckTip{position:absolute;z-index:var(--z-preview);pointer-events:none;display:none;background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;color:#f5ebd6;box-shadow:0 8px 20px #000d;width:210px}
 #deckTip.on{display:block}
 #deckTip b{color:#ffe48f}
-/* ---------- Phase 4: RO Elemental Badges & MVP Phase 2 Enrage ---------- */
+/* ---------- Phase 4: RO Elemental Badges & Overlord Phase 2 Enrage ---------- */
 .elem-pip{position:absolute;z-index:8;width:24px;height:24px;font-size:0;line-height:0;background:center/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none} /* a glass stone, the same on cards, minions and Heroes (cardSkin.js --mf-*) */
 .c-art .elem-pip{top:4px;right:4px}
 .hero .elem-pip{top:8px;left:8px;width:32px;height:32px}
@@ -1838,8 +1838,8 @@ button{font-family:inherit;cursor:pointer}
 #hudRail .h-pop.has-pair .h-pair{gap:4px}
 #hudRail .h-pop .h-card.pair{width:calc(138px * var(--pk));height:calc(194px * var(--pk))}
 
-/* ---- Windfury: translucent white / grey gusts that keep swirling around the frame of the minion or hero (no badge icon) ---- */
-/* Divine Shield + Windfury: a still golden bubble inside, white / grey wind turning around it. Same layer as the badges, which come later in the markup and stay in front */
+/* ---- Flurry: translucent white / grey gusts that keep swirling around the frame of the minion or hero (no badge icon) ---- */
+/* Ward + Flurry: a still golden bubble inside, white / grey wind turning around it. Same layer as the badges, which come later in the markup and stay in front */
 
 /* ---- full-screen layers are viewport-level siblings of #stage (edge to edge on 21:9 phones and 16:9 desktops).
    The layer itself covers 100vw x 100dvh; its content keeps the stage design size via zoom: var(--sc). ---- */
@@ -2013,7 +2013,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes hmSpendLite{from{opacity:.62}to{opacity:1}}
 @keyframes pvPulseLite{0%,30%,100%{scale:1}45%{scale:1.14}}
 
-/* ================= Titans ================= */
+/* ================= Colossi ================= */
 .titan-pips{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);display:flex;gap:4px;z-index:7;pointer-events:none}
 .titan-pips i{width:11px;height:11px;rotate:45deg;background:linear-gradient(135deg,#ff8a7a,#e01030);border:1.5px solid #2a0308;box-shadow:0 0 7px #ff2040}
 .titan-pips i.last{width:14px;height:14px;margin-top:-2px;background:linear-gradient(135deg,#ffe9a0,#ff7a10);box-shadow:0 0 9px #ff9a20}
@@ -2041,7 +2041,7 @@ button{font-family:inherit;cursor:pointer}
 .tp-skill.locked{opacity:.72}
 #clsRoot.compact .titan-pick>*{zoom:1.5}
 #clsRoot.film-on>#stage,#clsRoot.film-on>#stageBackdrop,#clsRoot.film-on>#hudLayer{content-visibility:hidden}
-/* Outcast ready: the card sits at the left or right end of the hand */
+/* Edge ready: the card sits at the left or right end of the hand */
 #hand .card.out-on.playable,#handPeek .card.out-on.playable{box-shadow:0 0 0 3px #ffd23e,0 0 22px 8px #ff9a2eb8,0 8px 18px #000c}
 
 /* === BOARD JUICE: End Turn flip, Hero Power medallion, toys, burning rope, opening, mana preview === */
@@ -2301,7 +2301,7 @@ button{font-family:inherit;cursor:pointer}
 :is(.m-stealth,.m-elusive)::before{content:"";position:absolute;left:-76px;top:-66px;width:152px;height:132px;background:center/100% 100% no-repeat;animation:mistTurn 3.4s linear infinite;animation-delay:var(--wt,0s);transform-origin:50% 50%}
 .m-stealth::before{background-image:var(--art-smoke);animation-duration:22s}.m-elusive::before{background-image:var(--art-mist);animation-duration:16s}
 .m-stealth{z-index:4}
-/* Windfury: a canvas over the portrait and its frame, drawn by stage/wind.js */
+/* Flurry: a canvas over the portrait and its frame, drawn by stage/wind.js */
 .m-wind{position:absolute;left:-16px;top:-22px;width:148px;height:178px;pointer-events:none;z-index:3}
 .m-wind.hero-wind{left:-28px;top:-28px;width:calc(100% + 56px);height:calc(100% + 56px);z-index:1}
 :is(.m-shield,.m-reborn,.m-stealth,.m-elusive).calm{opacity:.5}.m-wind.calm{opacity:.75}.m-reborn.calm,:is(.m-stealth,.m-elusive).calm::before{animation:none}
@@ -2338,10 +2338,10 @@ button{font-family:inherit;cursor:pointer}
 #mana-0{border-radius:14px;border:2px solid transparent;background:linear-gradient(180deg,#1b3552,#0d1c2e 55%,#081321) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #0a0f16,0 8px 18px #000b,inset 0 1px 0 #a9dcff44,inset 0 -3px 6px #0009}
 #mana-0 .gem.full polygon{fill:#46b6ff;stroke:#f1fbff}#mana-0 .gem.full{filter:drop-shadow(0 1px 0 #06213c) drop-shadow(0 0 4px #3ba6ff77)}#mana-0 .gem.empty{opacity:.8}
 
-/* === THE HEROES IN THE BOARD'S OWN ARCHES (heroSlot.js): no frame of ours, only light on the painted rim === */
+/* === THE HEROES IN THE BOARD'S OWN ARCHES (heroSlot.js): the boards of Stairbound have open platforms there, so the brass rim is ours === */
 .hero-frame{position:absolute;inset:0;overflow:hidden;clip-path:var(--arch);background:#1a120a}
 .hero-rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1;fill:none}
-.hero-rim .in{stroke:#0a0603;stroke-width:9;opacity:.42}
+.hero-rim .out{stroke:#140b04;stroke-width:19;opacity:.92;stroke-linejoin:round}.hero-rim .metal{stroke-width:13;stroke-linejoin:round}.hero-rim .in{stroke:#0a0603;stroke-width:4;opacity:.75}
 .hero-rim .line{stroke:#ffe9ae;stroke-width:1.5;opacity:.6}
 .hero-rim .glow{stroke:none}
 .hero.tier-2 .hero-rim .line{stroke:#8fd6ff;stroke-width:2.5;opacity:1}.hero.tier-2 .hero-rim .glow{stroke:#3aa6ff;stroke-width:9;opacity:.38}

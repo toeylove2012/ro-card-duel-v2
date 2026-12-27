@@ -3,7 +3,7 @@
 //   GET  /api/vault                        -> the player's gold, packs, collection        (Authorization: Bearer <token>)
 //   POST /api/pack/buy  /api/pack/open     -> spends / opens a pack the SERVER says you have (Authorization: Bearer <token>)
 //   GET  /ws/match/<room>                  -> WebSocket, see MatchRoom
-// The 0.01% MVP card roll has no endpoint: it may only follow a boss kill the server itself has seen (server-run Tower: not built yet).
+// The 0.01% Overlord card roll has no endpoint: it may only follow a boss kill the server itself has seen (server-run Tower: not built yet).
 import cards from '../../../packages/shared-data/src/cards.json';
 import heroesData from '../../../packages/shared-data/src/heroes.json';
 import questsData from '../../../packages/shared-data/src/quests.json';

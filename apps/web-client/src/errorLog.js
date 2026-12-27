@@ -12,7 +12,7 @@ export function logError(err, where = '') {
 export const errorCount = () => read().length;
 export function errorReport() {
   const l = read(), nav = typeof navigator === 'undefined' ? {} : navigator, scr = typeof innerWidth === 'number' ? `${innerWidth}x${innerHeight} @${globalThis.devicePixelRatio || 1}` : '';
-  return [`RO Card Duel v${APP_VERSION} ${APP_COMMIT}`, `${nav.userAgent || ''} ${scr}`, '', ...l.reverse().map((e) => `${new Date(e.at).toISOString()} v${e.v} x${e.n || 1} ${e.where}\n${e.msg}\n${e.stack}`)].join('\n');
+  return [`Stairbound v${APP_VERSION} ${APP_COMMIT}`, `${nav.userAgent || ''} ${scr}`, '', ...l.reverse().map((e) => `${new Date(e.at).toISOString()} v${e.v} x${e.n || 1} ${e.where}\n${e.msg}\n${e.stack}`)].join('\n');
 }
 // errors nobody caught, and those the game caught and wrote to the console (a turn or an animation that broke but went on)
 export function watchErrors(w = window, con = console) {

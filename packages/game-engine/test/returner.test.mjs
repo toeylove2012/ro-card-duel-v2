@@ -114,7 +114,7 @@ test('Early loop cards: Felt, Witch\'s Scent, Ram, Failed Loop, Patrasche', () =
   const g = setup({ deck: [FILLER, FILLER, FILLER, FILLER, FILLER] });
   const felt = put(g, 0, 'rz_felt'); kill(g, felt);
   const pos = g.players[0].deck.findIndex((c) => c.id === 'rz_tok_insignia');
-  assert.ok(pos >= g.players[0].deck.length - 3, 'Stolen Insignia is within the top 3');
+  assert.ok(pos >= g.players[0].deck.length - 3, 'Stolen Cog is within the top 3');
   assert.equal(CARDS.rz_tok_insignia.cost, 1);
   const g1 = setup({ deck: [FILLER] }); const m = put(g1, 0, FILLER);
   play(g1, 'rz_witch_scent', ref(m)); assert.deepEqual([m.atk, m.hp, m.taunt], [2, 2, true]); assert.equal(g1.players[0].hand.length, 0);
@@ -145,7 +145,7 @@ test('Rewrite fate: Shamac, Rem, Beatrice, Crusch, Wilhelm, Garfiel, El Minya', 
   play(g4, 'rz_crusch', ref(mid)); assert.deepEqual([l.hp, mid.hp, r.hp], [4, 3, 4]);
   const g4b = setup(); const l2 = put(g4b, 1, 'rz_garfiel'), mid2 = put(g4b, 1, 'rz_garfiel'); play(g4b, 'rz_crusch', ref(mid2)); assert.deepEqual([l2.hp, mid2.hp], [6, 3]);
   const g5 = setup(); g5.players[0].memory = 2; play(g5, 'rz_wilhelm'); const w = g5.players[0].board[0];
-  assert.ok(w.windfury && w.attacks === 2); passTurn(g5); passTurn(g5); assert.equal(w.windfury, false, 'Windfury only this turn');
+  assert.ok(w.windfury && w.attacks === 2); passTurn(g5); passTurn(g5); assert.equal(w.windfury, false, 'Flurry only this turn');
   const g6 = setup(); g6.players[0].hp = 20; g6.players[0].memory = 2; play(g6, 'rz_garfiel'); assert.deepEqual([g6.players[0].board[0].atk, g6.players[0].board[0].hp, g6.players[0].hp], [6, 9, 24]);
   const g7 = setup(); const s1 = put(g7, 1, 'rz_garfiel'); play(g7, 'rz_el_minya'); assert.equal(s1.hp, 3); assert.equal(s1.frozen, false);
   const g7b = setup(); const s2 = put(g7b, 1, 'rz_garfiel'), s3 = put(g7b, 1, FILLER); g7b.players[0].memory = 3; play(g7b, 'rz_el_minya');
@@ -166,7 +166,7 @@ test('Information & draw: Puck, Cor Leonis, Crossroads, Julius, White Whale\'s F
   const g4 = setup(); const felt = put(g4, 1, 'rz_felt'), gar = put(g4, 1, 'rz_garfiel'); play(g4, 'rz_white_whale_fog');
   assert.ok(felt.silenced && gar.silenced && !gar.taunt); assert.equal(g4.players[1].board.length, 2);
   const g4b = setup(); g4b.players[1].deck = []; const felt2 = put(g4b, 1, 'rz_felt'); g4b.players[0].memory = 2; play(g4b, 'rz_white_whale_fog');
-  assert.equal(g4b.players[1].board.length, 0); assert.equal(g4b.players[1].deck.length, 0, 'no Stolen Insignia: Last Breath did not trigger');
+  assert.equal(g4b.players[1].board.length, 0); assert.equal(g4b.players[1].deck.length, 0, 'no Stolen Cog: Last Breath did not trigger');
   assert.equal(g4b.players[1].graveyard.length, 0, 'removed from the game, not killed');
 });
 
@@ -182,7 +182,7 @@ test('Checkpointed Timeline: last 2 different friendly minions, Last Breath sile
   assert.ok(g2.players[0].board.every((m) => m.rush)); assert.equal(g2.players[0].board.find((m) => m.id === 'rz_rom').dr, null);
 });
 
-test('Finishers: Emilia, True Plan, Satella + Return by Death, Reinhard at 3 vs 4 spent, Final Loop cap', () => {
+test('Finishers: Emilia, True Plan, Satella + Turn Back the Clock, Reinhard at 3 vs 4 spent, Final Loop cap', () => {
   const g = setup(); const a = put(g, 1, 'rz_garfiel'); play(g, 'rz_emilia'); assert.ok(a.frozen); assert.equal(a.hp, 6);
   const g1 = setup(); const a1 = put(g1, 1, 'rz_garfiel'); g1.players[0].memory = 3; play(g1, 'rz_emilia'); assert.equal(a1.hp, 2); assert.equal(g1.players[1].hp, 26);
   const g2 = setup({ deck: [FILLER, FILLER] }); give(g2, 0, 'rz_final_loop'); play(g2, 'rz_true_plan'); assert.equal(g2.players[0].hand.length, 3);
@@ -196,7 +196,7 @@ test('Finishers: Emilia, True Plan, Satella + Return by Death, Reinhard at 3 vs 
   assert.deepEqual([sat.atk, sat.hp], [7, 7]); assert.ok(!sat.immune);
   E.dealDamage(g3, ref(sat), 3, 1); assert.equal(sat.hp, 4, 'Satella takes damage (no Immune)');
   assert.equal(g3.players[0].hand.length, 0);
-  // Return by Death: 2 Mana, restores to HP at the start of the last turn
+  // Turn Back the Clock: 2 Mana, restores to HP at the start of the last turn
   const g4 = setup(); passTurn(g4); passTurn(g4); // start of Returner turn recorded at 30
   assert.equal(g4.players[0].healthAtStartOfLastTurn, 30);
   g4.players[0].memory = 3; play(g4, 'rz_satella'); const rbd = g4.players[0].hand.find((c) => c.id === 'rz_tok_rbd');

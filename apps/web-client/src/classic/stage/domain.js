@@ -1,4 +1,4 @@
-// Domain Expansion: the caster's world opens in a circle over the board, under the units. A lasting one (Malevolent Shrine) stays as a
+// Domain Expansion: the caster's world opens in a circle over the board, under the units. A lasting one (Grand Banquet) stays as a
 // faint veil until its last cut. The picture is the card's own art.
 import { hd } from '../hd.js';
 import { U } from './common.js';
@@ -23,7 +23,7 @@ export function mountDomain(X) {
   function plaque(side, d) {
     now = d || null; if (!d) { bar.className = ''; shownKey = ''; return; }
     const key = [side, d.id, d.barrier, d.left].join(); if (key === shownKey) return; const fell = shownKey.startsWith(`${side},${d.id},`) && +shownKey.split(',')[2] > d.barrier; shownKey = key;
-    const n = Math.max(d.max, d.barrier); bar.className = `on ${d.id} ${side ? 'foe' : 'mine'}`; bar.innerHTML = `<b>${d.id === 'void' ? U('Unlimited Void', 'อาณาเขตไร้ขอบเขต') : U('Malevolent Shrine', 'อารามคำสาป')}</b><span class="db-pips">${Array.from({ length: n }, (_, i) => `<i class="${i < d.barrier ? 'full' : ''}"></i>`).join('')}</span><small>${U(`Barrier ${d.barrier} · ${d.left} turn${d.left === 1 ? '' : 's'}`, `ม่านพลัง ${d.barrier} · อีก ${d.left} เทิร์น`)}</small><em>${side ? U('Hit the Hero to break it', 'ตีฮีโร่ศัตรูเพื่อทลาย') : U('Damage to your Hero breaks it', 'ฮีโร่เราโดนตี ม่านจะลด')}</em>`;
+    const n = Math.max(d.max, d.barrier); bar.className = `on ${d.id} ${side ? 'foe' : 'mine'}`; bar.innerHTML = `<b>${d.id === 'void' ? U('Grand Kaleidoscope', 'มหาคาไลโดสโคป') : U('Grand Banquet', 'มหางานเลี้ยง')}</b><span class="db-pips">${Array.from({ length: n }, (_, i) => `<i class="${i < d.barrier ? 'full' : ''}"></i>`).join('')}</span><small>${U(`Barrier ${d.barrier} · ${d.left} turn${d.left === 1 ? '' : 's'}`, `ม่านพลัง ${d.barrier} · อีก ${d.left} เทิร์น`)}</small><em>${side ? U('Hit the Hero to break it', 'ตีฮีโร่ศัตรูเพื่อทลาย') : U('Damage to your Hero breaks it', 'ฮีโร่เราโดนตี ม่านจะลด')}</em>`;
     if (fell && !calm.matches) bar.animate([0, 7, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 360 / V.SPEED });
   }
   // what the state says: an open Domain keeps its veil and its plaque

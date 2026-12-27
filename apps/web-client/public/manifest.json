@@ -1,6 +1,6 @@
 {
-  "name": "RO Card Duel",
-  "short_name": "RO Card Duel",
+  "name": "Stairbound",
+  "short_name": "Stairbound",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#070d1c",
@@ -28,7 +28,7 @@
     }
   ],
   "id": "./",
-  "description": "Ragnarok Online x Hearthstone card battler: duel the AI, climb the Endless Tower, open packs and build decks. Works offline.",
+  "description": "Stairbound, a card battler: choose a trade, duel the AI, climb the Long Stair, open packs and build decks. Works offline.",
   "lang": "en",
   "dir": "ltr",
   "categories": [
@@ -52,7 +52,7 @@
       "sizes": "1280x720",
       "type": "image/webp",
       "form_factor": "wide",
-      "label": "Main hub: Duel, Endless Tower, packs and collection"
+      "label": "Main hub: Duel, The Long Stair, packs and collection"
     }
   ]
 }

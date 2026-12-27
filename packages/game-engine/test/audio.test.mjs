@@ -49,10 +49,10 @@ test('no monster Size anywhere: cards and Hero Powers have no Big bonus', () => 
 });
 test('high-resolution art: every file listed in HD exists', () => {
   const root = new URL('../../../', import.meta.url), man = JSON.parse(fs.readFileSync(new URL('packages/shared-data/src/assets-manifest.json', root)));
-  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'jjk/', 'sk/', 'rz/', 'sl/']; // the loader looks in hd/ next to the small picture
+  const at = (d) => new URL('apps/web-client/public/assets/' + d, root), dirs = ['', 'ow/', 'jjk/', 'sk/', 'rz/', 'sl/']; // the loader looks in hd/ next to the small picture
   assert.deepEqual(man.HD.filter((f) => { const d = dirs.find((x) => fs.existsSync(at(x + f))); return d === undefined || !fs.existsSync(at(d + 'hd/' + f)); }), []);
 });
-test('painted cards: every picture a skin names exists, and no two cards share a name with an MVP', () => {
+test('painted cards: every picture a skin names exists, and no two cards share a name with an Overlord', () => {
   const root = new URL('../../../apps/web-client/', import.meta.url), src = fs.readFileSync(new URL('src/classic/cardSkin.js', root), 'utf8');
   const classes = [...src.match(/const CLASSES = \[(.*?)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]); assert.deepEqual([...new Set(Object.values(CARDS).map((d) => d.cardClass || 'neutral'))].filter((k) => k !== 'neutral' && !classes.includes(k)), []);
   const files = [...classes, 'neutral', 'mvp', 'golden'].map((k) => `assets/frames/frame_${k}.webp`).concat(['mana', 'atk', 'hp', 'dur'].map((k) => `assets/frames/badge_${k}.webp`), 'assets/fonts/bitter-card.woff',

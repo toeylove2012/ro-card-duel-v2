@@ -39,7 +39,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
   } else {
     const f = findMinion(g, ref.uid); if (!f) return 0;
     targetSide = f.side; const m = f.m;
-    if (opts.strike && m.block > 0 && m.blockTurn !== g.turn) { // Block X: the first attack against it each turn; what is left goes on to Divine Shield and Health
+    if (opts.strike && m.block > 0 && m.blockTurn !== g.turn) { // Block X: the first attack against it each turn; what is left goes on to Ward and Health
       const by = Math.min(m.block, amt); m.blockTurn = g.turn; amt -= by; emit(g, 'block', { uid: m.uid, side: m.side, by, left: amt }); if (amt <= 0) { tally(g, ref, 0); return 0; }
     }
     if (m.shield && !opts.pierce) { m.shield = false; emit(g, 'pop', { uid: m.uid }); tally(g, ref, 0); return 0; }
@@ -56,7 +56,7 @@ export function dealDamage(g, ref, amt, srcSide, opts = {}) {
 }
 // ---------- Bleed X ----------
 // A wound that opens late and hits hard: every second end of turn (whoever's turn it is) the minion takes X damage, twice; then it has closed.
-// Bleeding again adds to X and leaves the clock alone. Healing or Silence stops it. Divine Shield takes the hit like any other.
+// Bleeding again adds to X and leaves the clock alone. Healing or Silence stops it. Ward takes the hit like any other.
 export const BLEED = { every: 2, times: 2 };
 export function bleedMinion(g, ref, x) {
   const f = ref && ref.kind === 'minion' && findMinion(g, ref.uid); if (!f || !(x > 0) || f.m.hp <= 0 || f.m.isLocation) return;
@@ -87,7 +87,7 @@ export function silenceMinion(g, ref) {
   const m = f.m, d = g.cards[m.id];
   emit(g, 'silence', { ref: { kind: 'minion', uid: m.uid, side: m.side } });
   m.atkDebuff = 0; m.atkDebuffUntil = null; m.tempWindfury = false; stopBleed(g, m);
-  if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Windfury
+  if (m.windfury) m.attacks = Math.max(0, m.attacks - 1); // the extra attack goes with Flurry
   Object.assign(m, { aeterna: false, charge: false, taunt: false, shield: false, poison: false, stealth: false, rush: false, lifesteal: false, cleave: false, thorns: 0, block: 0, dodge: false, parry: false, deflect: false, windfury: false, spellDmg: 0, spellGrow: false, spellShuriken: false, freezeAttacker: false, frozen: false, reborn: false, elusive: false, overheal: null, dr: null, silenced: true });
   if (m.titan) m.titan = false; // no skills left, and nothing keeps it from attacking
   m.atk = d.atk; m.maxHp = d.hp; m.hp = Math.min(m.hp, m.maxHp); m.ench = []; enchSeen(m);

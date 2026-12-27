@@ -26,7 +26,7 @@ for (const [hk, h] of Object.entries(HEROES)) {
   const bad = Object.entries(h.deck).some(([cid, n]) => !CARDS[cid] || REMOVED.includes(cid) || n > (getCardRarity(CARDS[cid]) === 'legend' ? 1 : 2));
   if (total !== 30 || bad) { badDecks++; console.log(`  bad deck: ${hk} (${total} cards)`); }
 }
-// the recommended decks, all three styles of every class: also legal for the class and free of MVP drops
+// the recommended decks, all three styles of every class: also legal for the class and free of Overlord drops
 for (const [k, styles] of Object.entries(buildRecommended(HEROES, DECKS))) for (const [style, recipe] of Object.entries(styles)) {
   const errs = [...validateStarterRecipe(k, recipe, CARDS), ...Object.keys(recipe).filter((id) => REMOVED.includes(id)).map((id) => `${k}: ${id} was removed`)];
   if (errs.length) { badDecks++; console.log(`  bad deck: ${k} ${style}: ${errs.join('; ')}`); }
@@ -53,17 +53,17 @@ for (let i = 0; i < N_PACKS; i++) {
   }
 }
 
-// 3. Verify 0.01% RO MVP Drop Rate over 100,000 Kills
+// 3. Verify 0.01% RO Overlord Drop Rate over 100,000 Kills
 let mvpDrops = 0;
 for (let i = 0; i < 100000; i++) if (rollMvpCardDrop(rng)) mvpDrops++;
 
 console.log('=== RO CARD DUEL v2 MONOREPO VERIFICATION ===');
-console.log(`Cards: ${Object.keys(CARDS).length} | ET MVP Bosses: ${MVP_BOSSES.length} | Bad Boss Deck Cards: ${badDeckCards} | Bad Decks: ${badDecks} | Removed MVP-name cards left: ${removedLeft} | Missing Assets: ${missingAssets}`);
+console.log(`Cards: ${Object.keys(CARDS).length} | ET Overlord Bosses: ${MVP_BOSSES.length} | Bad Boss Deck Cards: ${badDeckCards} | Bad Decks: ${badDecks} | Removed Overlord-name cards left: ${removedLeft} | Missing Assets: ${missingAssets}`);
 console.log(`10,000 Packs -> Rare+ Guarantee: ${(packsWithRarePlus/N_PACKS*100).toFixed(2)}% | Epics/Pack: ${(totalEpics/N_PACKS*100).toFixed(2)}% | Legs/Pack: ${(totalLegs/N_PACKS*100).toFixed(2)}% | Max Leg Pity Gap: ${maxGapLeg} (limit 40) | Golden Cards: ${totalGoldens}`);
-console.log(`100,000 ET Boss Kills -> 0.01% MVP Drops: ${mvpDrops} (${(mvpDrops/100000*100).toFixed(4)}%)`);
+console.log(`100,000 ET Boss Kills -> 0.01% Overlord Drops: ${mvpDrops} (${(mvpDrops/100000*100).toFixed(4)}%)`);
 
 // 4. Real play: random legal matches + full AI matches, checking the board after every action
 const rnd = fuzz(400, { seed: 20261220 }), ai = aiMatches(33), broken = [...rnd.bad, ...ai.bad];
 console.log(`${rnd.games} random matches + ${ai.games} AI matches -> Broken rules: ${broken.length} | AI match length: ${ai.avgTurns.toFixed(1)} turns | Player/Enemy/Draw: ${ai.wins.p0}/${ai.wins.p1}/${ai.wins.draw}`);
 broken.slice(0, 10).forEach((x) => console.log(`  ${x}`));
-if (broken.length > 0 || badDeckCards > 0 || badDecks > 0 || removedLeft > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40 || mvpDrops < 1 || mvpDrops > 35) process.exit(1); // 10 MVP drops expected
+if (broken.length > 0 || badDeckCards > 0 || badDecks > 0 || removedLeft > 0 || missingAssets > 0 || packsWithRarePlus !== N_PACKS || maxGapLeg > 40 || mvpDrops < 1 || mvpDrops > 35) process.exit(1); // 10 Overlord drops expected

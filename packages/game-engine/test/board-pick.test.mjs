@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pickBoard, BOARD_KEYS } from '../../../apps/web-client/src/classic/boardPick.js';
 
-test('board: Endless Tower beats Returner, Returner beats the default Prontera board', () => {
-  assert.equal(pickBoard({}), 'prontera');
-  assert.equal(pickBoard({ returner: true }), 'lugunica');
-  assert.equal(pickBoard({ tower: true }), 'endless_tower');
-  assert.equal(pickBoard({ tower: true, returner: true }), 'endless_tower');
-  assert.equal(pickBoard({ override: 'lugunica' }), 'lugunica');
-  assert.equal(pickBoard({ override: 'nope' }), 'prontera');
+test('board: The Long Stair beats Returner, Returner beats the default Prontera board', () => {
+  assert.equal(pickBoard({}), 'aldermere');
+  assert.equal(pickBoard({ returner: true }), 'candlewick_court');
+  assert.equal(pickBoard({ tower: true }), 'the_long_stair');
+  assert.equal(pickBoard({ tower: true, returner: true }), 'the_long_stair');
+  assert.equal(pickBoard({ override: 'candlewick_court' }), 'candlewick_court');
+  assert.equal(pickBoard({ override: 'nope' }), 'aldermere');
 });
 
 test('board: every board key is in assets-manifest.json and the file exists', () => {

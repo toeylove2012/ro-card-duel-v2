@@ -1,30 +1,17 @@
-// Clickable props in the outer corners of the board: something to play with while the other side thinks. Never in the way: they sit
+// Clickable places in the outer corners of the board: something to play with while the other side thinks. Never in the way: they sit
 // outside the hand, decks and heroes, take only their own clicks, and disappear on phones.
 import { U } from './common.js';
 
-const BY_BOARD = { endless_tower: 'skull', lugunica: 'crystal' };
-const TOYS = {
-  skull: { img: 'toy_rune_skull', x: 118, y: 646, w: 132, en: 'Rune skull', th: 'กะโหลกรูน' }, crystal: { img: 'toy_ice_crystal', x: 118, y: 640, w: 128, en: 'Ice crystal', th: 'ผลึกน้ำแข็ง' }
-};
 // parts of the painting that answer a click: an unseen button over them, a burst and a sound
 const SPOTS = {
-  prontera: [{ k: 'water', x: 1394, y: 160, w: 200, h: 150, en: 'Fountain', th: 'น้ำพุ' }, { k: 'gate', x: 212, y: 208, w: 74, h: 84, en: 'Castle gate', th: 'ประตูปราสาท' }, { k: 'book', x: 432, y: 796, w: 130, h: 74, en: 'Books', th: 'กองหนังสือ' }, { k: 'flowers', x: 1460, y: 790, w: 150, h: 90, en: 'Flower pots', th: 'กระถางดอกไม้' }],
-  lugunica: [{ k: 'apple', x: 318, y: 124, w: 190, h: 104, en: 'Apple stall', th: 'แผงแอปเปิล' }, { k: 'rose', x: 1132, y: 178, w: 116, h: 104, en: 'White roses', th: 'กุหลาบขาว' }, { k: 'candle', x: 142, y: 822, w: 130, h: 110, en: 'Candles', th: 'เทียน' }, { k: 'sack', x: 1378, y: 742, w: 116, h: 112, en: 'Treasure sack', th: 'ถุงสมบัติ' }],
-  endless_tower: [{ k: 'brazier', x: 384, y: 118, w: 92, h: 110, en: 'Brazier', th: 'กระถางไฟ' }, { k: 'gems', x: 1282, y: 122, w: 134, h: 120, en: 'Crystals', th: 'หมู่คริสตัล' }, { k: 'rubble', x: 264, y: 104, w: 104, h: 90, en: 'Dark doorway', th: 'ประตูมืด' }, { k: 'rune_lantern', x: 1405, y: 742, w: 150, h: 146, en: 'Rune lantern', th: 'แท่นตะเกียงรูน' }]
+  aldermere: [{ k: 'water', x: 145, y: 150, w: 150, h: 100, en: 'Fountain', th: 'น้ำพุ' }, { k: 'rose', x: 1466, y: 166, w: 140, h: 104, en: 'Rose window', th: 'หน้าต่างกุหลาบ' }, { k: 'rune_lantern', x: 87, y: 729, w: 150, h: 140, en: 'Sundial', th: 'นาฬิกาแดด' }, { k: 'brazier', x: 1525, y: 748, w: 120, h: 84, en: 'Fire bowl', th: 'กระถางไฟ' }],
+  candlewick_court: [{ k: 'book', x: 50, y: 350, w: 86, h: 150, en: 'Books and scrolls', th: 'หนังสือกับม้วนกระดาษ' }, { k: 'gate', x: 1541, y: 158, w: 110, h: 90, en: 'Clockwork', th: 'เครื่องนาฬิกา' }, { k: 'gems', x: 62, y: 750, w: 116, h: 120, en: 'Lit window', th: 'หน้าต่างสว่าง' }, { k: 'rubble', x: 1525, y: 748, w: 120, h: 84, en: 'Winding stair', th: 'บันไดวน' }],
+  the_long_stair: [{ k: 'bell', x: 251, y: 150, w: 120, h: 116, en: 'Bell', th: 'ระฆัง' }, { k: 'gems', x: 1340, y: 170, w: 140, h: 130, en: 'Rune stones', th: 'หินรูน' }, { k: 'brazier', x: 209, y: 767, w: 120, h: 110, en: 'Fire bowl', th: 'กระถางไฟ' }, { k: 'gate', x: 1382, y: 737, w: 150, h: 130, en: 'Winch', th: 'กว้านโซ่' }]
 };
 export function mountBoardToys(X) {
   const { $, asset, sfx, VFX, V } = X, box = document.createElement('div'); box.id = 'boardToys'; $('#shaker').insertBefore(box, $('#enemyHand'));
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), dur = (ms) => (calm.matches ? 1 : ms / V.SPEED); // reduced motion: sound and light only
   let shown = '';
-  const make = (k) => {
-    const t = TOYS[k], b = document.createElement('button'); b.type = 'button'; b.className = `toy toy-${k}`; b.dataset.toy = k; b.style.cssText = `left:${t.x - t.w / 2}px;top:${t.y - t.w / 2}px;width:${t.w}px;height:${t.w}px`;
-    b.title = U(t.en, t.th); b.setAttribute('aria-label', b.title); b.tabIndex = -1; b.innerHTML = `<img src="${asset(`/assets/toys/${t.img}.webp`)}" alt="" draggable="false">`; box.appendChild(b); return b;
-  };
-  const at = (k) => ({ x: TOYS[k].x, y: TOYS[k].y }), burst = (kind, k) => !calm.matches && VFX.toy && VFX.toy(kind, at(k));
-  const play = {
-    skull(b, im) { b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); sfx.toy && sfx.toy('stone'); burst('ember', 'skull'); im.animate([0, 3, -3, 2.5, -2, 1, 0].map((d) => ({ transform: `translateX(${d}px) rotate(${d * 0.7}deg)` })), { duration: dur(520) }); },
-    crystal(b, im) { b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); sfx.toy && sfx.toy('crystal'); burst('frost', 'crystal'); im.animate([{ transform: 'none' }, { transform: 'scale(1.09)', offset: 0.2 }, { transform: 'none' }], { duration: dur(520), easing: 'ease-out' }); }
-  };
   const spot = (h) => { const b = document.createElement('button'); b.type = 'button'; b.className = `hotspot s-${h.k}`; b.tabIndex = -1; b.title = U(h.en, h.th); b.setAttribute('aria-label', b.title); b.style.cssText = `left:${h.x - h.w / 2}px;top:${h.y - h.h / 2}px;width:${h.w}px;height:${h.h}px`; b.spot = h; box.appendChild(b); };
   // ---------- the places in the painting ----------
   // Each answers three ways: a tap, a run of quick taps (COMBO, forgotten after 2.2 s), and a tap while it lies in ruins (wreck.js)
@@ -33,9 +20,9 @@ export function mountBoardToys(X) {
   // something small that shows itself over the painting and leaves again
   const put = (cls, x, y, w, h, html, frames, ms, easing = 'ease-in-out') => { const e = document.createElement('div'); e.className = `toy-fx ${cls}`; e.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; e.innerHTML = html; box.appendChild(e); const a = e.animate(frames, { duration: Math.max(400, ms / V.SPEED), easing, fill: 'both' }); a.finished.catch(() => {}).then(() => e.remove()); return e; };
   const FADE = [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], hearts = (x, y, n = 3) => { if (!calm.matches) for (let i = 0; i < n; i++) later(() => put('t-heart', x + (i - (n - 1) / 2) * 26, y, 26, 26, '♥', [{ transform: 'translateY(0) scale(.3)', opacity: 0 }, { transform: 'translateY(-16px) scale(1.15)', opacity: 1, offset: 0.25 }, { transform: `translate(${(i - 1) * 8}px,-62px) scale(.9)`, opacity: 0 }], 1100, 'ease-out'), i * 130); };
-  // a Poring looks out from behind something (y: the edge it hides behind), says a word and ducks again
+  // a Mossling looks out from behind something (y: the edge it hides behind), says a word and ducks again
   function visit(x, y, w, say, cls = '') {
-    if (busy) return; const M = Math.max(400, 1700 / V.SPEED), e = put(`t-peek ${cls}`, x, y - w / 2, w, w, `<img src="${asset('/assets/toys/crew_poring.webp')}" alt="" draggable="false">`, [{ opacity: 1 }, { opacity: 1 }], 1700); busy = e; setTimeout(() => { busy = null; }, M);
+    if (busy) return; const M = Math.max(400, 1700 / V.SPEED), e = put(`t-peek ${cls}`, x, y - w / 2, w, w, `<img src="${asset('/assets/toys/crew_mossling.webp')}" alt="" draggable="false">`, [{ opacity: 1 }, { opacity: 1 }], 1700); busy = e; setTimeout(() => { busy = null; }, M);
     e.firstChild.animate(calm.matches ? [{ transform: 'none' }, { transform: 'none' }] : [{ transform: 'translateY(104%)' }, { transform: 'translateY(6%) scale(.94,1.08)', offset: 0.16 }, { transform: 'translateY(14%) rotate(-7deg)', offset: 0.32 }, { transform: 'translateY(12%) rotate(8deg)', offset: 0.5 }, { transform: 'translateY(12%) rotate(-6deg)', offset: 0.68 }, { transform: 'translateY(4%) scale(1.06,.94)', offset: 0.8 }, { transform: 'translateY(104%)' }], { duration: M, easing: 'ease-in-out', fill: 'both' });
     later(() => put('t-say', x + w * 0.52, y - w * 0.98, 40, 34, say, [{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: 0.2 }, { transform: 'scale(1)', offset: 0.8 }, { transform: 'scale(0)' }], 1000), 320);
   }
@@ -53,24 +40,26 @@ export function mountBoardToys(X) {
   const RING = [['#ffd36a', 'gold'], ['#6fe9ff', 'ice'], ['#ffa6d6', 'blood'], ['#7df0a8', 'heal']]; let ringN = -1;
   const MARKS = ['M0-7V7M0-7L5-2L0 2', 'M-4 7V-7L4 0L-4 3', 'M-4-7L4 7M4-7L-4 7', 'M0-7V7M-5-3L0-7L5-3', 'M-4-7V7M4-7V7M-4-2L4 2', 'M0-7L5 0L0 7L-5 0Z'], ringSvg = `<svg viewBox="-100 -100 200 200"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle r="90"/><circle r="66" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30}) translate(0 -78) scale(1.15)" d="${MARKS[i % 6]}"/>`).join('')}</g></svg>`;
   function ring(h, big) { settle('rune_lantern'); ringN = (ringN + 1) % RING.length; const M = big ? 2200 : 7000, s = big ? 1.5 : 1, e = put('toy-patch p-rune_lantern t-ring', h.x + 5, h.y + 2, 190 * s, 128 * s, ringSvg, [{ opacity: 0 }, { opacity: 1, offset: big ? 0.12 : 0.05 }, { opacity: 0.85, offset: big ? 0.6 : 0.8 }, { opacity: 0 }], M, 'linear'); e.style.color = RING[ringN][0]; still(() => e.firstChild.animate([{ transform: `scaleY(.62) rotate(0) scale(${big ? 0.3 : 0.8})` }, { transform: `scaleY(.62) rotate(${big ? 200 : 20}deg) scale(1)`, offset: big ? 0.3 : 0.06 }, { transform: `scaleY(.62) rotate(${big ? 620 : 120}deg) scale(${big ? 1.1 : 1})` }], { duration: dur(M), easing: 'linear', fill: 'both' })); return RING[ringN][1]; }
-  const COMBO = { water: 3, gate: 3, book: 3, apple: 3, rose: 3, candle: 3, brazier: 0, gems: 5, rubble: 4, flowers: 3, sack: 3, rune_lantern: 4 };
+  const COMBO = { water: 3, bell: 3, gate: 3, book: 3, apple: 3, rose: 3, candle: 3, brazier: 0, gems: 5, rubble: 4, flowers: 3, sack: 3, rune_lantern: 4 };
   const EASTER = {
     flowers(h) { hear('love'); fx('flowers', h.x, h.y); hearts(h.x, h.y - 70); still(() => { put('t-bloom', h.x + 28, h.y - 56, 104, 104, `<svg viewBox="0 0 100 100">${PETAL}<circle cx="50" cy="50" r="13" fill="#ffe27a" stroke="#fff" stroke-width="2"/></svg>`, [{ transform: 'translateY(56px) scale(0) rotate(-120deg)' }, { transform: 'scale(1.18) rotate(12deg)', offset: 0.24 }, { transform: 'scale(1) rotate(0)', offset: 0.34 }, { transform: 'scale(1.04) rotate(16deg)', offset: 0.82, opacity: 1 }, { transform: 'scale(.3) rotate(60deg)', opacity: 0 }], 2200); later(() => flyer(h.x - 34, h.y - 8, -1, '#ffe08a'), 260); }); },
     sack(h) { hear('coin'); squish(h); for (let i = 0; i < 6; i++) later(() => { coin(h.x - 6, h.y - 44, (i - 2.5) * 38, 78 + (i % 3) * 26, 1200); hear('coin'); }, i * 90); hearts(h.x - 4, h.y - 74, 2); fx('sack', h.x, h.y - 40); },
     rune_lantern(h) { hear('chord'); const pal = ring(h, true); fx('rune_lantern_c', h.x + 5, h.y + 2, pal); },
-    water(h) { hear('love'); if (!calm.matches) { const e = put('t-hop', h.x - 6, h.y + 6, 62, 62, `<img src="${asset('/assets/toys/crew_poring.webp')}" alt="" draggable="false">`, [{ transform: 'translateY(26px) scale(.3)', opacity: 0 }, { transform: 'translate(20px,-74px) scale(.9,1.12)', opacity: 1, offset: 0.28 }, { transform: 'translate(46px,16px) scale(1.18,.8)', offset: 0.5 }, { transform: 'translate(62px,-26px) scale(.95,1.06)', offset: 0.68 }, { transform: 'translate(76px,20px) scale(1.14,.84)', opacity: 1, offset: 0.86 }, { transform: 'translate(76px,34px) scale(.3)', opacity: 0 }], 1500, 'ease-in-out'); void e; later(() => fx('water', h.x + 56, h.y + 30), 700); } hearts(h.x + 30, h.y - 50); fx('water', h.x, h.y); },
+    water(h) { hear('love'); if (!calm.matches) { const e = put('t-hop', h.x - 6, h.y + 6, 62, 62, `<img src="${asset('/assets/toys/crew_mossling.webp')}" alt="" draggable="false">`, [{ transform: 'translateY(26px) scale(.3)', opacity: 0 }, { transform: 'translate(20px,-74px) scale(.9,1.12)', opacity: 1, offset: 0.28 }, { transform: 'translate(46px,16px) scale(1.18,.8)', offset: 0.5 }, { transform: 'translate(62px,-26px) scale(.95,1.06)', offset: 0.68 }, { transform: 'translate(76px,20px) scale(1.14,.84)', opacity: 1, offset: 0.86 }, { transform: 'translate(76px,34px) scale(.3)', opacity: 0 }], 1500, 'ease-in-out'); void e; later(() => fx('water', h.x + 56, h.y + 30), 700); } hearts(h.x + 30, h.y - 50); fx('water', h.x, h.y); },
+    bell(h) { [0, 260, 520].forEach((d, i) => later(() => hear('bell', i), d)); hearts(h.x, h.y - 40); fx('gate', h.x, h.y); },
     gate(h) { hear('gate'); visit(h.x + 2, h.y + 34, 58, run.n % 2 ? '♥' : '!'); }, apple(h) { hear('love'); visit(h.x - 6, h.y + 8, 72, '♥'); later(() => { hear('munch'); fx('apple', h.x - 6, h.y - 10); }, 560); hearts(h.x - 6, h.y - 72); },
     book(h) { hear('love'); fx('book_c', h.x, h.y); }, rose(h) { hear('rose'); fx('rose', h.x, h.y); if (!calm.matches) { flyer(h.x - 18, h.y - 20, -1, '#ffc4e6'); later(() => flyer(h.x + 18, h.y - 10, 1, '#bfe4ff'), 180); } },
     candle(h) { settle('candle'); hear('love'); fx('candle_c', h.x, h.y); }, gems(h) { hear('chord'); fx('gems', h.x, h.y); put('t-aurora', h.x, h.y - 6, 300, 210, '', FADE, 1900); }, rubble(h) { hear('squeak', 3); visit(h.x - 14, h.y + 38, 60, '…', 'shade'); }
   };
   const squish = (h) => still(() => { settle('sack'); const e = patch('sack', 1370, 750, 150, 170, 0); e.style.transformOrigin = '50% 82%'; e.animate([{ transform: 'none' }, { transform: 'scale(1.09,.88)', offset: 0.2 }, { transform: 'scale(.94,1.08)', offset: 0.45 }, { transform: 'scale(1.04,.97)', offset: 0.7 }, { transform: 'none' }], { duration: dur(520), easing: 'ease-out' }).finished.catch(() => {}).then(() => e.remove()); void h; });
   const INTACT = {
+    bell(h) { hear('bell', run.n % 3); fx('gate', h.x, h.y); },
     flowers(h) { hear('rustle'); fx('flowers', h.x, h.y); },
     sack(h) { hear('coin'); squish(h); coin(h.x - 6, h.y - 44, run.n % 2 ? 62 : -62, 84); },
     rune_lantern(h) { const pal = ring(h); hear('runes', ringN); fx('rune_lantern', h.x + 5, h.y, pal); },
     water(h) { hear('water'); fx('water', h.x, h.y); if (!calm.matches) put('t-bow', h.x, h.y - 34, 190, 96, '', FADE, 1300); },
     candle(h, b) { const out = b.classList.toggle('out'); hear(out ? 'puff' : 'candle'); settle('candle'); b.classList.toggle('out', out); if (out) FLAMES.forEach(([x, y, w, g, s]) => { patch('candle', x, y, w, g, s); fx('smoke', x, y); }); else FLAMES.forEach(([x, y]) => fx('candle', x, y)); },
-    brazier(h) { const n = (hue + 1) % HUES.length; settle('brazier'); hue = n; if (n) patch('brazier', 384, 124, 130, 116, 0, `hue-rotate(${HUES[n][0]}deg) saturate(1.25) brightness(1.06)`); hear('brazier'); hear('pop', 1 + hue); fx('brazier', h.x, h.y, HUES[hue][1]); },
+    brazier(h) { const n = (hue + 1) % HUES.length; settle('brazier'); hue = n; if (n) patch('brazier', h.x, h.y - 6, 150, 140, 0, `hue-rotate(${HUES[n][0]}deg) saturate(1.25) brightness(1.06)`); hear('brazier'); hear('pop', 1 + hue); fx('brazier', h.x, h.y, HUES[hue][1]); },
     gems(h) { hear('gems', run.n); fx('gems', h.x, h.y); }, rubble(h) { hear('squeak', face); eyes(h.x - 14, h.y - 4, ['joy', 'wow', 'star'][face++ % 3]); },
     apple(h) { hear('apple'); hear('pop', 3); fx('apple', h.x, h.y); }, gate(h) { hear('gate'); fx('gate', h.x, h.y); }, book(h) { hear('book'); fx('book', h.x, h.y); }, rose(h) { hear('rose'); fx('rose', h.x, h.y); }
   };
@@ -83,6 +72,6 @@ export function mountBoardToys(X) {
     else INTACT[k](h, b);
     b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
   };
-  box.addEventListener('click', (e) => { const h = e.target.closest('.hotspot'); if (h) { e.stopPropagation(); return tap(h); } const b = e.target.closest('.toy'); if (!b) return; e.stopPropagation(); play[b.dataset.toy](b, b.firstChild); });
-  return { settle, setToys(board) { if (shown === board) return; shown = board; box.innerHTML = ''; run.n = 0; busy = null; hue = 0; ringN = -1; if (BY_BOARD[board]) make(BY_BOARD[board]); (SPOTS[board] || SPOTS.prontera).forEach(spot); } };
+  box.addEventListener('click', (e) => { const h = e.target.closest('.hotspot'); if (h) { e.stopPropagation(); return tap(h); } });
+  return { settle, setToys(board) { if (shown === board) return; shown = board; box.innerHTML = ''; run.n = 0; busy = null; hue = 0; ringN = -1; (SPOTS[board] || SPOTS.aldermere).forEach(spot); } };
 }

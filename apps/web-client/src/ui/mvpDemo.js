@@ -1,4 +1,4 @@
-// ?demo=mvp : try the MVP drop scene again and again. Nothing here touches the save.
+// ?demo=mvp : try the Overlord drop scene again and again. Nothing here touches the save.
 import { L, HEROES, asset, esc } from '../match/shared.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import { rollMvpGolden, MVP_GOLDEN_RATE } from '@shared/economy.js';
@@ -19,7 +19,7 @@ export function openMvpDemo() {
   const box = document.createElement('div'); ov.appendChild(box);
   function paint() {
     const c = cards[ids[at]], art = hd(asset(manifest.CARD_ARTS[c.artKey]));
-    box.innerHTML = `<div class="dm-art" style="background-image:url('${art}')"></div><div class="dm-in"><h1>${L('MVP drop: try it', 'ทดลองฉากดรอปการ์ด MVP')}</h1>
+    box.innerHTML = `<div class="dm-art" style="background-image:url('${art}')"></div><div class="dm-in"><h1>${L('Overlord drop: try it', 'ทดลองฉากดรอปการ์ด Overlord')}</h1>
       <div class="dm-pick"><button data-d="-1" type="button" aria-label="${L('Previous', 'ก่อนหน้า')}">&#9664;</button><b>${esc(c.name)}</b><button data-d="1" type="button" aria-label="${L('Next', 'ถัดไป')}">&#9654;</button></div>
       <div class="dm-go"><button class="main" data-go="roll" type="button">${L(`Real roll (${MVP_GOLDEN_RATE * 100}% golden)`, `สุ่มจริง (ทอง ${MVP_GOLDEN_RATE * 100}%)`)}</button><button data-go="gold" type="button">${L('Golden', 'ดูแบบสีทอง')}</button><button data-go="plain" type="button">${L('Normal', 'ดูแบบธรรมดา')}</button></div>
       <p>${seen.all ? L(`Rolled ${seen.all}, golden ${seen.gold}`, `สุ่มไป ${seen.all} ครั้ง ได้ทอง ${seen.gold}`) : L('Turn the sound on. Nothing is saved.', 'เปิดเสียงด้วยนะ ไม่มีผลกับเซฟ')}</p>

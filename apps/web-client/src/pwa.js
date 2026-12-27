@@ -82,7 +82,7 @@ function ensureCss() {
 export function initPwa() {
   ensureCss();
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; emit(); });
-  window.addEventListener('appinstalled', () => { deferred = null; emit(); toast(L('RO Card Duel is installed. Play it from your home screen.', 'ติดตั้ง RO Card Duel แล้ว เปิดเล่นจากหน้าจอโฮมได้เลย'), [{ label: L('OK', 'ตกลง') }]); });
+  window.addEventListener('appinstalled', () => { deferred = null; emit(); toast(L('Stairbound is installed. Play it from your home screen.', 'ติดตั้ง Stairbound แล้ว เปิดเล่นจากหน้าจอโฮมได้เลย'), [{ label: L('OK', 'ตกลง') }]); });
   onLang(() => emit());
   // keep saves (localStorage) and the offline art from being evicted when the device runs low on space
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }); } catch { /* not supported */ }
@@ -96,7 +96,7 @@ export function initPwa() {
     // automatically — right away on the menus, or as soon as the current match is over (never mid-duel).
     let pending = false;
     const inDuel = () => document.body.classList.contains('in-duel');
-    const reloadNow = () => { toast(L('Updating RO Card Duel…', 'กำลังอัปเดต RO Card Duel…')); setTimeout(() => location.reload(), 700); };
+    const reloadNow = () => { toast(L('Updating Stairbound…', 'กำลังอัปเดต Stairbound…')); setTimeout(() => location.reload(), 700); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!controlled) { controlled = true; return; }
       if (pending) return;

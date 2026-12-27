@@ -1,4 +1,4 @@
-// High-resolution versions of small art, for the few places that show it across the whole screen (cut-ins, the Titan film, the
+// High-resolution versions of small art, for the few places that show it across the whole screen (cut-ins, the Colossus film, the
 // result screen). Made by tools/upscale_art.py into an hd/ folder next to the art, listed in assets-manifest.json "HD". Art without one is returned as is.
 import manifest from '@shared/assets-manifest.json';
 

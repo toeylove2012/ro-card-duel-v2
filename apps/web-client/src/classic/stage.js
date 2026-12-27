@@ -100,14 +100,14 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   fit(); window.addEventListener('resize', fit);
   stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
   $('#shaker').addEventListener('scroll', (e) => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
-  // 21:9 battlefield boards (Prontera duel, Endless Tower, Lugunica for Returner matches)
+  // 21:9 battlefield boards (Aldermere, The Long Stair, Candlewick Court for matches with the Clockwright)
   const SLOTS = []; let BOARD = '', toysPart = null, wreck = null, air = null;
   function setBoard(key) {
-    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'prontera'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) { toysPart.setToys(k); wreck.setBoard(k); } if (air) air.setAir(k);
+    const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'aldermere'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) { toysPart.setToys(k); wreck.setBoard(k); } if (air) air.setAir(k);
     BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
     stage.dataset.board = k; for (const o of [0, 1]) { const s = (SLOTS[o] = slotOf(url, o)), el = $('#hero-' + o); s.d = arch(s.w, s.h); Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); el.style.setProperty('--lift', (o === 1 ? (V.DESK_ON ? 0 : 18) : V.DESK_ON ? Math.max(0, s.y + s.h - 756) : 0) + 'px'); el.style.setProperty('--arch', `path("${s.d}")`); } $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
-  setBoard('prontera'); const reboard = () => setBoard(BOARD); window.addEventListener('resize', reboard);
+  setBoard('aldermere'); const reboard = () => setBoard(BOARD); window.addEventListener('resize', reboard);
   const stagePt = (cx, cy) => ({ x: (cx - V.LEFT) / V.SCALE, y: (cy - V.TOP) / V.SCALE });
   const centerOf = (el) => { const r = el.getBoundingClientRect(); return stagePt(r.left + r.width / 2, r.top + r.height / 2); };
 
@@ -177,7 +177,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- card / minion inner ----------
   const cardInner = CM.cardInner;
-  // Windfury: streams of wind over the portrait and its frame, drawn by stage/wind.js
+  // Flurry: streams of wind over the portrait and its frame, drawn by stage/wind.js
   const WIND = (cls = '') => `<canvas class="m-wind${cls}"></canvas>`;
   // one clock for all wind, smoke and ribbons: a re-rendered minion goes on from the same angle instead of starting over
   const windPhase = (el) => { windUp(); for (const w of el.querySelectorAll('.m-stealth,.m-elusive,.m-silence,.zzz')) if (!w.style.getPropertyValue('--wt')) w.style.setProperty('--wt', `-${(performance.now() / 1000 + ((+el.dataset.uid || 0) % 7) * 2.9).toFixed(2)}s`); }; // each minion at a time of its own
@@ -249,8 +249,8 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
       const act = P.secrets.slice(0, 5), pts = P.quest ? [[-38, 20], [38, 20], [-62, 33], [62, 33], [-80, 52]] : L[act.length] || L[5]; // beside the quest pin
       sec = `<div class="secret-arc">${act.map((s, i) => { const cd = cards[s.id]; const col = (cd && cd.secret && cd.secret.color) || 'emerald'; const tip = o === 0 && cd ? `${U('Trap', 'กับดัก')}: ${cd.name}` : U('Enemy Secret Trap (?)', 'กับดักลับของศัตรู (?)'); return `<div class="secret-orb c-${col}${o === 1 ? ' enemy-orb' : ''}" data-kind="secret" data-owner="${o}" title="${tip}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">?</div>`; }).join('')}</div>`;
     }
-    const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Windfury
-    setHTML(el, `${sec}<div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt="${P.name}" style="${faceStyle(P.heroId, SLOTS[o].w / SLOTS[o].h)}"></div><svg class="hero-rim" viewBox="0 0 ${SLOTS[o].w} ${SLOTS[o].h}" aria-hidden="true"><path class="in" d="${SLOTS[o].d}"/><path class="glow" d="${SLOTS[o].d}"/><path class="line" d="${SLOTS[o].d}"/></svg>${P.infinityShield ? (X.glass.dress(), '<i class="inf-bubble" aria-hidden="true"></i>') : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
+    const heroWind = P.windfury || (P.weapon && (cards[P.weapon.id] || {}).windfury); // a hero (or its weapon) with Flurry
+    setHTML(el, `${sec}<div class="hero-frame"><img src="${portraitOf(P.heroId)}" alt="${P.name}" style="${faceStyle(P.heroId, SLOTS[o].w / SLOTS[o].h)}"></div><svg class="hero-rim" viewBox="0 0 ${SLOTS[o].w} ${SLOTS[o].h}" aria-hidden="true"><defs><linearGradient id="rimMetal${o}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".2" stop-color="#e2b45a"/><stop offset=".55" stop-color="#9a6a22"/><stop offset=".8" stop-color="#6b4414"/><stop offset="1" stop-color="#d9a94f"/></linearGradient></defs><path class="out" d="${SLOTS[o].d}"/><path class="metal" d="${SLOTS[o].d}" stroke="url(#rimMetal${o})"/><path class="in" d="${SLOTS[o].d}"/><path class="glow" d="${SLOTS[o].d}"/><path class="line" d="${SLOTS[o].d}"/></svg>${P.infinityShield ? (X.glass.dress(), '<i class="inf-bubble" aria-hidden="true"></i>') : ''}${heroWind ? WIND(' hero-wind') : ''}${H.elemPipHTML(h.elem)}${H.badge('hp', Math.max(0, now.hp), now.hp < P.maxHp ? 'damaged' : '')}${now.armor > 0 ? H.badge('armor', now.armor) : ''}`);
     windPhase(el);
   }
   function renderWeapon(g, st, o, active) {
@@ -268,38 +268,38 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     if (E.isJjk(g, o) || P.sixEyes || P.fingers || P.infinityShield || P.castBlue || P.castRed || P.castDismantle || P.castCleave) return renderJjk(g, o, el, sd);
     if (E.isShadowMonarch(g, o) || P.shadowSouls) return renderSouls(g, o, el, sd);
     const isM = P.baseHeroId === 'merchant' || P.zeny > 0, isG = P.baseHeroId === 'gunslinger' || P.coins > 0, parts = [];
-    if (isM) parts.push(`&#128176; Zeny: <b>${P.zeny}</b>`);
+    if (isM) parts.push(`&#128176; Crowns: <b>${P.zeny}</b>`);
     if (isG) parts.push(`&#129689; Coins: <b>${P.coins}</b>`);
     if (sd > 0) parts.push(`&#10024; Spell Dmg: <b>+${sd}</b>`);
     if (!parts.length) { el.classList.remove('on'); return; }
     el.className = 'res-badge on' + (isG && !isM ? ' coins' : '') + (P.weapon ? ' armed' : ''); setHTML(el, parts.join(' &middot; '));
   }
-  // Gojo: Six Eyes, Blue / Red, Infinity. Sukuna: Cursed Fingers, Dismantle / Cleave, Binding Vow, the Shrine. Same pill as Zeny and Coins
+  // Gojo: Lenses, Blue / Red, Infinity. Sukuna: Spice, Dismantle / Cleave, Binding Vow, the Shrine. Same pill as Crowns and Coins
   const jjkLast = [null, null];
   function renderJjk(g, o, el, sd) {
     const P = g.players[o], eyes = E.isLimitless(g, o) || (!E.isCurseKing(g, o) && (P.sixEyes || P.castBlue || P.castRed)), pips = (n, max, c) => `<span class="jr-pips ${c}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}"></i>`).join('')}</span>`, dot = (c, on, t) => `<i class="jr-mark ${c}${on ? ' on' : ''}">${t}</i>`, parts = [], tips = [];
     if (eyes) {
-      const max = E.SIX_EYES_MAX, up = E.purpleReady(P); parts.push(`<span class="jr-lbl">Six Eyes</span><b>${P.sixEyes}/${max}</b>${pips(P.sixEyes, max, 'eye')}<span class="jr-duo${up ? ' up' : ''}">${dot('blue', P.castBlue, 'B')}${dot('red', P.castRed, 'R')}</span>`);
-      tips.push(U(`Six Eyes ${P.sixEyes}/${max}`, `Six Eyes ${P.sixEyes}/${max}`), U(`Blue ${P.castBlue ? 'cast' : 'not yet'}, Red ${P.castRed ? 'cast' : 'not yet'}${up ? ': Hollow Purple deals 10' : ''}`, `Blue ${P.castBlue ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Red ${P.castRed ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': Purple ดาเมจ 10' : ''}`));
+      const max = E.SIX_EYES_MAX, up = E.purpleReady(P); parts.push(`<span class="jr-lbl">${U('Lenses', 'เลนส์')}</span><b>${P.sixEyes}/${max}</b>${pips(P.sixEyes, max, 'eye')}<span class="jr-duo${up ? ' up' : ''}">${dot('blue', P.castBlue, 'C')}${dot('red', P.castRed, 'R')}</span>`);
+      tips.push(U(`Lenses ${P.sixEyes}/${max}`, `เลนส์ ${P.sixEyes}/${max}`), U(`Cobalt ${P.castBlue ? 'cast' : 'not yet'}, Ruby ${P.castRed ? 'cast' : 'not yet'}${up ? ': White Light Prism deals 10' : ''}`, `Cobalt ${P.castBlue ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Ruby ${P.castRed ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': ปริซึมดาเมจ 10' : ''}`));
     }
     if (E.isCurseKing(g, o) || P.fingers || P.castDismantle || P.castCleave) {
-      const max = E.FINGERS_MAX, up = E.fugaReady(P); parts.push(`<span class="jr-lbl">${U('Fingers', 'นิ้วคำสาป')}</span><b>${P.fingers}/${max}</b>${pips(P.fingers, max, 'fin')}<span class="jr-duo cut${up ? ' up' : ''}">${dot('dis', P.castDismantle, 'D')}${dot('cle', P.castCleave, 'C')}</span>`);
-      tips.push(U(`Cursed Fingers ${P.fingers}/${max}`, `นิ้วคำสาป ${P.fingers}/${max}`), U(`Dismantle ${P.castDismantle ? 'cast' : 'not yet'}, Cleave ${P.castCleave ? 'cast' : 'not yet'}${up ? ': Fuga deals 9' : ''}`, `Dismantle ${P.castDismantle ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Cleave ${P.castCleave ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': Fuga ดาเมจ 9' : ''}`));
+      const max = E.FINGERS_MAX, up = E.fugaReady(P); parts.push(`<span class="jr-lbl">${U('Spice', 'เครื่องเทศ')}</span><b>${P.fingers}/${max}</b>${pips(P.fingers, max, 'fin')}<span class="jr-duo cut${up ? ' up' : ''}">${dot('dis', P.castDismantle, 'D')}${dot('cle', P.castCleave, 'S')}</span>`);
+      tips.push(U(`Spice ${P.fingers}/${max}`, `เครื่องเทศ ${P.fingers}/${max}`), U(`Dice ${P.castDismantle ? 'cast' : 'not yet'}, Slice ${P.castCleave ? 'cast' : 'not yet'}${up ? ': Flambe deals 9' : ''}`, `Dice ${P.castDismantle ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'} Slice ${P.castCleave ? 'ร่ายแล้ว' : 'ยังไม่ร่าย'}${up ? ': ฟลอมเบ้ดาเมจ 9' : ''}`));
     }
-    if (E.isJjk(g, o) && !P.domainUsed) { const n = P.domainCharge || 0, m = g.heroes[P.heroId].domainPower.at; parts.push(`<i class="jr-tag dom${n >= m ? ' full' : ''}"><span class="jr-w">${U('Domain', 'อาณาเขต')} </span>${n}/${m}</i>`); tips.push(U(`Every spell charges the Domain: ${n}/${m}. Full: your Hero Power opens it, once per match`, `ทุกเวทชาร์จอาณาเขต: ${n}/${m} เต็มแล้วใช้ Hero Power กางได้ 1 ครั้งต่อแมตช์`)); }
-    if (P.infinityShield) { parts.push('<i class="jr-tag inf">&infin;</i>'); tips.push(U('Infinity: the next damage hit is negated', 'โล่มุเก็น: ดาเมจครั้งถัดไปเป็น 0')); }
-    if (P.bindingVowDiscount) { parts.push(`<i class="jr-tag vow">-${P.bindingVowDiscount}</i>`); tips.push(U('Binding Vow: the next spell costs less', 'พันธสัญญา: เวทใบถัดไปลดค่ามานา')); }
-    if (P.burnout) { parts.push(`<i class="jr-tag shr">${U('Burnout', 'วิชาไหม้')}</i>`); tips.push(U('Burnout: no Hero Power next turn', 'วิชาไหม้: เทิร์นหน้าใช้ Hero Power ไม่ได้')); }
+    if (E.isJjk(g, o) && !P.domainUsed) { const n = P.domainCharge || 0, m = g.heroes[P.heroId].domainPower.at; parts.push(`<i class="jr-tag dom${n >= m ? ' full' : ''}"><span class="jr-w">${U('Spectacle', 'มหกรรม')} </span>${n}/${m}</i>`); tips.push(U(`Every spell charges the Spectacle: ${n}/${m}. Full: your Hero Power opens it, once per match`, `ทุกเวทชาร์จมหกรรม: ${n}/${m} เต็มแล้วใช้ Hero Power กางได้ 1 ครั้งต่อแมตช์`)); }
+    if (P.infinityShield) { parts.push('<i class="jr-tag inf">&infin;</i>'); tips.push(U('Tempered Glass: the next damage hit is negated', 'กระจกนิรภัย: ดาเมจครั้งถัดไปเป็น 0')); }
+    if (P.bindingVowDiscount) { parts.push(`<i class="jr-tag vow">-${P.bindingVowDiscount}</i>`); tips.push(U('Burnt Tongue: the next spell costs less', 'ลิ้นพอง: เวทใบถัดไปลดค่ามานา')); }
+    if (P.burnout) { parts.push(`<i class="jr-tag shr">${U('Exhausted', 'หมดแรง')}</i>`); tips.push(U('Exhausted: no Hero Power next turn', 'หมดแรง: เทิร์นหน้าใช้ Hero Power ไม่ได้')); }
     if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
     el.className = `res-badge on jjk ${eyes ? 'lim' : 'cur'}${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = tips.join(' \u00b7 ');
     const v = P.sixEyes + P.fingers; if (jjkLast[o] !== null && v > jjkLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); jjkLast[o] = v;
   }
-  // Sung Jinwoo: his Shadow Souls (0-10), and a lit mark while an enemy that fell this turn makes the next soldiers Knights
+  // Sung Jinwoo: his Echoes (0-10), and a lit mark while an enemy that fell this turn makes the next soldiers Knights
   const soulsLast = [null, null];
   function renderSouls(g, o, el, sd) {
-    const P = g.players[o], max = E.SOULS_MAX, up = E.enemyDied(g, o) && g.active === o, parts = [`<span class="jr-lbl">${U('Shadow Souls', 'วิญญาณเงา')}</span><b>${P.shadowSouls}/${max}</b><span class="jr-souls"><i style="transform:scaleX(${P.shadowSouls / max})"></i></span>`];
-    if (up) parts.push(`<i class="jr-tag kni">${U('KNIGHTS', 'อัศวิน')}</i>`); if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
-    el.className = `res-badge on jjk mon${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = U(`Shadow Souls ${P.shadowSouls}/${max}: one for every enemy minion that dies. Arise! spends 1 for a 2/2 Knight.`, `วิญญาณเงา ${P.shadowSouls}/${max}: ได้ 1 ทุกครั้งที่มินเนี่ยนศัตรูตาย Arise! จ่าย 1 เพื่อได้อัศวิน 2/2`) + (up ? ` \u00b7 ${U('An enemy minion died this turn: Knights for free', 'มินเนี่ยนศัตรูตายเทิร์นนี้: ได้อัศวินฟรี')}` : '');
+    const P = g.players[o], max = E.SOULS_MAX, up = E.enemyDied(g, o) && g.active === o, parts = [`<span class="jr-lbl">${U('Echoes', 'เสียงสะท้อน')}</span><b>${P.shadowSouls}/${max}</b><span class="jr-souls"><i style="transform:scaleX(${P.shadowSouls / max})"></i></span>`];
+    if (up) parts.push(`<i class="jr-tag kni">${U('CELLISTS', 'นักเชลโล')}</i>`); if (sd > 0) parts.push(`<span class="jr-sd">&#10024;<b>+${sd}</b></span>`);
+    el.className = `res-badge on jjk mon${P.weapon ? ' armed' : ''}`; setHTML(el, parts.join('')); el.title = U(`Echoes ${P.shadowSouls}/${max}: one for every enemy minion that dies. Downbeat spends 1 for a 2/2 Grave Cellist.`, `เสียงสะท้อน ${P.shadowSouls}/${max}: ได้ 1 ทุกครั้งที่มินเนี่ยนศัตรูตาย ให้จังหวะ จ่าย 1 เพื่อได้นักเชลโลสุสาน 2/2`) + (up ? ` \u00b7 ${U('An enemy minion died this turn: Grave Cellists for free', 'มินเนี่ยนศัตรูตายเทิร์นนี้: ได้นักเชลโลฟรี')}` : '');
     if (soulsLast[o] !== null && P.shadowSouls > soulsLast[o]) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 620 }); soulsLast[o] = P.shadowSouls;
   }
   const QUEST_PIN = 'M32 4C16 4 5.5 15.5 5.5 30 5.5 46 20 60 32 76 44 60 58.5 46 58.5 30 58.5 15.5 48 4 32 4Z';
@@ -309,7 +309,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     const q = quests[P.quest.id]; if (!q) { el.classList.remove('on'); return; }
     // a pin at the top of the Hero: its rim fills with the quest. The card, the count and the reward are on hover / hold.
     const pct = Math.min(100, Math.round(100 * P.quest.progress / q.goal)), was = el.dataset.at, at = `${P.quest.id}:${P.quest.progress}`; el.dataset.at = at; el.classList.add('on');
-    el.setAttribute('aria-label', `${U('RO Quest', 'เควสต์ RO')}: ${q.name} ${P.quest.progress}/${q.goal}`);
+    el.setAttribute('aria-label', `${U('Job Quest', 'เควสต์อาชีพ')}: ${q.name} ${P.quest.progress}/${q.goal}`);
     setHTML(el, `<svg viewBox="0 0 64 80" aria-hidden="true"><path class="qp-rim" d="${QUEST_PIN}"/><path class="qp-way" d="${QUEST_PIN}" pathLength="100"/><path class="qp-fill" d="${QUEST_PIN}" pathLength="100" style="stroke-dasharray:${pct} 100"/><path class="qp-gem" d="M32 13C22 13 14.5 20.5 14.5 30 14.5 41 24 52 32 63 40 52 49.5 41 49.5 30 49.5 20.5 42 13 32 13Z"/><path class="qp-shine" d="M20 27C21 21 26 17.5 32 17.5"/><path class="qp-mark" d="M28.200 20.5H35.800L34.400 40H29.600ZM32 43.5A4 4 0 1 1 32 51.5 4 4 0 0 1 32 43.5Z"/></svg><b class="qp-count">${P.quest.progress}/${q.goal}</b>`);
     if (was && was !== at) { again(el, 'step'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('step'), 1700); }
   }
@@ -451,7 +451,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     renderMemory(g, o);
     const P = g.players[o], on = g.active === o ? P.overloaded || 0 : 0, next = P.overload || 0; let s = '';
     for (let i = 0; i < 10; i++) { const k = i < P.mana ? 'full' : i >= P.maxMana - on && i < P.maxMana ? 'overloaded' : i < P.maxMana ? 'empty' : 'locked', sp = o === 0 && spendN && i < P.mana && i >= P.mana - spendN; s += `<svg class="gem ${k}${sp ? ' spend' : ''}" viewBox="0 0 20 24"><polygon points="10,1 19,8 16,23 4,23 1,8"/></svg>`; }
-    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>${next ? `<div class="ovl" title="${U(`Overload: ${next} Mana locked next turn`, `โอเวอร์โหลด: เทิร์นหน้าล็อกมานา ${next}`)}">🔒${next}</div>` : ''}`);
+    setHTML($('#mana-' + o), `<div class="mana-text">${P.mana}/${P.maxMana}</div><div class="gems">${s}</div><div class="mana-hex" aria-hidden="true"><b>${P.mana}/${P.maxMana}</b></div>${next ? `<div class="ovl" title="${U(`Strain: ${next} Mana locked next turn`, `ล้า: เทิร์นหน้าล็อกมานา ${next}`)}">🔒${next}</div>` : ''}`);
     if (o === 0) renderHudMana(P);
   }
   // Phone (compact) player mana: one hexagonal X/Y crystal above the docked hand that slides open into a
