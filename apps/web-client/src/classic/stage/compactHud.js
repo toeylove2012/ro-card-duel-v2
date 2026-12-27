@@ -6,6 +6,20 @@ import { U } from './common.js';
 import { painted } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
+// Broken art never stays a black box: an <img> that fails is retried once with a cache-bust (?_r=1, which also makes
+// the service worker refetch and replace a bad cached copy), then falls back to the manifest's default art.
+// Capture phase: 'error' does not bubble. Installed once on the document so the Hub / Collection are covered too.
+// (Outside mountCompactHud: a listener for good must not hold on to the first match.)
+function healArt(FB) {
+  if (window.__roImgFix) return; window.__roImgFix = true;
+  document.addEventListener('error', (ev) => {
+    const im = ev.target; if (!im || im.tagName !== 'IMG') return;
+    const src = im.getAttribute('src') || ''; if (!src || src.startsWith('data:')) return;
+    if (!im.dataset.artRetry) { im.dataset.artRetry = '1'; im.src = src + (src.includes('?') ? '&' : '?') + '_r=1'; return; }
+    if (!im.dataset.artFb && FB && !src.split('?')[0].endsWith(FB.split('?')[0])) { im.dataset.artFb = '1'; im.src = FB; return; }
+    im.style.visibility = 'hidden'; // even the fallback failed (offline + uncached): show the frame's tint, not a black hole
+  }, true);
+}
 export function mountCompactHud(X) {
   const { E, cards, manifest, $, CARD_H, CARD_W, CM, HS_HAND, S, deskMode, hidePreview, previewContent, renderHand, rootEl,
     setHandOpen, setLogToggleLabel, setTrayCost, sideCards, stage, syncLogState, V } = X;
@@ -65,20 +79,7 @@ export function mountCompactHud(X) {
     if (hudLayer.classList.contains('menu-open') && !e.target.closest('#hudMenu,#hudMenuBtn')) setMenu(false);
     if (hudLayer.classList.contains('log-open') && !e.target.closest('#hudLog,#hudMenu')) setLogSheet(false);
   }, true);
-  // Broken art never stays a black box: an <img> that fails is retried once with a cache-bust (?_r=1, which also makes
-  // the service worker refetch and replace a bad cached copy), then falls back to the manifest's default art.
-  // Capture phase: 'error' does not bubble. Installed once on the document so the Hub / Collection are covered too.
-  if (!window.__roImgFix) {
-    window.__roImgFix = true;
-    const FB = CM.fallbackArt();
-    document.addEventListener('error', (ev) => {
-      const im = ev.target; if (!im || im.tagName !== 'IMG') return;
-      const src = im.getAttribute('src') || ''; if (!src || src.startsWith('data:')) return;
-      if (!im.dataset.artRetry) { im.dataset.artRetry = '1'; im.src = src + (src.includes('?') ? '&' : '?') + '_r=1'; return; }
-      if (!im.dataset.artFb && FB && !src.split('?')[0].endsWith(FB.split('?')[0])) { im.dataset.artFb = '1'; im.src = FB; return; }
-      im.style.visibility = 'hidden'; // even the fallback failed (offline + uncached): show the frame's tint, not a black hole
-    }, true);
-  }
+  healArt(CM.fallbackArt());
   let opening = 0;
   // History tiles: hover (mouse) or tap / tap-hold (touch) opens the card; tapping anywhere else closes it
   rootEl.addEventListener('pointerdown', (e) => {

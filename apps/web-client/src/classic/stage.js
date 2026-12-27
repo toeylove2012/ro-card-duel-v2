@@ -107,7 +107,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
     BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
     stage.dataset.board = k; for (const o of [0, 1]) { const s = (SLOTS[o] = slotOf(url, o)), el = $('#hero-' + o); s.d = arch(s.w, s.h); Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); el.style.setProperty('--lift', (o === 1 ? (V.DESK_ON ? 0 : 18) : V.DESK_ON ? Math.max(0, s.y + s.h - 756) : 0) + 'px'); el.style.setProperty('--arch', `path("${s.d}")`); } $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
-  setBoard('prontera'); window.addEventListener('resize', () => { if (rootEl.isConnected) setBoard(BOARD); });
+  setBoard('prontera'); const reboard = () => setBoard(BOARD); window.addEventListener('resize', reboard);
   const stagePt = (cx, cy) => ({ x: (cx - V.LEFT) / V.SCALE, y: (cy - V.TOP) / V.SCALE });
   const centerOf = (el) => { const r = el.getBoundingClientRect(); return stagePt(r.left + r.width / 2, r.top + r.height / 2); };
 
@@ -723,6 +723,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   const { setLogSheet, layoutCompactHand, peekAt, peekOff, destroyHud } = compactHudPart;
 
   // ---------- teardown ----------
-  function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
+  function destroy() { fuse(null); air.stopAir(); window.removeEventListener('pointerup', dropSpend); window.removeEventListener('resize', fit); window.removeEventListener('resize', reboard); offLang(); destroyHud(); VFX.destroy(); fps.destroy(); clearTimeout(V.ifT); clearTimeout(endT); rootEl.remove(); styleEl.remove(); }
   return Object.assign(S, { peeked: compactHudPart.peeked, setHandOpen, handOpen: () => V.handOpen, setMastery: (m) => { MASTERY = { golden: !!m.golden }; }, elemBadges, elemHints, hpPreview, getSpeed: () => V.SPEED, pushHistory, lethal, stagePt, hidePreview, setBoard, board: () => BOARD, peekAt, peekOff, isCompact: () => V.COMPACT_ON, fuse: (n, held) => fuse(n, held), refuse, markQueued, floatText, playLine, waitLoading, playIntro, playLocationCutscene, setBgm, emoteWheel, say, $, root: rootEl, stage, render, playEvents, snapshot, destroy, setModal, cardEl, cardInner, arrow, banner, toast, centerOf, ptOfRef, elOfRef, setMute, VFX, portraitOf, cardArtImg });
 }

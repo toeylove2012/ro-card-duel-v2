@@ -91,7 +91,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, deeds: st.deeds, g: E.saveGame(g) }); }
   if (!coachT) claimMatch();
   const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
-  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); setTheme([]); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }
+  function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); setTheme([]); clearInterval(window.__roTimer); M.input.destroy(); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
     if (st.gone) return;

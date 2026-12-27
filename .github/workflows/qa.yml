@@ -1,0 +1,51 @@
+# Plays the game in a real browser. The deploy waits for it (pages.yml); on other branches and pull requests it runs by itself and publishes nothing.
+name: Browser QA
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test # needs no package
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [duel-flow-qa, mobile-qa, tutorial-qa]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PW: 1.63.0
+      QA_VIEWPORTS: 800x360,915x412
+      QA_BOARDS: 0
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund "playwright@$PW"
+          npx playwright install --with-deps chromium
+      - run: node apps/web-client/qa/build-test.mjs "$RUNNER_TEMP/site"
+      - name: Play (${{ matrix.suite }}), once more if it fails
+        run: |
+          python3 -m http.server 8811 -d "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          sleep 2; export PLAYWRIGHT="$RUNNER_TEMP/pw/node_modules/playwright/index.mjs"
+          node apps/web-client/qa/${{ matrix.suite }}.mjs || node apps/web-client/qa/${{ matrix.suite }}.mjs

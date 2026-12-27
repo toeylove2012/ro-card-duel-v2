@@ -142,7 +142,6 @@ export function mountInput(M) {
     if (ev.target.closest('#hero-0')) { ev.preventDefault(); S.emoteWheel(true, EMOTES); }
   });
   const onKey = (ev) => {
-    if (st.gone) return window.removeEventListener('keydown', onKey);
     if (ev.key !== 'Escape') return; drop();
     if (S.handOpen()) S.setHandOpen(false);
     if (st.titan) { st.titan = null; render(); }
@@ -318,5 +317,5 @@ export function mountInput(M) {
   });
   // click-to-target: the arrow follows the pointer (mouse, pen and touch)
   S.root.addEventListener('pointermove', (ev) => { if (st.mode && !st.aimHold) aim(ev.clientX, ev.clientY); });
-  return { cancel: () => { drop(); cancel(); }, flush };
+  return { destroy: () => window.removeEventListener('keydown', onKey), cancel: () => { drop(); cancel(); }, flush };
 }

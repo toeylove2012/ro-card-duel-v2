@@ -4,6 +4,7 @@ import cardsData from '@shared/cards.json';
 import { DECK_STYLES } from '@shared/starterDecks.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { loadUnifiedStore } from '../store/useGameStore.js';
+import { errorCount, errorReport } from '../errorLog.js';
 import { watchLang, toggleLang, isTH, thCardText } from '../classic/i18n.js';
 import { mountMeta, RECOMMENDED, styleName, getActiveDeck, loadEcon, setMetaRerender, deckIds, loadDecks, towerRunInfo, startTowerRun, setTowerRunInMatch, recoverTowerRun, savedRunFits, endTowerRun, createStarterDeck, createDeck } from './meta.js';
 import { mountPlayScreen, mountCollectionBook } from './hsScreens.js';
@@ -18,7 +19,7 @@ import { startMatch as openMatch } from '../match/match.js';
 import { clearMatch, readMatch } from '../match/savedMatch.js';
 import { TUTORIAL } from '../match/tutorial.js';
 import { ic } from './icons.js';
-import { ensureMetaTheme, entering, journalSeen, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
+import { copyText, ensureMetaTheme, entering, journalSeen, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
 
 const clsName = (h) => (h && h.className ? L(h.className, h.classNameTH || h.className) : (h && h.name) || ''); // e.g. Returner (hero: Subaru Natsuki)
 
@@ -215,10 +216,10 @@ export function mountHub(root) {
   // after: what to redraw when the window closes (the Hub, or the screen it was opened from)
   function settings(after = () => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }) {
     const timer = () => { try { return localStorage.getItem('ro_turn_timer_v1') === '1'; } catch { return false; } }, row = (id, icon, name, on) => `<button class="st-row" data-set="${id}" type="button" ${on == null ? '' : `role="switch" aria-checked="${on}"`}>${ic(icon)}<span>${name}</span>${on == null ? '<em class="st-go" aria-hidden="true"></em>' : `<em class="st-sw${on ? ' on' : ''}" aria-hidden="true"></em>`}</button>`;
-    const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${canOfflineArt() ? row('art', 'install', L('Offline art (about 50 MB)', 'ภาพสำหรับเล่นออฟไลน์ (ราว 50 MB)'), !!offlineArt()) : ''}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}`;
+    const body = () => `${row('snd', isMuted() ? 'soundOff' : 'soundOn', L('Sound', 'เสียง'), !isMuted())}${row('bgm', 'music', L('Music', 'เพลง'), isBgmOn())}${row('time', 'clock', L('Turn timer in solo duels', 'จับเวลาเทิร์นตอนเล่นคนเดียว'), timer())}${canOfflineArt() ? row('art', 'install', L('Offline art (about 50 MB)', 'ภาพสำหรับเล่นออฟไลน์ (ราว 50 MB)'), !!offlineArt()) : ''}${row('lang', 'globe', L('Language: English', 'ภาษา: ไทย'))}${row('tut', 'sword', L('Replay the tutorial', 'เล่นบทเรียนอีกครั้ง'))}${errorCount() ? row('err', 'copy', L(`Copy error report (${errorCount()})`, `คัดลอกรายงานข้อผิดพลาด (${errorCount()})`)) : ''}`;
     const m = modal({ title: L('Settings', 'ตั้งค่า'), body: `<div class="st-list">${body()}</div>`, onClose: after }), list = m.el.querySelector('.st-list');
     list.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set;
-      if (k === 'tut') { m.close(); return tutorial(); } if (k === 'lang') { m.close(); toggleLang(); return settings(after); }
+      if (k === 'tut') { m.close(); return tutorial(); } if (k === 'err') return copyText(errorReport()); if (k === 'lang') { m.close(); toggleLang(); return settings(after); }
       if (k === 'snd') toggleMuted(); else if (k === 'bgm') { toggleBgm(); bgmPlay(false); } else if (k === 'art') setOfflineArt(!offlineArt()); else { try { localStorage.setItem('ro_turn_timer_v1', timer() ? '0' : '1'); } catch {} } list.innerHTML = body(); list.querySelector(`[data-set="${k}"]`).focus(); };
   }
 

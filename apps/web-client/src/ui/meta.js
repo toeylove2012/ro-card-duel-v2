@@ -571,7 +571,7 @@ export function mountMeta(box, screen, back) {
       <section class="jr-panel"><h3>${L('MVP cards', 'การ์ด MVP')} <u>${got}/${all.length}</u></h3><p>${L('0.01% drop from each boss of the Weekly Run', 'ดรอป 0.01% จากบอสแต่ละตัวในการลงหอคอยประจำสัปดาห์')}</p>
         <div class="jr-mvp">${all.map(([, cid]) => `<span class="${has(cid) ? 'got' : ''}" title="${esc(cards[cid].name)}"><img src="${asset(manifest.CARD_ARTS[cards[cid].artKey])}" alt="" loading="lazy">${has(cid) ? '' : ic('lock')}<small>${esc(cards[cid].name)}</small></span>`).join('')}</div></section></main>`);
     box.querySelector('#exp').onclick = () => exportModal(L('Back up save', 'สำรองข้อมูล'), exportSaveCode(loadEcon()), L('Keep this code somewhere safe. It holds your cards, decks, Gold and progress.', 'เก็บโค้ดนี้ไว้ในที่ปลอดภัย มีการ์ด เด็ค Gold และความคืบหน้าทั้งหมด'));
-    box.querySelector('#imp').onclick = () => importModal(L('Restore save', 'กู้คืนข้อมูล'), L('This replaces everything on this device.', 'ข้อมูลในเครื่องนี้จะถูกแทนที่ทั้งหมด'), (code) => { try { importSaveCode(code); } catch { return L('This is not a valid save code.', 'Save Code ไม่ถูกต้อง'); } journal(); return ''; });
+    box.querySelector('#imp').onclick = () => importModal(L('Restore save', 'กู้คืนข้อมูล'), L('This replaces everything on this device.', 'ข้อมูลในเครื่องนี้จะถูกแทนที่ทั้งหมด'), (code) => { try { importSaveCode(code); } catch (e) { return /room/.test(e.message) ? L('This device is out of storage space.', 'พื้นที่ในเครื่องเต็ม') : L('This is not a valid save code.', 'Save Code ไม่ถูกต้อง'); } journal(); return ''; });
   }
 }
 

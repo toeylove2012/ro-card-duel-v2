@@ -30,6 +30,27 @@ test('a damaged save never locks the game: bad parts go, good parts stay', () =>
   put({ collection: { sw_peco: null, th_v_dust: { normal: 2, golden: 0 } } }); assert.equal(meta.loadEcon().collection.th_v_dust.normal, 2);
 });
 test('every save is numbered and dated', () => { put({}); const save = () => { store.saveUnifiedStore(store.loadUnifiedStore()); return JSON.parse(box.get(KEY)); }, a = save(), b = save(); assert.equal(b.rev, a.rev + 1); assert.ok(b.savedAt > 0); });
+test('a save that cannot be read is never written over: yesterday comes back, the broken text is kept, and the player is told once', () => {
+  const day = 86400000, good = JSON.stringify({ schemaVersion: 2, gold: 4321, savedAt: Date.now() - day }); box.set(KEY, good); const s = store.loadUnifiedStore(); s.gold = 5000; assert.equal(store.saveUnifiedStore(s), true);
+  const cut = box.get(KEY).slice(0, -4); box.set(KEY, cut); assert.equal(store.loadUnifiedStore().gold, 4321); assert.equal(JSON.parse(box.get(KEY)).gold, 4321); assert.equal(box.get('ro_duel_store_bad'), cut);
+  const n = store.takeSaveNote(); assert.equal(n.how, 'restored'); assert.equal(n.code, cut); assert.equal(store.takeSaveNote(), null);
+  for (const bad of ['{"schemaVersion":3,"gold":9000}', 'x', '[]', 'null']) { box.clear(); box.set(KEY, bad); assert.equal(store.loadUnifiedStore().gold, 300); assert.equal(box.get('ro_duel_store_bad'), bad); assert.equal(store.takeSaveNote().how, 'new'); }
+  box.clear(); store.loadUnifiedStore(); assert.equal(store.takeSaveNote(), null, 'a new player is told nothing');
+});
+test('a full device: the save goes before its copy, and a save that fails says so', () => {
+  const set = localStorage.setItem; let room = 700, told = 0; store.onSaveFailed(() => { told++; }); localStorage.setItem = (k, v) => { let n = v.length; for (const [q, x] of box) if (q !== k) n += x.length; if (n > room) throw new Error('QuotaExceededError'); set(k, v); };
+  try {
+    const save = { schemaVersion: 2, gold: 1, pad: 'x'.repeat(250) }; assert.equal(store.saveUnifiedStore(save), true); assert.equal(store.saveUnifiedStore(save), true); assert.ok(box.has('ro_duel_store_prev')); save.pad = 'x'.repeat(500); assert.equal(store.saveUnifiedStore(save), true); assert.ok(!box.has('ro_duel_store_prev')); assert.equal(told, 0);
+    save.pad = 'x'.repeat(900); assert.equal(store.saveUnifiedStore(save), false); assert.equal(told, 1); assert.equal(JSON.parse(box.get(KEY)).pad.length, 500, 'the last good save stays');
+    const cut = box.get(KEY).slice(0, -3); box.set(KEY, cut); store.loadUnifiedStore(); assert.ok([...box.values()].includes(cut), 'no room for two: the unreadable text is still there');
+  } finally { localStorage.setItem = set; store.onSaveFailed(null); }
+});
+test('errors are kept on the device: the last 20, repeats counted, no noise, also those the game caught itself', async () => {
+  const X = await import(new URL('src/errorLog.js', client)), on = {}, con = { error() {} }; X.watchErrors({ addEventListener: (k, f) => { on[k] = f; } }, con);
+  on.error({ error: new Error('boom') }); on.error({ error: new Error('boom') }); on.unhandledrejection({ reason: new TypeError('late') }); con.error('turn', new Error('bot')); con.error('only words'); on.error({ message: 'ResizeObserver loop completed with undelivered notifications.' }); assert.equal(X.errorCount(), 3);
+  const r = X.errorReport(); for (const w of ['boom', ' x2 page', 'late', 'promise', 'bot', 'x1 turn']) assert.ok(r.includes(w), w); for (let i = 0; i < 30; i++) X.logError(new Error('e' + i)); assert.equal(X.errorCount(), 20); assert.ok(X.errorReport().includes('e29'));
+  localStorage.setItem('ro_errors_v1', '{broken'); assert.equal(X.errorCount(), 0);
+});
 test('a practice boss counts for the daily boss quest, once a day, and gives nothing else', () => {
   const g0 = meta.loadEcon().gold, r = meta.recordMatchEconomy(true, 'boss_eddga', true, { practice: true });
   assert.equal(r.gold, 100); assert.equal(meta.loadEcon().gold, g0 + 100); assert.ok(quest('dq_et1').done); assert.equal(quest('dq_win2').prog, 0); assert.equal(r.mvpCard, null); assert.deepEqual(meta.loadEcon().etCleared || {}, {});
