@@ -553,10 +553,6 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // state: '' hidden · on: carry it over the line · in: let go and it is played · back: let go and it returns to the hand
   function playLine(state) { const e = $('#playLine'); if (e.className === state) return; e.className = state; e.firstChild.textContent = state === 'in' ? U('Release to play', 'ปล่อยเพื่อเล่น') : state === 'back' ? U('Release to put back', 'ปล่อยเพื่อเก็บคืน') : ''; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600); }
-  function reveal(id) {
-    const d = cards[id]; if (!d) return; const r = $('#reveal');
-    r.innerHTML = `<div class="card is-${d.type} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, { cost: d.cost })}</div>`; r.className = ''; again(r, 'show');
-  }
   const LUNGE_END_SCALE = 1.16;
   // each row is its own layer (the enemy row under yours), so the attacker's whole row comes up: it flies over minions, Locations and heroes
   const striking = new Map(); // row -> who is in the air. One minion may be raised twice (it strikes and is answered at once): it comes down when both are over

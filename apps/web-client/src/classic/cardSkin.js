@@ -6,7 +6,13 @@ const CLASSES = ['swordsman', 'magician', 'archer', 'acolyte', 'thief', 'merchan
 // made by tools/make_golden_film.sh; only the ones on screen load and play (goldenCardShader.js)
 const film = (n) => ({ still: `/assets/anim/${n}.webp`, film: `/assets/anim/${n}` });
 const FILMS = { mvp_card_samurai: film('card_art_samurai_specter'), mvp_card_baphomet: film('card_art_baphomet') };
-export const skinOf = (d) => (d && d.type && d.type !== 'power' ? (d.mvpDrop ? 'mvp' : CLASSES.includes(d.cardClass) ? d.cardClass : 'neutral') : null);
+export const skinOf = (d) => (d && d.type ? (d.mvpDrop || d.mvpPower ? 'mvp' : CLASSES.includes(d.cardClass) ? d.cardClass : 'neutral') : null);
+// a Hero Power as a card: in the frame of its Hero's class (a Knight's is the Swordsman's), a boss's in the MVP frame
+export function baseClass(heroId, heroes, quests) {
+  for (const k of CLASSES) { const todo = [k], seen = new Set(); while (todo.length) { const h = todo.pop(); if (h === heroId) return k; if (!heroes[h] || seen.has(h)) continue; seen.add(h); for (const q of [heroes[h].startQuest, heroes[h].nextQuest].map((x) => quests[x]).filter(Boolean)) todo.push(...[q.evolveTo, ...(q.branches || []).map((b) => b.evolveTo)].filter(Boolean)); } }
+  return 'neutral';
+}
+export const powerCard = (pw, heroId, g) => ({ ...pw, type: 'power', cardClass: baseClass(heroId, g.heroes, g.quests || {}), mvpPower: !!(g.heroes[heroId] || {}).boss });
 export const skinClass = (d) => { const k = skinOf(d); return k ? ` f2 fr-${k}` : ''; };
 export const skinFilm = (d) => (d && FILMS[d.id]) || null;
 

@@ -84,7 +84,8 @@ export function makeCardMarkup({ elementOf, manifest, asset }) {
     if (d.type === 'minion') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('hp', hp, hp > d.hp ? 'buffed' : '');
     else if (d.type === 'weapon') s += H.badge('atk', atk, atk > d.atk ? 'buffed' : '') + H.badge('dur', dur, dur > (d.durability ?? 2) ? 'buffed' : '');
     else if (d.type === 'location') s += H.badge('dur', o.durability ?? d.durability ?? 3, '');
-    if (d.type !== 'power') {
+    if (d.type === 'power') s += `<div class="c-tribe t-power">${U('Hero Power', 'สกิลฮีโร่')}</div>`;
+    else {
       const lbl = typeLabel(d);
       // Spell (and Secret) plate = its element name; no element -> no plate. Weapons have no plate at all.
       if (d.type === 'spell') { if (elem && H.ELEM_META[elem]) s += `<div class="c-school s-${elem}">${isTH() ? (ELEM_LABEL_TH[elem] || H.ELEM_META[elem].label) : H.ELEM_META[elem].label}</div>`; else if (skin) s += `<div class="c-tribe t-spell">${lbl}</div>`; }

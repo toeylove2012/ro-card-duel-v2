@@ -8,8 +8,7 @@ import { frameUrl, skinOf } from '../cardSkin.js';
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 80));
 export function mountWarm(X) {
   const { V, S, VFX, cards, asset, cardSrc, stage } = X, done = new Set(); let queued = false;
-  const face = (d) => [cardSrc(d), skinOf(d) && frameUrl(asset, skinOf(d))].filter(Boolean);
-  const wakeCard = (d, ms) => wake(face(d), ms);
+  const face = (d) => [cardSrc(d), skinOf(d) && frameUrl(asset, skinOf(d)), asset('/assets/frames/badge_mana.webp')].filter(Boolean); // all a card is made of
   function warmEvents(evs) {
     const jobs = evs.filter((e) => e.type === 'jobchange' && e.to).map((e) => X.portraitOf(e.to)); if (jobs.length) preloadImages(jobs, 8000, true).then(() => wake(jobs)); // the cut-in shows it large
     const l = [...new Set(evs.flatMap((e) => [e.id, ...(e.ids || [])]))].map((id) => cards[id]).filter(Boolean); if (!l.length) return;
@@ -24,5 +23,5 @@ export function mountWarm(X) {
       if (done.size > 14) done.clear(); done.add(url); if (!S.animating) G.preparePortrait(im); else done.delete(url); warmPortraits();
     });
   }
-  return { wakeCard, warmEvents, warmPortraits };
+  return { face, warmEvents, warmPortraits };
 }

@@ -258,6 +258,11 @@ test('the enemy answers low Health when it can be heard, and only Brutes and Ins
 test('the repair crew never waits for an aim that belongs to another board or to a crew that ran', () => {
   const src = fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'); for (const f of [/setBoard\(key\) \{[\s\S]*?crew = \[\]/, /function flee\(\) \{[^}]*?st\.flee\(\)/]) assert.match(src.match(f)[0], /stare\(false\)/);
 });
+test('a Hero Power is a card like the others: the painted frame of its class, the MVP frame for a boss', async () => {
+  const K = await import(new URL('src/classic/cardSkin.js', client)), g = { heroes: D.HEROES, quests: D.QUESTS }, skin = (id) => K.skinOf(K.powerCard(D.HEROES[id].power, id, g));
+  for (const [id, want] of [['shadowmonarch', 'shadowmonarch'], ['novice', 'novice'], ['knight', 'swordsman'], ['rune_knight', 'swordsman'], ['royal_guard', 'swordsman'], ['shadow_chaser', 'thief'], ['genetic', 'merchant'], ['boss_eddga', 'mvp']]) assert.equal(skin(id), want, id);
+  for (const id of Object.keys(D.HEROES)) assert.notEqual(skin(id), 'neutral', id);
+});
 test('FORGED FINISHER goes by the weapon in the hand and by the minion whose Deathrattle struck', async () => {
   const S = await import(new URL('src/match/deeds.js', client)), cards = { f: { type: 'weapon', forged: true }, p: { type: 'weapon' }, m: { type: 'minion', forged: true } }, H = (side) => ({ kind: 'hero', side }), dead = { type: 'dmg', ref: H(1), hp0: 2, hp: 0, amt: 2 }, swing = { type: 'attack', from: H(0), to: H(1) };
   const snap = (w, row = {}) => Object.defineProperty({ ...row }, 'weapons', { value: [w, null], enumerable: false }), forged = (evs, sn, d = S.newDeeds()) => S.stampsOf(S.seeDeeds(d, evs, { cards, snap: sn }), { won: true, cards }).includes('forged');

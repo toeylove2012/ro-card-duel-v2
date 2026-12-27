@@ -3,6 +3,7 @@ import { versionLabel } from '../../version.js';
 import { checkForUpdate } from '../../pwa.js';
 import { isTH, onLang } from '../i18n.js';
 import { U } from './common.js';
+import { painted } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountCompactHud(X) {
@@ -78,12 +79,13 @@ export function mountCompactHud(X) {
       im.style.visibility = 'hidden'; // even the fallback failed (offline + uncached): show the frame's tint, not a black hole
     }, true);
   }
+  let opening = 0;
   // History tiles: hover (mouse) or tap / tap-hold (touch) opens the card; tapping anywhere else closes it
   rootEl.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('.h-tile');
     for (const o of rootEl.querySelectorAll('.h-tile.open')) if (o !== t) o.classList.remove('open');
-    if (t) { hidePreview(); peekOff(); } // the History card is the only popover while it is open
-    if (t && e.pointerType !== 'mouse') { t.classList.toggle('open'); S.noClickUntil = Date.now() + 300; }
+    if (!t) opening++; if (t) { hidePreview(); peekOff(); } // the History card is the only popover while it is open
+    if (t && e.pointerType !== 'mouse') { if (t.classList.contains('open')) t.classList.remove('open'); else { const n = ++opening; painted(t, 160).then(() => { if (n === opening) t.classList.add('open'); }); } /* the whole card at once, not the frame after the picture */ S.noClickUntil = Date.now() + 300; }
   }, true);
   rootEl.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && e.target.closest && e.target.closest('.h-tile')) hidePreview(); }, true);
   let COMPACT = null;

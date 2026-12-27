@@ -2,7 +2,7 @@
 import * as H from '../helpers.js';
 import { isTH, thCardText } from '../i18n.js';
 import { U } from './common.js';
-import { preloadImages, isReady } from '../../match/images.js';
+import { preloadImages, isReady, painted } from '../../match/images.js';
 
 // X: the stage context (see classic/stage.js); X.V holds the view state every part shares (scale, speed, compact mode, last render...)
 export function mountHistory(X) {
@@ -49,16 +49,19 @@ export function mountHistory(X) {
   const HIDDEN_SECRET = { name: 'Secret Trap', type: 'spell', isSecret: true, cost: '?', artKey: 'art_trap_bomb', text: 'Hidden enemy trap!', art: { icon: 'seed', c1: '#86ffae', c2: '#0d3a1e' } };
 
   // Enemy plays: a big readable card on the LEFT side for ~1.4s (size set by --rv-k / --rv-left, see syncReveal)
-  // It never shows an empty frame: while its picture is on the way the card lies face down, and turns over when it is ready
+  // It never shows half a card: while its picture or its frame is on the way it lies face down, and turns over when both are there. Then the whole
+  // card is painted once, unseen (.ready), and only then it comes in: a phone that had dropped the frame from its memory showed the art first
+  let revealNo = 0;
   async function showReveal(d) {
-    const r = $('#reveal'), src = (d.type === 'power' ? X.cardArtImg : X.cardSrc)(d); let late = false;
-    if (!isReady(src)) {
-      const job = preloadImages([src], 8000, true); await Promise.race([job, new Promise((ok) => setTimeout(ok, 90))]);
-      if (!isReady(src)) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; }
+    const r = $('#reveal'), me = ++revealNo, need = X.face(d), missing = () => need.filter((u) => !isReady(u)); let late = false;
+    if (missing().length) {
+      const job = preloadImages(missing(), 8000, true); await Promise.race([job, new Promise((ok) => setTimeout(ok, 90))]); if (me !== revealNo) return;
+      if (missing().length) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; if (me !== revealNo) return; }
     }
-    if (d.type !== 'power') await X.wakeCard(d, 90);
-    r.innerHTML = `<div class="card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}">${cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true })}</div>`;
-    r.className = ''; X.again(r, 'show', ...(late ? ['turned'] : []));
+    const el = document.createElement('div'); el.className = `card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}`; el.innerHTML = cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true });
+    if (late) { el.classList.add('under'); r.append(el); } else { r.replaceChildren(el); r.className = 'ready'; }
+    await painted(el); await Promise.race([new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))), new Promise((ok) => setTimeout(ok, 120))]); if (me !== revealNo) return;
+    el.classList.remove('under'); if (late) r.replaceChildren(el); r.className = ''; X.again(r, 'show', ...(late ? ['turned'] : []));
   }
 
   return { pushHistory, renderHistory, refLabel, tgtOf, sameRef, cardTextOf, HIDDEN_SECRET, showReveal };

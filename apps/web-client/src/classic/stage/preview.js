@@ -1,6 +1,7 @@
 // Hover / long-press preview: enlarged card, related cards, keyword help, live minion status.
 import { charmsOf, signImg } from '../symbols.js';
 import * as H from '../helpers.js';
+import { powerCard } from '../cardSkin.js';
 import { isTH, thCardText } from '../i18n.js';
 import { cardKeywords, kwOf, kwTip } from '../keywords.js';
 import { keepWords, liveText } from '../cardText.js';
@@ -100,7 +101,7 @@ export function mountPreview(X) {
       const tips = `<div class="pv-power"><b>${pw.name}</b> · ${U('Cost', 'ค่าร่าย')} <b>${pw.cost}</b> ${U('Mana', 'มานา')}<br>${liveText(isTH() && pw.textTH ? pw.textTH : thCardText(pw.text), nums)}</div>` +
         (dmg !== null ? `<div>${U('Net damage', 'ดาเมจสุทธิ')}: <b>${dmg}</b>${pw.effect.kind === 'aoe' ? U(' to each enemy minion', ' ใส่มินเนี่ยนศัตรูทุกตัว') : ''}<br><small>${U('+50% (min +1) vs a weaker element · Armor absorbs damage first', '+50% (อย่างน้อย +1) เมื่อชนะทางธาตุ · เกราะรับดาเมจก่อน')}</small></div>` : '') +
         `<div>${stx}${how ? '<br><small>' + how + '</small>' : ''}</div>`;
-      return { d: null, main: cardBox(Object.assign({}, pw, { type: 'power' }), { nums }), tips };
+      return { d: null, main: cardBox(powerCard(pw, P.heroId, g), { nums }), tips };
     }
     if (qEl) {
       const o = qEl.id === 'quest-1' ? 1 : 0, P = g.players[o]; if (!P.quest) return null;

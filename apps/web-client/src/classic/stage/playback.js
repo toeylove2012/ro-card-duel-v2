@@ -1,6 +1,7 @@
 // Replays the engine events of an action as a paced animation queue. The engine is already done; refresh() re-renders in step.
 import { HEAVY, PLATE } from './impact.js';
 import * as H from '../helpers.js';
+import { powerCard } from '../cardSkin.js';
 import { RO_LOCATION_LORE } from '../lore.js';
 import { isTH } from '../i18n.js';
 import { U, LOCS } from './common.js';
@@ -165,7 +166,7 @@ export function mountPlayback(X) {
         }
       } else if (e.type === 'power') {
         const pw = E.heroPower(g, e.side); act(pw); sigId = 'power:' + g.players[e.side].heroId; castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
-        if (e.side === 1 && pw) { await showReveal(Object.assign({}, pw, { type: 'power' })); await pace(455); }
+        if (e.side === 1 && pw) { await showReveal(powerCard(pw, g.players[e.side].heroId, g)); await pace(455); }
         sfx.play();
         const pp = centerOf($('#power-' + e.side));
         if (pp) VFX.buffAura(pp, false);
@@ -174,7 +175,7 @@ export function mountPlayback(X) {
           const away = tp && evs[i + 1] && evs[i + 1].type === 'deflect'; if (away) guardPane = X.glass.pane(tp, pp);
           if (tp) { await VFX.castProjectile(pp, away ? guardPane.at : tp, st, 1, H.strikeOf({ id: sigId }) || H.strikeOf(pw)); if (!(evs[i + 1] && evs[i + 1].type === 'deflect')) VFX.signature(sigId, [tp]); }
         } else if (pp) classifyHits(i, styleOf(pw), () => pp); // untargeted damaging power (e.g. hits all): shown like a spell
-        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: Object.assign({}, pw, { type: 'power' }), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
+        cur = pushHistory({ owner: e.side, kind: 'power', img: cardArtImg(pw), card: powerCard(pw, g.players[e.side].heroId, g), tgt: tgtOf(g, e.target, snap), title: pw.name, detail: e.target ? `&rarr; <b>${refLabel(g, e.target, snap)}</b>` : U('Hero Power', 'สกิลฮีโร่') });
         await pace(420);
       } else if (e.type === 'titan') {
         const d = cards[e.id], s = d.titan[e.k], from = { side: e.side, kind: 'minion', uid: e.uid }, src = () => ptOfRef(from) || heroPt(e.side); act(d); castSide = e.side; castCard = null; castStyle = null; hitSrc = null; acted = true; lsOn = false; lsFrom = null;
