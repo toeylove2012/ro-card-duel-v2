@@ -28,7 +28,7 @@ export function mountTurns(M) {
   async function step(side) {
     if (!E.aiPlan) return E.aiStep(g, side);
     const move = E.aiPlan(g, side); if (!move) return false; await sleep(16);
-    return !st.gone && !g.over && g.active === side && move();
+    return !st.gone && !g.over && g.active === side && (side !== 0 || st.auto) && move(); // AUTO may have been switched off while the frame was drawn
   }
   async function playEnemyTurn() {
     let guard = 80;
@@ -71,7 +71,7 @@ export function mountTurns(M) {
     } catch (e) { console.error('auto', e); }
     if (st.gone) return;
     st.busy = false;
-    if (st.auto && !g.over && g.active === 0) { await sleep(200); if (st.gone || st.busy) return; resolveOpenChoices(); M.input.cancel(); return enemyTurn(); }
+    if (st.auto && !g.over && g.active === 0) { await sleep(200); if (st.gone || st.busy) return; if (!st.auto) return render(); resolveOpenChoices(); M.input.cancel(); return enemyTurn(); }
     render();
   }
   function resolveOpenChoices() { let n = 10; while (g.pending && !g.over && n-- > 0) { E.resolvePending(g, E.aiPendingChoice(g)); afterAction(); } }

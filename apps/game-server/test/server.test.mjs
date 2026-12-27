@@ -1,6 +1,7 @@
 // Game server rules: legal intents only, hidden information stays hidden, the economy belongs to the server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { CARDS, HEROES, QUESTS, KAFRA_POOLS } from '../../../packages/shared-data/src/index.js';
 import { deckProblem } from '../../../packages/shared-data/src/deckRules.js';
 import { createSeededRng, GAME_RULES } from '../../../packages/game-engine/src/index.js';
@@ -64,6 +65,33 @@ test('fuzz: 150 full matches through intents; no view ever names a hidden card',
     }
     assert.ok(isOver(m)); const [a, b] = [viewFor(m, 0).result, viewFor(m, 1).result]; assert.ok((a === 'win' && b === 'loss') || (a === 'loss' && b === 'win') || (a === 'draw' && b === 'draw'));
   }
+});
+test('forge and refine by intent: Mana is needed, and the other player never learns which card it was', () => {
+  const FORGE = Object.keys(CARDS).filter((k) => CARDS[k].forge), RO = Object.keys(CARDS).filter((k) => CARDS[k].weaponLv && !CARDS[k].token); assert.ok(FORGE.length && RO.length);
+  for (const side of [0, 1]) {
+    const turn = () => { const m = match(); if (m.g.active !== side) { submit(m, m.g.active, { type: 'endTurn' }); flush(m); } return m; };
+    // nothing in the other view may name the card; its uid counts too, uids follow the deck list
+    const hidden = (view, uid, ids) => { const text = JSON.stringify({ events: view.events, log: view.log }); for (const id of ids) assert.ok(!text.includes(id) && !text.includes(CARDS[id].name), `${id}: ${text}`); assert.ok(!new RegExp(`"uid":${uid}\\b`).test(text), text); assert.ok(!text.includes('\\u0001')); assert.ok(view.log.length); };
+    for (const id of FORGE) {
+      const m = turn(), uid = hand(m, side, id), p = m.g.players[side]; p.mana = 1; assert.notEqual(submit(m, side, { type: 'forge', uid }), ''); assert.deepEqual([p.hand[0].id, p.mana], [id, 1]);
+      p.mana = 2; assert.notEqual(submit(m, 1 - side, { type: 'forge', uid }), ''); assert.equal(submit(m, side, { type: 'forge', uid }), ''); assert.deepEqual([p.hand[0].id, p.mana], [CARDS[id].forge, 0]); p.mana = 9; assert.notEqual(submit(m, side, { type: 'forge', uid }), '');
+      assert.equal(submit(m, side, { type: 'endTurn' }), ''); const views = flush(m); // both turns in one flush: the line still knows whose it was
+      assert.ok(JSON.stringify(views[side].log).includes(CARDS[id].name)); assert.equal(views[side].events.find((e) => e.type === 'forged').id, CARDS[id].forge); hidden(views[1 - side], uid, [id, CARDS[id].forge]); assert.deepEqual(views[1 - side].events.find((e) => e.type === 'forged'), { type: 'forged', side: 1 });
+    }
+    for (const [id, roll, done] of [[RO[0], 0, true], [RO[0], 0.9999, false]]) {
+      const m = turn(), uid = hand(m, side, id), p = m.g.players[side]; p.hand[0].refine = done ? 0 : 9; m.g.rng = () => roll; assert.equal(submit(m, side, { type: 'refine', uid }), ''); assert.equal(p.hand.length, done ? 1 : 0);
+      const views = flush(m); assert.ok(JSON.stringify(views[side].log).includes(CARDS[id].name)); assert.ok(!JSON.stringify(views[side].log).includes('\\u0001')); hidden(views[1 - side], uid, [id]); p.hand = []; assert.notEqual(submit(m, side, { type: 'refine', uid }), '');
+    }
+    // the bot's own refine event, should it ever play a seat on the server
+    const m = turn(); assert.deepEqual(viewFor(m, 1 - side, [{ type: 'refine', side, lv: 3, id: RO[0], uid: 7 }]).events, [{ type: 'refine', side: 1, lv: 3 }]);
+  }
+});
+test('a job change names both jobs in either view', () => {
+  const m = match('acolyte', 'archer'), e = { type: 'jobchange', side: 0, from: 'acolyte', to: 'priest' };
+  assert.deepEqual([0, 1].map((you) => viewFor(m, you, [e]).events[0]), [e, { ...e, side: 1 }]);
+});
+test('packs open where crypto is not a global (Node 18)', () => {
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', `delete globalThis.crypto; if (globalThis.crypto) throw new Error('still there'); const { secureRandom } = await import(${JSON.stringify(new URL('../src/vault.js', import.meta.url).href)}); const r = secureRandom(); if (!(r >= 0 && r < 1)) throw new Error(String(r));`], { encoding: 'utf8' }); assert.equal(run.status, 0, run.stderr);
 });
 test('the server owns gold, packs and pity', () => {
   const v = newVault(); let opened = 0; while (!openPack(v, CARDS).error) opened++; assert.equal(opened, 2); while (!buyPack(v)) opened++; assert.equal(v.gold, 0); assert.equal(opened, 5); assert.equal(v.packs, 3);

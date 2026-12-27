@@ -29,6 +29,13 @@ function realRef(side, t) {
   const s = side === 0 ? t.side : flip(t.side);
   return t.kind === 'hero' ? { side: s, kind: 'hero' } : t.kind === 'minion' && Number.isInteger(t.uid) ? { side: s, kind: 'minion', uid: t.uid } : null;
 }
+// What happens at a forge happens in the hand. Its log line belongs to the player who stands there; the other one reads `told` (viewLog tells them apart).
+const PRIVATE = '\u0001';
+function atForge(g, side, told, act) {
+  const n = g.log.length, r = act(); if (!r) return false;
+  for (let i = n; i < g.log.length; i++) g.log[i] = `${PRIVATE}${side}${told(r)}${PRIVATE}${g.log[i]}`;
+  return true;
+}
 // One player intent. Returns '' when it was carried out, else why it was refused (the game is then unchanged).
 export function submit(m, side, a) {
   const { g } = m; if (!a || typeof a !== 'object') return 'bad message';
@@ -56,7 +63,8 @@ export function submit(m, side, a) {
     case 'attack': { const from = realRef(side, a.from); return from && from.side === side && target && E.attack(g, side, from, target) ? '' : 'cannot attack'; }
     case 'location': return Number.isInteger(a.uid) && E.activateLocation(g, side, a.uid, target) ? '' : 'cannot use that Location';
     case 'titan': return Number.isInteger(a.uid) && E.useTitan(g, side, a.uid, a.k) ? '' : 'cannot use that skill';
-    case 'refine': { const i = handIdx(); return i >= 0 && E.doRefine(g, side, i, a.enriched === true) ? '' : 'cannot refine that'; }
+    case 'refine': { const i = handIdx(), who = g.players[side].name; return i >= 0 && atForge(g, side, (r) => (r.ok ? `${who} refines a weapon in hand.` : `${who} breaks a weapon at the Forge.`), () => E.doRefine(g, side, i, a.enriched === true)) ? '' : 'cannot refine that'; }
+    case 'forge': { const i = handIdx(); return i >= 0 && atForge(g, side, () => `${g.players[side].name} forges a card.`, () => E.forgeCard(g, side, i)) ? '' : 'cannot forge that'; }
     case 'endTurn': E.endTurn(g); return '';
     default: return 'unknown action';
   }
@@ -70,17 +78,18 @@ export function timeUp(m) {
 }
 
 // ---------- what one player may see ----------
-const viewRef = (you, r) => (r ? { ...r, side: you === 0 ? r.side : flip(r.side) } : r);
+const viewRef = (you, r) => (r && typeof r === 'object' ? { ...r, side: you === 0 ? r.side : flip(r.side) } : r);
 function viewEvent(you, e) {
   const v = { ...e }, mine = e.side === you;
   if (typeof e.side === 'number') v.side = mine ? 0 : 1;
   for (const k of ['ref', 'from', 'to', 'target']) if (e[k]) v[k] = viewRef(you, e[k]);
   if (e.type === 'over' && e.winner !== -1) v.winner = e.winner === you ? 0 : 1;
-  if (e.type === 'draw' && !mine) { delete v.id; delete v.uid; }
+  if (!mine && ['draw', 'forged', 'refine'].includes(e.type)) { delete v.id; delete v.uid; delete v.was; } // which card it is stays in that player's hand
   if (e.type === 'handbuff' && !mine) v.uids = []; // how many cards were buffed is public, which ones is not
   return v;
 }
 function viewLog(g, you, line) { // the engine writes its log from side 0's point of view
+  if (line[0] === PRIVATE) { const [, told, own] = line.split(PRIVATE); line = +told[0] === you ? own : told.slice(1); }
   if (you === 0) return line;
   if (/^Your turn · Turn \d+$/.test(line)) return `${g.players[0].name}'s turn`;
   if (line === `${g.players[1].name}'s turn`) return `Your turn · Turn ${Math.ceil(g.turn / 2)}`;
