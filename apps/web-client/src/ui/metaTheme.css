@@ -216,7 +216,7 @@ html body .mt-btn.big.lit{box-shadow:inset 0 1px 0 #fff6d6,0 0 26px rgba(243,210
 .jr-pips{display:flex;gap:8px}.jr-pips i{width:15px;height:15px;rotate:45deg;border:1.5px solid var(--ui-gold);background:rgba(0,0,0,.5)}.jr-pips i.on{background:var(--ui-goldface);box-shadow:0 0 9px rgba(243,210,122,.7)}
 .jr-save{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--ui-gold-dim)}
 .jr-mvp{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:9px}.jr-mvp span{position:relative;display:flex;flex-direction:column;border-radius:9px;overflow:hidden;background:#0b0e16;border:1px solid rgba(255,255,255,.12)}.jr-mvp img{width:100%;aspect-ratio:1.15;object-fit:cover;filter:grayscale(1) brightness(.42);background:none!important}.jr-mvp .ui-ic{position:absolute;left:50%;top:34%;translate:-50% -50%;font-size:17px;color:#b9ad97}
-.jr-mvp small{padding:4px 5px 5px;font:600 11.5px/1.25 var(--ui-font);color:#b9ad97;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.jr-mvp .got{border-color:var(--ui-gold-hi);box-shadow:0 0 12px rgba(243,210,122,.4)}.jr-mvp .got img{filter:none}.jr-mvp .got small{color:#ffeec4}
+.jr-mvp small{padding:4px 5px 5px;font:600 11.5px/1.25 var(--ui-font);color:#b9ad97;text-align:center;min-height:2.5em;display:grid;place-items:center}.jr-mvp .got{border-color:var(--ui-gold-hi);box-shadow:0 0 12px rgba(243,210,122,.4)}.jr-mvp .got img{filter:none}.jr-mvp .got small{color:#ffeec4}
 /* ---- Open Packs on an upright phone: the packs in a row on top, the altar under them ---- */
 @media (max-aspect-ratio:1/1){html body #packModal.pk-full .pk-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important}html body #packModal.pk-full:not(.revealing) .pk-arena{grid-row:2}html body #packModal.pk-full:not(.revealing) .pk-bottom-bar{grid-row:3}html body #packModal.pk-full .pk-side{flex-direction:row!important;justify-content:center;align-items:center;gap:22px;padding:56px 14px 4px!important;box-sizing:border-box}html body #packModal.pk-full .pk-stack-wrap{flex-direction:row!important;gap:18px}html body #packModal.pk-full .pk-stack{width:92px!important;height:128px!important;flex:none}html body #packModal.pk-full .pk-bottom-bar{grid-column:1/-1}html body #packModal.pk-full .pk-plaque{white-space:nowrap}}
 @media (max-width:760px){.jr-main{grid-template-columns:minmax(0,1fr)}}
@@ -271,3 +271,34 @@ html body .cs-fac svg{width:22px;height:22px;fill:currentColor;fill-rule:evenodd
 html body .cs-fac.on{border-color:#ffedb8;background:var(--ui-goldface);color:#2a1704}html body .cs-fac.on span{display:block}html body .cs-fac:not(.on):hover{color:var(--ui-gold-hi);border-color:var(--ui-gold)}html body .cs-fac:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (orientation:landscape) and (max-height:520px){html body .cs-screen .mt-right>:not(button){display:none}html body .cs-facs{top:8px;left:auto;right:150px;transform:none;gap:5px}html body .cs-fac{padding:0 10px}html body .cs-fac.on span{display:none}}
 @media (max-width:1100px) and (min-height:521px){html body .cs-fac.on span{display:none}}
+
+/* === WALK-THROUGH FIXES (27 Dec) === */
+html body .hs-wood .hb-deckrow .hb-dn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:78%;box-sizing:border-box}html body .hs-wood .hb-deckrow .hb-dn em{font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body .hs-wood .hb-deckrow .hb-starter{margin:0;font-size:11px;text-shadow:none}
+html body .hs-wood .hp-deck .hp-starter{font-size:11.5px}
+html body .hs-wood .hp-diff u{text-decoration:none;color:var(--ui-gold-hi);margin-left:.25em}
+html body .hs-wood .hb-tabwrap{position:relative;min-width:0;max-width:100%}html body .hs-wood .hb-tabgo{all:unset;box-sizing:border-box;position:absolute;top:50%;translate:0 -50%;z-index:4;display:none;width:32px;height:36px;border-radius:9px;background:#141a28f5;border:1px solid var(--ui-gold);color:var(--ui-gold-hi);font:900 24px/32px var(--ui-font);text-align:center;cursor:pointer}
+html body .hs-wood .hb-tabgo.l{left:-4px}html body .hs-wood .hb-tabgo.r{right:-4px}html body .hs-wood .more-l>.hb-tabgo.l,html body .hs-wood .more-r>.hb-tabgo.r{display:block}html body .hs-wood .hb-tabgo:hover{background:#26304a}@media (pointer:coarse){html body .hs-wood .hb-tabgo{display:none!important}}
+@media (max-height:520px){.meta-toast{bottom:auto;top:54px}
+  html body .hs-wood .hp-deck:not(.warn) .hp-count{display:none} /* a full deck needs no 30/30; the pencil had been lying on it */
+  html body .hs-wood .hp-mid{gap:4px}html body .hs-wood .hp-deckname{font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}html body .hs-wood .hp-mode{font-size:12px;white-space:nowrap;padding-inline:4px;gap:3px;letter-spacing:0}html body .hs-wood .hp-mode svg{width:14px;height:14px}}
+
+/* Deck Builder rows show a strip of the card's picture, as in the reference game */
+html body .hs-wood .hb-li{position:relative;overflow:hidden;flex:none}html body .hs-wood .hb-la{position:absolute;right:26px;top:0;width:46%;height:100%;object-fit:cover;object-position:50% 28%;opacity:.8;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 45%,#000 80%,transparent);pointer-events:none}
+html body .hs-wood .hb-li>span{position:relative;z-index:1}html body .hs-wood .hb-ln{text-shadow:0 1px 3px #000,0 0 6px #000}
+/* My Collection and the Deck Builder on a phone: eight cards. The filters move into the top bar, the classes into a rail on the left */
+@media (max-height:520px) and (min-width:600px){
+  html body .hs-wood.hb-screen{position:relative;gap:5px}html body .hb-screen .meta-topbar h2,html body .hb-screen .meta-topbar .mt-right{display:none}html body .hb-screen .meta-topbar{grid-column:1/-1;z-index:1}
+  html body .hs-wood .hb-book{position:static;z-index:3;overflow:visible;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 14px;gap:0 2px;padding:5px 6px 3px 5px}
+  html body .hs-wood .hb-tabwrap{grid-row:1/-1;min-height:0;height:100%}html body .hs-wood .hb-tabs{flex-direction:column;height:100%;box-sizing:border-box;overflow:hidden auto;padding:4px 0;gap:4px;scroll-snap-type:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+  html body .hs-wood .hb-tab{flex:none;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center}html body .hs-wood .hb-tab img{width:34px;height:34px;margin:0}html body .hs-wood .hb-tab img+span{display:none}html body .hs-wood .hb-tab span{font-size:10.5px;white-space:normal;line-height:1.1}html body .hs-wood .hb-tabnew{top:-3px;right:-1px}
+  html body .hs-wood .hb-page{height:100%;grid-template-columns:40px minmax(0,1fr) 40px!important;column-gap:0!important}
+  html body .hs-wood .hb-cards{--cw:min(calc((100dvh - 124px)*.3555),23.6%);grid-template-rows:1fr 1fr;row-gap:0!important;padding:2px 0 0;align-items:start}html body .hs-wood .hb-card .hb-own{bottom:-9px;font-size:10px;line-height:13px;padding:0 6px}
+  html body .hs-wood .hb-card .hb-in{top:22px;left:-6px;min-width:20px;height:20px;font:900 11px/17px system-ui;padding:0 3px}
+  html body .hs-wood .hb-pageno{grid-column:2;text-align:center}.pn-w{display:none}
+  html body .hs-wood .hb-filters{position:absolute;z-index:5;left:104px;right:12px;top:7px;height:44px;padding:0;align-items:center;gap:8px}
+  html body .hs-wood .hb-mana{flex:1 1 auto;justify-content:space-between;align-items:center;overflow:visible}html body .hs-wood .hb-mgem{flex:1 1 34px;min-width:30px;max-width:46px}html body .hs-wood .hb-mgem[data-mana=all]{flex:none;max-width:none;height:44px;border-radius:9px}
+  html body .hs-wood .hb-find{flex:0 1 150px}html body .hs-wood .hb-find .hb-search{height:44px}
+  html body .hs-wood .hb-side{position:relative}html body .hs-wood .hb-edithead{height:46px}html body .hs-wood .hb-nameinput{height:100%;padding:0 8px 15px;font-size:13.5px;align-self:flex-start;background:none}
+  html body .hs-wood .hb-side .hb-count{position:absolute;left:12px;right:12px;top:35px;width:auto;height:13px;pointer-events:none;z-index:2;border-radius:7px;margin:0}html body .hs-wood .hb-count span{line-height:13px;font-size:11px}html body .hs-wood #hbMore{display:grid;place-items:center;padding:0;font-size:20px}
+  html body .hs-wood .hb-list{gap:2px}html body .hs-wood .hb-li{min-height:44px;padding:0 7px}
+}

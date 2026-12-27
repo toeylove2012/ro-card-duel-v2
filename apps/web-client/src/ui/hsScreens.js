@@ -12,7 +12,7 @@ import { preloadImages, dropPending } from '../match/images.js';
 import { IS_IOS } from '../platform.js';
 import { SFX, primeAudio } from '../match/sound.js';
 import { startCardTilt } from '../classic/stage/cardTilt.js';
-import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
+import { ensureMetaTheme, entering, exportModal, importModal, isTouch, journalSeen, topbar, wireTopbar } from './metaKit.js';
 import { heroMastery } from './mastery.js';
 import {
   loadEcon, loadDecks, saveDeck, deleteDeck, selectDeck, createDeck, tryAddCard, autoFillDeck, deckCount,
@@ -79,7 +79,7 @@ export function mountPlayScreen(box, ctx) {
       <section class="hp-left">
         <div class="hp-grid">${shown.map(slot).join('')}${Array.from({ length: empties }, (_, i) => list.length < MAX_DECKS && i === 0 && ctx.newDeck ? `<button type="button" class="hp-deck empty new" data-newslot="1" aria-label="${L('New Deck', 'เด็คใหม่')}"><span class="hp-slotin"></span><span class="hp-plus">＋ ${L('New Deck', 'เด็คใหม่')}</span></button>` : '<div class="hp-deck empty" aria-hidden="true"><span class="hp-slotin"></span></div>').join('')}</div>
         <div class="hp-pager">${pages > 1 ? `<button id="hpPrev" class="hs-arrow" ${page ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button><span>${L('Page', 'หน้า')} ${page + 1} / ${pages}</span><button id="hpNext" class="hs-arrow" ${page < pages - 1 ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button>` : ''}</div>
-        <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">${ic('book')} ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">${ic('quest')}${loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
+        <div class="hp-leftfoot"><button id="hpCollection" class="hs-btn">${ic('book')} ${L('My Collection', 'คลังการ์ดของฉัน')}</button><button id="hpQuests" class="hs-btn icon" title="${L('Quests', 'เควสต์')}" aria-label="${L('Quests', 'เควสต์')}">${ic('quest')}${!journalSeen() && loadEcon().quests.some((q) => !q.done) ? '<i class="hs-dot"></i>' : ''}</button></div>
       </section>
       <section class="hp-right">
         <div class="hp-modes"><button class="hp-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel">${ic('sword')} ${L('Duel VS AI', 'ดวลกับ AI')}</button><button class="hp-mode${mode === 'tower' ? ' on' : ''}" data-mode="tower">${ic('tower')} ${L('Endless Tower', 'หอคอยไร้สิ้นสุด')}</button></div>
@@ -88,7 +88,7 @@ export function mountPlayScreen(box, ctx) {
           <div class="hp-deckname">${esc(sel.name)}</div><div class="hp-sub">${esc(h.className ? `${h.name} · ${L(h.className, h.classNameTH || h.className)}` : h.name)} · ${L('Wins', 'ชนะ')}: ${w}${m.golden ? ' · ★ ' + L('Golden', 'ทอง') : ''}</div>
           ${mode === 'tower' ? towerSummary(s) : ''}
           ${ready ? '' : `<div class="hp-note">${L(`This deck has ${deckCount(sel)}/${DECK_SIZE} cards. Finish it in My Collection.`, `เด็คนี้มี ${deckCount(sel)}/${DECK_SIZE} ใบ จัดให้ครบในคลังการ์ด`)}</div>`}` : ''}
-        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">${ic('robot')} AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b></button>` : ''}</div>
+        ${mode === 'duel' && ctx.getDiff ? `<button id="hpDiff" class="hp-diff${ctx.getDiff() === 'mvp' ? ' hard' : ''}" type="button" title="${L('AI difficulty — click to switch', 'ความยาก AI — คลิกเพื่อสลับ')}">${ic('robot')} AI: <b>${ctx.getDiff() === 'mvp' ? L('MVP (Hard)', 'MVP (โหด)') : L('Normal', 'ปกติ')}</b> <u aria-hidden="true">&#8644;</u></button>` : ''}</div>
         <button id="hpPlay" class="hp-play" ${ready ? '' : 'disabled'}>${L('Play', 'เล่น')}</button>
       </section></div>`;
     box.querySelectorAll('.hp-deck[data-deck]').forEach((el) => {
@@ -116,9 +116,9 @@ export function mountPlayScreen(box, ctx) {
 export function mountCollectionBook(box, ctx) {
   ensureCss(); startCardTilt(); primeAudio();
   const st = { tab: null, page: 0, mana: 'all', q: '', craft: false, editId: ctx.editDeckId || null, msg: '', del: false };
-  const PHONE = matchMedia('(max-height:520px) and (min-width:600px)'); let PER = PHONE.matches ? 4 : 8; // a phone shows one row of large cards: the whole book fits the screen, nothing to scroll
+  const PER = 8; // two rows of four on every screen, phones too
   setMetaRerender(() => { if (box.isConnected && box.querySelector('.hb-screen')) render(); });
-  const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); const per = PHONE.matches ? 4 : 8; if (per !== PER) { st.page = Math.floor((st.page * PER) / per); PER = per; return render(); } fitCards(box); };
+  const onResize = () => { if (!box.isConnected || !box.querySelector('.hb-screen')) return window.removeEventListener('resize', onResize); fitCards(box); };
   window.addEventListener('resize', onResize);
 
   function editing() { return st.editId ? loadDecks().deckList.find((d) => d.id === st.editId) || null : null; }
@@ -150,7 +150,7 @@ export function mountCollectionBook(box, ctx) {
     const d = editing();
     box.innerHTML = `<div class="hb-screen hs-wood meta-stage bg-collection${entering(box, '.hb-screen')}">${topbar({ title: d ? L('Deck Builder', 'จัดเด็ค') : L('My Collection', 'คลังการ์ดของฉัน'), icon: 'book', s, back: 'hbBack', lang: 'hbLang', show: ['gold', 'packs'] })}
       <section class="hb-book">
-        <div class="hb-tabs">${T.map((k) => `<button type="button" class="hb-tab${k === st.tab ? ' on' : ''}" data-tab="${k}">${k === 'neutral' ? '' : `<img src="${portrait(k)}" alt="">`}<span>${esc(tabName(k))}</span>${newBy[k] ? `<i class="hb-tabnew">${newBy[k]}</i>` : ''}</button>`).join('')}</div>
+        <div class="hb-tabwrap"><button type="button" class="hb-tabgo l" aria-label="${L('Previous classes', 'คลาสก่อนหน้า')}">&#8249;</button><div class="hb-tabs">${T.map((k) => `<button type="button" class="hb-tab${k === st.tab ? ' on' : ''}" data-tab="${k}" title="${esc(tabName(k))}">${k === 'neutral' ? '' : `<img src="${portrait(k)}" alt="">`}<span>${esc(tabName(k))}</span>${newBy[k] ? `<i class="hb-tabnew">${newBy[k]}</i>` : ''}</button>`).join('')}</div><button type="button" class="hb-tabgo r" aria-label="${L('More classes', 'คลาสอื่น')}">&#8250;</button></div>
         <div class="hb-page"><button id="hbPrev" class="hs-arrow side" ${B.prevOk ? '' : 'disabled'} aria-label="${L('Previous page', 'หน้าก่อน')}">&#9664;</button>
           <div class="hb-cards${st.turn ? ` turn${st.turn < 0 ? ' back' : ''}` : ''}">${B.cards}</div>
           <button id="hbNext" class="hs-arrow side" ${B.nextOk ? '' : 'disabled'} aria-label="${L('Next page', 'หน้าถัดไป')}">&#9654;</button></div>
@@ -171,7 +171,7 @@ export function mountCollectionBook(box, ctx) {
     return {
       ids, prevOk: st.page > 0 || ti > 0, nextOk: st.page < pages - 1 || ti < T.length - 1,
       cards: ids.map((id) => cardHTML(id, s)).join('') + pad + (ids.length ? '' : `<div class="hb-empty">${L('No cards match these filters.', 'ไม่มีการ์ดที่ตรงกับตัวกรอง')}</div>`),
-      pageno: `${esc(tabName(st.tab))} · ${L('Page', 'หน้า')} ${st.page + 1} / ${pages}${st.craft ? ` · <b class="hb-craftlbl">${L('Crafting mode: click a card to craft or disenchant', 'โหมดคราฟต์: คลิกการ์ดเพื่อคราฟต์หรือย่อยเป็น Dust')}</b>` : ''}`
+      pageno: `${esc(tabName(st.tab))} · <span class="pn-w">${L('Page', 'หน้า')} </span>${st.page + 1} / ${pages}${st.craft ? ` · <b class="hb-craftlbl">${isTouch() ? L('Crafting: tap a card', 'โหมดคราฟต์: แตะการ์ด') : L('Crafting mode: click a card to craft or disenchant', 'โหมดคราฟต์: คลิกการ์ดเพื่อคราฟต์หรือย่อยเป็น Dust')}</b>` : editing() && isTouch() ? ` · <span class="hb-how">${L('Tap: add · Hold: read', 'แตะ = ใส่เด็ค · กดค้าง = อ่านการ์ด')}</span>` : ''}`
     };
   }
   // refresh only the cards / page number / arrows (the search box keeps focus and an in-progress Thai IME word)
@@ -213,7 +213,7 @@ export function mountCollectionBook(box, ctx) {
   function decksPanel(s) {
     const list = s.deckList;
     return `<div class="hb-sidehead">${L('My Decks', 'เด็คของฉัน')}</div><div class="hb-decks">
-      ${list.map((d) => { const n = deckCount(d); return `<button type="button" class="hb-deckrow" data-edit="${d.id}" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><span class="hb-dn">${esc(d.name)}${deckStyle(d) ? ` <i class="hb-starter ds-${deckStyle(d)}">${styleName(deckStyle(d))}</i>` : ''}</span><span class="hb-dc${n === DECK_SIZE ? '' : ' warn'}">${n}/${DECK_SIZE}</span></button>`; }).join('')}
+      ${list.map((d) => { const n = deckCount(d); return `<button type="button" class="hb-deckrow" data-edit="${d.id}" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><span class="hb-dn"><em>${esc(d.name)}</em>${deckStyle(d) ? ` <i class="hb-starter ds-${deckStyle(d)}">${styleName(deckStyle(d))}</i>` : ''}</span><span class="hb-dc${n === DECK_SIZE ? '' : ' warn'}">${n}/${DECK_SIZE}</span></button>`; }).join('')}
       ${list.length < MAX_DECKS ? `<button type="button" id="hbNew" class="hb-newdeck">＋ ${L('New Deck', 'เด็คใหม่')}</button>` : ''}
       ${Array.from({ length: Math.max(0, 3 - list.length) }, () => '<div class="hb-slot"></div>').join('')}</div>
       <div class="hb-sidefoot"><span>${list.length}/${MAX_DECKS} ${L('Decks', 'เด็ค')}</span></div>`;
@@ -232,7 +232,7 @@ export function mountCollectionBook(box, ctx) {
     return `<div class="hb-edithead" style="--cc:${classColor(d.classId)}"><img src="${portrait(d.classId)}" alt=""><input id="hbName" class="hb-nameinput" maxlength="28" value="${esc(d.name)}" aria-label="${L('Deck name', 'ชื่อเด็ค')}"></div>
       <div class="hb-count${n === DECK_SIZE ? ' ok' : ''}"><i style="width:${(100 * n) / DECK_SIZE}%"></i><span>${n}/${DECK_SIZE}</span></div>
       ${st.msg ? `<div class="hb-msg">${esc(MSG()[st.msg] || st.msg)}</div>` : ''}
-      <div class="hb-list">${rows.map(([id, q]) => `<button type="button" class="hb-li" data-rm="${id}"><span class="hb-lc">${cards[id].cost}</span><span class="hb-ln">${esc(cards[id].name)}</span><span class="hb-lq">${q > 1 ? 'x' + q : ''}</span></button>`).join('') || `<div class="hb-hint">${L('Click cards in the book to add them.', 'คลิกการ์ดในสมุดเพื่อใส่ลงเด็ค')}</div>`}</div>
+      <div class="hb-list">${rows.map(([id, q]) => `<button type="button" class="hb-li" data-rm="${id}"><img class="hb-la" src="${srcOf(id)}" alt="" loading="lazy" decoding="async"><span class="hb-lc">${cards[id].cost}</span><span class="hb-ln">${esc(cards[id].name)}</span><span class="hb-lq">${q > 1 ? 'x' + q : ''}</span></button>`).join('') || `<div class="hb-hint">${L('Click cards in the book to add them.', 'คลิกการ์ดในสมุดเพื่อใส่ลงเด็ค')}</div>`}</div>
       ${curve(rows)}
       <div class="hb-editbtns"><button id="hbMore" class="hs-btn sm" aria-label="${L('More options', 'ตัวเลือกเพิ่ม')}" onclick="this.closest('.hb-side').classList.toggle('more')">&#8943;</button><button id="hbStarter" class="hs-btn sm starter"${isStarterDeck(d) ? ' disabled' : ''}>${st.ld ? L('Replace all cards?', 'แทนที่การ์ดทั้งหมด?') : L('Load Starter Original', 'โหลดเด็คต้นฉบับ')}</button><button id="hbAuto" class="hs-btn sm">${L('Auto-fill', 'เติมให้ครบ')}</button><button id="hbImport" class="hs-btn sm">${L('Import', 'นำเข้า')}</button><button id="hbExport" class="hs-btn sm">${L('Export', 'ส่งออก')}</button>
         <button id="hbDelete" class="hs-btn sm danger">${st.del ? L('Confirm delete?', 'ยืนยันลบ?') : L('Delete', 'ลบ')}</button><button id="hbDone" class="hs-btn done">${L('Done', 'เสร็จสิ้น')}</button></div>`;
@@ -257,18 +257,26 @@ export function mountCollectionBook(box, ctx) {
       refreshBook();
     };
     { const on = box.querySelector('.hb-tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } // tab strip scrolls to the open class
+    { const row = box.querySelector('.hb-tabs'), wrap = row && row.parentElement; if (row) { const ends = () => { wrap.classList.toggle('more-l', row.scrollLeft > 6); wrap.classList.toggle('more-r', row.scrollLeft + row.clientWidth < row.scrollWidth - 6); }; // a mouse has no finger to slide the strip: arrows and the wheel do it
+      row.addEventListener('scroll', ends, { passive: true }); row.addEventListener('wheel', (e) => { if (row.scrollWidth > row.clientWidth + 6 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); row.scrollLeft += e.deltaY; } }, { passive: false });
+      wrap.querySelectorAll('.hb-tabgo').forEach((b) => (b.onclick = () => row.scrollBy({ left: (b.classList.contains('r') ? 0.7 : -0.7) * row.clientWidth, behavior: 'smooth' }))); ends(); } }
     $('#hbCraft').onclick = () => { st.craft = !st.craft; render(); };
     wireCards(); wireRest();
   }
   function wireCards() {
     box.querySelectorAll('.hb-card:not(.hb-ph)').forEach((el) => {
       el.onmouseenter = () => { if (el.classList.contains('new')) { markSeen([el.dataset.card]); el.classList.remove('new'); const t = el.querySelector('.hb-new'); if (t) t.remove(); } };
+      // hold a card to read it: the only way on an iPhone, which has no context menu for a page
+      let held = 0, from = null; const drop = () => { clearTimeout(held); held = 0; };
+      el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; from = [e.clientX, e.clientY]; drop(); held = setTimeout(() => { held = 0; el.dataset.held = '1'; openInspect(box, el.dataset.card, { onClose: render }); }, 420); });
+      el.addEventListener('pointermove', (e) => { if (held && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12) drop(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, drop);
       el.onclick = () => {
+        if (el.dataset.held) { delete el.dataset.held; return; }
         const id = el.dataset.card, d = editing();
         if (st.craft || !d) return openInspect(box, id, { onClose: render });
         const r = tryAddCard(d, id); st.msg = r; if (!r) saveDeck(d); render();
       };
-      el.oncontextmenu = (ev) => { ev.preventDefault(); openInspect(box, el.dataset.card, { onClose: render }); };
+      el.oncontextmenu = (ev) => { ev.preventDefault(); if (el.dataset.held || held) return; openInspect(box, el.dataset.card, { onClose: render }); };
     });
   }
   function wireRest() {

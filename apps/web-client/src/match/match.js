@@ -116,7 +116,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
       if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
     }
   }
-  const hints = !coachT && !resume && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
+  const hints = !coachT && !resume && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g, E) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
   if (coachT) M.coach = mountCoach(M, coachT, { onSkip: () => { tutorialSeen(); leave(nav.hub); } });
   M.turns.startTimer();
   render(); save();

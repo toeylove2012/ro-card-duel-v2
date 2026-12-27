@@ -18,7 +18,7 @@ import { startMatch as openMatch } from '../match/match.js';
 import { clearMatch, readMatch } from '../match/savedMatch.js';
 import { TUTORIAL } from '../match/tutorial.js';
 import { ic } from './icons.js';
-import { ensureMetaTheme, entering, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
+import { ensureMetaTheme, entering, journalSeen, modal, pill, toast, topbar, wireTopbar } from './metaKit.js';
 
 const clsName = (h) => (h && h.className ? L(h.className, h.classNameTH || h.className) : (h && h.name) || ''); // e.g. Returner (hero: Subaru Natsuki)
 
@@ -160,7 +160,7 @@ export function mountHub(root) {
     preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
     document.body.classList.remove('in-duel');
     const s = store();
-    const questsOpen = loadEcon().quests.some((q) => !q.done);
+    const questsOpen = !journalSeen() && loadEcon().quests.some((q) => !q.done);
     const mode = (id, icon, name, sub, soon) => `<button class="hwb-main${soon ? ' soon' : ''}" id="${id}" type="button"><span class="hwb-ic">${ic(icon)}</span><span class="hwb-tx"><b>${name}</b><small>${sub}</small></span>${soon ? `<i class="hwb-soon">${L('Coming Soon', 'เร็ว ๆ นี้')}</i>` : '<i class="hwb-go" aria-hidden="true"></i>'}</button>`;
     const dock = (id, icon, name, badge = '') => `<button class="hwb-sign" id="${id}" type="button">${ic(icon)}<span>${name}</span>${badge}</button>`;
     // 3 modes on the monolith, 4 screens on the dock under it, resources + sound + language in the corner

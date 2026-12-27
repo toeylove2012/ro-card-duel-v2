@@ -2092,7 +2092,7 @@ button{font-family:inherit;cursor:pointer}
 #matchIntro.away .mi-hero b{opacity:0}.mi-coin{position:absolute;left:50%;top:44%;width:clamp(96px,15vh,170px);aspect-ratio:1;opacity:0;transform:translate(-50%,40%)}.mi-coin img{width:100%;height:100%;filter:drop-shadow(0 12px 14px #000c)}.mi-stage{perspective:900px}
 .mi-first{position:absolute;left:50%;top:calc(44% + clamp(58px,10vh,112px));transform:translate(-50%,10px);opacity:0;text-align:center;transition:opacity .15s,transform .15s;padding:10px 30px;border-radius:12px;background:#0e121ce8;border:1px solid #c99d56;box-shadow:0 10px 30px #000b}#matchIntro.said .mi-first{opacity:1;transform:translate(-50%,0)}
 .mi-first b{display:block;font:900 clamp(20px,3.4vh,34px) 'RO Card',Georgia,'Noto Sans Thai',serif;color:#ffe08a}.mi-first small{font:600 clamp(13px,2vh,17px) system-ui,'Noto Sans Thai',sans-serif;color:#e4d6bb}
-.mi-skip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:14px;color:#cbbd9f;font:600 14px system-ui,'Noto Sans Thai',sans-serif;text-shadow:0 1px 3px #000}
+.mi-skip{position:absolute;left:50%;translate:-50% 0;bottom:10px;padding:5px 16px;border-radius:14px;background:#0a0c14d9;color:#e6dabd;font:600 14px system-ui,'Noto Sans Thai',sans-serif;text-shadow:0 1px 3px #000}
 /* the pictures of this match are on their way (match/loadout.js) */
 .mi-load{position:absolute;left:50%;bottom:max(26px,7vh);width:min(420px,58vw);height:8px;transform:translateX(-50%);border-radius:5px;background:#1a130a;border:1.5px solid #c99d56;opacity:0;transition:opacity .2s;pointer-events:none}
 .mi-load i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#c78b2c,#ffe9a8);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s linear}
@@ -2419,3 +2419,16 @@ button{font-family:inherit;cursor:pointer}
 .es-stamps{display:flex;flex-wrap:wrap;gap:1.2vh 1.6vh;margin-top:2vh}.es-stamp{display:inline-flex;align-items:center;gap:.45em;padding:.32em .8em;border:3px solid var(--k);border-radius:.35em;color:var(--k);background:color-mix(in srgb,var(--k) 14%,#0b0e18cc);font:900 clamp(12px,2.7vh,24px)/1.15 'Arial Black',system-ui,'Noto Sans Thai',sans-serif;letter-spacing:.04em;rotate:calc(-4deg + var(--n)*2.5deg);animation:esStamp .34s calc(1.15s + var(--n)*.2s) cubic-bezier(.3,0,.3,1.2) both}
 .es-stamp svg{width:1.15em;height:1.15em;fill:currentColor}.s-overkill{--k:#ff6a4a}.s-untouched{--k:#8fe6ff}.s-forged{--k:#ffb84a}.s-job3{--k:#ffe27a}@keyframes esStamp{0%{opacity:0;scale:2.4}70%{opacity:1;scale:.94}100%{opacity:1;scale:1}}.still .es-stamp{animation:none}
 @media (prefers-reduced-motion:reduce){.aura-lethal #hero-1 .hero-frame,.es-stamp{animation:none}}
+
+/* === WALK-THROUGH FIXES (27 Dec) === */
+#hand.desk .card.f2:hover .badge:is(.atk,.hp,.dur){translate:0 -8px} /* the enlarged card ends at the screen edge: its Attack and Health hung 11 px over it */
+#firstHints.aside{opacity:0;visibility:hidden}#firstHints{transition:opacity .15s}
+#clsRoot:not(.compact) #enemyHandCount{font-size:14px}#clsRoot:not(.compact) .deck .count{font-size:14px}#clsRoot:not(.compact) .mem-lbl{font-size:13px}#clsRoot:not(.compact) :is(#grave-0,#grave-1){font-size:14px}
+/* the resource pill of Gojo, Sukuna, Jinwoo, the Merchant and the Gunslinger was 5-7 px on a phone: there it is drawn in screen px, without its label and pips */
+#clsRoot:not(.compact) .res-badge{font-size:14px}#clsRoot:not(.compact) .res-badge.jjk b{font-size:16px}#clsRoot:not(.compact) .jr-mark{width:19px;height:19px;font-size:12px}#clsRoot:not(.compact) .jr-tag:not(.inf){font-size:13.5px}
+#clsRoot.compact #res-0{left:auto;right:905px;top:auto;bottom:10px;scale:var(--inv,2);transform-origin:right bottom}#clsRoot.compact #res-1{left:auto;right:905px;top:118px;scale:var(--inv,2);transform-origin:right top}
+#clsRoot.compact .res-badge.jjk{flex-wrap:wrap;justify-content:flex-end;max-width:158px;gap:4px 6px;padding:3px 8px;box-sizing:border-box}#clsRoot.compact .jjk :is(.jr-lbl,.jr-pips,.jr-souls,.jr-w){display:none}
+#clsRoot.compact .res-badge.lim::before{content:'\25C9';color:#7fe3ff}#clsRoot.compact .res-badge.cur::before{content:'\2756';color:#ff8a94}#clsRoot.compact .res-badge.mon::before{content:'\25C6';color:#b98aff}#clsRoot.compact .res-badge.jjk::before{font:800 14px/1 system-ui,sans-serif}#clsRoot.compact .jr-tag.dom::before{content:'\25C8 '}
+#clsRoot.compact #res-0.armed.armed{right:1050px;bottom:calc(10px + 31px * var(--inv,2))}#clsRoot.compact #res-1.armed.armed{right:905px;top:6px} /* the enemy's weapon stands there: the pill moves up, over the backs of its cards */
+#clsRoot.compact #enemyHandCount,#clsRoot.compact .deck .count{font-size:14px}
+#clsRoot:not(.compact) :is(#langBtn,#speedBtn,#fpsBtn,#timerBtn,#elemBtn){font-size:14px}

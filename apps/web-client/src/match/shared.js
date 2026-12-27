@@ -5,6 +5,7 @@ import { loadUnifiedStore, saveUnifiedStore } from '../store/useGameStore.js';
 import { isTH } from '../classic/i18n.js';
 
 export const HEROES = heroesData.HEROES;
+export const isTouch = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } }; // "tap", not "click"
 export const L = (en, th) => (isTH() ? th : en);
 const BASE = import.meta.env.BASE_URL;
 export const asset = (p) => (p ? BASE + p.replace(/^\//, '') : '');

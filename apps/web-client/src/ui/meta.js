@@ -12,7 +12,7 @@ import packCss from './packs.css?raw';
 import { preloadImages } from '../match/images.js';
 import { playMvpDrop } from '../match/mvpDrop.js';
 import { ic } from './icons.js';
-import { ensureMetaTheme, entering, exportModal, importModal, topbar, wireTopbar } from './metaKit.js';
+import { ensureMetaTheme, entering, exportModal, importModal, isTouch, journalSeen, topbar, wireTopbar } from './metaKit.js';
 import { elementOf } from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { buildStarterRecipes, buildRecommended, allRecipes, styleOf, grantStarterCollection, isStarterOriginal, starterCopies } from '@shared/starterDecks.js';
@@ -73,9 +73,9 @@ const PACK_FULLBLEED = `
 #packModal.pk-full .pk-stage{max-width:none;width:min(1500px,100%);height:min(760px,calc(100vh - 150px))}
 #packModal.pk-full .pk-slot{left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(.1) rotate(-8deg);opacity:0;transition:left .55s cubic-bezier(.16,1.2,.3,1),top .55s cubic-bezier(.16,1.2,.3,1),transform .55s cubic-bezier(.16,1.2,.3,1),opacity .2s}
 #packModal.pk-full .pk-slot.dealt{opacity:1;transform:translate(-50%,-50%) scale(var(--s,1))}
-#packModal.pk-full .pk-slot.dealt[data-idx="0"]{left:20%!important;top:28%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="0"]{left:20%!important;top:26%!important}
 #packModal.pk-full .pk-slot.dealt[data-idx="1"]{left:50%!important;top:26%!important}
-#packModal.pk-full .pk-slot.dealt[data-idx="2"]{left:80%!important;top:28%!important}
+#packModal.pk-full .pk-slot.dealt[data-idx="2"]{left:80%!important;top:26%!important}
 #packModal.pk-full .pk-slot.dealt[data-idx="3"]{left:35%!important;top:74%!important}
 #packModal.pk-full .pk-slot.dealt[data-idx="4"]{left:65%!important;top:74%!important}
 #packModal.pk-full .pk-slot.revealed .pk-vortex,#packModal.pk-full .pk-slot.dealt .pk-vortex{inset:-38px}
@@ -102,7 +102,7 @@ const PACK_FULLBLEED = `
 #packModal.pk-full .pk-fx{position:absolute;pointer-events:none}#packModal.pk-full .pk-arena.dim .pk-top-bar{z-index:44}#packModal.pk-full .pk-arena.dim .pk-plaque{opacity:0}
 #packModal.pk-full .pk-slot[data-gold]:not([data-rar="legend"]) .pk-vortex{background:conic-gradient(from 0deg,#fff6cf,#ffc53d,#c27a12,#ffe58a,#e0951d,#fff6cf);box-shadow:0 0 70px #ffc23dcc}
 @media (max-width:820px){#packModal.pk-full .pk-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr 40px}}
-#packModal.pk-full .pk-stage.row5 .pk-slot.dealt{top:46%!important}
+#packModal.pk-full .pk-stage.row5 .pk-slot.dealt{top:42%!important}
 #packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="0"]{left:10%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="1"]{left:30%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="2"]{left:50%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="3"]{left:70%!important}#packModal.pk-full .pk-stage.row5 .pk-slot.dealt[data-idx="4"]{left:90%!important}
 @media (max-width:1000px),(max-height:560px){#packModal.pk-full.revealing .pk-side{display:none}#packModal.pk-full.revealing .pk-shell{grid-template-columns:1fr;grid-template-rows:1fr 40px}#packModal.pk-full.revealing .pk-stage{height:calc(100vh - 110px)}#packModal.pk-full.revealing .pk-plaque{display:none}#packModal.pk-full.revealing .pk-top-bar{top:4px!important}}
 `;
@@ -365,7 +365,7 @@ export function mountMeta(box, screen, back) {
             <div class="pk-stack-card layer-2"><img src="${PACK}" alt=""></div><div class="pk-stack-card layer-1"><img src="${PACK}" alt=""></div><div class="pk-stack-card layer-0"><img src="${PACK}" alt=""></div>
             <div id="pkCountPill" class="pk-count-pill">0</div>
           </div>
-          <div class="pk-drag-hint">${T('Drag the pack onto the altar (Space)', 'ลากซองไปวางบนแท่น (Space)')}</div>
+          <div class="pk-drag-hint">${isTouch() ? T('Drag the pack onto the altar', 'ลากซองไปวางบนแท่น') : T('Drag the pack onto the altar (Space)', 'ลากซองไปวางบนแท่น (Space)')}</div>
         </div>
         <button id="pkShopOrbBtn" class="pk-shop-orb" type="button">${ic('shop')}<span>${T('Shop', 'ร้านค้า')}</span></button>
       </div>
@@ -383,7 +383,7 @@ export function mountMeta(box, screen, back) {
         </div>
         <div id="pkShockwave" class="pk-shockwave"></div><div id="pkFlash" class="pk-flash"></div><div id="pkParticles" class="pk-particles"></div>
         <div id="pkStage" class="pk-stage"></div>
-        <div class="pk-foot-bar"><button id="pkRevealAllBtn" class="pk-act hidden" type="button">${T('Reveal All (Space)', 'เปิดทั้งหมด (Space)')}</button><button id="pkDoneBtn" class="pk-act hidden" type="button">${T('Done', 'เสร็จสิ้น')}</button></div>
+        <div class="pk-foot-bar"><button id="pkRevealAllBtn" class="pk-act hidden" type="button">${isTouch() ? T('Reveal All', 'เปิดทั้งหมด') : T('Reveal All (Space)', 'เปิดทั้งหมด (Space)')}</button><button id="pkDoneBtn" class="pk-act hidden" type="button">${T('Done', 'เสร็จสิ้น')}</button></div>
         <button id="pkCloseBtn" class="pk-back-corner" type="button">${T('Back', 'กลับ')}</button>
       </div>
       <div class="pk-bottom-bar"><div id="pkStats" style="font:700 11.5px/1 system-ui,'Noto Sans Thai',sans-serif;color:#d6d3d1"></div><div class="pk-gold"><span id="pkGoldVal">0</span> G</div></div>
@@ -473,7 +473,7 @@ export function mountMeta(box, screen, back) {
     function fitStage() {
       const st = $('#pkStage'); if (!st) return; const r = st.getBoundingClientRect(); if (!r.width) return;
       const row = r.width / r.height > 2.1; st.classList.toggle('row5', row); // short landscape screens: one row of 5, bigger cards
-      const sc = row ? Math.max(0.4, Math.min(1.12, (r.width * 0.18) / 188, (r.height * 0.7) / 262)) : Math.max(0.42, Math.min(1.12, (r.width * 0.26) / 188, (r.height * 0.44) / 262));
+      const sc = row ? Math.max(0.4, Math.min(1.12, (r.width * 0.18) / 188, (r.height * 0.7) / 262)) : Math.max(0.42, Math.min(1.12, (r.width * 0.26) / 188, (r.height * 0.4) / 262));
       st.style.setProperty('--s', sc.toFixed(3));
     }
     function deal() {
@@ -559,6 +559,7 @@ export function mountMeta(box, screen, back) {
   }
 
   function journal() {
+    journalSeen(true);
     const s = loadEcon(), all = Object.entries(BOSS_TO_MVP_CARD), has = (cid) => { const e = s.collection[cid]; return !!(e && e.normal + e.golden > 0); }, got = all.filter(([, cid]) => has(cid)).length;
     const bar = (v, max) => `<i class="jr-bar"><em style="width:${Math.min(100, (100 * v) / Math.max(1, max))}%"></em></i>`;
     const quest = (q) => `<li class="jr-quest${q.done ? ' done' : ''}"><span class="jr-ic">${ic(q.done ? 'check' : q.kind === 'et_win' ? 'tower' : 'sword')}</span><div><b>${esc(questName(q))}</b>${bar(q.prog, q.goal)}</div><u>${q.prog}/${q.goal}</u><span class="jr-gain">${ic('gold')}+${q.reward} G</span></li>`;

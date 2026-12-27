@@ -26,6 +26,9 @@ export function wireTopbar(box, { back, onBack, lang, onGear }) {
   const m = box.querySelector('[data-mute]'); if (m) m.onclick = () => { toggleMuted(); m.innerHTML = ic(isMuted() ? 'soundOff' : 'soundOn'); };
 }
 let toastT = 0;
+export const isTouch = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
+// the red dot of the Journal: new quests you have not looked at yet today (quests pay by themselves, there is nothing to collect)
+export function journalSeen(now) { const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; try { if (now) localStorage.setItem('ro_journal_day', day); return localStorage.getItem('ro_journal_day') === day; } catch { return true; } }
 export function toast(text, kind = '') {
   let t = document.getElementById('metaToast'); if (!t) { t = document.createElement('div'); t.id = 'metaToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.className = `meta-toast ${kind}`; t.textContent = text; void t.offsetWidth; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400);

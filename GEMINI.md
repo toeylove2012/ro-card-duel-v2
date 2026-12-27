@@ -427,3 +427,9 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `aura.bow()`: your minions bow for 0.4 s after the 3rd job and after Jinwoo's Arise. All of it scales with `V.SPEED`; reduced motion keeps the edges and the words, no shaking, dust or bow
 - Stamps on the result screen: OVERKILL (5+ below zero), UNTOUCHED (no Health lost), FORGED FINISHER (last blow by a card with `forged`), JOB 3. No Gold. `st.deeds` is saved with the match; an older save claims nothing
 
+## 2bs. Walk-through as a player (27 Dec)
+- My Collection / Deck Builder show EIGHT cards on every screen, phones too, as the reference game does: on `max-height:520px` the filters sit in the top bar and the classes in a rail on the left (`metaTheme.css`). Deck rows carry a strip of the card's picture. Hold a card (420 ms) = read it, tap = add it
+- "tap" on a touch screen, "click" with a mouse (`isTouch()`); keyboard hints (Space) only without touch. The Journal's red dot means "new quests today, not looked at yet" (`journalSeen`), not "something is unfinished"
+- Phone resource pills (`.res-badge`) are drawn in screen px (`--inv`), without label and pips; nothing a player must read may be under 9.5 px
+- The first hints (`firstHints.js`) hide during the opening, behind a card preview and under an open hand, and say END TURN when nothing can be played
+
