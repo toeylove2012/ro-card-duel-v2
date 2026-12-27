@@ -523,7 +523,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   // ---------- FX playback ----------
   const elOfRef = (ref) => !ref ? null : ref.kind === 'hero' ? $(`#hero-${ref.side} .hero-frame`) : $(`.minion[data-uid="${ref.uid}"]`);
   const ptOfRef = (ref) => { const e = elOfRef(ref); return e ? centerOf(e) : null; };
-  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, dr: !!mi.dr, sh: !!mi.shield, atk: mi.atk, hp: mi.hp, maxHp: mi.maxHp }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
+  function snapshot(g) { const m = {}; for (const o of [0, 1]) for (const mi of g.players[o].board) { const e = $(`.minion[data-uid="${mi.uid}"]`); if (e) m[mi.uid] = Object.assign(centerOf(e), { id: mi.id, side: o, dr: !!mi.dr, sh: !!mi.shield, atk: mi.atk, hp: mi.hp, maxHp: mi.maxHp }); } Object.defineProperty(m, 'armor', { value: g.players.map((p) => p.armor || 0), enumerable: false }); Object.defineProperty(m, 'weapons', { value: g.players.map((p) => (p.weapon ? p.weapon.id : null)), enumerable: false }); return m; }
   // floating combat text: what is said about one unit within ~0.7s stacks upward by its size (numbers.js stackStep), so a barrage, Thorns and '-4 WEAK!' never collide;
   // duration follows the 1x / 2x speed
   const floatStack = new Map();

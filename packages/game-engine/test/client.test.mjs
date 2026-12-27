@@ -4,21 +4,12 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { registerHooks } from 'node:module';
+import nodeModule from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as hooks from './clientHooks.mjs';
 
 const root = new URL('../../../', import.meta.url), client = new URL('apps/web-client/', root);
-const ALIAS = { '@engine/': new URL('packages/game-engine/src/', root), '@shared/': new URL('packages/shared-data/src/', root) };
-registerHooks({
-  resolve(spec, ctx, next) { for (const [k, base] of Object.entries(ALIAS)) if (spec.startsWith(k)) return { url: new URL(spec.slice(k.length), base).href, shortCircuit: true }; return next(spec, ctx); },
-  load(url, ctx, next) {
-    if (!url.startsWith(root.href) || url.includes('/node_modules/')) return next(url, ctx);
-    const u = new URL(url), text = fs.readFileSync(fileURLToPath(u), 'utf8');
-    if (u.search === '?raw') return { format: 'module', source: `export default ${JSON.stringify(text)}`, shortCircuit: true };
-    if (u.pathname.endsWith('.json')) return { format: 'module', source: `export default ${text}`, shortCircuit: true };
-    return { format: 'module', source: text.replaceAll('import.meta.env.BASE_URL', '"/"').replaceAll('import.meta.env', '({})'), shortCircuit: true };
-  }
-});
+if (nodeModule.registerHooks) nodeModule.registerHooks(hooks); else nodeModule.register('./clientHooks.mjs', import.meta.url); // before Node 22.15: the same two functions, in a loader thread
 const box = new Map(), listeners = [];
 globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => { box.set(k, String(v)); }, removeItem: (k) => { box.delete(k); } };
 globalThis.window = globalThis; globalThis.addEventListener = (t, fn) => { if (t === 'storage') listeners.push(fn); }; globalThis.removeEventListener = () => {};
@@ -249,6 +240,37 @@ test('presence: a light blow does not move a healthy Hero, and what a won match 
   assert.deepEqual(of(run([{ type: 'play', side: 0, id: 'sword' }, { type: 'attack', from: H(0), to: H(1) }, dmg(1, 1, 0)], null, true)), [], 'an older saved match claims nothing');
   assert.deepEqual(of(run([dmg(1, 3, -9)]), { won: false }), []);
   const src = fs.readFileSync(new URL('src/classic/stage/aura.js', client), 'utf8'); assert.doesNotMatch(src, /\bawait\b|pendingFx/, 'show only: nothing waits for it'); assert.match(src, /prefers-reduced-motion/); assert.match(src, /V\.SPEED/);
+});
+
+test('the enemy answers low Health when it can be heard, and only Brutes and Insects growl', async () => {
+  const A = await import(new URL('src/classic/stage/aura.js', client)), tribe = (re) => { const c = Object.values(D.CARDS).find((x) => x.type === 'minion' && re.test(x.name)); return c && (c.tribe || c.race); };
+  const NAMES = { boss_gtb: 'Golden Thief Bug', boss_maya: 'Maya', boss_orc_hero: 'Orc Hero', boss_pharaoh: 'Pharaoh', boss_baphomet: 'Baphomet', boss_doppel: 'Doppelganger' };
+  const bosses = Object.entries(D.HEROES).filter(([id]) => /^boss_/.test(id)); assert.equal(bosses.length, 23);
+  for (const [id, h] of bosses) { const n = NAMES[id] || h.name.replace(/^MVP /, ''), r = tribe(new RegExp('^' + n)); assert.ok(r, `${id} ${n}`); assert.equal(A.BEASTS.has(id), ['Brute', 'Insect'].includes(r), `${id} is ${r}`); }
+  const was = globalThis.document, V = { SPEED: 1, closeUp: false, lastG: { players: [{ heroId: 'magician', maxHp: 30 }, { heroId: 'boss_eddga', maxHp: 30 }] } }, made = [];
+  const node = () => ({ style: {}, classList: { toggle() {} }, appendChild() {}, remove() {}, animate: () => ({ finished: new Promise(() => {}) }) }); globalThis.document = { querySelector: () => null, createElement: () => { const n = node(); made.push(n); return n; } };
+  try {
+    const a = A.mountAura({ $: () => node(), V, sfx: {}, VFX: {}, centerOf: () => ({ x: 0, y: 0 }), rootEl: node() }), hit = (hp0, amt) => a.hit({ ref: { kind: 'hero', side: 1 }, amt, hp0, hp: hp0 - amt }, false), said = () => a.state().said;
+    hit(30, 7); assert.equal(said(), 1); hit(12, 6); assert.equal(said(), 1, 'one word a turn'); a.turn(); hit(6, 1); assert.equal(said(), 2, 'the word that was not heard comes next time'); a.turn(); hit(5, 1); assert.equal(said(), 2, 'once');
+    a.turn(); hit(14, 7); assert.equal(said(), 3, 'healed and brought low again'); assert.equal(made.at(-1).textContent, '!!!'); V.lastG.players[1].heroId = 'boss_dark_lord'; a.turn(); hit(30, 7); assert.notEqual(made.at(-1).textContent, 'Grrr!');
+  } finally { globalThis.document = was; }
+});
+test('the repair crew never waits for an aim that belongs to another board or to a crew that ran', () => {
+  const src = fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'); for (const f of [/setBoard\(key\) \{[\s\S]*?crew = \[\]/, /function flee\(\) \{[^}]*?st\.flee\(\)/]) assert.match(src.match(f)[0], /stare\(false\)/);
+});
+test('FORGED FINISHER goes by the weapon in the hand and by the minion whose Deathrattle struck', async () => {
+  const S = await import(new URL('src/match/deeds.js', client)), cards = { f: { type: 'weapon', forged: true }, p: { type: 'weapon' }, m: { type: 'minion', forged: true } }, H = (side) => ({ kind: 'hero', side }), dead = { type: 'dmg', ref: H(1), hp0: 2, hp: 0, amt: 2 }, swing = { type: 'attack', from: H(0), to: H(1) };
+  const snap = (w, row = {}) => Object.defineProperty({ ...row }, 'weapons', { value: [w, null], enumerable: false }), forged = (evs, sn, d = S.newDeeds()) => S.stampsOf(S.seeDeeds(d, evs, { cards, snap: sn }), { won: true, cards }).includes('forged');
+  assert.ok(forged([swing, dead], snap('f')), 'an effect put it in the hand'); const d = S.newDeeds(); d.weapon = 'f'; assert.ok(!forged([swing, dead], snap('p'), d), 'the forged one was replaced by an effect');
+  assert.ok(forged([{ ...dead, dr: 7 }], snap(null, { 7: { id: 'm', side: 0 } }))); assert.ok(!forged([{ ...dead, dr: 7 }], snap(null, { 7: { id: 'm', side: 1 } })), 'their own minion');
+});
+test('phones: nothing on the table pulses for ever by a filter or a shadow; the layers of the stage have names in one order', () => {
+  const css = fs.readFileSync(new URL('src/classic/classic.css', client), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), block = (from) => { let d = 1, j = css.indexOf('{', from) + 1; const i = j; for (; d; j++) d += css[j] === '{' ? 1 : css[j] === '}' ? -1 : 0; return css.slice(i, j - 1); };
+  const coarse = [...css.matchAll(/@media \(pointer:coarse\)/g)].map((m) => block(m.index)).join('\n'), heavy = [...css.matchAll(/@keyframes ([\w-]+)/g)].filter((m) => /filter:|box-shadow:/.test(block(m.index))).map((m) => m[1]), bad = [];
+  for (const n of heavy) { const users = [...css.matchAll(new RegExp(`([^{}]+)\\{[^{}]*animation(?:-name)?:[^;{}]*\\b${n}\\b([^;{}]*)`, 'g'))]; assert.ok(users.length, `${n} is used by nothing`); for (const [, sel, rest] of users) if (/infinite/.test(rest) && !/^\s*\.(pk|go)-/.test(sel)) for (const one of sel.trim().split(',')) if (!coarse.includes(one.trim())) bad.push(`${n}: ${one.trim()}`); }
+  assert.deepEqual(bad, []); assert.match(css, /\.deck\.empty \.deck-pile \.stack::after\{display:none\}/, 'an empty deck shows no card back over its warning');
+  const z = [...css.matchAll(/--z-([\w-]+):(\d+);/g)], v = z.map((m) => +m[2]); assert.ok(z.length >= 20); assert.deepEqual(v, [...v].sort((a, b) => a - b)); for (const [, n] of z) assert.ok(css.includes(`var(--z-${n})`), n);
+  for (const s of ['#boardToys', '#wreck', '#fx', '#toast', '#hand', '.overlay']) assert.match(css, new RegExp(`[}\\s,]${s}\\{[^}]*z-index:var\\(--z-`), s);
 });
 
 test('a phone keeps its frames and its sharpness: sheets go up in strips, a film does not turn to mosaic after two long frames', async () => {

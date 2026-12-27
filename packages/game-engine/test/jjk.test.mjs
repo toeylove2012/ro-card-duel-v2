@@ -180,7 +180,7 @@ test('the classic AI can play a Gojo or Sukuna card another class got hold of', 
 });
 
 test('painted RO skills: every card that uses one exists, every choreography has its picture', async () => {
-  const fs = await import('node:fs'); const { default: path } = await import('node:path'); const root = path.resolve(import.meta.dirname, '../../..'), web = path.join(root, 'apps/web-client');
+  const fs = await import('node:fs'); const { default: path } = await import('node:path'); const { fileURLToPath } = await import('node:url'); const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), web = path.join(root, 'apps/web-client');
   const read = (f) => fs.readFileSync(path.join(web, f), 'utf8'), ro = read('src/classic/fx/ro.js'), helpers = read('src/classic/helpers.js'), gl = read('src/classic/fx/gl.js');
   const cards = JSON.parse(fs.readFileSync(path.join(root, 'packages/shared-data/src/cards.json'), 'utf8')), quests = fs.readFileSync(path.join(root, 'packages/shared-data/src/heroes.json'), 'utf8') + JSON.stringify(cards) + fs.readFileSync(path.join(root, 'packages/shared-data/src/quests.json'), 'utf8');
   const kinds = new Set([...ro.matchAll(/^ {4}(ro[A-Z]\w+)\(/gm)].map((m) => m[1])), used = [...helpers.matchAll(/'?([\w:]+)'?: \['\w+', '(ro[A-Z]\w+)'/g)];

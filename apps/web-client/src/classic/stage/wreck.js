@@ -91,11 +91,11 @@ export function mountWreck(X) {
     await leave(k, 1500, off);
   }
   async function leave(k, ms, off) { const mine = crew; await Promise.all(mine.map((c, i) => nap(i * 120).then(() => hop(c, [spec[k].from, c.at[1] + 14], ms, ms < 1000 ? 58 : 42)))); if (off && off()) return; mine.forEach((c) => c.el.remove()); if (crew === mine) crew = []; }
-  function flee() { const k = st.job; if (!k) return; run++; st.flee(); const mine = crew; mine.forEach((c) => { c.el.classList.add('eek'); c.el.classList.remove('work'); }); sfx.toy && sfx.toy('pop', 5); leave(k, 800); setTimeout(() => mine.forEach((c) => c.el.remove()), T(1400)); }
+  function flee() { const k = st.job; if (!k) return; run++; stare(false); st.flee(); const mine = crew; mine.forEach((c) => { c.el.classList.add('eek'); c.el.classList.remove('work'); }); sfx.toy && sfx.toy('pop', 5); leave(k, 800); setTimeout(() => mine.forEach((c) => c.el.remove()), T(1400)); }
 
   return {
     setBoard(key) {
-      if (key === board) return; board = key; run++; crew = []; box.innerHTML = ''; under.innerHTML = ''; spec = PROPS[key] || {}; st = wreckState(names);
+      if (key === board) return; board = key; run++; stare(false); crew = []; box.innerHTML = ''; under.innerHTML = ''; spec = PROPS[key] || {}; st = wreckState(names);
       if (!Object.keys(spec).length) return; for (const [n, f] of [...Object.keys(spec).map((k) => [k, `wreck_${k}`]), ['poring', 'crew_poring'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
     },
     // one blow from the match: how hard, over a whole row or not, of which element. The hits of one sweep count once

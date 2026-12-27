@@ -1,5 +1,7 @@
 :root{
   --gold:#e8c476;--gold2:#9c7432;--gold3:#fff0be;
+  /* layers of the duel stage, from the board up. .aura-say and the numbers live inside #fx */
+  --z-board:6;--z-hand:20;--z-topbar:31;--z-hand-desk:40;--z-hand-open:70;--z-discover:86;--z-duel:91;--z-arrow:150;--z-veil:150;--z-refine:160;--z-vfx:194;--z-fx:200;--z-forge:221;--z-drag:240;--z-reveal:250;--z-preview:260;--z-banner:300;--z-toast:310;--z-deny:320;--z-intro:400;--z-modal:500;
   --ink:#f7efe0;--muted:#cbbba0;--quest:#ffd55a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -7,7 +9,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080e;color:var(--
 button{font-family:inherit;cursor:pointer}
 #stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;background:#0a0e16;box-shadow:0 0 80px #000;touch-action:none}
 #stage.is-dragging #hand{pointer-events:none}
-#dragLayer{position:absolute;inset:0;pointer-events:none;z-index:240}
+#dragLayer{position:absolute;inset:0;pointer-events:none;z-index:var(--z-drag)}
 .card.ghost{left:0;top:0;transform-origin:50% 50%;will-change:transform;backface-visibility:hidden;transition:none;box-shadow:0 14px 26px #000b,0 0 0 3px #5dff6a;cursor:grabbing}
 .card.dragging{opacity:.2}
 .slot{flex:0 0 116px;width:116px;height:146px;border-radius:50%;border:3px dashed #8dff8dcc;background:radial-gradient(circle,#5dff5d28,#5dff5d08);animation:slotPulse 1s ease-in-out infinite}
@@ -161,7 +163,7 @@ button{font-family:inherit;cursor:pointer}
 .card.playable.combo-ready{box-shadow:0 0 0 3px #ffbe3b,0 0 24px 7px #ff9620cc,0 8px 16px #000c}
 .card.is-quest.playable{box-shadow:0 0 0 3px #ffd75e,0 0 24px 7px #ffb833cc,0 8px 16px #000c}
 
-#hand{position:absolute;left:220px;top:784px;width:960px;height:198px;z-index:20}
+#hand{position:absolute;left:220px;top:784px;width:960px;height:198px;z-index:var(--z-hand)}
 #hand .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* no persistent will-change on cards: with it Chrome keeps the 1x bitmap and the first hover zoom is blurry.
    Without it the layer re-rasterises at the hover scale when the lift transition ends. Only a dragged ghost keeps it. */
@@ -212,7 +214,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes die{0%{transform:scale(1)}30%{transform:scale(1.1) rotate(-4deg);filter:brightness(2) saturate(0)}100%{transform:scale(.15) rotate(14deg) translateY(28px);opacity:0}}
 
 /* ---------- UI Chrome ---------- */
-#topbar{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:10px;z-index:31}
+#topbar{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:10px;z-index:var(--z-topbar)}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold2);background:linear-gradient(#3c2a16,#1b1208);display:grid;place-items:center;box-shadow:0 4px 12px #000c;transition:transform .14s,border-color .14s}
 .icon-btn:hover{transform:scale(1.08);border-color:var(--gold)}
 .icon-btn.fs-on{border-color:#7cffef;box-shadow:0 0 14px rgba(100,255,240,.55),0 4px 12px #000c}
@@ -243,9 +245,9 @@ button{font-family:inherit;cursor:pointer}
 #log li.quest{color:#ffe888;font-weight:700;background:#ffb8331c;border-left:3px solid #ffd35a}
 
 /* ---------- VFX & Canvas Layer ---------- */
-#fx{position:absolute;inset:0;pointer-events:none;z-index:200}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:var(--z-fx)}
 #stageShade{position:absolute;left:-1600px;right:-1600px;top:-500px;bottom:-500px;opacity:0;pointer-events:none;background:radial-gradient(ellipse 1050px 640px at center,#04060cb0,#04060c)}
-#vfxGL{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:194}
+#vfxGL{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:var(--z-vfx)}
 #vfxCanvas{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:195}
 .float{position:absolute;transform:translate(-50%,-50%);font:900 40px Georgia,'Noto Sans Thai',serif;color:#ff463a;-webkit-text-stroke:2px #2c0000;text-shadow:0 4px 10px #000;animation:floatUp 1.15s cubic-bezier(.2,.8,.3,1) forwards;white-space:nowrap}
 .float.heal{color:#5eff7e;-webkit-text-stroke-color:#042c0c}
@@ -256,7 +258,7 @@ button{font-family:inherit;cursor:pointer}
 .float.poison{color:#8cff5a;-webkit-text-stroke-color:#143806;font-size:26px}
 .float.info{color:#fff;font-size:22px;-webkit-text-stroke:1px #000}
 @keyframes floatUp{0%{opacity:0;transform:translate3d(-50%,-25%,0) scale(.45)}16%{opacity:1;transform:translate3d(-50%,-52%,0) scale(1.24)}32%{transform:translate3d(-50%,-58%,0) scale(1)}100%{opacity:0;transform:translate3d(-50%,-155%,0) scale(.96)}}
-#arrowLayer{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:150;visibility:hidden;opacity:0;contain:strict}
+#arrowLayer{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:var(--z-arrow);visibility:hidden;opacity:0;contain:strict}
 #arrowLayer.on{visibility:visible;opacity:1}
 /* the aiming arrow: red blocks running to the target with the board showing between them, faint where they leave the caster, a big clear head */
 #arrowRim,#arrowPath{fill:none;stroke-dasharray:44 22}
@@ -267,22 +269,22 @@ button{font-family:inherit;cursor:pointer}
 @keyframes dash{to{stroke-dashoffset:-66}}
 #arrowTip{fill:none;stroke:none;stroke-width:5}
 #arrowTip.valid{stroke:#6dff6a;stroke-width:7}
-#banner{position:absolute;left:0;right:0;top:338px;height:112px;display:flex;align-items:center;justify-content:center;font:900 56px Georgia,'Noto Sans Thai',serif;letter-spacing:2px;color:#ffeab0;text-shadow:0 0 24px #ff9a2a,0 4px 10px #000;opacity:0;pointer-events:none;z-index:300;background:linear-gradient(90deg,transparent,#090604dc 22%,#090604dc 78%,transparent);border-top:2px solid #ffd35a55;border-bottom:2px solid #ffd35a55}
+#banner{position:absolute;left:0;right:0;top:338px;height:112px;display:flex;align-items:center;justify-content:center;font:900 56px Georgia,'Noto Sans Thai',serif;letter-spacing:2px;color:#ffeab0;text-shadow:0 0 24px #ff9a2a,0 4px 10px #000;opacity:0;pointer-events:none;z-index:var(--z-banner);background:linear-gradient(90deg,transparent,#090604dc 22%,#090604dc 78%,transparent);border-top:2px solid #ffd35a55;border-bottom:2px solid #ffd35a55}
 #banner.foe{color:#ffc4b4;text-shadow:0 0 22px #ff3a2a,0 4px 10px #000;border-color:#ff5a3a55}
 #banner.job{color:#fff5b8;text-shadow:0 0 32px #ffae00,0 0 64px #ff6a00,0 4px 10px #000;background:linear-gradient(90deg,transparent,#442800e8 20%,#442800e8 80%,transparent);border-color:#ffd75eaa}
 #banner.show{animation:bannerIn 1.2s ease forwards}
 @keyframes bannerIn{0%{opacity:0;transform:scale(1.32)}16%{opacity:1;transform:scale(1)}82%{opacity:1}100%{opacity:0}}
-#toast{position:absolute;left:800px;top:390px;transform:translate(-50%,-50%);padding:10px 22px;border-radius:12px;background:#0a0e16eb;border:1.5px solid #e8c47677;font:600 18px system-ui,'Noto Sans Thai',sans-serif;color:#fff;opacity:0;transition:opacity .18s;pointer-events:none;z-index:310;white-space:nowrap;box-shadow:0 8px 24px #000c}
+#toast{position:absolute;left:800px;top:390px;transform:translate(-50%,-50%);padding:10px 22px;border-radius:12px;background:#0a0e16eb;border:1.5px solid #e8c47677;font:600 18px system-ui,'Noto Sans Thai',sans-serif;color:#fff;opacity:0;transition:opacity .18s;pointer-events:none;z-index:var(--z-toast);white-space:nowrap;box-shadow:0 8px 24px #000c}
 #toast.on{opacity:1}
-#deny{position:absolute;transform:translate(-50%,-50%);padding:6px 16px;border-radius:10px;background:#1b0d0ceb;border:1.5px solid #ff9c6a90;font:700 19px/1.25 system-ui,'Noto Sans Thai',sans-serif;color:#ffe9dc;white-space:nowrap;pointer-events:none;z-index:320;animation:denyIn 1.3s ease both}#clsRoot.compact #deny{font-size:30px;padding:9px 22px}
+#deny{position:absolute;transform:translate(-50%,-50%);padding:6px 16px;border-radius:10px;background:#1b0d0ceb;border:1.5px solid #ff9c6a90;font:700 19px/1.25 system-ui,'Noto Sans Thai',sans-serif;color:#ffe9dc;white-space:nowrap;pointer-events:none;z-index:var(--z-deny);animation:denyIn 1.3s ease both}#clsRoot.compact #deny{font-size:30px;padding:9px 22px}
 @keyframes denyIn{0%{opacity:0;translate:0 8px}10%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:0 -6px}}
 /* asked for while the last action still plays: it waits its turn */
 .minion.queued,.power.queued,#endTurn.queued,#weapon-0.queued{animation:queuedPulse .5s ease-in-out infinite alternate}@keyframes queuedPulse{to{filter:brightness(1.35) drop-shadow(0 0 9px #ffe08a)}}
-#reveal{position:absolute;left:1386px;top:114px;width:174px;height:244px;z-index:250;pointer-events:none;opacity:0}
+#reveal{position:absolute;left:1386px;top:114px;width:174px;height:244px;z-index:var(--z-reveal);pointer-events:none;opacity:0}
 #reveal .card{left:0;top:0;transform:scale(1.24);transform-origin:top left;cursor:default}
 #reveal.show{animation:revealIn 1.55s ease forwards}
 @keyframes revealIn{0%{opacity:0;transform:translate3d(60px,0,0) scale(.78)}14%{opacity:1;transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:translate3d(0,-14px,0) scale(.95)}}
-#preview{position:absolute;z-index:260;pointer-events:none;display:none;width:196px}
+#preview{position:absolute;z-index:var(--z-preview);pointer-events:none;display:none;width:196px}
 #preview.on{display:block}
 #preview .card{left:0;top:0;transform:scale(1.4);transform-origin:top left;cursor:default}
 #preview .kw{position:absolute;left:206px;top:0;width:236px;max-height:380px;overflow:hidden;display:flex;flex-direction:column;gap:5px}
@@ -303,7 +305,7 @@ button{font-family:inherit;cursor:pointer}
 #dvInspect .dv-ghost-item{position:relative;opacity:.76;filter:drop-shadow(0 0 16px rgba(120,220,255,.42))}
 #dvInspect .dv-ghost-item .card{transform:scale(1.22);margin:0 18px;border-style:dashed;border-color:#7fe9ff}
 
-#deckTip{position:absolute;z-index:260;pointer-events:none;display:none;background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;color:#f5ebd6;box-shadow:0 8px 20px #000d;width:210px}
+#deckTip{position:absolute;z-index:var(--z-preview);pointer-events:none;display:none;background:#0b0e16f2;border:1.5px solid #d9b46a88;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;color:#f5ebd6;box-shadow:0 8px 20px #000d;width:210px}
 #deckTip.on{display:block}
 #deckTip b{color:#ffe48f}
 /* ---------- Phase 4: RO Elemental Badges & MVP Phase 2 Enrage ---------- */
@@ -315,7 +317,7 @@ button{font-family:inherit;cursor:pointer}
 .elem-pip.e-wind{background-image:var(--mf-wind)}
 .elem-pip.e-holy{background-image:var(--mf-holy)}
 .elem-pip.e-shadow{background-image:var(--mf-shadow)}
-@keyframes enragePulse{0%,100%{filter:brightness(1) saturate(1.1)}50%{filter:brightness(1.18) saturate(1.35)}}
+
 .float.weak{color:#ffe668;text-shadow:0 0 12px #ff3820,0 2px 6px #000;font-size:21px;letter-spacing:.6px}
 
 /* ---------- P1-A: Graveyard, Combo Badge & Mulligan ---------- */
@@ -350,7 +352,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact .pl-grey{display:none}#clsRoot.compact .pl-neg{mix-blend-mode:normal}#clsRoot.compact #plate.neg>.pl-neg{opacity:.55}
 /* the same for the long scenes: a Territory's film and the ink films darken the table with a sheet */
 #glassLayer{position:absolute;inset:0;z-index:196;pointer-events:none}
-#veil{position:absolute;inset:-40px -640px;z-index:150;pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
+#veil{position:absolute;inset:-40px -640px;z-index:var(--z-veil);pointer-events:none;background:#05060c;opacity:0;transition:opacity .45s ease}#stage.ult-zoom>#veil{opacity:.4}#stage.ink>#veil{z-index:900;opacity:.62;transition-duration:.3s}
 .opp-bar{flex-wrap:nowrap;white-space:nowrap}
 .opp-bar select{max-width:210px}
 #diffSelect{max-width:128px}
@@ -381,7 +383,7 @@ button{font-family:inherit;cursor:pointer}
 #deckViewGrid{gap:24px 18px;padding:14px 8px 26px}
 
 /* ---------- 2-Column Flagship Start Screen ---------- */
-.overlay{position:absolute;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#101726e0,#04060bf2);backdrop-filter:blur(5px)}
+.overlay{position:absolute;inset:0;z-index:var(--z-modal);display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#101726e0,#04060bf2);backdrop-filter:blur(5px)}
 .hidden{display:none!important}
 .start-shell{width:1440px;max-width:96%;background:linear-gradient(165deg,#2a1e13f6,#130d08fa);border:3px solid var(--gold);border-radius:22px;padding:22px 26px;box-shadow:0 24px 80px #000,inset 0 0 40px #0008}
 .start-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px;border-bottom:1px solid #d9b46a44;margin-bottom:16px}
@@ -458,7 +460,7 @@ button{font-family:inherit;cursor:pointer}
 .minion .badge.dur{right:-4px;bottom:0}
 .badge.dur b{color:#eafffe;text-shadow:0 1px 3px #032c30,0 0 6px rgba(90,255,245,.65)}
 .minion.is-location.loc-cd{filter:saturate(.38) brightness(.72);border-color:#5a6a78}
-@keyframes locGlow{0%,100%{box-shadow:0 0 14px 2px rgba(72,255,230,.75),0 0 0 2.5px #7cffef}50%{box-shadow:0 0 24px 5px rgba(120,255,245,.95),0 0 0 3.5px #b8fff8}}
+
 .loc-tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:9px;font-size:9px;font-weight:800;letter-spacing:.4px;white-space:nowrap;z-index:6;border:1px solid rgba(255,255,255,.45);box-shadow:0 2px 5px rgba(0,0,0,.65)}
 .loc-tag.open{background:linear-gradient(180deg,#28d8c8,#0f7a74);color:#eafffc}
 .loc-tag.cd{background:linear-gradient(180deg,#525e6c,#2c343e);color:#d0dae4}
@@ -557,7 +559,7 @@ button{font-family:inherit;cursor:pointer}
 .m-kw-pill.lifesteal{background:linear-gradient(180deg,#7a1438,#42081c);border-color:#ff78a8;color:#ffd6e6}
 
 /* === 7. INTERACTIVE 3-CARD DISCOVER MODAL === */
-#discoverOverlay{z-index:86;background:rgba(5,8,16,.78);backdrop-filter:blur(4px);transition:background .2s ease}
+#discoverOverlay{z-index:var(--z-discover);background:rgba(5,8,16,.78);backdrop-filter:blur(4px);transition:background .2s ease}
 #discoverOverlay.peek{background:transparent;backdrop-filter:none;pointer-events:none}
 #discoverOverlay.peek .discover-box{opacity:0;transform:translateY(28px) scale(.92);pointer-events:none}
 .discover-box{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 32px;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,rgba(54,40,86,.95),rgba(14,16,30,.96));border:2px solid rgba(255,216,120,.72);box-shadow:0 18px 60px rgba(0,0,0,.88);transition:opacity .18s ease,transform .18s ease}
@@ -745,7 +747,7 @@ button{font-family:inherit;cursor:pointer}
 .card.is-spell .c-art{height:84px!important;border-radius:16px 4px 16px 4px!important}
 
 /* === 2. RO WEAPON REFINE FORGE MODAL (SLEEK COMPACT RO CLIENT STYLE + HAMMER ANIM) === */
-#refineModal{z-index:160;background:radial-gradient(ellipse at center,rgba(10,12,24,.82),rgba(4,5,12,.94));backdrop-filter:blur(5px)}
+#refineModal{z-index:var(--z-refine);background:radial-gradient(ellipse at center,rgba(10,12,24,.82),rgba(4,5,12,.94));backdrop-filter:blur(5px)}
 .rf-box{width:436px;max-width:95vw;background:linear-gradient(180deg,#eef3fc 0%,#d7e2f4 100%);border:2.5px solid #6d83a8;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden;color:#1e293b;font-family:'Inter',system-ui,'Noto Sans Thai',sans-serif;position:relative}
 .rf-titlebar{background:linear-gradient(180deg,#e4edfb 0%,#b8cbe8 100%);border-bottom:1.5px solid #7d93b8;padding:6px 10px 6px 12px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13px;color:#1b355c;gap:8px}
 .rf-title-right{display:flex;align-items:center;gap:6px}
@@ -1332,7 +1334,7 @@ button{font-family:inherit;cursor:pointer}
 .power.holding{cursor:grabbing}
 
 /* === TARGETING: arrow above board & hand, lethal skull === */
-#arrowLayer{z-index:150}
+#arrowLayer{z-index:var(--z-arrow)}
 #skullLayer{position:absolute;inset:0;pointer-events:none;z-index:152}
 .lethal-skull{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;filter:drop-shadow(0 0 10px #ff2a1acc) drop-shadow(0 4px 6px #000);animation:skullIn .18s ease-out,skullPulse 1s ease-in-out .18s infinite}
 .lethal-skull svg{width:100%;height:100%}
@@ -1478,8 +1480,8 @@ button{font-family:inherit;cursor:pointer}
 @keyframes mullX{from{transform:translate(-50%,-50%) scale(2);opacity:0}}
 /* === HEARTHSTONE HAND: docked bottom-right (right of the Hero Power, above the mana bar) -> click to open at the bottom centre === */
 #hand{left:400px;top:680px;width:800px;height:200px;transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.85,.25,1)}
-#hand.docked{transform:translate(600px,34px) scale(.55);z-index:20;cursor:pointer}
-#hand.expanded{transform:none;z-index:70}
+#hand.docked{transform:translate(600px,34px) scale(.55);z-index:var(--z-hand);cursor:pointer}
+#hand.expanded{transform:none;z-index:var(--z-hand-open)}
 #hand.docked .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 44px),0) scale(1.08) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 122px),0) scale(1.36) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* deck stacks pulled in from the right edge (fully on screen) */
@@ -1562,7 +1564,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot.compact #mem-0{right:auto;left:250px;top:798px;scale:1.3;transform-origin:left top}
 #clsRoot.compact #comboBadge{left:540px}
 /* compact: the opened hand zooms up so card text is readable on a phone (tap outside folds it back) */
-#clsRoot.compact #hand.expanded{z-index:70} /* size + position are set in real px by layoutCompactHand() */
+#clsRoot.compact #hand.expanded{z-index:var(--z-hand-open)} /* size + position are set in real px by layoutCompactHand() */
 #clsRoot.compact #hand.expanded .card:hover{transform:translate3d(var(--hx),calc(var(--hy) - 60px),0) scale(1.12) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important}
 /* === 21:9 battlefield boards (2100x900): the art runs 250 units past each side of the 1600x900 play area.
    16:9 trims the outer props; 19.5:9 - 21:9 phones show it edge to edge. Landmarks (stage units):
@@ -1751,7 +1753,7 @@ button{font-family:inherit;cursor:pointer}
    The 21:9 board puts your Hero's alcove near the bottom edge, so a centred hand would cover the Hero.
    Desktop hand: always open, ~120px cards fanned right of the Hero Power (hover = lift + enlarge);
    mana + Memory + Combo move to the bottom-left, clear of the hand. */
-#hand.desk{left:500px;top:772px;width:790px;height:200px;transform:scale(.76);transform-origin:0 0;z-index:40}
+#hand.desk{left:500px;top:772px;width:790px;height:200px;transform:scale(.76);transform-origin:0 0;z-index:var(--z-hand-desk)}
 #hand.desk .card.f2:not(:hover) .badge:is(.atk,.hp,.dur){translate:0 -52px} /* a resting card runs off the edge, as on a PC board; its numbers stay in sight */
 #hand.desk .card:hover{transform:translate3d(var(--hx),-33px,0) scale(2.3) rotate(0deg) skewY(calc(var(--ry,0deg)*-.24)) skewX(calc(var(--rx,0deg)*.14)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;z-index:100!important}
 /* === PC layout (boardPick.js deskMode), measured on Hearthstone's own 16:9 screenshots: Hero 66-85 % of the height, hand from 87 % at the
@@ -2063,7 +2065,7 @@ button{font-family:inherit;cursor:pointer}
 .power:not(.used) .pw-face::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 40%,#fff6cfcc 50%,transparent 60%) 130% 0/260% 100% no-repeat;animation:pwGleam .75s .4s ease-out both;pointer-events:none}
 @keyframes pwGleam{from{background-position:130% 0}to{background-position:-60% 0}}
 /* toys */
-#boardToys{position:absolute;inset:0;z-index:6;pointer-events:none}
+#boardToys{position:absolute;inset:0;z-index:var(--z-board);pointer-events:none}
 .toy{all:unset;position:absolute;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.toy img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 88%;filter:drop-shadow(0 8px 7px #0009) brightness(.94);transition:filter .3s}
 .toy:hover img{filter:drop-shadow(0 8px 7px #0009) brightness(1.1)}
 .toy-skull.lit img{animation:toySkull 1.6s ease-out}.toy-crystal.lit img{animation:toyCrystal 1.3s ease-out}
@@ -2077,11 +2079,11 @@ button{font-family:inherit;cursor:pointer}
 .gem.spend polygon{fill:#c9f7ff;stroke:#fff}.gem.spend{filter:drop-shadow(0 0 6px #6fe6ff);animation:gemSpend .6s ease-in-out infinite alternate}@keyframes gemSpend{to{scale:1.2;filter:drop-shadow(0 0 11px #8ff2ff)}}
 /* decks */
 .deck-tip{position:absolute;right:78%;top:50%;translate:0 -50%;padding:7px 13px;border-radius:9px;background:#0e121cf2;border:1px solid #c99d56;color:#f5ebd6;font:600 15px system-ui,'Noto Sans Thai',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:40;box-shadow:0 6px 18px #000b}.deck:hover .deck-tip{opacity:1}
-.deck.empty .deck-pile .stack{opacity:1!important;filter:none!important;background:linear-gradient(180deg,#1a0a0c,#0b0508)!important;border:4px solid #7d6a55;box-shadow:inset 0 0 26px #ff2a1c66,0 0 16px #ff2a1c44;animation:deckWarn 2.2s ease-in-out infinite}@keyframes deckWarn{50%{box-shadow:inset 0 0 38px #ff2a1caa,0 0 24px #ff2a1c77}}
+.deck.empty .deck-pile .stack{opacity:1!important;filter:none!important;background:linear-gradient(180deg,#1a0a0c,#0b0508)!important;border:4px solid #7d6a55;box-shadow:inset 0 0 26px #ff2a1c66,0 0 16px #ff2a1c44}.deck.empty .deck-pile .stack::after{display:none}.deck.empty .deck-pile .stack::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 40px #ff2a1caa;opacity:0;animation:deckWarn 2.2s ease-in-out infinite}@keyframes deckWarn{50%{opacity:1}}
 /* the opening */
 /* the start of a duel is a closed curtain: the buttons in the corners go with the first frame, not when the circle reaches them */
 #clsRoot:has(#matchIntro:not(.away):not(.out)) :is(#topbar,#hudLayer,#logPanel,#historyBar){visibility:hidden}
-#matchIntro{position:absolute;inset:0;z-index:400;overflow:hidden;cursor:pointer;transition:opacity .18s}#matchIntro.out{opacity:0;pointer-events:none}
+#matchIntro{position:absolute;inset:0;z-index:var(--z-intro);overflow:hidden;cursor:pointer;transition:opacity .18s}#matchIntro.out{opacity:0;pointer-events:none}
 .mi-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2c1f0e 0%,#0d0a0c 55%,#050406 100%)}.mi-stage{position:absolute;inset:0}
 .mi-hero{position:absolute;top:50%;width:min(31vw,48vh);display:flex;flex-direction:column;align-items:center;gap:2.2vh}.mi-hero.l{right:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}.mi-hero.r{left:calc(50% + min(4vw,60px));margin-top:calc(min(31vw,48vh)*-.72)}
 .mi-hero span{display:block;width:100%;aspect-ratio:.86;border-radius:50% 50% 14px 14px/42% 42% 10px 10px;overflow:hidden;border:5px solid #e8c476;box-shadow:0 0 0 4px #2a1806,0 0 40px #ffb54a66,0 20px 40px #000}.mi-hero.boss span{border-color:#e2503c;box-shadow:0 0 0 4px #2a0806,0 0 46px #ff3a2a88,0 20px 40px #000}
@@ -2169,7 +2171,7 @@ button{font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){:is(.m-stealth,.m-elusive)::before,:is(.m-stealth,.m-elusive)::after,.m-silence{animation:none}}
 
 /* === the scenery breaks and is mended (stage/wreck.js) === */
-#wreckUnder,#wreck{position:absolute;inset:0;pointer-events:none}#wreck{z-index:6}
+#wreckUnder,#wreck{position:absolute;inset:0;pointer-events:none}#wreck{z-index:var(--z-board)}
 .wreck-pic{position:absolute;display:block;transform-origin:50% 60%}
 .wreck-pic[data-by=fire]{filter:brightness(.72) sepia(.45)}.wreck-pic[data-by=ice]{filter:brightness(1.12) saturate(.6) hue-rotate(-12deg)}.wreck-pic[data-by=shadow]{filter:brightness(.72) saturate(.7) hue-rotate(20deg)}
 
@@ -2243,7 +2245,7 @@ button{font-family:inherit;cursor:pointer}
 /* the Death Duel (stage/duel.js) */
 #duelVeil{position:absolute;left:-1600px;right:-1600px;top:-500px;bottom:-500px;z-index:90;pointer-events:none;visibility:hidden;background:radial-gradient(ellipse 760px 420px at 50% 49%,#0c2b3ad0,#071019f2 62%,#02050aff)}
 #duelVeil.on{visibility:visible}
-#duelLayer{position:absolute;inset:0;z-index:91;pointer-events:none}
+#duelLayer{position:absolute;inset:0;z-index:var(--z-duel);pointer-events:none}
 #duelLayer .duelist{pointer-events:none}.minion.duel-away{opacity:0!important}
 #corpseLayer.over-duel{z-index:92}
 /* what a minion carries, below its card (stage/preview.js enchHTML) */
@@ -2386,7 +2388,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes esArtLite{0%{opacity:0;transform:scale(1.2)}100%{opacity:1;transform:scale(1.02)}}
 
 /* ---------- Forge of the cards from other worlds: the deck glows while such a card is held, the card heats up, a hammer falls (stage/forgeSmash.js) ---------- */
-#deckForge{position:absolute;width:0;height:0;z-index:221;pointer-events:none;opacity:0;scale:.86;transition:opacity .16s,scale .16s}#deckForge.on{opacity:1;scale:1}#deckForge.hot{scale:1.12}
+#deckForge{position:absolute;width:0;height:0;z-index:var(--z-forge);pointer-events:none;opacity:0;scale:.86;transition:opacity .16s,scale .16s}#deckForge.on{opacity:1;scale:1}#deckForge.hot{scale:1.12}
 #deckForge i{position:absolute;left:calc(0px - var(--w,92px));top:-104px;width:calc(2*var(--w,92px));height:208px;border-radius:26px;border:5px solid #ffb52e;box-shadow:0 0 0 3px #b8380a,0 0 34px 10px #ff6a1ab0,inset 0 0 34px 6px #ff7a1a90;animation:dfPulse 1s ease-in-out infinite alternate}#deckForge i+i{scale:1.14;opacity:.45;border-width:3px;animation-delay:-.5s}
 #deckForge.hot i{border-color:#fff0a8}#deckForge svg{position:absolute;left:-40px;top:-92px;width:80px;height:80px;fill:#ffe9a8;stroke:#5a1604;stroke-width:1.4;filter:drop-shadow(0 4px 5px #000c)}
 #deckForge b{position:absolute;left:-110px;top:-20px;width:220px;text-align:center;font:900 20px/1.15 'RO Card',Georgia,'Noto Sans Thai',serif;color:#fff3c8;-webkit-text-stroke:4px #3a0f04;paint-order:stroke fill}

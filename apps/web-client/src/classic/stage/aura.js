@@ -9,7 +9,9 @@ const LINES = {
   low: [['Not yet... I can still stand!', 'ยังก่อน... ข้ายังยืนไหว!'], ['Impossible...!', 'เป็นไปไม่ได้...!']],
   legend: [['What is that thing?!', 'นั่นมันตัวอะไร?!'], ['That presence...!', 'พลังกดดันนี่มัน...!']]
 };
-const BEAST = { hard: 'Grrr!', low: '!!!', legend: '?!' }; // a monster has no words
+const BEAST = { hard: 'Grrr!', low: '!!!', legend: '?!' }; // a beast has no words
+// the Tower bosses that are Brutes or Insects (their cards say so: client.test.mjs compares). The others are kings, bishops, ghosts and demons, and those speak
+export const BEASTS = new Set(['boss_eddga', 'boss_gtb', 'boss_mistress', 'boss_maya', 'boss_turtle_gen', 'boss_snake_lord', 'boss_atroce']);
 
 export function mountAura(X) {
   const { $, V, sfx, VFX, centerOf } = X, calm = matchMedia('(prefers-reduced-motion: reduce)'), T = (ms) => ms / V.SPEED;
@@ -28,8 +30,9 @@ export function mountAura(X) {
     a.finished.catch(() => {}).then(() => b.remove()); st.last = text; return true;
   }
   function word(kind) { // the enemy's Hero, once a turn
-    if (spoke) return; const beast = /^boss_/.test((V.lastG && V.lastG.players[1].heroId) || ''), l = LINES[kind], [en, th] = l[Math.floor(Math.random() * l.length)];
-    if (bubble(1, beast ? BEAST[kind] : U(en, th))) { spoke = true; st.said++; }
+    if (spoke) return false; const beast = BEASTS.has(V.lastG && V.lastG.players[1].heroId), l = LINES[kind], [en, th] = l[Math.floor(Math.random() * l.length)];
+    if (bubble(1, beast ? BEAST[kind] : U(en, th))) { spoke = true; st.said++; return true; }
+    return false;
   }
   // a Hero was struck. true: it does not even flinch (the caller leaves out the knock-back)
   function hit(e, last) {
@@ -38,7 +41,8 @@ export function mountAura(X) {
       st.shrugs++; const h = $(`#hero-${s} .hero-frame`); if (h && !calm.matches && VFX.toy) { const p = centerOf(h); VFX.toy('shrug', { x: p.x, y: p.y + 62 }); }
       if (!dots[s]) { dots[s] = true; bubble(s, '…', 900); } return true;
     }
-    if (s === 1) { if (e.hp > 0 && e.hp <= LOW && !wasLow) { wasLow = true; word('low'); } else if (e.amt >= HARD) word('hard'); }
+    if (s === 1) { if (e.hp0 > LOW + 4) wasLow = false; /* it was healed since */ if (e.hp > 0 && e.hp <= LOW && !wasLow) wasLow = word('low'); /* not heard: the next blow tries again */
+      else if (e.amt >= HARD) word('hard'); }
     return false;
   }
   // the whole army bows to its Hero, 0.4 s, one after another by a breath
