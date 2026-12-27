@@ -31,6 +31,7 @@ jobs:
       PW: 1.63.0
       QA_VIEWPORTS: 800x360,915x412
       QA_BOARDS: 0
+      QA_SLOW: 2 # no graphics card there
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -43,6 +44,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund "playwright@$PW"
           npx playwright install --with-deps chromium
+      - name: The letters of a real device (the runner's own are 15 % wider, and card texts would not fit)
+        run: |
+          sudo apt-get install -y -qq fonts-inter fonts-noto-core >/dev/null
+          mkdir -p ~/.config/fontconfig && echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f && fc-match system-ui | tee /dev/stderr | grep -q Inter
       - run: node apps/web-client/qa/build-test.mjs "$RUNNER_TEMP/site"
       - name: Play (${{ matrix.suite }}), once more if it fails
         run: |

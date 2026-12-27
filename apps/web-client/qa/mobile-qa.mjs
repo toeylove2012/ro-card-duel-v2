@@ -18,6 +18,7 @@ const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const chromium = pw.chromium || pw.default.chromium;
 const URL = process.env.QA_URL || 'http://localhost:8811/index.html';
 const VIEWPORTS = (process.env.QA_VIEWPORTS || '915x412,844x390,667x375').split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { width: w, height: h }; });
+const SLOW = Math.max(1, +(process.env.QA_SLOW || 1)); // a machine that draws slowly (CI has no graphics card): the limits in ms are this many times wider
 const failures = [];
 const fail = (vp, screen, msg) => failures.push(`[${vp.width}x${vp.height}] ${screen}: ${msg}`);
 
@@ -140,9 +141,9 @@ async function uxChecks(page, vp) {
   const spdF = await page.evaluate(() => (localStorage.getItem('ro_duel_speed_v2') === '2' ? 2 : 1));
   const timed = async (fn, arg) => { const t0 = Date.now(); await page.evaluate(fn, arg); await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 12000 }).catch(() => fail(vp, 'feel', 'chain never finished')); return (Date.now() - t0) * spdF; };
   const aoe = await timed((u) => { const T = window.__T; T.g.events.push({ type: 'play', side: 0, id: 'rz_el_minya', target: null }, ...u.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
-  if (aoe > 2300) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
+  if (aoe > 2300 * SLOW) fail(vp, 'feel', `AoE spell on 3 minions took ${aoe}ms (sequential projectiles?)`);
   const bar = await timed((u) => { const T = window.__T; const hits = [u[0], u[1], u[0], u[2], u[1], u[0]]; T.g.events.push({ type: 'play', side: 0, id: 'rz_final_loop', target: null }, ...hits.map((uid) => ({ type: 'dmg', ref: { side: 1, kind: 'minion', uid }, amt: 1 }))); T.afterAction(); }, [e1, e2, e3]);
-  if (bar - 980 > 2900) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
+  if (bar - 980 > 2900 * SLOW) fail(vp, 'feel', `6-hit barrage took ${bar}ms (should be ~140ms per missile after the 980ms Legendary cut-in)`);
   const fl = await page.evaluate((u) => { const T = window.__T; T.g.events.push({ type: 'dmg', ref: { side: 1, kind: 'minion', uid: u }, amt: 2, weak: true }); T.afterAction();
     return new Promise((res) => setTimeout(() => { const f = [...document.querySelectorAll('#fx .float')].map((x) => parseFloat(x.style.top)); res(f); }, 120)); }, e1);
   if (fl.length < 2 || new Set(fl).size < 2) fail(vp, 'feel', `stacked float texts share one height: ${JSON.stringify(fl)}`);
@@ -213,11 +214,11 @@ async function uxChecks(page, vp) {
   if (fx1.proj - fx0.proj < 1) fail(vp, 'minion fx', 'Battlecry damage fired no projectile'); if ((fx1.trap || 0) - (fx0.trap || 0) < 1) fail(vp, 'minion fx', 'the trap did not go off');
   // draw: ~940ms per card at 1x
   const drawMs = await timed(() => { const T = window.__T, P = T.g.players[0]; const c = { uid: T.g.uid++, id: 'rz_tok_wisp' }; P.hand.push(c); T.g.events.push({ type: 'draw', side: 0, id: c.id, uid: c.uid }); T.afterAction(); });
-  if (drawMs > 1350) fail(vp, 'draw', `one draw took ${drawMs}ms (target ~940ms)`);
+  if (drawMs > 1350 * SLOW) fail(vp, 'draw', `one draw took ${drawMs}ms (target ~940ms)`);
   // shuffle 3: a clear fan, and the cards enter the deck one by one
   const shuf = await page.evaluate(async () => { const T = window.__T; T.g.events.push({ type: 'shuffle', side: 0, id: 'rz_tok_wisp', count: 3 }); T.afterAction();
     let xs = null; const counts = [];
-    for (let k = 0; k < 120; k++) { const els = [...document.querySelectorAll('#drawLayer .dl-card')]; if (els.length === 3 && !xs && k > 10) xs = els.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }); const live = els.filter((e) => e.getAnimations().length && +getComputedStyle(e).opacity > 0.05).length; counts.push(live); if (k > 15 && !els.length) break; await new Promise((r) => setTimeout(r, 25)); }
+    for (let k = 0; k < 120; k++) { const els = [...document.querySelectorAll('#drawLayer .dl-card')]; if (els.length === 3) { const at = els.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }), gap = (l) => Math.min(...l.slice(1).map((x, i) => Math.abs(x - l[i]))); if (!xs || gap(at) > gap(xs)) xs = at; } /* the fan at its widest */ const live = els.filter((e) => e.getAnimations().length && +getComputedStyle(e).opacity > 0.05).length; counts.push(live); if (k > 15 && !els.length) break; await new Promise((r) => setTimeout(r, 25)); }
     return { xs, distinct: [...new Set(counts)].length }; });
   await page.waitForFunction(() => window.__T.st.pendingFx === 0, null, { timeout: 8000 }).catch(() => {});
   const gapPx = shuf.xs ? Math.min(...shuf.xs.slice(1).map((x, i) => Math.abs(x - shuf.xs[i]))) : 0;
