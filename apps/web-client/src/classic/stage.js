@@ -34,6 +34,7 @@ import { mountGlass } from './stage/glass.js';
 import { mountFinish } from './stage/finish.js';
 import { mountBoardToys } from './stage/boardToys.js';
 import { mountWreck } from './stage/wreck.js';
+import { mountAura } from './stage/aura.js';
 import { startCardTilt } from './stage/cardTilt.js';
 import { mountRope } from './stage/rope.js';
 import { mountIntro } from './stage/intro.js';
@@ -627,11 +628,11 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
 
   // ---------- lethal preview: skull over every ref that would die ----------
   const SKULL_SVG = '<svg viewBox="0 0 64 64"><path d="M32 4C17 4 7 14.5 7 28c0 8 3.6 14.2 9 18v8.5c0 2 1.6 3.5 3.5 3.5H24v-6h4v6h8v-6h4v6h4.5c1.9 0 3.5-1.5 3.5-3.5V46c5.4-3.8 9-10 9-18C57 14.5 47 4 32 4z" fill="#f4efe6" stroke="#2a0d0d" stroke-width="3" stroke-linejoin="round"/><ellipse cx="22" cy="29" rx="7" ry="8" fill="#2a0d0d"/><ellipse cx="42" cy="29" rx="7" ry="8" fill="#2a0d0d"/><circle cx="22" cy="30" r="2.4" fill="#ff3b2e"/><circle cx="42" cy="30" r="2.4" fill="#ff3b2e"/><path d="M32 36l-4.5 7h9z" fill="#2a0d0d"/></svg>';
-  let lethalKey = '';
+  let lethalKey = '', aura = null;
   function lethal(refs) {
     const layer = $('#skullLayer'), list = (refs || []).filter(Boolean);
     const key = list.map((r) => r.kind + r.side + (r.uid || '')).join(',');
-    if (key === lethalKey) return; lethalKey = key;
+    if (key === lethalKey) return; lethalKey = key; if (aura) aura.aim(list.some((r) => r.kind === 'hero' && r.side === 1));
     layer.innerHTML = list.map((r) => { const e = elOfRef(r); if (!e) return ''; const p = centerOf(e); return `<div class="lethal-skull" style="left:${p.x}px;top:${p.y}px">${SKULL_SVG}</div>`; }).join('');
   }
 
@@ -709,7 +710,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
-  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); X.toys = toysPart; wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; S.wreckBlow = wreck.blow; S.wreckTurn = wreck.turn; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
+  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); X.toys = toysPart; wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; S.wreckBlow = wreck.blow; S.wreckTurn = wreck.turn; aura = mountAura(X); X.aura = aura; S.auraState = aura.state; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   Object.assign(X, mountWarm(X)); const historyPart = mountHistory(X); Object.assign(X, historyPart);

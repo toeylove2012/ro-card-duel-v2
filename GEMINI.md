@@ -420,3 +420,10 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - A blown-out candle or a dyed flame is a piece of the painting laid over the painting (`patch`): shifted to clean wood, or `hue-rotate`. `settle(place)` takes it away; `wreck.js show()` calls it so nothing hangs over the ruins
 - The quest preview (`stage/preview.js`) never covers the hand card it belongs to; the quest badge sits on the hero's left shoulder, off the minion row; the offline-art question is at the top of the screen (`#roPwaToast.top`)
 - The loose lantern (all boards) and the pink Poring (Prontera) were taken off at the user's wish: do not bring them back. The skull (Endless Tower) and the ice crystal (Lugunica) stay; the Poring crew that mends things stays
+
+## 2br. Presence (`classic/stage/aura.js`, `match/deeds.js`): show only, never awaited, so no turn is longer for it
+- `S.lethal(refs)` with the enemy Hero in it turns on `.aura-lethal` (dark edges, trembling frame, `sfx.loom` at most every 2.6 s) and `wreck.stare` (the crew stops and looks). Only opacity and transform move
+- `aura.hit()` in `playback.js`: a Hero with 60 %+ Health and at most 2 damage in this turn does not flinch (dust and one `…`); the enemy Hero says at most one line a turn (6+ damage, first time at 8 Health, your Legendary); a boss only growls; silent in the tutorial and during the last blow
+- `aura.bow()`: your minions bow for 0.4 s after the 3rd job and after Jinwoo's Arise. All of it scales with `V.SPEED`; reduced motion keeps the edges and the words, no shaking, dust or bow
+- Stamps on the result screen: OVERKILL (5+ below zero), UNTOUCHED (no Health lost), FORGED FINISHER (last blow by a card with `forged`), JOB 3. No Gold. `st.deeds` is saved with the match; an older save claims nothing
+

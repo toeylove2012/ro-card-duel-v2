@@ -74,6 +74,8 @@ export function mountWreck(X) {
     c.body.animate([{ transform: 'none' }, { transform: 'scale(1.25,.7)', offset: 0.12 }, { transform: 'translateY(-46px) scale(.8,1.25)', offset: 0.4 }, { transform: 'scale(1.2,.78)', offset: 0.72 }, { transform: 'none' }], { duration: T(700), easing: 'ease-out' });
     c.ham.getAnimations().forEach((a) => a.cancel()); c.ham.animate([{ transform: 'rotate(-20deg)' }, { transform: 'translate(10px,-34px) rotate(200deg)', offset: 0.35 }, { transform: 'translate(20px,18px) rotate(450deg)', offset: 0.75 }, { transform: 'translate(20px,18px) rotate(450deg)' }], { duration: T(1100), easing: 'ease-in' });
   }
+  let staring = false; const stares = new Map(); // your aim would end the match: the crew lets the hammers hang and looks at the one who is about to fall
+  function stare(yes) { if (yes === staring) return; staring = yes; for (const c of crew) { if (yes) { stares.set(c, c.el.classList.contains('flip')); c.el.classList.add('stare'); c.el.classList.toggle('flip', c.at[0] < 800); } else if (stares.has(c)) { c.el.classList.remove('stare'); c.el.classList.toggle('flip', stares.get(c)); } } if (!yes) stares.clear(); }
   function knock(c, k, last) { // one stroke of the hammer: lift, wait, down
     if (performance.now() < c.scared) return; const d = T(430);
     c.ham.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(58deg)', offset: 0.48, easing: 'cubic-bezier(.8,0,1,.6)' }, { transform: 'rotate(-46deg)', offset: 0.66, easing: 'ease-out' }, { transform: 'rotate(0)' }], { duration: d });
@@ -83,7 +85,7 @@ export function mountWreck(X) {
   async function repair(k) {
     const me = ++run, off = () => me !== run || !box.isConnected; if (calm.matches) { mend(k); st.mended(); return; }
     hire(k); sfx.toy && sfx.toy('pop', 1); await Promise.all(crew.map((c, i) => nap(i * 180).then(() => (off() ? 0 : hop(c, c.to, 1500))))); if (off()) return; crew.forEach((c) => c.el.classList.add('work'));
-    for (let i = 0; i < 7; i++) { if (off()) return; knock(crew[i % 2], k, i === 6); if (i === 6) knock(crew[1], k, true); await nap(390); }
+    for (let i = 0; i < 7; i++) { while (staring && !off()) await nap(120); if (off()) return; knock(crew[i % 2], k, i === 6); if (i === 6) knock(crew[1], k, true); await nap(390); }
     await nap(120); if (off()) return; crew.forEach((c) => c.el.classList.remove('work')); mend(k); st.mended(); fx({ x: spec[k].x, y: spec[k].y }, 'mended', 1); if (sfx.toy) sfx.toy(spec[k].mendSfx || 'water', true);
     await Promise.all(crew.map((c, i) => nap(i * 90).then(() => c.body.animate([{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-10deg) scale(.95,1.08)', offset: 0.3 }, { transform: 'scale(1.12,.86)', offset: 0.5 }, { transform: 'translateY(-26px) rotate(10deg)', offset: 0.72 }, { transform: 'none' }], { duration: T(900) }).finished.catch(() => {})))); if (off()) return;
     await leave(k, 1500, off);
@@ -103,7 +105,7 @@ export function mountWreck(X) {
       if (st.job) flee();
       st.hit(lv).forEach((k, i) => setTimeout(() => { if (!spec[k]) return; const p = { x: spec[k].x, y: spec[k].y }; show(k, style); fx(p, style, spec[k].r / 70); rattle(k, 14); cue(spec[k].wreckSfx || 'quake', { vol: 0.6, gap: 0.05 }); if (k === 'fountain' && sfx.toy) sfx.toy('water'); }, T(90 + i * 160)));
     },
-    turn() { const k = st.turn(); if (k) setTimeout(() => { if (st.job === k && box.isConnected) repair(k); }, T(1500)); },
+    stare, turn() { const k = st.turn(); if (k) setTimeout(() => { if (st.job === k && box.isConnected) repair(k); }, T(1500)); },
     isSpotBroken: (spot) => { const k = propAt(board, spot); return !!k && st.broken(k); }, rattleSpot(spot) { const k = propAt(board, spot); if (k) rattle(k, 9); },
     state: () => ({ broken: Object.keys(spec).filter((k) => st.broken(k)), job: st.job, crew: crew.length })
   };

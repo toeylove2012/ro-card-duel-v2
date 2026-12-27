@@ -2,6 +2,7 @@
 import { sleep } from './shared.js';
 import { GAME_RULES } from '@engine/rules.js';
 import { clockState, clockStep, newClock } from './clock.js';
+import { seeDeeds } from './deeds.js';
 
 const TURN_SECONDS = GAME_RULES.TURN_SECONDS; // SSOT: packages/game-engine/src/rules.js
 
@@ -11,7 +12,7 @@ export function mountTurns(M) {
   // The engine resolves instantly; the board is re-rendered by the animation queue so every hit, death and trap can be
   // seen in order. While the queue plays the turn clock is held; one more action may be asked for, it is done as soon as the board is still (input.js).
   function afterAction() {
-    const evs = [...g.events]; g.events.length = 0; M.save(); if (M.hints) M.hints.sync(evs);
+    const evs = [...g.events]; g.events.length = 0; if (M.hints) M.hints.sync(evs); if (st.deeds) seeDeeds(st.deeds, evs, { cards, snap: st.snap, find: (uid) => { const f = E.findMinion && E.findMinion(g, uid); return f && f.m ? f.m.id : ''; } }); M.save();
     if (!evs.length) { render(); return st.fx; }
     if (evs.some((e) => e.type === 'play' && cards[e.id] && cards[e.id].type === 'location')) S.holdEnv = true;
     st.pendingFx++; hold(); S.animating = true; S.queueEvents(evs); // drawn cards / Health totals wait for their own animation

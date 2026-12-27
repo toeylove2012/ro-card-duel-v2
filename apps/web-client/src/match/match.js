@@ -2,6 +2,7 @@
 //   M (match context) = { g, st, S, E, cards, opts, mine, opp, nav } + the parts below; parts call each other through M.
 import { HAMMER } from '../classic/stage/forgeSmash.js';
 import { PROPS } from '../classic/stage/wreck.js';
+import { newDeeds } from './deeds.js';
 import * as ENGINE from '@engine/index.js';
 import { GAME_RULES } from '@engine/rules.js';
 import CARD_DB from '@shared/cards.json';
@@ -45,7 +46,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const data = { cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS };
   const g = resume ? E.loadGame(resume.g, data) : E.createGame({ ...data, hero0: mine, hero1: opp, deck0: deck, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
   if (!g) return false;
-  const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false };
+  const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false, deeds: newDeeds(resume && resume.deeds, !!resume) };
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
   { const elig = g.players[0].hand.map((c, i) => i).filter((i) => cards[g.players[0].hand[i].id].type !== 'quest'); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
@@ -84,7 +85,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
   const offLang = onLang(() => { render(); });
   // written after every action (6 KB): what you did cannot be taken back by a reload, and nothing is lost by one either
-  function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, g: E.saveGame(g) }); }
+  function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, deeds: st.deeds, g: E.saveGame(g) }); }
   if (!coachT) claimMatch();
   const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
   function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); setTheme([]); clearInterval(window.__roTimer); S.destroy(); box.style.display = ''; fn(); }

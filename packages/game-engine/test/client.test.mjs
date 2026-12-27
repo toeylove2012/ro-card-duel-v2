@@ -237,3 +237,16 @@ test('Sound off silences the music too, at once, and it goes on from the same pl
 test('no sound the game asks for is silent while the recordings load', () => {
   const s = fs.readFileSync(new URL('src/match/sound.js', client), 'utf8'); assert.doesNotMatch(s, /or\('[a-z_]+', null/); for (const k of ['error', 'pick', 'lock']) assert.match(s, new RegExp(`\\b${k}: \\(`)); assert.doesNotMatch(s, /setInterval/);
 });
+
+test('presence: a light blow does not move a healthy Hero, and what a won match is stamped with', async () => {
+  const A = await import(new URL('src/classic/stage/aura.js', client)), D = await import(new URL('src/match/deeds.js', client));
+  assert.deepEqual([[1, 29, 30], [2, 18, 30], [3, 27, 30], [2, 17, 30], [2, 48, 80], [0, 30, 30]].map((x) => A.shrugs(...x)), [true, true, false, false, true, false]);
+  const cards = { blade: { type: 'weapon', forged: true }, sword: { type: 'weapon' }, imp: { type: 'minion', forged: true }, bolt: { type: 'spell' } }, H = (side) => ({ kind: 'hero', side });
+  const dmg = (side, hp0, hp, x = {}) => ({ type: 'dmg', ref: H(side), amt: hp0 - hp, hp0, hp, ...x }), run = (evs, saved, resumed) => D.seeDeeds(D.newDeeds(saved, resumed), evs, { cards, snap: { 7: { id: 'imp' } } }), of = (d, o = {}) => D.stampsOf(d, { won: true, tier: 2, cards, ...o });
+  assert.deepEqual(of(run([{ type: 'play', side: 0, id: 'blade' }, { type: 'turn' }, { type: 'attack', from: H(0), to: H(1) }, dmg(1, 3, -5)]), { tier: 3 }), ['overkill', 'untouched', 'forged', 'job3']);
+  assert.deepEqual(of(run([dmg(0, 30, 29), { type: 'attack', from: { kind: 'minion', side: 0, uid: 7 }, to: H(1) }, dmg(1, 3, -4)])), ['forged'], '4 below zero is not enough, one lost Health is not untouched');
+  assert.deepEqual(of(run([dmg(0, 30, 30), { type: 'play', side: 0, id: 'imp' }, { type: 'power', side: 0 }, dmg(1, 1, 0)])), ['untouched'], 'Armor took it; a Hero Power is no forged card');
+  assert.deepEqual(of(run([{ type: 'play', side: 0, id: 'sword' }, { type: 'attack', from: H(0), to: H(1) }, dmg(1, 1, 0)], null, true)), [], 'an older saved match claims nothing');
+  assert.deepEqual(of(run([dmg(1, 3, -9)]), { won: false }), []);
+  const src = fs.readFileSync(new URL('src/classic/stage/aura.js', client), 'utf8'); assert.doesNotMatch(src, /\bawait\b|pendingFx/, 'show only: nothing waits for it'); assert.match(src, /prefers-reduced-motion/); assert.match(src, /V\.SPEED/);
+});

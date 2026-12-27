@@ -148,6 +148,9 @@ const steel = (a, t, f, vol, dur) => [1, 1.47, 2.09, 2.56, 3.38].forEach((k, i) 
 const FILM = {
   filmDrain: direct((a, t) => { noise(a, t, 0.5, { f: 5200, to: 140, vol: 0.16 }); partial(a, t, 150, 0.6, 0.14, 'sine', -95); }),
   // ARISE: a ring in the ears while the air is gone, then the floor drops out
+  loom: direct((a, t) => { partial(a, t, 47, 1.7, 0.16, 'sine', -7); partial(a, t, 70.5, 1.5, 0.05, 'triangle', -8); [0.05, 0.3, 0.95, 1.2].forEach((d, i) => thump(a, t + d, 0.2, 62, i % 2 ? 0.16 : 0.24)); }), // stage/aura.js: this aim ends the match
+  stamp: direct((a, t, i = 0) => { thump(a, t, 0.16, 150 - i * 8, 0.42); noise(a, t, 0.05, { f: 2400, to: 700, vol: 0.12 }); }), // the result screen: a stamp comes down
+  kneel: direct((a, t) => { thump(a, t + 0.08, 0.2, 90, 0.22); noise(a, t, 0.16, { f: 700, to: 260, vol: 0.04, attack: 0.04 }); }),
   arisePing: direct((a, t) => { [3520, 5274, 7040].forEach((f, i) => partial(a, t, f, 0.5 - i * 0.1, 0.030 - i * 0.008, 'sine')); thump(a, t, 0.42, 120, 0.12); }),
   ariseDrop: direct((a, t) => { thump(a, t, 0.62, 150, 0.9); thump(a, t + 0.12, 0.5, 64, 0.8); for (let i = 0; i < 6; i++) partial(a, t + 0.06 + i * 0.075, 46 - i * 2, 0.16, 0.13 - i * 0.015, 'sawtooth', 6); noise(a, t, 0.7, { f: 1400, to: 70, vol: 0.2 }); }),
   filmEyes: direct((a, t) => { thump(a, t, 0.5, 58, 0.5); thump(a, t + 0.3, 0.36, 52, 0.5); partial(a, t, 41, 1.0, 0.10, 'sawtooth', 6); noise(a, t + 0.1, 0.62, { f: 900, to: 7200, vol: 0.045, type: 'bandpass', attack: 0.5 }); }),

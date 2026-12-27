@@ -2409,3 +2409,13 @@ button{font-family:inherit;cursor:pointer}
 @keyframes patchIn{from{opacity:0}}
 .t-coin img{width:100%;height:100%;object-fit:contain;filter:brightness(1.35) saturate(1.2) drop-shadow(0 2px 3px #0008)}.t-bloom svg,.t-sprout svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 8px #fff9)}.t-sprout{transform-origin:50% 100%}
 .toy-patch.t-ring{overflow:visible;-webkit-mask:none;mask:none;animation:none}.t-ring svg{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;translate:0 -50%;overflow:visible;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor)}
+
+/* === PRESENCE (stage/aura.js): only opacity and transform move, so a phone keeps its frames === */
+#auraVig{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .28s;background:radial-gradient(82% 96% at 50% 45%,#0000 44%,#14000a78 68%,#080004c4 100%)}.aura-lethal #auraVig{opacity:1}
+.aura-lethal #hero-1 .hero-frame{animation:auraTremble .16s linear infinite}@keyframes auraTremble{0%,100%{translate:0 0}25%{translate:-1.6px .8px}50%{translate:1.4px -.6px}75%{translate:-.8px -1px}}
+.aura-say{position:absolute;max-width:300px;padding:9px 16px;border-radius:18px 18px 4px 18px;background:#fff8e4;color:#2a1a08;border:2px solid #c69f59;box-shadow:0 5px 14px #0009;font:700 18px/1.25 Georgia,'Noto Sans Thai',serif;white-space:nowrap;transform-origin:100% 100%;pointer-events:none}
+#clsRoot.compact .aura-say{font-size:30px;padding:12px 22px}
+.crew.stare .c-ham{translate:0 16px;rotate:70deg;transition:translate .2s,rotate .2s}.crew.stare .c-body{scale:1.05 1.05;transition:scale .15s}.crew.flip.stare .c-body{scale:-1.05 1.05}
+.es-stamps{display:flex;flex-wrap:wrap;gap:1.2vh 1.6vh;margin-top:2vh}.es-stamp{display:inline-flex;align-items:center;gap:.45em;padding:.32em .8em;border:3px solid var(--k);border-radius:.35em;color:var(--k);background:color-mix(in srgb,var(--k) 14%,#0b0e18cc);font:900 clamp(12px,2.7vh,24px)/1.15 'Arial Black',system-ui,'Noto Sans Thai',sans-serif;letter-spacing:.04em;rotate:calc(-4deg + var(--n)*2.5deg);animation:esStamp .34s calc(1.15s + var(--n)*.2s) cubic-bezier(.3,0,.3,1.2) both}
+.es-stamp svg{width:1.15em;height:1.15em;fill:currentColor}.s-overkill{--k:#ff6a4a}.s-untouched{--k:#8fe6ff}.s-forged{--k:#ffb84a}.s-job3{--k:#ffe27a}@keyframes esStamp{0%{opacity:0;scale:2.4}70%{opacity:1;scale:.94}100%{opacity:1;scale:1}}.still .es-stamp{animation:none}
+@media (prefers-reduced-motion:reduce){.aura-lethal #hero-1 .hero-frame,.es-stamp{animation:none}}

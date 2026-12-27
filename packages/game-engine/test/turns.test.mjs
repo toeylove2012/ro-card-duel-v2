@@ -5,7 +5,7 @@ import fs from 'node:fs';
 
 const FILE = new URL('../../../apps/web-client/src/match/turns.js', import.meta.url), at = (p) => JSON.stringify(new URL(p, import.meta.url).href);
 // turns.js without the build's aliases: `sleep` is ours, so a test can act in the middle of any wait
-const src = fs.readFileSync(FILE, 'utf8').replace(/import \{ sleep \} from '.\/shared.js';/, 'const sleep = (ms) => globalThis.__turnSleep(ms);').replace("'@engine/rules.js'", at('../src/rules.js')).replace("'./clock.js'", at('../../../apps/web-client/src/match/clock.js'));
+const src = fs.readFileSync(FILE, 'utf8').replace(/import \{ sleep \} from '.\/shared.js';/, 'const sleep = (ms) => globalThis.__turnSleep(ms);').replace("'@engine/rules.js'", at('../src/rules.js')).replace("'./clock.js'", at('../../../apps/web-client/src/match/clock.js')).replace("'./deeds.js'", at('../../../apps/web-client/src/match/deeds.js'));
 const { mountTurns } = await import(`data:text/javascript;base64,${Buffer.from(src).toString('base64')}`);
 
 async function auto(offAt) { // plays AUTO with a bot of three moves; AUTO is switched off during the wait of `offAt` ms

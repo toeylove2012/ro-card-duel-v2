@@ -1,6 +1,8 @@
 // Everything shown on top of the board: Mulligan, Discover / Predict / job path, Graveyard, result screen, MVP card drop.
 import { HEROES, L, esc, portrait } from './shared.js';
 import { endingHTML } from './ending.js';
+import { stampsOf } from './deeds.js';
+import { SFX } from './sound.js';
 import { hd } from '../classic/hd.js';
 import { isTH } from '../classic/i18n.js';
 import { keepWords } from '../classic/cardText.js';
@@ -42,9 +44,11 @@ export function mountModals(M) {
       if (st.pendingFx) return ''; // the defeated hero's burst plays first
       const won = g.winner === 0;
       if (st.mvpDrop) return ''; // the MVP card drop scene plays first, then this screen
+      const stamps = opts.tutorial ? [] : stampsOf(st.deeds, { won, tier: (HEROES[g.players[0].heroId] || {}).tier || 1, cards });
+      if (!st.endAt) stamps.forEach((_, i) => setTimeout(() => { if (!st.gone && SFX.stamp) SFX.stamp(i); }, 1250 + i * 200));
       st.endAt = st.endAt || Date.now(); // the entrance plays once; later re-renders (language, countdown) draw the finished screen
       const who = (k) => ({ name: HEROES[g.players[k].heroId].name, img: hd(portrait(g.players[k].heroId)), small: portrait(g.players[k].heroId) }), P = who(0); // small: under the large one until that is decoded
-      return endingHTML({ won: g.winner === -1 ? null : won, still: Date.now() - st.endAt > 2600, hero: P, foe: who(1), turn: Math.ceil(g.turn / 2), lines: opts.tutorial ? [L('Tutorial complete', 'จบบทเรียนแล้ว')] : formatReward(st.reward).split('\n').filter(Boolean), extra: opts.towerRun ? runOverHTML(won) : '',
+      return endingHTML({ stamps, won: g.winner === -1 ? null : won, still: Date.now() - st.endAt > 2600, hero: P, foe: who(1), turn: Math.ceil(g.turn / 2), lines: opts.tutorial ? [L('Tutorial complete', 'จบบทเรียนแล้ว')] : formatReward(st.reward).split('\n').filter(Boolean), extra: opts.towerRun ? runOverHTML(won) : '',
         actions: `${opts.tutorial ? `<button class="btn" id="tutPlay">${L('Play a real duel', 'เล่นจริงเลย')}</button>` : opts.towerRun ? '' : `<button class="btn" id="again">${L('Play again', 'เล่นอีกครั้ง')}</button>`}<button class="btn ghost" id="menu">${L('Main menu', 'เมนูหลัก')}</button>` });
     }
     if (st.titan) { const html = titanHTML(st.titan); if (html) return html; st.titan = null; }

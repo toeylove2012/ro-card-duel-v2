@@ -241,7 +241,7 @@ export function mountPlayback(X) {
         if (burst) { VFX.critBurst(tp, weakTxt || 'CRITICAL!', V.SPEED); sfx.crit && sfx.crit(); }
         if (e.ref.kind === 'minion') V.killStyle.set(e.ref.uid, spellHit ? castStyle : swing ? swing.style : null);
         const own = swing && sameRef(e.ref, swing.ref); // the attacker is flying home: only its target is knocked back
-        if (own) flashRef(e.ref); else recoil(e.ref, spellHit ? (hitMode === 'aoe' ? null : from) : swing ? swing.at : null, e.amt);
+        if (own) flashRef(e.ref); else if (!(X.aura && X.aura.hit(e, e === fatal))) recoil(e.ref, spellHit ? (hitMode === 'aoe' ? null : from) : swing ? swing.at : null, e.amt);
         const cut = spellHit ? !!(strike && strike[1] === 'slash') : !!(swing && swing.edge && !own);
         if (spellHit && hitMode === 'single' && tp && e.amt >= 6 && e !== fatal) X.strikeFrame(tp, e.amt, cut);
         if (late && e !== fatal) { VFX.hitstop && VFX.hitstop(70, 0.06); await pace(190); } // first the blow is seen, then what it did
@@ -389,6 +389,7 @@ export function mountPlayback(X) {
           else setTimeout(() => { if (gpu()) VFX.land(at, k, en.pal); else VFX.summonPop(at, (c && c.art && c.art.c1) || '#98c4f0'); if (k > 1.5) triggerShake(4); }, en.hit / V.SPEED);
           if (c && H.rarityOf(c) === 'legend') legend = at;
         }
+        if (X.aura && sigId === 'power:shadowmonarch' && !played) X.aura.bow(e.side, arrive + 340); if (X.aura && legend && played) X.aura.seen(null, e.side);
         if (legend) { S.fxStats = S.fxStats || { aoe: 0, proj: 0 }; S.fxStats.legend = (S.fxStats.legend || 0) + 1; await pace(arrive); impactFrame(legend, 100); await pace(430); }
         else await pace(arrive + (played ? 220 : 180));
       } else if (e.type === 'duel') { // everything up to its end is one scene; without it (reduced motion, no GPU) the blows are shown like any others
@@ -430,13 +431,13 @@ export function mountPlayback(X) {
         await banner(U('QUEST COMPLETE!', 'เควสต์สำเร็จ!'), 'job');
       } else if (e.type === 'jobchange') {
         sfx.jobSong && sfx.jobSong(e.side, (heroes[e.to] && heroes[e.to].tier) || 2); // an Archer's song moves on with the Hero
-        await cutIn({ img: portraitOf(e.to), name: (heroes[e.to] && heroes[e.to].name) || '', color: '#ffd35a', foe: e.side === 1, sub: U('JOB CHANGE', 'เปลี่ยนอาชีพ') }); X.shown(e); refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job');
+        await cutIn({ img: portraitOf(e.to), name: (heroes[e.to] && heroes[e.to].name) || '', color: '#ffd35a', foe: e.side === 1, sub: U('JOB CHANGE', 'เปลี่ยนอาชีพ') }); X.shown(e); refresh(); VFX.jobChange(heroPt(e.side), (heroes[e.to] && heroes[e.to].tier) || 2); await banner(U('JOB CHANGE!', 'เปลี่ยนอาชีพ!'), 'job'); if (X.aura && heroes[e.to] && heroes[e.to].tier === 3) X.aura.bow(e.side, 1050); /* once the light has gone */
       } else if (e.type === 'queststart') { // the 3rd job's quest is already on: say so once, on your side only
         refresh(); if (e.side === 0) { const q = g.quests[e.id]; sfx.quest && sfx.quest(); await banner(`${U('NEW QUEST', 'เควสต์ใหม่')}: ${q ? q.name : ''}`, 'job'); }
       } else if (e.type === 'phase2') {
         refresh(); sfx.playRecipe && sfx.playRecipe('boss_phase'); triggerShake(12); await banner(U('PHASE 2!', 'เฟส 2!'), 'foe');
       } else if (e.type === 'turn') {
-        refresh(); act(null); X.wreck && X.wreck.turn(); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
+        refresh(); act(null); X.wreck && X.wreck.turn(); X.aura && X.aura.turn(); X.manaCascade(e.side); sfx.turn(e.side === 0); VFX.turnFlare && VFX.turnFlare(e.side === 0); await banner(e.side === 0 ? U('YOUR TURN', 'ตาของคุณ!') : U('ENEMY TURN', 'เทิร์นศัตรู'), e.side === 0 ? '' : 'foe');
       }
     }
     await releaseHold(); // never leave survivors pinned after the queue

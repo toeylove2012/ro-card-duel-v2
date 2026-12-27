@@ -310,6 +310,13 @@ await start();
     for (const h of spots) { const p = h.getBoundingClientRect(); for (const q of ['#mana-0', '#mana-1', '#deck-0', '#deck-1', '#grave-0', '#endTurn', '#mem-0', '#power-0', '#power-1', '#hero-0', '#hero-1', '#board-0 .minion', '#hand .card']) for (const e of document.querySelectorAll(q)) { const o = e.getBoundingClientRect(); if (o.width && Math.min(o.right, p.right) - Math.max(o.left, p.left) > 1 && Math.min(o.bottom, p.bottom) - Math.max(o.top, p.top) > 1) bad.push(`${h.spot.k} ${q}`); }
       if (document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2) !== h) hid.push(h.spot.k); } out.push({ b, n: spots.length, bad, hid }); } S.setBoard(was); return out; });
   check('places in the painting: four on every board, clear of mana, deck, End Turn and cards', r.every((o) => o.n === 4 && !o.bad.length), r); check('and each one takes a click', r.every((o) => !o.hid.length), r); }
+// 21. presence (stage/aura.js): the lethal aim, the shrug, one word a turn; and no turn is longer for it
+await start();
+{ const r = await page.evaluate(async () => { const { g, S, st, render, afterAction } = __T, w = (ms) => new Promise((f) => setTimeout(f, ms)), H = { kind: 'hero', side: 1 }, on = () => document.querySelector('#clsRoot').classList.contains('aura-lethal'), out = {};
+    S.lethal([{ kind: 'minion', side: 1, uid: 1 }]); out.minion = on(); S.lethal([{ kind: 'hero', side: 0 }]); out.mine = on(); S.lethal([H]); out.aim = on(); S.lethal([]); out.off = on();
+    const hurt = async (amt) => { st.snap = S.snapshot(g); const hp0 = g.players[1].hp; g.players[1].hp -= amt; g.events.length = 0; g.events.push({ type: 'power', side: 0 }, { type: 'dmg', ref: H, amt, hp0, hp: hp0 - amt, armor0: 0, armor: 0 }); await afterAction(); }; g.players[1].hp = g.players[1].maxHp; render();
+    await hurt(1); out.a = { ...S.auraState() }; await hurt(7); out.b = { ...S.auraState() }; await hurt(7); out.c = { ...S.auraState() }; await w(2200); out.left = document.querySelectorAll('.aura-say').length; return out; });
+  check('an aim that ends the match darkens the edges, and only that one', !r.minion && !r.mine && r.aim && !r.off, r); check('a light blow is shrugged off; the enemy says one thing a turn and the bubble goes', r.a.shrugs === 1 && r.a.said === 0 && r.b.said === 1 && r.b.shrugs === 1 && r.c.said === 1 && !r.left, r); }
 check('no page errors', errors.length === 0, errors.slice(0, 5));
 await browser.close();
 notes.forEach((n) => console.log('  ok  ' + n)); failures.forEach((f) => console.log('FAIL  ' + f));
