@@ -133,7 +133,7 @@ export function mountPreview(X) {
     pv.innerHTML = (isHand ? '' : `<div class="pv-col"><div class="pv-main">${c.main}</div>${c.ench || ''}</div>`) + side.map((x) => `<div class="pv-side"><div class="pv-ghost-tag">${x.tag}</div>${x.html}</div>`).join('') + (c.tips ? `<div class="pv-tips">${c.tips}</div>` : '');
     pv.style.transform = ''; pv.classList.add('on');
     let k1 = 1; // shrink factor when the group has to fit a small free area
-    const W = pv.offsetWidth, Hh = pv.offsetHeight, R = rectOf(el), GAP = 16;
+    let W = pv.offsetWidth, Hh = pv.offsetHeight, above = 0; const R = rectOf(el), GAP = 16;
     let x, y;
     if (isHand) { // desktop: beside the lifted card (right, or left with .flip near the right edge), below the minion lanes
       const hr = rectOf($('#hand')), k = DESK.scale, wl = CARD_W * k * DESK.hover, hl = CARD_H * k * DESK.hover;
@@ -145,10 +145,16 @@ export function mountPreview(X) {
       // several reward cards are wide: when the group would lie on your Hero, Hero Power, mana or gear, it moves to the
       // empty corner left of the Hero (above the mana bar, below your minions) and shrinks to fit there
       const box = { l: x, t: Math.min(888 - Hh, y), r: x + W, b: Math.min(888 - Hh, y) + Hh };
-      if (blockers('#hero-0,#power-0,#mana-0,#mem-0.on,#weapon-0.on,#quest-0.on,#res-0.on').some((q) => hits(box, q))) {
-        const right = Math.min(...blockers('#hero-0,#weapon-0.on,#quest-0.on,#res-0.on').map((q) => q.l)) - 12, bottom = Math.min(...blockers('#mana-0,#mem-0.on').map((q) => q.t), 890) - 8;
+      if (x < 12 || blockers('#hero-0,#power-0,#mana-0,#mem-0.on,#weapon-0.on,#quest-0.on,#res-0.on').some((q) => hits(box, q))) {
+        const tipBox = pv.querySelector('.pv-tips'); if (side.length >= 2 && tipBox) { pv.classList.add('tips-top'); W = pv.offsetWidth; above = tipBox.offsetHeight + 34; Hh = pv.offsetHeight + above; } // the words go above the cards, so the cards stay large
+        // never over the card it belongs to: the pointer must still reach that card and the ones beside it
+        const right = Math.min(cx - wl / 2 - GAP, ...blockers('#hero-0,#weapon-0.on,#quest-0.on,#res-0.on').map((q) => q.l - 12)), bottom = Math.min(...blockers('#mana-0,#mem-0.on').map((q) => q.t), 890) - 8;
         const top = Math.max(500, ...[...stage.querySelectorAll('#board-0 .minion')].map(rectOf).filter((q) => q.l < right).map((q) => q.b + 8));
-        k1 = Math.max(0.6, Math.min(1, (right - 12) / W, (bottom - top) / Hh)); pv.classList.add('flip'); x = right - W * k1; y = bottom - Hh * k1;
+        const fit = (w, h) => Math.min(1, w / W, h / Hh), kl = fit(right - 12, bottom - top);
+        // a card far to the left leaves no room there: the other corner, between the Hero Power and the deck
+        const left = Math.max(cx + wl / 2 + GAP, ...blockers('#hero-0,#power-0,#weapon-0.on,#quest-0.on').map((q) => q.r + 12)), end = Math.min(1588, ...blockers('#deck-0').map((q) => q.l - 12));
+        const top2 = Math.max(500, ...[...stage.querySelectorAll('#board-0 .minion')].map(rectOf).filter((q) => q.r > left).map((q) => q.b + 8)), kr = fit(end - left, bottom - top2);
+        if (kl >= Math.min(0.72, kr)) { k1 = Math.max(0.5, kl); pv.classList.add('flip'); x = right - W * k1; y = bottom - Hh * k1; } else { k1 = Math.max(0.5, kr); pv.classList.remove('flip'); x = left; y = bottom - Hh * k1; }
       }
     } else {
       x = (el.closest('#log') ? rectOf($('#logPanel')).r : R.r) + GAP; if (x + W > 1588) x = R.l - GAP - W;
@@ -163,7 +169,7 @@ export function mountPreview(X) {
     }
     if (k1 < 1) { pv.style.transformOrigin = '0 0'; pv.style.transform = `scale(${k1.toFixed(3)})`; }
     pv.style.left = Math.max(12, Math.min(1588 - W * k1, x)) + 'px';
-    pv.style.top = Math.max(12, Math.min(888 - Hh * k1, y)) + 'px';
+    pv.style.top = Math.max(12, Math.min(888 - Hh * k1, y)) + above * k1 + 'px';
   }
   // a quest in play, across the middle of the board: the quest, how far it is, and what it gives (the job cards; you pick one when there are two)
   function showQuest(c) {

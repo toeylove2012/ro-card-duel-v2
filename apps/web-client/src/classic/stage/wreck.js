@@ -2,13 +2,27 @@
 // Only for show: nothing here is known to the engine, nothing waits for it, and it never covers anything you need.
 import { U } from './common.js';
 
-// where each prop is on the 1600 x 900 stage, where its crew stands, and from which side it comes. A board without an entry has nothing to break
+// where each prop is on the 1600 x 900 stage, the square of its broken picture (box: x, y, side), where its crew stands, and from which side it comes.
+// spotKey: the clickable place it is (boardToys.js SPOTS). wreckSfx / mendSfx: what is heard when it breaks (a cue) and when it is whole again (a toy sound)
 export const PROPS = {
   prontera: {
     lantern: { x: 100, y: 236, r: 60, crew: [[42, 318], [160, 326]], from: -190, phone: false },
-    fountain: { x: 1384, y: 130, r: 105, box: [1204, 0, 380], crew: [[1302, 236], [1452, 232]], from: 1800, phone: true }
+    fountain: { x: 1384, y: 130, r: 105, box: [1204, 0, 380], crew: [[1302, 236], [1452, 232]], from: 1800, phone: true, spotKey: 'water' },
+    gate: { x: 212, y: 208, r: 70, box: [88, 84, 248], crew: [[148, 286], [272, 282]], from: -190, phone: false, spotKey: 'gate', wreckSfx: 'quake', mendSfx: 'gate' },
+    books: { x: 432, y: 796, r: 75, box: [312, 660, 240], crew: [[352, 836], [506, 832]], from: -190, phone: false, spotKey: 'book', wreckSfx: 'thud', mendSfx: 'book' }
+  },
+  lugunica: {
+    apple: { x: 318, y: 124, r: 95, box: [178, 0, 280], crew: [[232, 224], [398, 220]], from: -190, phone: true, spotKey: 'apple', wreckSfx: 'quake', mendSfx: 'apple' },
+    rose: { x: 1132, y: 178, r: 80, box: [1002, 48, 260], crew: [[1056, 262], [1206, 258]], from: 1800, phone: true, spotKey: 'rose', wreckSfx: 'thud', mendSfx: 'rose' },
+    candle: { x: 142, y: 822, r: 75, box: [22, 660, 240], crew: [[72, 846], [216, 842]], from: -190, phone: false, spotKey: 'candle', wreckSfx: 'glass', mendSfx: 'candle' }
+  },
+  endless_tower: {
+    brazier: { x: 384, y: 118, r: 78, box: [269, 0, 230], crew: [[312, 212], [452, 208]], from: -190, phone: true, spotKey: 'brazier', wreckSfx: 'quake', mendSfx: 'brazier' },
+    gems: { x: 1262, y: 122, r: 95, box: [1122, 0, 280], crew: [[1182, 224], [1338, 220]], from: 1800, phone: true, spotKey: 'gems', wreckSfx: 'glass', mendSfx: 'gems' },
+    doorway: { x: 264, y: 104, r: 82, box: [139, 0, 250], crew: [[192, 198], [332, 194]], from: -190, phone: false, spotKey: 'rubble', wreckSfx: 'quake', mendSfx: 'rubble' }
   }
 };
+export const propAt = (board, spot) => Object.keys(PROPS[board] || {}).find((k) => PROPS[board][k].spotKey === spot) || null; // the prop that stands at a clickable place
 export const MEND_AFTER = 2; // turns
 // how much a blow does to the scenery: 0 nothing, 1 it rattles, 2 one prop breaks, 3 everything breaks
 export const blowOf = (amt, sweep) => (amt >= 8 || (sweep && amt >= 4) ? 3 : amt >= 5 || (sweep && amt >= 2) ? 2 : amt >= 3 ? 1 : 0);
@@ -32,6 +46,7 @@ export function mountWreck(X) {
   const names = () => Object.keys(spec).filter((k) => spec[k].phone || !V.COMPACT_ON), cue = (n, o) => sfx.cue && sfx.cue(n, o), toyImg = () => $('#boardToys .toy-lantern img');
   const fx = (p, style, k) => X.VFX.wreck && X.VFX.wreck(p, style, k);
   function show(k, style) { // the picture changes in the flash of the blow
+    if (X.toys) X.toys.settle(spec[k].spotKey); // a blown-out candle or a dyed flame is no longer there
     if (k === 'lantern') { const im = toyImg(); if (!im) return; im.src = pics.lantern; const b = im.parentNode; b.classList.remove('lit'); b.classList.add('broken'); b.dataset.by = style; }
     else { const im = document.createElement('img'); im.src = pics[k]; im.alt = ''; im.draggable = false; im.className = 'wreck-pic'; im.dataset.k = k; im.dataset.by = style; const [x, y, w] = spec[k].box; im.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w}px`; under.appendChild(im); }
   }
@@ -69,7 +84,7 @@ export function mountWreck(X) {
     const me = ++run, off = () => me !== run || !box.isConnected; if (calm.matches) { mend(k); st.mended(); return; }
     hire(k); sfx.toy && sfx.toy('pop', 1); await Promise.all(crew.map((c, i) => nap(i * 180).then(() => (off() ? 0 : hop(c, c.to, 1500))))); if (off()) return; crew.forEach((c) => c.el.classList.add('work'));
     for (let i = 0; i < 7; i++) { if (off()) return; knock(crew[i % 2], k, i === 6); if (i === 6) knock(crew[1], k, true); await nap(390); }
-    await nap(120); if (off()) return; crew.forEach((c) => c.el.classList.remove('work')); mend(k); st.mended(); fx({ x: spec[k].x, y: spec[k].y }, 'mended', 1); if (sfx.toy) sfx.toy(k === 'lantern' ? 'lantern' : 'water', true);
+    await nap(120); if (off()) return; crew.forEach((c) => c.el.classList.remove('work')); mend(k); st.mended(); fx({ x: spec[k].x, y: spec[k].y }, 'mended', 1); if (sfx.toy) sfx.toy(spec[k].mendSfx || (k === 'lantern' ? 'lantern' : 'water'), true);
     await Promise.all(crew.map((c, i) => nap(i * 90).then(() => c.body.animate([{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-10deg) scale(.95,1.08)', offset: 0.3 }, { transform: 'scale(1.12,.86)', offset: 0.5 }, { transform: 'translateY(-26px) rotate(10deg)', offset: 0.72 }, { transform: 'none' }], { duration: T(900) }).finished.catch(() => {})))); if (off()) return;
     await leave(k, 1500, off);
   }
@@ -79,16 +94,17 @@ export function mountWreck(X) {
   return {
     setBoard(key) {
       if (key === board) return; board = key; run++; crew = []; box.innerHTML = ''; under.innerHTML = ''; spec = PROPS[key] || {}; st = wreckState(names);
-      if (!Object.keys(spec).length) return; for (const [n, f] of [['lantern', 'toy_lantern_broken'], ['fountain', 'wreck_fountain'], ['poring', 'crew_poring'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
+      if (!Object.keys(spec).length) return; for (const [n, f] of [...Object.keys(spec).map((k) => [k, k === 'lantern' ? 'toy_lantern_broken' : `wreck_${k}`]), ['poring', 'crew_poring'], ['hammer', 'crew_hammer']]) { pics[n] = asset(`/assets/toys/${f}.webp`); new Image().src = pics[n]; }
     },
     // one blow from the match: how hard, over a whole row or not, of which element. The hits of one sweep count once
     blow(amt, sweep, style = 'physical') {
       const lv = blowOf(amt, sweep), now = performance.now(); if (!lv || !Object.keys(spec).length || now - lastBlow < T(700)) return; if (lv > 1) lastBlow = now;
       if (lv === 1) { names().forEach((k) => rattle(k, 5)); return; }
       if (st.job) flee();
-      st.hit(lv).forEach((k, i) => setTimeout(() => { if (!spec[k]) return; const p = { x: spec[k].x, y: spec[k].y }; show(k, style); fx(p, style, spec[k].r / 70); rattle(k, 14); cue(k === 'lantern' ? 'glass' : 'quake', { vol: 0.6, gap: 0.05 }); if (k === 'fountain' && sfx.toy) sfx.toy('water'); }, T(90 + i * 160)));
+      st.hit(lv).forEach((k, i) => setTimeout(() => { if (!spec[k]) return; const p = { x: spec[k].x, y: spec[k].y }; show(k, style); fx(p, style, spec[k].r / 70); rattle(k, 14); cue(spec[k].wreckSfx || (k === 'lantern' ? 'glass' : 'quake'), { vol: 0.6, gap: 0.05 }); if (k === 'fountain' && sfx.toy) sfx.toy('water'); }, T(90 + i * 160)));
     },
     turn() { const k = st.turn(); if (k) setTimeout(() => { if (st.job === k && box.isConnected) repair(k); }, T(1500)); },
+    isSpotBroken: (spot) => { const k = propAt(board, spot); return !!k && st.broken(k); }, rattleSpot(spot) { const k = propAt(board, spot); if (k) rattle(k, 9); },
     state: () => ({ broken: Object.keys(spec).filter((k) => st.broken(k)), job: st.job, crew: crew.length })
   };
 }

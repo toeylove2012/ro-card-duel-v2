@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 #power-1{left:892px;top:44px}#power-0{left:892px;top:662px}
 .pw-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:4px solid #b59a6a;box-shadow:0 6px 16px #000d,inset 0 0 18px #000a;transition:transform .2s,border-color .2s,box-shadow .2s}
 .pw-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.92)}
-.pw-name{position:absolute;left:-24px;right:-24px;bottom:-22px;text-align:center;font:700 11.5px Georgia,'Noto Sans Thai',serif;color:#f3e1b6;text-shadow:0 2px 4px #000,0 0 6px #000;white-space:nowrap}
+.pw-name{position:absolute;left:-24px;right:-24px;bottom:-22px;text-align:center;font:800 15px/1 Georgia,'Noto Sans Thai',serif;color:#fff2cf;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000,0 0 8px #000;white-space:nowrap}
 .power .c-cost{left:26px;top:-18px;width:34px;height:34px}
 .power .c-cost b{font-size:17px}
 .power.usable{cursor:pointer}
@@ -1394,6 +1394,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* === TOOLTIP: hand hover shows only reward/token + keywords next to the lifted card === */
 #preview.pv2.flip{flex-direction:row-reverse}
+#preview.pv2.tips-top .pv-tips{position:absolute;left:0;right:0;bottom:calc(100% + 6px);width:auto}
 #preview.pv2.pv-hand .pv-side{margin-top:24px}
 
 /* === ELEMENTS: card pip top-right (mirrors the mana gem), minion pip at 12 o'clock; neutral shows none === */
@@ -1757,7 +1758,7 @@ button{font-family:inherit;cursor:pointer}
    bottom centre, mana right of it, the enemy's hand top centre. The boards are BOARDS_PC, whose arch stands higher. === */
 #clsRoot.desk.desk #board-1{top:270px}#clsRoot.desk.desk #board-0{top:436px}
 #clsRoot.desk.desk #power-0{top:636px}#clsRoot.desk.desk #weapon-0{top:640px}
-#clsRoot.desk.desk #quest-0{top:562px}#clsRoot.desk.desk #res-0{left:478px;top:680px}#clsRoot.desk.desk #res-0.jjk{left:auto;top:680px}
+#clsRoot.desk.desk #quest-0{left:712px;top:592px}#clsRoot.desk.desk #res-0{left:478px;top:680px}#clsRoot.desk.desk #res-0.jjk{left:auto;top:680px}
 #clsRoot.desk.desk #mana-0{left:1116px;top:838px}#clsRoot.desk.desk #mem-0{left:1116px;top:792px}#clsRoot.desk.desk #comboBadge{left:1116px;top:752px}
 #clsRoot.desk.desk #endTurn{top:397px}#clsRoot.desk.desk #turnFuse{top:390px!important}#clsRoot.desk.desk #castBar-0{top:560px}
 #clsRoot.desk.desk #enemyHand{left:620px;top:-40px}#clsRoot.desk.desk #enemyHandCount{left:1056px;top:14px}
@@ -1769,7 +1770,7 @@ button{font-family:inherit;cursor:pointer}
 #clsRoot:not(.compact) #mana-0{left:250px;top:834px}
 #clsRoot:not(.compact) #mem-0{right:auto;left:250px;top:788px}
 #clsRoot:not(.compact) #comboBadge{left:250px;top:748px}
-#clsRoot:not(.compact) #quest-1{top:58px}
+#clsRoot:not(.compact) #quest-1{left:712px;top:104px}
 #clsRoot:not(.compact) #res-1{left:520px;top:128px}
 
 /* phones: Peek = giant card + keyword notes / token card beside it (see peekAt) */
@@ -2396,3 +2397,14 @@ button{font-family:inherit;cursor:pointer}
 .fg-hammer{position:absolute;left:0;top:0;width:420px;height:420px;transform-origin:92% 86%}.fg-hammer img{position:absolute;inset:0;width:100%;height:100%}
 .card .c-forge{position:absolute;left:-3px;top:18px;width:24px;height:25px;z-index:7;background:linear-gradient(#2c4f86,#152a52);border:1.5px solid #c9a04e;border-top:0;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}.card .c-forge svg{position:absolute;left:3px;top:5px;width:15px;height:15px;fill:#ffe0a0}
 #stage:has(#deckForge.on) .deck-tip{opacity:0!important}
+
+/* the places in the painting (stage/boardToys.js): what shows itself for a moment, the blown-out candles and the dyed brazier (.toy-patch) */
+.toy-fx{position:absolute;pointer-events:none;display:grid;place-items:center;line-height:1}
+.t-heart{font-size:24px;color:#ff7fae;text-shadow:0 0 3px #fff,0 2px 4px #5a1030}.t-hop img,.t-peek img{width:100%;height:100%;object-fit:contain}
+.t-peek{overflow:hidden}.t-peek.shade img{filter:brightness(.28) saturate(.6) hue-rotate(230deg) drop-shadow(0 0 5px #b9a2ff)}
+.t-say{border-radius:14px;background:#fffaf0;color:#d23a68;font:900 20px/1 Georgia,serif;box-shadow:0 0 0 2px #6b4a2a,0 3px 8px #0009;transform-origin:0 100%}
+.t-eyes{grid-auto-flow:column;gap:12px;font-size:25px;color:#ffe98a;text-shadow:0 0 10px #ffd24a,0 0 3px #fff}.t-eyes i{font-style:normal}.t-eyes.e-wow{color:#a6f4ff;text-shadow:0 0 10px #4adfff}.t-eyes.e-star{color:#ffd0f0;text-shadow:0 0 10px #ff8ad6}
+.t-bow{border-radius:190px 190px 0 0/190px 190px 0 0;background:radial-gradient(circle at 50% 100%,transparent 60%,#c9a6ff88 62%,#8fd0ff99 67%,#a5f5c099 72%,#fff2a099 77%,#ffc48f99 82%,#ff9db888 87%,transparent 90%);filter:blur(1px)}
+.t-aurora{border-radius:50%;background:radial-gradient(closest-side,#fff6,#0000 90%),conic-gradient(from 0deg,#8ff5d8,#9fc2ff,#d9a6ff,#ffb0dc,#ffe6a0,#8ff5d8);-webkit-mask:radial-gradient(closest-side,#000a,#0000);mask:radial-gradient(closest-side,#000a,#0000);mix-blend-mode:screen}
+.toy-patch{position:absolute;overflow:hidden;pointer-events:none;-webkit-mask:radial-gradient(closest-side,#000 62%,#0000);mask:radial-gradient(closest-side,#000 62%,#0000);animation:patchIn .3s ease-out}.toy-patch i{position:absolute;width:2100px;height:900px;background:center/100% 100% no-repeat}
+@keyframes patchIn{from{opacity:0}}

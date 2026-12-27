@@ -264,7 +264,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 
 ## 2an. The scenery breaks and is mended
 - `classic/stage/wreck.js` (show only, the engine knows nothing of it): damage 5+ or a sweep for 2+ breaks one prop, 8+ or a sweep for 4+ breaks all, 3-4 rattles them. Two `turn` events later a crew of Porings mends one prop at a time; poked they drop the hammer, a new heavy blow drives them off until next turn. Nothing waits for it.
-- Props per board in `PROPS` (Prontera only so far; `phone: false` = not shown on phones). A new board needs its own broken pictures and its own crew. Pictures are cut by `tools/make_wreck_art.py`; the broken fountain is a repaint of the board's own corner, so it must be made again if that board picture changes.
+- Props per board in `PROPS` (all three boards; `phone: false` = not shown on phones; `spotKey` = the clickable place it is). A new board needs its own broken pictures and its own crew. Pictures are cut by `tools/make_wreck_art.py`; the broken fountain is a repaint of the board's own corner, so it must be made again if that board picture changes.
 
 ## 2ao. Domain Expansion (`packages/game-engine/src/domain.js`)
 - `p.domain = { id: 'void' | 'shrine', barrier, max, left, cast, dmg }`, stays open for `DOMAIN_TURNS`. Always replace the object, never change it in place: the AI thinks on copies that share it.
@@ -414,3 +414,8 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2bp. What the other player may see (`apps/game-server/src/match.js`)
 - `g.human1` is true on the server, so the engine writes both players' secrets into its log and events. Hiding is the server's work: `viewEvent` strips `id`, `uid`, `was` from `draw`, `forged`, `refine` of the other side; a log line made in the hand goes through `atForge` (own line for the owner, a line without a name for the other). A new event or log line about a hand card needs the same, and a line in `server.test.mjs`.
 - AUTO can be switched off during any wait: ask `st.auto` again after every `await` on the player's side (`turns.test.mjs`).
+
+## 2bq. Places in the painting (`classic/stage/boardToys.js`), quest badge and banner
+- Each of the 9 places answers three ways: a tap (`INTACT`), a run of quick taps (`COMBO` + `EASTER`, forgotten after 2.2 s; the brazier turns its colour instead) and a tap in ruins (`BROKEN` + `<place>_b` in `fx/recipes.js toy()`). Show only, no Gold, nothing under `prefers-reduced-motion` but the sound
+- A blown-out candle or a dyed flame is a piece of the painting laid over the painting (`patch`): shifted to clean wood, or `hue-rotate`. `settle(place)` takes it away; `wreck.js show()` calls it so nothing hangs over the ruins
+- The quest preview (`stage/preview.js`) never covers the hand card it belongs to; the quest badge sits on the hero's left shoulder, off the minion row; the offline-art question is at the top of the screen (`#roPwaToast.top`)

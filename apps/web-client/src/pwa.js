@@ -49,14 +49,15 @@ async function offlineArtStart() {
   const ready = () => { try { const s = JSON.parse(localStorage.getItem('ro_duel_store_v2') || '{}'); return ((s.stats || {}).games || 0) > 0 && !document.body.classList.contains('in-duel') && !document.getElementById('metaModal') && !document.querySelector('#roPwaToast.on'); } catch { return false; } };
   const t = setInterval(() => { // on a menu, once a first match has been played
     if (offlineArt() !== null) return clearInterval(t); if (!ready()) return; clearInterval(t);
-    toast(L(`Download all art for offline play? About ${OFFLINE_MB} MB, Wi-Fi is best.`, `โหลดภาพและเสียงทั้งหมดไว้เล่นออฟไลน์ไหม? ราว ${OFFLINE_MB} MB แนะนำให้ใช้ Wi-Fi`), [{ label: L('Download', 'โหลด'), run: () => setOfflineArt(true) }, { label: L('No', 'ไม่'), run: () => setOfflineArt(false) }]);
+    toast(L(`Download all art for offline play? About ${OFFLINE_MB} MB, Wi-Fi is best.`, `โหลดภาพและเสียงทั้งหมดไว้เล่นออฟไลน์ไหม? ราว ${OFFLINE_MB} MB แนะนำให้ใช้ Wi-Fi`), [{ label: L('Download', 'โหลด'), run: () => setOfflineArt(true) }, { label: L('No', 'ไม่'), run: () => setOfflineArt(false) }], true);
   }, 3000);
 }
 
-function toast(html, buttons = []) {
+// top: a question that may wait while you use the menu; there the buttons are along the bottom
+function toast(html, buttons = [], top = false) {
   let el = document.getElementById('roPwaToast');
   if (!el) { el = document.createElement('div'); el.id = 'roPwaToast'; document.body.appendChild(el); }
-  el.innerHTML = `<span>${html}</span>${buttons.map((b, i) => `<button type="button" data-i="${i}">${b.label}</button>`).join('')}`;
+  el.classList.toggle('top', top); el.innerHTML = `<span>${html}</span>${buttons.map((b, i) => `<button type="button" data-i="${i}">${b.label}</button>`).join('')}`;
   el.querySelectorAll('button').forEach((b) => (b.onclick = () => { const f = buttons[+b.dataset.i].run; el.classList.remove('on'); if (f) f(); }));
   el.classList.add('on');
 }
@@ -72,6 +73,7 @@ function ensureCss() {
   padding:10px 12px 10px 16px;border-radius:12px;background:linear-gradient(180deg,#3a2410f2,#1c1006f7);border:2px solid #d6a33c;box-shadow:0 10px 30px #000c;color:#f6e7c8;
   font:600 14px/1.35 system-ui,'Noto Sans Thai',sans-serif;transition:transform .35s ease}
 #roPwaToast.on{transform:translate(-50%,0)}
+#roPwaToast.top{top:max(10px,env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-160%)}#roPwaToast.top.on{transform:translate(-50%,0)}
 #roPwaToast button{flex:none;cursor:pointer;border:2px solid #e8c476;border-radius:999px;padding:6px 14px;background:linear-gradient(180deg,#ffd76a,#c98a12);color:#2a1708;font:800 13px system-ui,'Noto Sans Thai',sans-serif}
 #roPwaToast .pw-ico{display:inline-block;vertical-align:-3px;margin:0 2px;color:#7ec8ff}`;
   document.head.appendChild(st);

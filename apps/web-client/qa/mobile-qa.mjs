@@ -609,6 +609,7 @@ if (process.env.QA_DESKTOP !== '0') {
   await page.evaluate(() => [...document.querySelectorAll('.hp-deck[data-deck]')].find((d) => /Starter Swordsman/.test(d.textContent))?.click()); await page.waitForTimeout(300);
   await page.evaluate(() => document.getElementById('hpPlay').click()); await mullReady(page);
   await page.evaluate(() => document.getElementById('mullOk') && document.getElementById('mullOk').click()); await page.waitForTimeout(2200);
+  await page.mouse.move(3, 400); await page.waitForFunction(() => { const y = [...document.querySelectorAll('#hand .card')].map((c) => Math.round(c.getBoundingClientRect().top)).join(); const same = window.__handY === y; window.__handY = y; return same && y; }, null, { timeout: 9000, polling: 400 }).catch(() => {}); // the hand at rest: a card still flying in passes over the hero
   const d = await page.evaluate(() => { const h = document.getElementById('hand'), m = document.getElementById('mana-0'), hl = document.getElementById('hudLayer');
     const cs = [...h.querySelectorAll('.card')].map((c) => c.getBoundingClientRect()); const cx = cs.length ? (Math.min(...cs.map((r) => r.left)) + Math.max(...cs.map((r) => r.right))) / 2 : 0;
     const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
