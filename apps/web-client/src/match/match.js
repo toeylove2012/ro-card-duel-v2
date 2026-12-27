@@ -46,17 +46,18 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   const data = { cards: CARD_DB, heroes: HEROES, quests: questsData.QUESTS, kafra: questsData.KAFRA_POOLS };
   // who starts: the toss is real in a duel. Against a boss, and in the lesson, it is always you (the bosses are balanced that way)
   let qaFirst = null; try { qaFirst = localStorage.getItem('ro_qa_first'); } catch {}
-  const first = isBoss || coachT ? 0 : qaFirst === '0' || qaFirst === '1' ? +qaFirst : Math.random() < 0.5 ? 0 : 1;
+  const first = isBoss || coachT || opts.trial ? 0 : qaFirst === '0' || qaFirst === '1' ? +qaFirst : Math.random() < 0.5 ? 0 : 1;
   const g = resume ? E.loadGame(resume.g, data) : E.createGame({ ...data, hero0: mine, hero1: opp, deck0: deck, first, seed: (Math.random() * 2 ** 31) | 0, aiDiff: opts.diff || (isBoss ? 'mvp' : diff) });
   if (!g) return false;
-  const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false, deeds: newDeeds(resume && resume.deeds, !!resume) };
+  if (opts.trial) for (const p of g.players) { p.hand = []; p.deck = []; } // the trial sets its own table: no other card's picture is loaded
+  const st = { mode: null, busy: false, recorded: false, reward: '', auto: resume ? !!resume.auto : !!opts.auto, left: (resume && resume.left) || TURN_SECONDS, mull: null, intro: !opts.auto && !resume && !opts.trial, timer: false, forge: null, grave: false, powerHold: false, aimHold: false, cancelledAim: false, pendingFx: 0, snap: {}, fx: Promise.resolve(), gone: false, deeds: newDeeds(resume && resume.deeds, !!resume) };
   g.ai0 = st.auto; if (coachT) setupTutorial(ENGINE, g);
   const cards = g.cards; // this match's card set (shared data + generated job cards)
-  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => E.mulliganable(g, g.players[0].hand[i])); if (!st.auto && !coachT && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
+  { const elig = g.players[0].hand.map((c, i) => i).filter((i) => E.mulliganable(g, g.players[0].hand[i])); if (!st.auto && !coachT && !opts.trial && elig.length && (!resume || resume.mull)) st.mull = { marked: new Set() }; }
   // Pictures: only what this match can show (loadout.js), in the order it needs them. The VS opening stays until the board, both heroes, both
   // hands and both decks are ready; tokens and Job Cards follow while the Mulligan is open.
   let qaBoard = null; try { qaBoard = localStorage.getItem('ro_qa_board'); } catch {}
-  const board = pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qaBoard }), arts = (l) => l.map((c) => artOf(cards[c.id] || {})), [me, foe] = g.players;
+  const board = opts.trial ? 'aldermere' : pickBoard({ tower: !!(opts.tower || opts.towerRun), returner: E.isReturner(g, 0) || E.isReturner(g, 1), override: qaBoard }), arts = (l) => l.map((c) => artOf(cards[c.id] || {})), [me, foe] = g.players;
   const picOf = (id) => { const d = cards[id] || {}, k = d.type === 'hero' && d.heroKey; return !k ? artOf(d) : manifest.CARD_ARTS[k] ? asset(manifest.CARD_ARTS[k]) : portrait(k); }, once = (l) => [...new Set(l.filter(Boolean))]; // a Job Card shows its class portrait
   const ids = (l) => l.map((c) => c.id), plan = matchLoadout({ decks: [ids(me.deck).reverse(), ids(foe.deck).reverse()], hands: [ids(me.hand), ids(foe.hand)], cards, quests: g.quests, jobCardId: E.jobCardId });
   const field = [...me.board, ...foe.board].map((m) => m.id), must = once([asset(boardUrl(manifest, board)), portrait(me.heroId), portrait(foe.heroId), asset('/assets/cardback_stair.webp'), asset(`/assets/ui/board/deck_rest_${board}.webp`), ...skinImages(asset), ...Object.values(STATE_ART).map((f) => asset('/assets/ui/state/' + f)), ...Object.values(BOARD_ART).map((f) => asset('/assets/ui/board/' + f)), ...CHARMS.map((k) => SIGNS[k]), ...['el_fire', 'el_water', 'el_wind', 'el_holy', 'el_shadow'].map((n) => asset(`/assets/frames/mf_${n}.webp`)), ...[...plan.first, ...field].map(picOf)]), power = [me, foe].map((p) => artOf(E.heroPower(g, p.side))); // `field`: a match that is continued
@@ -88,9 +89,9 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
   M.modals = mountModals(M); M.forge = mountForge(M); M.turns = mountTurns(M); M.afterAction = M.turns.afterAction; M.input = mountInput(M);
   const offLang = onLang(() => { render(); });
   // written after every action (6 KB): what you did cannot be taken back by a reload, and nothing is lost by one either
-  function save() { if (!coachT && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, deeds: st.deeds, g: E.saveGame(g) }); }
-  if (!coachT) claimMatch();
-  const offTaken = coachT ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
+  function save() { if (!coachT && !opts.trial && !g.over && !st.gone && ownsMatch()) writeMatch({ mine, opp, opts, auto: st.auto, left: st.left, mull: !!st.mull, deeds: st.deeds, g: E.saveGame(g) }); }
+  if (!coachT && !opts.trial) claimMatch();
+  const offTaken = coachT || opts.trial ? () => {} : onTakenOver(() => { if (!st.gone && !g.over) leave(() => nav.taken()); });
   function leave(fn) { offTaken(); if (M.asking) M.asking.close(); offLang(); if (hints) hints.destroy(); if (M.coach) { tutorialSeen(); M.coach.destroy(); } st.gone = true; releaseMatch(); bgmPlay(false); setTheme([]); clearInterval(window.__roTimer); M.input.destroy(); S.destroy(); box.style.display = ''; fn(); }
 
   function render() {
@@ -101,7 +102,7 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
     if (g.over && !st.presented && !st.pendingFx) { st.presented = true; presentResult(); } // shown only after the last hit has played
   }
   function saveResult() {
-    if (coachT) return tutorialSeen(); // a lesson: no gold, no stats
+    if (opts.trial) return; if (coachT) return tutorialSeen(); // a lesson: no gold, no stats
     if (!ownsMatch()) return leave(() => nav.taken()); // played on in another tab: that one gets the result
     clearMatch();
     const won = g.winner === 0, practice = isBoss && !opts.towerRun;
@@ -119,8 +120,9 @@ export function startMatch({ box, mine, opp, deck, mastery, diff, opts = {}, nav
       if (st.mvpDrop) st.afterMvp = next; else next(); // wait for Collect when a card dropped
     }
   }
-  const hints = !coachT && !resume && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g, E) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
+  const hints = !coachT && !opts.trial && !resume && !st.auto && !hintsSeen() && !(loadEcon().stats || {}).games ? mountFirstHints(g, E) : null; M.hints = hints; if (hints) setTimeout(() => hints.sync([]), 200);
   if (coachT) M.coach = mountCoach(M, coachT, { onSkip: () => { tutorialSeen(); leave(nav.hub); } });
+  if (opts.trial) opts.trial(M); // ?demo=flambe: the engine trial gets the match to set up (ui/flambeDemo.js)
   M.turns.startTimer();
   render(); save();
   const hero = (k) => ({ id: k, name: esc(HEROES[k].name), boss: !!HEROES[k].boss });

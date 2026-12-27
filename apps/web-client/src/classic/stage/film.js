@@ -61,6 +61,7 @@ export function mountFilm(X) {
   // (FILM_SPECS films) · at: { x, y } in viewport px when nothing is hit. Returns { impact, done } or null when it cannot be shown
   // match: the duel (any object): the first time a `lib` film is seen in it, or when it kills (lethal), it runs in full; after that, brief
   function playFilm({ film, card, from, targets, title, sub, hero, at, match, lethal }) {
+    if (X.ownMove && X.ownMove[film]) return X.ownMove[film](); // the engine trial (?demo=flambe)
     const spec = FILM_SPECS[film], sam = film === 'samurai'; if ((!spec && !sam) || calmNow()) return null; const lib = !!(spec && spec.lib); let brief = false; if (lib && match) { const s = seen.get(match) || new Set(); brief = s.has(film) && !lethal; s.add(film); seen.set(match, s); }
     const w = window.innerWidth, h = window.innerHeight, sEl = elOfRef(from), src = box(sEl && (sEl.querySelector('.m-body') || sEl)) || { x: w / 2, y: h * 0.6, r: h * 0.09 };
     const T = targets.map((t) => { const e = elOfRef(t.ref), b = box(e && (e.querySelector('.m-body') || e)); return b && { ...b, el: e, img: t.img || (e.querySelector('.m-body img') || {}).src }; }).filter(Boolean); if (sam && !T.length) return null;
