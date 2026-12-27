@@ -1,7 +1,7 @@
 // Win rates of the recommended decks (balanced, aggro and control of every class) without the work exploding as decks are added.
 //   node apps/balance-cli/src/decks.mjs            every deck whose result is out of date
 //   node apps/balance-cli/src/decks.mjs archer     only one class     --style=aggro   --all: measure again    --list: only show what is known
-//   node apps/balance-cli/src/decks.mjs --pairs    the lopsided pairs of what is known (70 % or more, and surely above 55 %), nothing is played
+//   node apps/balance-cli/src/decks.mjs --pairs    the lopsided pairs: suspects from what is known (70 % or more), each played 400 times again
 //   node apps/balance-cli/src/decks.mjs --meta     against all three decks of every other class, remembered apart from the ordinary numbers
 // How it stays small:
 //   1. A deck plays the 14 balanced decks and nobody else: one more deck = 13 more pairs, not one more row AND one more column.
@@ -41,8 +41,10 @@ if (process.send) {
   const known = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}, prints = {}, fp = (d) => (prints[d.join(':')] ||= print(d));
   if (args.includes('--pairs')) {
     const rows = Object.entries(known).map(([key, r]) => { const n = r.w + r.l, p = r.w / Math.max(1, n), q = Math.max(p, 1 - p), z = 1.96, lo = (q + z * z / (2 * n) - z * Math.sqrt(q * (1 - q) / n + z * z / (4 * n * n))) / (1 + z * z / n); return { key, n, p, q, lo }; }).filter((r) => r.n >= 20 && r.q >= 0.7 && r.lo > 0.55).sort((a, b) => b.q - a.q);
-    for (const r of rows) { const [a, b] = r.key.split('|'), [x, y] = [a.replace(':', ' '), b.includes(':') ? b.replace(':', ' ') : `${b} balanced`], [win, lose] = r.p > 0.5 ? [x, y] : [y, x]; console.log(`${(r.q * 100).toFixed(0)} %  ${win.padEnd(24)} beats  ${lose.padEnd(24)} (${r.n} games)`); }
-    console.log(`${rows.length} lopsided pairs of ${Object.keys(known).length}`); process.exit(0);
+    // 40 games single out the lucky and the unlucky: of 17 pairs listed at 73-88 % none was above 76 % when it was played 400 times. So every suspect plays again
+    const { lab, REC } = await import('./lab.mjs'), L = lab(), again = await L.pair(rows.map((r) => { const [k, s] = r.key.split('|')[0].split(':'); return { name: r.key, k, deck: REC[k][s], foe: r.key.split('|')[1].split(':')[0], style: r.key.split('|')[1].split(':')[1] }; }), 400); L.close(); let bad = 0;
+    for (const r of again.map((x) => ({ ...x, q: Math.max(x.p, 1 - x.p) })).sort((x, y) => y.q - x.q)) { const [a, b] = r.name.split('|'), x = a.replace(':', ' '), y = b.includes(':') ? b.replace(':', ' ') : `${b} balanced`, [win, lose] = r.p > 0.5 ? [x, y] : [y, x]; if (r.q >= 0.7) bad++; console.log(`${(r.q * 100).toFixed(0)} % ±${(r.err * 100).toFixed(0)}  ${win.padEnd(24)} beats  ${lose.padEnd(24)}${r.q >= 0.7 ? ' lopsided' : ''}`); }
+    console.log(`${bad} pairs really at 70 % or more, of ${rows.length} suspects and ${Object.keys(known).length} pairs`); process.exit(0);
   }
   const decks = STARTER_CLASSES.filter((k) => !only.length || only.includes(k)).flatMap((k) => DECK_STYLES.filter((s) => !style || s === style).map((s) => [k, s]));
   const kids = show ? [] : CORES.map(() => fork(fileURLToPath(import.meta.url))), free = [...kids], queue = [], waiting = new Map(); let uid = 0, played = 0;
