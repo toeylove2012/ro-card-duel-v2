@@ -709,7 +709,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   Object.assign(X, { CARD_H, CARD_W, CM, DESK, HS_HAND, VFX, banner, cardArtImg, cardInner, centerOf, deskMode, elOfRef, flashRef,
     floatText, handFace, heroPt, lunge, lungeBack, raiseRow, settleRows, impactFrame, recoil, cutIn, minionInner, cardSrc: CM.cardSrc, pace, pendingBleed, pendingDraws, pendingFreeze, pendingSummons, portraitOf, ptOfRef, refKey, renderEnv, renderHand,
     setHandOpen, setTrayCost, shown, sleep, stagePt, syncLogState, triggerShake });
-  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); X.toys = toysPart; wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; S.wreckBlow = wreck.blow; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
+  X.manaCascade = manaCascade; X.asset = asset; X.sfx = sfx; X.$ = $; toysPart = mountBoardToys(X); toysPart.setToys(BOARD); X.toys = toysPart; wreck = mountWreck(X); wreck.setBoard(BOARD); X.wreck = wreck; S.wreckState = wreck.state; S.wreckBlow = wreck.blow; S.wreckTurn = wreck.turn; Object.assign(X, mountDomain(X)); air = mountAmbient(X); air.setAir(BOARD); S.airState = air.airState; fuse = mountRope(X); startCardTilt();
   const { playIntro, waitLoading } = mountIntro(X);
   const previewPart = mountPreview(X); Object.assign(X, previewPart);
   Object.assign(X, mountWarm(X)); const historyPart = mountHistory(X); Object.assign(X, historyPart);

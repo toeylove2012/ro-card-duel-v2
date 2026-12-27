@@ -8,17 +8,20 @@ export const PROPS = {
   prontera: {
     fountain: { x: 1384, y: 130, r: 105, box: [1204, 0, 380], crew: [[1302, 236], [1452, 232]], from: 1800, phone: true, spotKey: 'water' },
     gate: { x: 212, y: 208, r: 70, box: [88, 84, 248], crew: [[148, 286], [272, 282]], from: -190, phone: false, spotKey: 'gate', wreckSfx: 'quake', mendSfx: 'gate' },
-    books: { x: 432, y: 796, r: 75, box: [312, 660, 240], crew: [[352, 836], [506, 832]], from: -190, phone: false, spotKey: 'book', wreckSfx: 'thud', mendSfx: 'book' }
+    books: { x: 432, y: 796, r: 75, box: [312, 660, 240], crew: [[352, 836], [506, 832]], from: -190, phone: false, spotKey: 'book', wreckSfx: 'thud', mendSfx: 'book' },
+    flowers: { x: 1460, y: 790, r: 72, box: [1340, 660, 240], crew: [[1376, 822], [1534, 818]], from: 1800, phone: false, spotKey: 'flowers', wreckSfx: 'glass', mendSfx: 'rose' }
   },
   lugunica: {
     apple: { x: 318, y: 124, r: 95, box: [178, 0, 280], crew: [[232, 224], [398, 220]], from: -190, phone: true, spotKey: 'apple', wreckSfx: 'quake', mendSfx: 'apple' },
     rose: { x: 1132, y: 178, r: 80, box: [1002, 48, 260], crew: [[1056, 262], [1206, 258]], from: 1800, phone: true, spotKey: 'rose', wreckSfx: 'thud', mendSfx: 'rose' },
-    candle: { x: 142, y: 822, r: 75, box: [22, 660, 240], crew: [[72, 846], [216, 842]], from: -190, phone: false, spotKey: 'candle', wreckSfx: 'glass', mendSfx: 'candle' }
+    candle: { x: 142, y: 822, r: 75, box: [22, 660, 240], crew: [[72, 846], [216, 842]], from: -190, phone: false, spotKey: 'candle', wreckSfx: 'glass', mendSfx: 'candle' },
+    sack: { x: 1378, y: 742, r: 70, box: [1258, 622, 240], crew: [[1302, 796], [1448, 792]], from: 1800, phone: false, spotKey: 'sack', wreckSfx: 'thud', mendSfx: 'coin' }
   },
   endless_tower: {
     brazier: { x: 384, y: 118, r: 78, box: [269, 0, 230], crew: [[312, 212], [452, 208]], from: -190, phone: true, spotKey: 'brazier', wreckSfx: 'quake', mendSfx: 'brazier' },
     gems: { x: 1262, y: 122, r: 95, box: [1122, 0, 280], crew: [[1182, 224], [1338, 220]], from: 1800, phone: true, spotKey: 'gems', wreckSfx: 'glass', mendSfx: 'gems' },
-    doorway: { x: 264, y: 104, r: 82, box: [139, 0, 250], crew: [[192, 198], [332, 194]], from: -190, phone: false, spotKey: 'rubble', wreckSfx: 'quake', mendSfx: 'rubble' }
+    doorway: { x: 264, y: 104, r: 82, box: [139, 0, 250], crew: [[192, 198], [332, 194]], from: -190, phone: false, spotKey: 'rubble', wreckSfx: 'quake', mendSfx: 'rubble' },
+    rune_lantern: { x: 1405, y: 742, r: 78, box: [1285, 622, 240], crew: [[1322, 804], [1484, 800]], from: 1800, phone: false, spotKey: 'rune_lantern', wreckSfx: 'glass', mendSfx: 'lantern' }
   }
 };
 export const propAt = (board, spot) => Object.keys(PROPS[board] || {}).find((k) => PROPS[board][k].spotKey === spot) || null; // the prop that stands at a clickable place
