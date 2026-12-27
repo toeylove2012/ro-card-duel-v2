@@ -191,7 +191,7 @@ export function mountCollectionBook(box, ctx) {
     let late = 0;
     for (const id of ids) {
       const el = box.querySelector(`.hb-card[data-card="${id}"]`), im = el && el.querySelector('.c-art img'); if (!im || im.complete) { preloadImages([srcOf(id)], 0); continue; }
-      late++; el.classList.add('late'); const back = Object.assign(new Image(), { src: asset('/assets/cardback.webp'), className: 'hb-back', alt: '', decoding: 'sync' }); el.querySelector('.card').append(back); preloadImages([srcOf(id)], 0, true); im.decode().catch(() => {}).then(() => { back.remove(); el.classList.remove('late'); el.classList.add('came'); });
+      late++; el.classList.add('late'); const back = Object.assign(new Image(), { src: asset('/assets/cardback_stair.webp'), className: 'hb-back', alt: '', decoding: 'sync' }); el.querySelector('.card').append(back); preloadImages([srcOf(id)], 0, true); im.decode().catch(() => {}).then(() => { back.remove(); el.classList.remove('late'); el.classList.add('came'); });
     }
     idle = setTimeout(() => { if (!box.isConnected || !box.querySelector('.hb-screen')) return; const near = around(); preloadImages(near, 0).then(() => { asked = [...here, ...near]; }); }, late ? 400 : 120);
   }

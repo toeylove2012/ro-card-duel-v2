@@ -269,7 +269,7 @@ export function mountPlayback(X) {
         await X.forgeSmash(e); refresh();
       } else if (e.type === 'refine') { // the enemy (or AUTO) works on a weapon in hand
         const d = cards[e.id]; sfx.refine && sfx.refine(true); floatText({ kind: 'hero', side: e.side }, d ? U(`Refine +${e.lv}`, `ตีบวก +${e.lv}`) : U('Refines a weapon', 'ตีบวกอาวุธ'), 'info');
-        pushHistory({ owner: e.side, kind: 'weapon', img: d ? cardArtImg(d) : X.asset('/assets/cardback.webp'), title: d ? U(`Refine +${e.lv} OK!`, `ตีบวก +${e.lv} สำเร็จ!`) : U('Refined a weapon', 'ตีบวกอาวุธ 1 ชิ้น'), detail: d ? `<b>+${e.lv} ${d.name}</b>` : U('It is still in the enemy hand', 'ยังอยู่บนมือศัตรู') }); refresh(); await pace(420);
+        pushHistory({ owner: e.side, kind: 'weapon', img: d ? cardArtImg(d) : X.asset('/assets/cardback_stair.webp'), title: d ? U(`Refine +${e.lv} OK!`, `ตีบวก +${e.lv} สำเร็จ!`) : U('Refined a weapon', 'ตีบวกอาวุธ 1 ชิ้น'), detail: d ? `<b>+${e.lv} ${d.name}</b>` : U('It is still in the enemy hand', 'ยังอยู่บนมือศัตรู') }); refresh(); await pace(420);
       } else if (e.type === 'shuffle') {
         await animShuffle(e.side, e.id, e.count);
       } else if (e.type === 'burn') {

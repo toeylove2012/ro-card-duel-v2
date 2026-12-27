@@ -158,7 +158,7 @@ export function mountHub(root) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected && box.querySelector('#bDuel')) hub(); }).catch(() => {});
   function hub() {
     if (!offInstall) offInstall = onInstallChange(() => { if (box.isConnected && box.querySelector('.hwb') && box.style.display !== 'none') hub(); }); // show/hide the Install pill
-    preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback.webp')], 4000);
+    preloadImages([...classImages(), asset(manifest.CARD_ARTS.ro_booster_pack), asset('/assets/cardback_stair.webp')], 4000);
     document.body.classList.remove('in-duel');
     const s = store();
     const questsOpen = !journalSeen() && loadEcon().quests.some((q) => !q.done);

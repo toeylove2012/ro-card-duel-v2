@@ -356,7 +356,7 @@ export function mountMeta(box, screen, back) {
     ensurePackCss(); ensureMetaCardCss();
     document.getElementById('packModal')?.remove();
     const T = (en, th) => (isTH() ? th : en);
-    const PACK = asset(manifest.CARD_ARTS.ro_booster_pack_cut || manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback.webp'); // the pack itself, cut out of its square art
+    const PACK = asset(manifest.CARD_ARTS.ro_booster_pack_cut || manifest.CARD_ARTS.ro_booster_pack), BACK = asset('/assets/cardback_stair.webp'); // the pack itself, cut out of its square art
     const wrap = document.createElement('div'); wrap.id = 'packModal'; wrap.className = 'pk-full';
     wrap.innerHTML = `<div class="pk-shell">
       <div class="pk-side">

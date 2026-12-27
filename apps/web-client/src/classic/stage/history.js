@@ -56,7 +56,7 @@ export function mountHistory(X) {
     const r = $('#reveal'), me = ++revealNo, need = X.face(d), missing = () => need.filter((u) => !isReady(u)); let late = false;
     if (missing().length) {
       const job = preloadImages(missing(), 8000, true); await Promise.race([job, new Promise((ok) => setTimeout(ok, 90))]); if (me !== revealNo) return;
-      if (missing().length) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; if (me !== revealNo) return; }
+      if (missing().length) { late = true; r.innerHTML = `<div class="rv-back"><img src="${X.asset('/assets/cardback_stair.webp')}" alt="" decoding="sync"></div>`; r.className = 'wait'; await job; if (me !== revealNo) return; }
     }
     const el = document.createElement('div'); el.className = `card is-${d.type}${d.isSecret ? ' is-secret' : ''} cls-${H.cardClassOf(d)}${H.skinClass(d)}`; el.innerHTML = cardInner(d, d.type === 'power' ? { syncArt: true } : { cost: d.cost, syncArt: true });
     if (late) { el.classList.add('under'); r.append(el); } else { r.replaceChildren(el); r.className = 'ready'; }

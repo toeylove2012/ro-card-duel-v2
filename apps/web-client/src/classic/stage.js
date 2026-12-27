@@ -105,7 +105,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   function setBoard(key) {
     const k = manifest.BOARDS && manifest.BOARDS[key] ? key : 'aldermere'; if (k === BOARD && V.DESK_ON === deskMode()) return; V.DESK_ON = deskMode(); rootEl.classList.toggle('desk', V.DESK_ON); if (BOARD !== k && toysPart) { toysPart.setToys(k); wreck.setBoard(k); } if (air) air.setAir(k);
     BOARD = k; const url = `url("${asset(boardUrl(manifest, k))}")`;
-    stage.dataset.board = k; for (const o of [0, 1]) { const s = (SLOTS[o] = slotOf(url, o)), el = $('#hero-' + o); s.d = arch(s.w, s.h); Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); el.style.setProperty('--lift', (o === 1 ? (V.DESK_ON ? 0 : 18) : V.DESK_ON ? Math.max(0, s.y + s.h - 756) : 0) + 'px'); el.style.setProperty('--arch', `path("${s.d}")`); } $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
+    stage.dataset.board = k; stage.style.setProperty('--rest', `url("${asset(`/assets/ui/board/deck_rest_${k}.webp`)}")`); for (const o of [0, 1]) { const s = (SLOTS[o] = slotOf(url, o)), el = $('#hero-' + o); s.d = arch(s.w, s.h); Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); el.style.setProperty('--lift', (o === 1 ? (V.DESK_ON ? 0 : 18) : V.DESK_ON ? Math.max(0, s.y + s.h - 756) : 0) + 'px'); el.style.setProperty('--arch', `path("${s.d}")`); } $('#bg').style.backgroundImage = url; $('#stageBackdrop').style.backgroundImage = url;
   }
   setBoard('aldermere'); const reboard = () => setBoard(BOARD); window.addEventListener('resize', reboard);
   const stagePt = (cx, cy) => ({ x: (cx - V.LEFT) / V.SCALE, y: (cy - V.TOP) / V.SCALE });
@@ -466,7 +466,7 @@ export function mountStage({ parent, E, cards, heroes, quests, asset, manifest, 
   }
   function setTrayCost(n) { if (trayCost === n) return; trayCost = n; if (V.lastG) renderHudMana(V.lastG.players[0]); }
   function renderDeck(g, o) {
-    const n = g.players[o].deck.length, thick = n ? Math.max(3, Math.min(36, Math.round(n * 1.15))) : 0, el = $('#deck-' + o); // the pile gets thinner card by card
+    const n = g.players[o].deck.length, thick = n ? Math.max(2, Math.min(26, Math.round(n * 0.85))) : 0, el = $('#deck-' + o); // the pile gets thinner card by card
     el.classList.toggle('low', n <= 5); el.classList.toggle('empty', n === 0);
     setHTML(el, `<div class="deck-pile" style="--thick:${thick}px"><i class="deck-side"></i><i class="back-face stack"></i></div><div class="count">${n}</div><div class="deck-tip">${n ? `${U('Deck', 'เด็ค')}: <b>${n}</b> &middot; ${U('Hand', 'มือ')}: <b>${g.players[o].hand.length}/10</b>` : U(`Empty: the next draw deals ${E.nextFatigue(g, o)} damage`, `เด็คหมด: จั่วครั้งต่อไปรับดาเมจ ${E.nextFatigue(g, o)}`)}</div>`);
   }

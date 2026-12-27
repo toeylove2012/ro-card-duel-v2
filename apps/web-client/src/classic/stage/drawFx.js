@@ -7,9 +7,9 @@ export function mountDrawFx(X) {
 
   // ---------- draw / shuffle / burn / fatigue on #drawLayer (stage units; durations follow the 1x/2x speed) ----------
   const DLAY = () => $('#drawLayer');
-  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) perspective(1100px) scale(${k}) rotateY(${ry}deg) rotateZ(${ry === STAND ? -90 : 0}deg)`; // in the pile a card stands with its top toward the right
-  // cards in a deck stand upright, turned away from you (same angle and size as .deck-pile): a drawn card first slides out like that
-  const STAND = 122, STAND_K = 0.8, pulled = (p) => ({ x: p.x - 74, y: p.y });
+  const dlT = (p, k, ry = 0) => `translate(${p.x - CARD_W / 2}px,${p.y - CARD_H / 2}px) perspective(1100px) scale(${k}) ${ry === STAND ? 'rotateX(24deg) rotateY(180deg) rotateZ(7deg)' : `rotateX(0deg) rotateY(${ry}deg) rotateZ(0deg)`}`;
+  // cards in a deck lie face down on its landing (same angle and size as .deck-pile): a drawn card first slides off the pile like that
+  const STAND = 122, STAND_K = 84 / CARD_W, pulled = (p) => ({ x: p.x - 66, y: p.y - 26 }); // STAND: only a mark for 'as it lies in the pile'
   const showSpot = (side) => { // where a drawn / burned / shuffled card is shown to be read: right of the board centre
     const k = V.COMPACT_ON ? (0.52 * window.innerHeight) / (CARD_H * V.SCALE) : 1.55;
     return { x: V.COMPACT_ON ? 1120 : 1180, y: side === 1 ? 330 : 450, k: side === 1 ? k * 0.8 : k };

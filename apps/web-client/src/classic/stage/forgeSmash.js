@@ -39,7 +39,7 @@ export function mountForgeSmash(X) {
         await wait(200); go(ham, [{ transform: H(0), opacity: 1 }, { transform: H(16, 24, -20), opacity: 1, offset: 0.4 }, { transform: H(40, 70, -50), opacity: 0 }], 300, 'ease-out');
         await go(heat, [{ opacity: 1, clipPath: 'inset(0 0 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)', offset: 0.25 }, { opacity: 0.55, clipPath: 'inset(100% 0 0 0)' }], 520, 'ease-in-out');
       }
-      pushHistory(mine ? { owner: 0, kind: now.type, img: X.cardArtImg(now), card: now, title: now.name, detail: U('Forged: its effect is stronger now', 'หลอมแล้ว: เอฟเฟกต์แรงขึ้น') } : { owner: 1, kind: 'spell', img: X.asset('/assets/cardback.webp'), title: U('Forged a card', 'หลอมการ์ด 1 ใบ'), detail: U('A card in the enemy hand is stronger now', 'การ์ดบนมือศัตรู 1 ใบแรงขึ้นแล้ว') });
+      pushHistory(mine ? { owner: 0, kind: now.type, img: X.cardArtImg(now), card: now, title: now.name, detail: U('Forged: its effect is stronger now', 'หลอมแล้ว: เอฟเฟกต์แรงขึ้น') } : { owner: 1, kind: 'spell', img: X.asset('/assets/cardback_stair.webp'), title: U('Forged a card', 'หลอมการ์ด 1 ใบ'), detail: U('A card in the enemy hand is stronger now', 'การ์ดบนมือศัตรู 1 ใบแรงขึ้นแล้ว') });
       if (mine) await wait(480);
       const to = centerOf(mine ? $(`#hand .card[data-uid="${e.uid}"]`) || $('#hand') : $('#hand-1') || $('#deck-1')); await go(el, [{ transform: at(P, k), opacity: 1 }, { transform: at(to, 0.5), opacity: 0.6 }], 260, 'ease-in');
     } finally { drop(); }
