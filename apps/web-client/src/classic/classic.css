@@ -2065,12 +2065,11 @@ button{font-family:inherit;cursor:pointer}
 /* toys */
 #boardToys{position:absolute;inset:0;z-index:6;pointer-events:none}
 .toy{all:unset;position:absolute;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.toy img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 88%;filter:drop-shadow(0 8px 7px #0009) brightness(.94);transition:filter .3s}
-.toy-lantern img{transform-origin:50% 6%}.toy:hover img{filter:drop-shadow(0 8px 7px #0009) brightness(1.1)}
-.toy-lantern.lit img{filter:drop-shadow(0 0 22px #ffb548) drop-shadow(0 6px 6px #0008) brightness(1.3) saturate(1.25)}
-.toy-skull.lit img{animation:toySkull 1.6s ease-out}.toy-crystal.lit img{animation:toyCrystal 1.3s ease-out}.toy-poring.gone{visibility:hidden}
+.toy:hover img{filter:drop-shadow(0 8px 7px #0009) brightness(1.1)}
+.toy-skull.lit img{animation:toySkull 1.6s ease-out}.toy-crystal.lit img{animation:toyCrystal 1.3s ease-out}
 @keyframes toySkull{0%,55%{filter:drop-shadow(0 0 26px #ff2a1c) brightness(1.45) saturate(1.5)}100%{filter:drop-shadow(0 8px 7px #0009) brightness(.94)}}
 @keyframes toyCrystal{0%,30%{filter:drop-shadow(0 0 28px #6fd0ff) brightness(1.7)}100%{filter:drop-shadow(0 8px 7px #0009) brightness(.94)}}
-#clsRoot.compact #boardToys,#stage.log-open .toy-lantern{display:none}
+#clsRoot.compact #boardToys{display:none}
 /* the rope */
 #turnFuse{left:208px!important;right:auto!important;width:1184px!important;top:418px!important;height:64px!important}#ropeCv{display:block;width:1184px;height:64px}
 #turnTimerPill{min-width:26px;text-align:center;font:900 24px/1.3 'RO Card',Georgia,serif!important;background:#1a0c05e6!important;border-color:#ff9a3c!important;color:#ffd9a0!important}#turnTimerPill.urgent{color:#ffb4a0!important;border-color:#ff4a30!important}
@@ -2173,7 +2172,7 @@ button{font-family:inherit;cursor:pointer}
 #wreckUnder,#wreck{position:absolute;inset:0;pointer-events:none}#wreck{z-index:6}
 .wreck-pic{position:absolute;display:block;transform-origin:50% 60%}
 .wreck-pic[data-by=fire]{filter:brightness(.72) sepia(.45)}.wreck-pic[data-by=ice]{filter:brightness(1.12) saturate(.6) hue-rotate(-12deg)}.wreck-pic[data-by=shadow]{filter:brightness(.72) saturate(.7) hue-rotate(20deg)}
-.toy-lantern[data-by=fire] img{filter:brightness(.62) sepia(.4) drop-shadow(0 6px 6px #0008)}.toy-lantern[data-by=ice] img{filter:brightness(1.3) saturate(.5) hue-rotate(150deg) drop-shadow(0 6px 6px #0008)}
+
 .crew{all:unset;position:absolute;left:-40px;top:-76px;width:80px;height:80px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%}
 .crew .c-body{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 96%;filter:drop-shadow(0 5px 4px #0007)}.crew.flip .c-body{scale:-1 1}
 .crew .c-ham{position:absolute;left:-16px;top:16px;height:50px;width:auto;transform-origin:52% 92%}.crew.flip .c-ham{left:auto;right:-16px;scale:-1 1}

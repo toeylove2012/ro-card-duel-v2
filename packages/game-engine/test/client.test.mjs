@@ -175,12 +175,13 @@ test('breakable scenery: what breaks, when the crew comes, and that a new blow d
   assert.deepEqual([[2, false], [3, false], [5, false], [2, true], [4, true], [8, false]].map(([a, s]) => W.blowOf(a, s)), [0, 1, 2, 2, 3, 3]);
   const s = W.wreckState(['lantern', 'fountain']); assert.deepEqual(s.hit(1), []); assert.equal(s.turn(), null); assert.deepEqual(s.hit(2), ['lantern']); assert.deepEqual(s.hit(2), ['fountain']); assert.deepEqual(s.hit(3), []);
   assert.equal(s.turn(), null); assert.equal(s.turn(), 'lantern'); assert.equal(s.turn(), null, 'one job at a time'); s.flee(); assert.ok(s.broken('lantern')); assert.ok(s.turn()); s.mended(); assert.ok(s.turn()); s.mended(); assert.ok(!s.broken('lantern') && !s.broken('fountain')); assert.equal(s.turn(), null);
-  for (const f of ['toy_lantern_broken', 'wreck_fountain', 'crew_poring', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
+  for (const f of ['wreck_fountain', 'crew_poring', 'crew_hammer']) assert.ok(fs.existsSync(new URL(`public/assets/toys/${f}.webp`, client)), f);
   // every board: each clickable place has one prop that can break, with its picture; and each place knows a tap, a run of taps and a tap in ruins
   const toys = fs.readFileSync(new URL('src/classic/stage/boardToys.js', client), 'utf8'), rec = fs.readFileSync(new URL('src/classic/fx/recipes.js', client), 'utf8'), snd = fs.readFileSync(new URL('src/match/sound.js', client), 'utf8');
   const SPOTS = { prontera: ['water', 'gate', 'book'], lugunica: ['apple', 'rose', 'candle'], endless_tower: ['brazier', 'gems', 'rubble'] };
   for (const [b, ks] of Object.entries(SPOTS)) { for (const k of ks) { const p = W.propAt(b, k); assert.ok(p, `${b} ${k}`); assert.ok(fs.existsSync(new URL(`public/assets/toys/wreck_${p}.webp`, client)), p); assert.match(toys, new RegExp(`k: '${k}', x:`)); assert.match(rec, new RegExp(`kind === '${k}_b'`)); } assert.equal(Object.values(W.PROPS[b]).filter((p) => p.spotKey).length, 3, b); }
   for (const [b, ps] of Object.entries(W.PROPS)) for (const [k, p] of Object.entries(ps)) { const [x, y, w] = p.box || [p.x, p.y, 0]; assert.ok(p.x >= x && p.x <= x + (w || 1) && p.y >= y && p.y <= y + (w || 1), `${b} ${k}: it breaks where its picture is`); if (p.mendSfx) assert.match(snd, new RegExp(`\\b${p.mendSfx}: \\(a, t`), p.mendSfx); }
+  assert.doesNotMatch(toys + JSON.stringify(W.PROPS), /toy_lantern|toy_poring|"lantern"/, 'the lantern and the pink Poring were taken off the boards');
   assert.equal(W.propAt('prontera', 'gems'), null); assert.match(fs.readFileSync(new URL('src/classic/stage/wreck.js', client), 'utf8'), /X\.toys\.settle\(spec\[k\]\.spotKey\)/, 'a blown-out candle does not hang over the ruins');
 });
 
