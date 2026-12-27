@@ -3,8 +3,8 @@
 // jobs: a song that grows with the Hero. Each job (1st, 2nd, 3rd) loops its own part; `enter` is where the song jumps to at the job change,
 // moved so that the bar goes on (`bar` seconds long, the same all through the song): the beat never stumbles.
 export const THEMES = {
-  shadowmonarch: { src: 'assets/audio/bgm/bgm_sl_jinwoo_full.mp3', from: 13.43, to: 157.43, vol: 0.4 },
-  archer: { src: 'assets/audio/bgm/bgm_ro_ranger_full.mp3', from: 16.88, to: 48.88, vol: 0.4, bar: 2, jobs: { 1: { from: 16.88, to: 48.88, enter: 16.88 }, 2: { from: 66.56, to: 130.56, enter: 64 }, 3: { from: 125.86, to: 157.86, enter: 126 } } } // a lone violin, the orchestra, the climax
+  shadowmonarch: { src: 'assets/audio/bgm/bgm_grave_conductor.mp3', from: 13.43, to: 157.43, vol: 0.4 },
+  archer: { src: 'assets/audio/bgm/bgm_highland.mp3', from: 16.88, to: 48.88, vol: 0.4, bar: 2, jobs: { 1: { from: 16.88, to: 48.88, enter: 16.88 }, 2: { from: 66.56, to: 130.56, enter: 64 }, 3: { from: 125.86, to: 157.86, enter: 126 } } } // a lone violin, the orchestra, the climax
 };
 export const themeOf = (heroIds) => heroIds.map((id) => THEMES[id]).find(Boolean) || null; // yours first; heroIds: the 1st jobs
 export const partOf = (t, job) => (t.jobs ? { ...t, ...(t.jobs[job] || t.jobs[1]) } : t);

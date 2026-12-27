@@ -34,7 +34,8 @@ See also `ARCHITECTURE.md` (Locked Project Rules and migration plan).
 - `film: "samurai"` on the last skill plays the ink film (`classic/fx/ultimate.js`, `classic/stage/film.js`). A new film needs an entry in `FILMS` with the eye positions of that card's art. Keep full-screen flashes to one or two per film.
 
 ## 2d. Sound
-- Recorded sounds live in `apps/web-client/public/assets/audio/` and are listed in `audio-manifest.json` (`sfx`, `weapons`: card id -> weapon sound, `voices`: hero or card id -> play / attack / death / emote). Swapping or adding a file needs no code change.
+- Every sound is ours (28 Dec 2026): `tools/make_own_sfx.py` -> `public/assets/sfx/own/`, `tools/make_film_sfx.py` -> `sfx/film/`, and two songs made with Gemini in `audio/bgm/`. The packs cut from anime and games (142 files) are gone and never come back; a test refuses any other sound file.
+- `audio/audio-manifest.json` lists them (`sfx`: key -> clip, `weapons`: card id -> weapon sound, `voices`: hero or card id -> play / attack / death / emote). A blow is heard at the very start of its clip.
 - `match/samples.js` loads and plays them; `match/sound.js` decides which event uses which sound and falls back to its synth when a file is missing. All sound goes through `out(ac)` (one limiter).
 
 ## 2e. Full-screen art
@@ -122,8 +123,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `setHTML` compares the whole child list before touching anything; keep it that way (patching half a list emptied the finger pips).
 
 ## 2o. Sounds
-- `audio/anime/` = the anime combat pack, cut so that the blow is at the start, levelled to the older set. `SFX.cue(name, opt, fallback)` plays one for a technique; `weapons` in `audio-manifest.json` gives a card its own cut. Shared moments: attack whoosh, big-number hit, Divine Shield, blade equip, VS slam, defeat.
-- `audio/magic/` = the magic and epic pack (`CAST` in `sound.js` gives each element its wind-up). Its shock, boom and quake replace three clips of the anime pack, because the pack marks them as free of voices.
+- `SFX.cue(name, opt, fallback)` plays one sound for a technique; `weapons` in `audio-manifest.json` gives a card its own cut; `CAST` in `sound.js` gives each element its wind-up. The `cut_*` keys are names of a job, not of a file.
 - HD art goes in an `hd/` folder next to the small picture.
 
 ## 2p. MVP card drop
@@ -148,7 +148,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 ## 2t. Layered sounds (recipes)
 - `match/recipes.js` is the only place a recipe is written: 2-3 clips with `delayMs`, `gain`, `rate`, optional `hp` (high-pass) and `lenMs`. `hit` = when the blow is heard. Hear them all at `?demo=sfx` (`ui/sfxLab.js`).
 - `SFX.playRecipe(id, { hitIn, part })`: the wind-up starts early and the blow plays on contact, so a layer never makes a hit late (`lunge` plays the lead, `blow` the rest). While a clip is missing the old single sound plays.
-- New clips: `tools/prepare_sfx.py <pack>` (cuts the wait before the blow, levels, mono), then `tools/analyze_sfx.py` -> `tools/sfx-catalog.json`. Read the catalogue, not the file name: `sword_ring_19` is a boom (the same recording as `cannon_boom_08`). The test wants something crisp in every recipe and never two heavy low layers.
+- A new or changed clip: one line in `tools/make_own_sfx.py` under a NEW name, run it, then `python3 tools/analyze_sfx.py` and `node tools/media_lock.mjs`. The test wants something crisp in every recipe and never two heavy low layers.
 - Cards with a `cut_*` sound keep it. `spells` in `audio-manifest.json` gives a card's wind-up a recipe. The master ends in a limiter and a soft clipper (`out()` in `sound.js`).
 
 ## 2u. Numbers in the Combat Log, and room around cards
@@ -165,7 +165,7 @@ Do not push if either fails. CI (`.github/workflows/pages.yml`) runs the same ch
 - `hd/` art: a real large original is always best. Install one with `python3 tools/upscale_art.py --native original.png name.webp` and add the name to `HD_NATIVE` in `assets-manifest.json` (then `--all` never overwrites it; all 27 Hero portraits are real ones). The rest is enlarged by `--all` with a small network taught on the game's own art (`tools/train_upscale.py`, checked against the real Acolyte, SSIM 0.93; no sharpening beyond what the tool does, it breaks edges). Every Hero has an `hd/` file: the Victory screen draws it over 1100 px wide. New Hero art: add it to `HD`. Replacing a picture under the same name: raise `MEDIA_CACHE` in `public/sw.js`.
 
 ## 2w. Ultimate sounds
-- `assets/sfx/anime_ult/` holds the one blow (or the rise into it) cut out of each 2-9 s scene (`tools/prepare_sfx.py`, table `anime_ult`). `audio-manifest.json` -> `hits`: card id -> the recipe heard when its spell or skill lands; the painted techniques in `fx/jjk.js` call theirs with `land(id, fallback)`.
+- `audio-manifest.json` -> `hits`: card id -> the recipe heard when its spell or skill lands; the painted techniques in `fx/jjk.js` call theirs with `land(id, fallback)`.
 - A card that is still arriving never uses its own `hits` sound (`enteringUntil`), so an entrance is not mixed up with the skill after it.
 
 ## 2x. Finisher films

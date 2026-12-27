@@ -80,10 +80,11 @@ def ribbons():  # the cuts are remembered: a drop of the floor, sheets of air sl
 
 def rms_top(x, ms=50):
     n = int(SR * ms / 1000); p = np.concatenate([[0], np.cumsum(x ** 2)]); return 10 * np.log10(max(((p[n:] - p[:-n]) / n).max(), 1e-14))
-def render(name, y):
+def render(name, y, out=None):
     y = high(y, 24); g = min(-11 - rms_top(y), -1.5 + 5 - 20 * np.log10(np.abs(y).max())); y = y * 10 ** (g / 20); z = int(len(y) * .3); y[-z:] *= np.cos(np.linspace(0, np.pi / 2, z)) ** 2
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-af', 'alimiter=limit=0.841:attack=1:release=40:level=0:latency=1', '-c:a', 'libmp3lame', '-b:a', '112k', '-write_xing', '1', str(OUT / f'film_{name}.mp3')], input=y.astype(np.float32).tobytes(), check=True); print(name, round(len(y) / SR, 2), 's')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-af', 'alimiter=limit=0.841:attack=1:release=40:level=0:latency=1', '-c:a', 'libmp3lame', '-b:a', '112k', '-write_xing', '1', str(out or OUT / f'film_{name}.mp3')], input=y.astype(np.float32).tobytes(), check=True); print(name, round(len(y) / SR, 2), 's')
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for f in (iai, cut_wave, glass_world, time_stops, singularity, furnace_roar, shrine_bell, awaken, crest, breath, skyfall, chi_fist, ribbons): render(f.__name__, f())
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    for f in (iai, cut_wave, glass_world, time_stops, singularity, furnace_roar, shrine_bell, awaken, crest, breath, skyfall, chi_fist, ribbons): render(f.__name__, f())

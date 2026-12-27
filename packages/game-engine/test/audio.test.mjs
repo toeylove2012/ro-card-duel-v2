@@ -15,6 +15,11 @@ test('audio manifest: files exist, weapons and voices point at real cards and so
   for (const [id, v] of Object.entries(M.voices)) { if (!CARDS[id] && !HEROES[id]) bad.push(`voice ${id}`); for (const f of Object.values(v)) if (!fs.existsSync(new URL(f, DIR))) bad.push(`voice ${id}: ${f}`); }
   assert.deepEqual(bad, []);
 });
+test('every sound is our own: made by tools/make_own_sfx.py or tools/make_film_sfx.py, or one of our songs', () => { // packs cut from anime and games were taken out for good
+  const root = new URL('../../../', import.meta.url), pub = new URL('apps/web-client/public/', root), src = (f) => fs.readFileSync(new URL('tools/' + f, root), 'utf8'), own = src('make_own_sfx.py'), film = src('make_film_sfx.py');
+  const all = fs.readdirSync(pub, { recursive: true }).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(mp3|ogg|wav|m4a)$/.test(f)); assert.ok(all.length > 80);
+  assert.deepEqual(all.filter((f) => { const m = f.match(/^assets\/sfx\/(own|film)\/(?:film_)?(\w+)\.mp3$/); return m ? !(m[1] === 'own' ? new RegExp(`^${m[2]} = lambda`, 'm') : new RegExp(`^def ${m[2]}\\(`, 'm')).test(m[1] === 'own' ? own : film) : !['bgm_grave_conductor', 'bgm_highland'].some((b) => f === `assets/audio/bgm/${b}.mp3`); }), []);
+});
 test('layered recipes: built from measured clips, with one heavy low layer at most', () => {
   const root = new URL('../../../', import.meta.url), pub = new URL('apps/web-client/public/assets/', root), cat = new Map(JSON.parse(fs.readFileSync(new URL('tools/sfx-catalog.json', root))).map((c) => [c.file, c])), bad = [];
   const have = ['sfx', 'audio'].flatMap((d) => fs.readdirSync(new URL(d + '/', pub), { recursive: true }).filter((f) => f.endsWith('.mp3') && !/bgm[\\/]/.test(f)).map((f) => `${d}/${f.replace(/\\/g, '/')}`));

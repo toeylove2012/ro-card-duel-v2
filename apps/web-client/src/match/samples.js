@@ -6,16 +6,16 @@ import { RECIPES, isLead, recipeFiles } from './recipes.js';
 const DIR = 'assets/audio/', NONE = { sfx: {}, weapons: {}, spells: {}, hits: {}, voices: {} };
 let manifest = NONE, started = false, live = 0;
 const bufs = new Map(), last = new Map();
-// level per sound (they are all recorded about equally loud) and `skip`: seconds of wind-up cut off, so a blow is heard on the frame it lands
+// level per sound (render() makes them all about equally loud)
 const MIX = {
   card_hover: { vol: 0.16 }, card_draw: { vol: 0.5 }, card_play: { vol: 0.5 }, card_shuffle: { vol: 0.45 }, coin: { vol: 0.3 }, mana_tick: { vol: 0.3 }, end_turn: { vol: 0.5 },
   buff: { vol: 0.4 }, heal: { vol: 0.42 }, shield_up: { vol: 0.4 }, armor_gain: { vol: 0.42 }, armor_hit: { vol: 0.42 }, minion_slam: { vol: 0.62 }, minion_die: { vol: 0.5 }, hit_light: { vol: 0.6 }, hit_heavy: { vol: 0.72 },
-  legendary_slam: { vol: 0.8 }, legendary_fanfare: { vol: 0.55 }, victory_fanfare: { vol: 0.75 }, defeat_stinger: { vol: 0.75 }, aoe_sweep: { vol: 0.6 }, ice: { skip: 0.035 }, freeze: { vol: 0.5 }, silence: { vol: 0.5 },
-  bow: { skip: 0.1 }, chain: { skip: 0.17 }, dagger: { skip: 0.06 }, shuriken: { skip: 0.1 }, sword: { skip: 0.03 }, windblade: { skip: 0.05 }, lance: { skip: 0.03 }, claw: { skip: 0.03 },
-  // the anime pack: cuts and big techniques, already trimmed so that the blow is at the start (charge_up and cut_rift build up: crest at 0.95 s / 0.42 s)
-  cut_quick: { vol: 0.55 }, cut_ring: { vol: 0.55 }, cut_snap: { vol: 0.58, skip: 0.02 }, cut_heavy: { vol: 0.62 }, cut_multi: { vol: 0.58 }, cut_wind: { vol: 0.55, skip: 0.28 }, cut_rift: { vol: 0.85 }, cut_parry: { vol: 0.6 }, cut_sheath: { vol: 0.42 }, cut_spark: { vol: 0.5 }, cut_whoosh: { vol: 0.4 },
+  legendary_slam: { vol: 0.8 }, legendary_fanfare: { vol: 0.55 }, victory_fanfare: { vol: 0.75 }, defeat_stinger: { vol: 0.75 }, aoe_sweep: { vol: 0.6 }, freeze: { vol: 0.5 }, silence: { vol: 0.5 },
+  
+  // cuts and big techniques (charge_up crests at 0.95 s)
+  cut_quick: { vol: 0.55 }, cut_ring: { vol: 0.55 }, cut_snap: { vol: 0.58 }, cut_heavy: { vol: 0.62 }, cut_multi: { vol: 0.58 }, cut_wind: { vol: 0.55 }, cut_rift: { vol: 0.85 }, cut_parry: { vol: 0.6 }, cut_sheath: { vol: 0.42 }, cut_spark: { vol: 0.5 }, cut_whoosh: { vol: 0.4 },
   slam: { vol: 0.8 }, burst: { vol: 0.6 }, charge_up: { vol: 0.6 }, cosmic: { vol: 0.62 }, sub_drop: { vol: 0.7 },
-  // the magic pack. Crests that are not at the start: frost_aoe 0.45 s, whoosh 0.5 s, epic_rise 0.6 s
+  // spells. Crests that are not at the start: frost_aoe 0.45 s, whoosh 0.5 s, epic_rise 0.6 s
   shock: { vol: 0.75 }, thud: { vol: 0.72 }, boom: { vol: 0.85 }, quake: { vol: 0.7 }, epic_rise: { vol: 0.62 }, seal: { vol: 0.6 }, glass: { vol: 0.42 }, frost_aoe: { vol: 0.62 }, frost_hit: { vol: 0.6 }, frost_gust: { vol: 0.42 },
   bell: { vol: 0.36 }, choir: { vol: 0.45 }, harp_heal: { vol: 0.42 }, spell_cast: { vol: 0.4 }, swish: { vol: 0.45 }, whoosh: { vol: 0.55 }, glitter: { vol: 0.4 }, sparkle: { vol: 0.4 }, ping: { vol: 0.4 }, portal: { vol: 0.4 }, pop: { vol: 0.42 },
   // made for the finisher films (tools/make_film_sfx.py). Blows that are not at the start: iai 0.155 s, time_stops 0.86 s, singularity 0.9 s
@@ -54,7 +54,7 @@ export function play(ac, out, name, { vol = 1, rate = 1, delay = 0, gap = 0.05, 
   const buf = bufs.get(name); if (!buf) return false;
   const at = ac.currentTime + delay, was = last.get(name); if (was !== undefined && Math.abs(at - was) < gap) return true;
   if (live >= 14) return true; last.set(name, at);
-  const m = MIX[name] || {}; start(ac, out, buf, { vol: vol * (m.vol || 0.6), rate: rate * (1 + (Math.random() * 2 - 1) * jitter), delay, skip: m.skip || 0 }); return true;
+  const m = MIX[name] || {}; start(ac, out, buf, { vol: vol * (m.vol || 0.6), rate: rate * (1 + (Math.random() * 2 - 1) * jitter), delay }); return true;
 }
 
 // A layered sound (recipes.js). hitIn: seconds until its blow has to be heard (what does not fit before now is skipped into, so the blow is never late);
